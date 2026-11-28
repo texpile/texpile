@@ -13,6 +13,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: one AI agent for every AI feature, through Claude Code, Codex, OpenCode or any ACP agent (by @louisqli)
 - feat: Agent tab in a side panel (by @louisqli)
 - feat: improved Spanish and Brazilian Portuguese translations (by @nicolobos77, @rodrigo-alessantos)
+- feat: German website (by @louisqli)
 - fix: TeX Live install and removal on Windows (by @louisqli)
 - fix: various visual editor bugfixes (by @louisqli)
 - fix: various smaller bugfixes (by @louisqli)

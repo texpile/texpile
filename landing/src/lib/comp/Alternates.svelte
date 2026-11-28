@@ -14,7 +14,8 @@
 		['zh-Hant', 'zh-Hant'],
 		['zh-TW', 'zh-Hant'],
 		['zh-HK', 'zh-Hant'],
-		['zh-MO', 'zh-Hant']
+		['zh-MO', 'zh-Hant'],
+		['de', 'de']
 	];
 
 	/** The absolute URL of a page in a locale (the current one by default). localizeHref('/')
