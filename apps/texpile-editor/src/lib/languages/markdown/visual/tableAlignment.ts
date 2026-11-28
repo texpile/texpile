@@ -40,7 +40,7 @@ function sideOf(delimiter: string | undefined): CellAlign | null {
 function sideDecorations(doc: PMNode): DecorationSet {
 	const out: Decoration[] = [];
 	doc.descendants((table, pos) => {
-		if (!isTable(table)) return !table.isTextblock;
+		if (table.type.spec.tableRole !== 'table') return !table.isTextblock;
 		const spec = String(table.attrs.colspec ?? '').split('|');
 		if (!spec.some(sideOf)) return false;
 		const map = TableMap.get(table);

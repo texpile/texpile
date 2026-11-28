@@ -58,6 +58,11 @@ function fromCell(view: VisualView, at: CellAt, dir: -1 | 1, x: number): Vertica
 	return text ? { place: placeAt(view, text.head, x) } : toStop(view, blockStopFrom(view, edge, dir), x);
 }
 
+function floated(view: VisualView, pos: number): boolean {
+	const dom = view.nodeDOM(pos) as { style?: { float?: string } } | null;
+	return !!dom?.style?.float && dom.style.float !== 'none';
+}
+
 // a term's name floats beside its description: the sibling on the caret's own row is passed, as Up and Down change rows
 function pastRow(
 	view: VisualView,
@@ -69,7 +74,13 @@ function pastRow(
 ): VerticalStop | null {
 	const { $head } = view.state.selection;
 	const $stop = stop?.kind === 'text' ? view.state.doc.resolve(stop.pos) : null;
-	if (!$stop || $head.depth < 2 || $stop.depth !== $head.depth || $stop.start($stop.depth - 1) !== $head.start($head.depth - 1))
+	if (
+		!$stop ||
+		$head.depth < 2 ||
+		$stop.depth !== $head.depth ||
+		$stop.start($stop.depth - 1) !== $head.start($head.depth - 1) ||
+		!(floated(view, $stop.before()) || floated(view, $head.before()))
+	)
 		return toStop(view, stop, x);
 	const { geometry } = view.canvas;
 	const lines = geometry.linesOf($stop.before());
