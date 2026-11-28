@@ -44,7 +44,7 @@ test('a frame is a 16:9 slide with its number, and its column width chip rewrite
 		const rect = probe.query('.beamer-column')[0].rect;
 		return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 	});
-	await page.mouse.move(column.x, column.y);
+	await page.mouse.click(column.x, column.y);
 	const chip = page.locator('.beamer-column-chip').first();
 	await expect(chip).toHaveText('0.5\\textwidth');
 	await chip.click();

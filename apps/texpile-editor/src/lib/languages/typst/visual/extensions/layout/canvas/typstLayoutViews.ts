@@ -67,7 +67,7 @@ function layoutView(
 							props: { ...gear, cells },
 							anchor: {},
 							placement: 'inFlow',
-							when: 'hoveredOrCaretInside'
+							when: 'caretInside'
 						}
 					]
 	};

@@ -3,7 +3,6 @@
 import { mount, unmount } from 'svelte';
 import { NodeSelection } from 'prosemirror-state';
 import type { FaceUiState, OverlaySpec } from '../contracts/faceTypes';
-import type { HoverState } from '../contracts/inputTypes';
 import type { VisualView } from '../contracts/viewTypes';
 import type { NodeViewDesc } from '../tree/nodeViewDesc';
 import OverlayLayer from './OverlayLayer.svelte';
@@ -15,23 +14,16 @@ export type PlacedOverlay = {
 	readonly top: number;
 	readonly width: number;
 	readonly height: number;
-	readonly owner: NodeViewDesc;
 };
 
-function shown(spec: OverlaySpec, ui: FaceUiState, held: boolean): boolean {
+function shown(spec: OverlaySpec, ui: FaceUiState): boolean {
 	switch (spec.when) {
 		case 'always':
 			return true;
-		case 'hovered':
-			return ui.hovered;
-		case 'anchorHovered':
-			return held || (ui.hovered && ui.hoveredPart === (spec.anchor.part ?? null));
 		case 'selected':
 			return ui.selected;
 		case 'caretInside':
 			return ui.caretInside;
-		case 'hoveredOrCaretInside':
-			return ui.hovered || ui.caretInside;
 	}
 }
 
@@ -48,16 +40,13 @@ function samePlaced(a: readonly PlacedOverlay[], b: readonly PlacedOverlay[]): b
 
 export class OverlayHost {
 	placed = $state.raw<readonly PlacedOverlay[]>([]);
-	/** the node whose overlay the pointer is on: it stays hovered though the canvas no longer is */
-	private held: NodeViewDesc | null = null;
 	private readonly layer: HTMLElement;
 	private readonly app: ReturnType<typeof mount>;
 	private readonly stops: (() => void)[] = [];
 
 	constructor(
 		private readonly view: VisualView,
-		private readonly nodes: ReadonlySet<NodeViewDesc>,
-		private readonly hover: HoverState
+		private readonly nodes: ReadonlySet<NodeViewDesc>
 	) {
 		const doc = view.dom.ownerDocument;
 		this.layer = doc.createElement('div');
@@ -66,39 +55,21 @@ export class OverlayHost {
 		view.dom.before(this.layer);
 		this.app = mount(OverlayLayer, { target: this.layer, props: { host: this } });
 		this.stops.push(view.canvas.onFrame(() => this.refresh()));
-		this.stops.push(
-			$effect.root(() => {
-				$effect(() => {
-					void this.hover.chain;
-					void this.hover.blockFor;
-					this.refresh();
-				});
-			})
-		);
 	}
 
 	/** returns the way to take the layer down */
-	static mount(view: VisualView, nodes: ReadonlySet<NodeViewDesc>, hover: HoverState): () => void {
-		const host = new OverlayHost(view, nodes, hover);
+	static mount(view: VisualView, nodes: ReadonlySet<NodeViewDesc>): () => void {
+		const host = new OverlayHost(view, nodes);
 		return () => host.destroy();
 	}
 
-	hold(owner: NodeViewDesc, on: boolean): void {
-		if (on) this.held = owner;
-		else if (this.held === owner) this.held = null;
-		this.refresh();
-	}
-
 	private uiOf(desc: NodeViewDesc): FaceUiState {
-		const { view, hover } = this;
+		const { view } = this;
 		const { selection } = view.state;
 		const pos = desc.pos();
 		const end = pos + desc.node.nodeSize;
-		const hovered = this.held === desc || hover.blockFor === pos || hover.chain.includes(desc.nodeDOM);
 		return {
 			selected: selection instanceof NodeSelection && selection.from === pos,
-			hovered,
-			hoveredPart: hovered && hover.pos === pos ? hover.part : null,
 			caretInside: selection.from > pos && selection.to < end,
 			focused: view.hasFocus(),
 			readOnly: !view.editable,
@@ -116,7 +87,7 @@ export class OverlayHost {
 			const ui = this.uiOf(desc);
 			const pos = desc.pos();
 			for (const spec of desc.spec?.overlays?.(ui) ?? []) {
-				if (!shown(spec, ui, this.held === desc)) continue;
+				if (!shown(spec, ui)) continue;
 				const rect = spec.anchor.part ? geometry.partRect(pos, spec.anchor.part) : (geometry.nodeRect(pos)?.rect ?? null);
 				if (!rect) continue;
 				const box = this.view.canvas.clientRect(rect);
@@ -128,8 +99,7 @@ export class OverlayHost {
 					left: box.left - origin.left,
 					top: box.top - origin.top,
 					width: box.width,
-					height: box.height,
-					owner: desc
+					height: box.height
 				});
 			}
 		}

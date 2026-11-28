@@ -16,12 +16,7 @@
 		style:width="{overlay.width}px"
 		style:height="{overlay.height}px"
 	>
-		<div
-			class="pointer-events-auto"
-			role="presentation"
-			onpointerenter={() => props.host.hold(overlay.owner, true)}
-			onpointerleave={() => props.host.hold(overlay.owner, false)}
-		>
+		<div class="pointer-events-auto">
 			<Overlay {...overlay.spec.props} />
 		</div>
 	</div>

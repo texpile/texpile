@@ -49,7 +49,7 @@ function frameChrome(node: Node, view: VisualView, getPos: () => number | undefi
 		props: { node, updateAttrs, addPart, titleSlide: holdsTitlePage(node) },
 		anchor: {},
 		placement: 'inFlow',
-		when: 'hoveredOrCaretInside'
+		when: 'caretInside'
 	};
 }
 
@@ -167,7 +167,7 @@ function columnView(...[node, view, getPos]: View): ReturnType<CanvasNodeViewCon
 		props: { width, disabled: isReadOnly.current, onopen: (box: DOMRect) => openWidth(view, getPos, box) },
 		anchor: { part: 'width' },
 		placement: 'inFlow',
-		when: 'hoveredOrCaretInside'
+		when: 'caretInside'
 	};
 	return {
 		dom,
