@@ -9,6 +9,13 @@ import { changedShare, sentenceChanges, type RewriteChange } from './rewriteDiff
 // a paragraph rewritten past this share of its words is the model going its own way
 const MOST_CHANGED = 0.5;
 
+// the model sees plain text and sometimes answers with Markdown emphasis or code marks around words
+const MARKUP = ['*', '`', '_', '#'];
+
+function withoutAddedMarkup(source: string, rewrite: string): string {
+	return MARKUP.reduce((text, mark) => (source.includes(mark) ? text : text.replaceAll(mark, '')), rewrite);
+}
+
 type Span = { offset: number; length: number };
 
 function overlaps(a: Span, b: Span): boolean {
@@ -30,7 +37,7 @@ export function reviewFromRewrite(
 	const changes: RewriteChange[] = [];
 	for (const s of answered) {
 		const source = reading.text.slice(s.from, s.to);
-		for (const c of sentenceChanges(source, rewrites.get(s.id)!, target.language))
+		for (const c of sentenceChanges(source, withoutAddedMarkup(source, rewrites.get(s.id)!), target.language))
 			changes.push({ ...c, from: s.from + c.from, to: s.from + c.to });
 	}
 	if (changedShare(reading.text, changes, target.language) > MOST_CHANGED) return { verdicts: new Map(), own: [] };

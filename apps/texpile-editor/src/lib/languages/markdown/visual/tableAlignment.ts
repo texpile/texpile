@@ -2,8 +2,11 @@
 // follow their columns when one is put in or taken out, as the cells do
 import { Plugin } from 'prosemirror-state';
 import { Mapping } from 'prosemirror-transform';
+import { Decoration, DecorationSet } from 'prosemirror-view';
 import { TableMap } from 'prosemirror-tables';
 import type { Node as PMNode } from 'prosemirror-model';
+import type { CellAlign, TableRuleSpec } from '$lib/editor/visual/extensions/table/rules/tableRules';
+import { typedInParagraph } from '$lib/editor/visual/extensions/nodeNumbers';
 
 function isTable(node: PMNode | null | undefined): node is PMNode {
 	return node?.type.spec.tableRole === 'table';
@@ -27,7 +30,38 @@ function movedSpec(oldTable: PMNode, oldStart: number, newTable: PMNode, newStar
 	return out;
 }
 
-export const tableAlignment = new Plugin({
+function sideOf(delimiter: string | undefined): CellAlign | null {
+	const left = delimiter?.startsWith(':');
+	const right = delimiter?.endsWith(':');
+	return left && right ? 'center' : right ? 'right' : left ? 'left' : null;
+}
+
+/** each cell set to its column's side, read by the canvas cell view as a table's printed edges are */
+function sideDecorations(doc: PMNode): DecorationSet {
+	const out: Decoration[] = [];
+	doc.descendants((table, pos) => {
+		if (!isTable(table)) return !table.isTextblock;
+		const spec = String(table.attrs.colspec ?? '').split('|');
+		if (!spec.some(sideOf)) return false;
+		const map = TableMap.get(table);
+		for (const at of new Set(map.map)) {
+			const side = sideOf(spec[map.colCount(at)]);
+			if (!side) continue;
+			const from = pos + 1 + at;
+			const edges: TableRuleSpec = { edgeTop: null, edgeBottom: null, edgeLeft: false, edgeRight: false, edgeAlign: side };
+			out.push(Decoration.node(from, from + table.nodeAt(at)!.nodeSize, {}, edges));
+		}
+		return false;
+	});
+	return out.length ? DecorationSet.create(doc, out) : DecorationSet.empty;
+}
+
+export const tableAlignment: Plugin<DecorationSet> = new Plugin<DecorationSet>({
+	state: {
+		init: (_config, state) => sideDecorations(state.doc),
+		apply: (tr, old) => (!tr.docChanged ? old : typedInParagraph(tr) ? old.map(tr.mapping, tr.doc) : sideDecorations(tr.doc))
+	},
+	props: { decorations: (state) => tableAlignment.getState(state) },
 	appendTransaction(trs, oldState, state) {
 		if (!trs.some((t) => t.docChanged)) return null;
 		const mapping = new Mapping();

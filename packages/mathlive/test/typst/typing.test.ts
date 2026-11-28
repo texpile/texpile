@@ -186,6 +186,7 @@ describe('typing in a Typst field', () => {
   it('reads a backslash command as the LaTeX it spells, and a lone backslash as a line break', () => {
     expect(typed('\\frac{1}{2} + \\alpha x')).toBe('1/2 + alpha x');
     expect(typed('\\sqrt[3]{x}')).toBe('root(3, x)');
+    expect(typed('\\sqrt⏎x')).toBe('sqrt(x)');
     expect(typed('\\foo + 1')).toBe('foo + 1');
     expect(typed('a \\ b')).toBe('a \\\nb');
     expect(typed('a\\\\b')).toBe('a \\\nb');

@@ -4,7 +4,7 @@ import { childrenOf, LineState, type PmNode, type Reader } from '$lib/languages/
 function alignmentOf(cell: string): string {
 	const left = cell.startsWith(':');
 	const right = cell.endsWith(':');
-	if (left && right) return ':--:';
+	if (left && right) return ':---:';
 	return left ? ':---' : right ? '---:' : '---';
 }
 

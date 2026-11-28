@@ -301,7 +301,7 @@
 		{/if}
 	</div>
 
-	<div class="border-surface-200-800 flex items-center gap-1.5 border-t pt-1.5">
+	<div class="border-surface-200-800 flex flex-wrap items-center gap-1.5 border-t pt-1.5">
 		{#if canAddToDictionary()}
 			<button
 				class="btn btn-xs preset-outlined-surface-200-800 hover:preset-tonal flex-1 justify-center gap-1 text-xs"

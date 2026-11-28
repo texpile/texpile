@@ -203,7 +203,8 @@ export function proofreadPlugin(language: () => SpellLanguage | null): Plugin {
 			// the library searches the whole page for its own suggestion box on every key; the box here is Texpile's
 			handleKeyDown: undefined,
 			handleClick(view, pos, event) {
-				if (onOldWords(view, event)) return false;
+				// a right click opens the context menu alone
+				if (event.button !== 0 || onOldWords(view, event)) return false;
 				word = (event.target as Element).getBoundingClientRect();
 				const mark = proofreadOf(view.state)?.getState(view.state)?.decor.find(pos, pos)[0];
 				clicked = mark ? { view, from: mark.from, to: mark.to } : null;
