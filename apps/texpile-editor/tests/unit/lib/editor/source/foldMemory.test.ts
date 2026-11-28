@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import { codeFolding, foldable, foldedRanges, foldEffect, foldService, unfoldEffect } from '@codemirror/language';
+import { codeFolding, ensureSyntaxTree, foldable, foldedRanges, foldEffect, foldService, unfoldEffect } from '@codemirror/language';
 import { foldRangeAt } from '$lib/languages/latex/intellisense/fold';
 import { latex } from '$lib/languages/latex/source/latexLanguage';
 import { docPositions } from '$lib/workspace/docPositions';
@@ -41,6 +41,7 @@ describe('source fold memory', () => {
 	it('folds the same section again after lines were added above it on disk', async () => {
 		const first = open(PAPER);
 		const method = first.state.doc.line(3);
+		ensureSyntaxTree(first.state, first.state.doc.length, 5000);
 		first.dispatch({ effects: foldEffect.of(foldable(first.state, method.from, method.to)!) });
 		first.destroy();
 
@@ -56,6 +57,7 @@ describe('source fold memory', () => {
 		try {
 			const view = open(PAPER);
 			const method = view.state.doc.line(3);
+			ensureSyntaxTree(view.state, view.state.doc.length, 5000);
 			view.dispatch({ effects: foldEffect.of(foldable(view.state, method.from, method.to)!) });
 			expect(docPositions.get(FILE)?.folds).toHaveLength(1);
 			view.dispatch({ changes: { from: method.from, to: view.state.doc.line(5).to + 1 }, userEvent: 'delete' });
