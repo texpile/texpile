@@ -9,11 +9,11 @@ section: AI and integrations
 
 # AI Assistant
 
-Texpile includes no AI. It works with an agent you install and sign in to yourself: chat with it in the [Agent tab](agent-panel.md), rewrite a selection with [Refine](refine.md), turn a picture into source with [Convert to LaTeX](convert-to-latex.md), or let it read your editor through the [MCP server](mcp.md). Desktop app only.
+Texpile includes no AI. It works with an agent you install and sign in to yourself: chat with it in the [Agent tab](agent-panel.md), rewrite a selection with [Refine](refine.md), turn a picture into source with [Convert to LaTeX](convert-to-latex.md), write math from a phrase in the math search, or let it read your editor through the [MCP server](mcp.md). Desktop app only.
 
 ## Set up an agent
 
-Install the agent and sign in outside Texpile, then pick it from the **Agent** menu in `Preferences › AI agent`. The Agent tab, Refine, [Proofread with AI](../spell-check.md#proofread-with-ai) and Convert to LaTeX all use the one agent picked there. **Test agent**, under the menu, sends it a short request and shows how long it took to answer.
+Install the agent and sign in outside Texpile, then pick it from the **Agent** menu in `Preferences › AI agent`. The Agent tab, Refine, [Proofread with AI](../spell-check.md#proofread-with-ai), Convert to LaTeX and From your words all use the one agent picked there. **Test agent**, under the menu, sends it a short request and shows how long it took to answer.
 
 | Agent       | Sign in from a terminal | Plan                                               |
 | ----------- | ----------------------- | -------------------------------------------------- |
@@ -25,9 +25,9 @@ Install the agent and sign in outside Texpile, then pick it from the **Agent** m
 
 A local model or your own API key runs through OpenCode. See [Other models and API keys](other-models.md).
 
-**Custom command** runs any command that speaks the Agent Client Protocol, such as `goose acp`. Type the command in the box under the menu.
+**Custom** runs any command that speaks the Agent Client Protocol, such as `goose acp`. Type the command in the box under the menu.
 
-The agent keeps running while you write and closes after 15 minutes idle. For Refine, Proofread with AI and Convert to LaTeX its tools are turned off, and it answers from the text Texpile sends.
+The agent keeps running while you write and closes after 15 minutes idle. For Refine, Proofread with AI, Convert to LaTeX and From your words its tools are turned off, and it answers from the text Texpile sends.
 
 The menu lists the agents Texpile finds. Each agent it does not find has an **Install** item at the end of the menu, which opens that agent's install page. If the agent is installed in a folder Texpile does not search, add that folder in `Preferences › Programs & Compiler › Other folders` and reopen Preferences.
 
@@ -44,6 +44,6 @@ The menu lists the agents Texpile finds. Each agent it does not find has an **In
 
 ## Turn off AI
 
-Turn off **Use AI features**, at the top of `Preferences › AI agent`, to hide Refine, Proofread with AI, Convert to LaTeX, the Agent tab and the MCP server and start no agent. Turn it on to bring them back with your earlier choices. The MCP server stays off until you turn it on again.
+Turn off **Use AI features**, at the top of `Preferences › AI agent`, to hide Refine, Proofread with AI, Convert to LaTeX, From your words, the Agent tab and the MCP server and start no agent. Turn it on to bring them back with your earlier choices. The MCP server stays off until you turn it on again.
 
 What each feature sends is in [Privacy](../reference/privacy.md).

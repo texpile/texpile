@@ -39,4 +39,6 @@ Proofread with AI checks the spell check's findings with an AI model. It drops f
 
 It starts once you pick an agent in Preferences › AI agent, and uses the Proofread model picked there. Turn it off in Preferences › Spelling & Grammar › Proofread with AI. See [Set up an agent](ai-assistant/README.md#set-up-an-agent).
 
-A few seconds after you stop typing, the paragraphs on screen go to the service with equations left out. Wording suggestions can be turned off. Add terms to the dictionary, on by default, lets the model add names, abbreviations and field terms to your dictionary, and a message lists each word it added with an Undo button.
+A few seconds after you stop typing, the paragraphs on screen go to the agent with equations left out. Wording suggestions can be turned off. Add terms to the dictionary, on by default, lets the model add names, abbreviations and field terms to your dictionary, and a message lists each word it added with an Undo button.
+
+To check a whole document at once, click **Proofread with AI** in the [Problems](build-and-preview/problems.md) tab and choose **Proofread this file** or **Proofread project**. A progress line counts the paragraphs, and **Stop** ends the run.

@@ -38,6 +38,8 @@ Ctrl A in a table cell or a caption selects just that field. Press it again for 
 
 Press Tab or Ctrl Space to find a symbol by its name or by what it means, such as `not eq` or `arrow right`. Enter inserts it. With an empty slot ahead, Tab moves to that slot first.
 
+A phrase of two or more words also offers **From your words**. Enter asks the [AI agent](ai-assistant/README.md) to write it as math.
+
 ## Delete a figure or an equation
 
 Next to a figure, the first Backspace selects it and the second deletes it. An empty equation turns red first, then goes.

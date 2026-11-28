@@ -8,7 +8,7 @@ order: 1
 
 Chat with an AI agent that reads and edits files in the open folder and runs commands there. It uses the agent picked in `Preferences › AI agent`. The agent's name at the right end of the bottom panel's tabs opens that page.
 
-The robot button at the top of the PDF, or in the title bar while the PDF is closed, opens the tab with the cursor in the message box. `Ctrl Alt I` does the same (`Control Cmd I` on macOS). Click the button again to hide the bottom panel.
+The Agent button at the top of the PDF, or in the title bar while the PDF is closed, opens the tab with the cursor in the message box. `Ctrl Alt I` does the same (`Control Cmd I` on macOS). Click the button again to hide the bottom panel.
 
 > [!REQUIRES] an [AI agent](README.md#set-up-an-agent) installed outside Texpile
 

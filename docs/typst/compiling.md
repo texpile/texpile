@@ -5,7 +5,7 @@ order: 7
 
 # Compiling
 
-A Typst project shows a [live preview](live-preview.md) in place of a compile. **Show PDF** in the title bar opens it, and **Live** at the top of the preview closes it. To save a PDF, [export](export.md) the document.
+A Typst project shows a [live preview](live-preview.md) in place of a compile. **PDF** in the title bar opens it, and **Live** at the top of the preview closes it. To save a PDF, [export](export.md) the document.
 
 ## Compile to a PDF file instead
 
