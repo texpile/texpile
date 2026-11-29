@@ -5,6 +5,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-11-29
+
 - feat: canvas visual editor, vastly improved performance with no file limits (by @louisqli)
 - feat: AI proofreading (by @louisqli)
 - feat: Problems tab (by @louisqli)
