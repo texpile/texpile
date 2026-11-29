@@ -221,6 +221,15 @@ export function zoomScript(sideGap: number): string {
 			reportView();
 		}, 150);
 	}, { capture: true, passive: true });
+	// at fit width a pane resize changes the percent
+	var resizeReport = 0;
+	window.addEventListener('resize', function () {
+		clearTimeout(resizeReport);
+		resizeReport = setTimeout(function () {
+			reply('zoom', percent());
+			reportView();
+		}, 300);
+	});
 	// an edit adds or drops pages without a scroll
 	var pagesReport = 0;
 	new MutationObserver(function () {
