@@ -58,13 +58,10 @@ export function copiedImagesIn(body: ParentNode): CopiedImage[] {
 /** the picture points at `src`, and no longer says where it came from */
 export function setCopiedImageSrc(image: CopiedImage, src: string): void {
 	const node = copiedNodeOf(image.element);
-	// a path only, never a url such as javascript: (a drive letter is one character)
-	if (!node || /^[a-z][a-z0-9+.-]+:/i.test(src)) return;
+	if (!node) return;
 	delete node.paths;
 	node.attrs = { ...node.attrs, src };
 	image.element.setAttribute(NODE_ATTRS, JSON.stringify(node));
-	if (image.element.hasAttribute('imageplugin-src')) image.element.setAttribute('imageplugin-src', src);
-	if (image.element.tagName === 'IMG') image.element.setAttribute('src', src);
 }
 
 const SRC_START = '{("<';
