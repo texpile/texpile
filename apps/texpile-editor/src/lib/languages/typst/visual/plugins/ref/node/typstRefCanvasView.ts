@@ -1,10 +1,10 @@
 // `@target` drawn as TypstRefDisplay drew it: the reference as it will read, in the reference color or red when nothing
-// answers to it; a click opens its citation form
+// answers to it; a click goes to a label in this document and opens the form for anything else
 import type { Node as PMNode } from 'prosemirror-model';
 import type { Component } from 'svelte';
 import type { CanvasNodeViewConstructor, StyleLook, ViewElementRef } from '$lib/editor/canvas';
 import { caretToChip, setLook } from '$lib/editor/canvas';
-import { isReadOnly, referenceStore, settingsPanelOffer, type PanelProps } from '$lib/languages/typst/visual/core';
+import { isReadOnly, jumpToLabel, labelPos, referenceStore, settingsPanelOffer, type PanelProps } from '$lib/languages/typst/visual/core';
 import TypstRefPopover from './TypstRefPopover.svelte';
 import { refNumbersOf } from './refNumbers.svelte';
 import { typstRefFace } from './typstRefFace';
@@ -57,6 +57,11 @@ export function typstRefCanvasView(parse: (source: string) => PMNode): CanvasNod
 		dom.states = { hover: { backgroundColor: face.known ? 'var(--color-ref-bg)' : 'var(--color-ref-broken-bg)' } };
 		dom.hint = face.title;
 		dom.on.click = () => {
+			const target = String(node.attrs.target ?? '');
+			if (target && labelPos(view.state.doc, target) !== null) {
+				jumpToLabel(view, target);
+				return true;
+			}
 			const pos = getPos();
 			const box = pos === undefined ? null : (view.nodeDOM(pos) as ViewElementRef | null)?.getBoundingClientRect();
 			if (pos === undefined || !box || isReadOnly.current) return true;

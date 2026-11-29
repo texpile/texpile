@@ -42,3 +42,4 @@ export { decorationAttrsOf } from './decorations/decorationAttrs';
 export { registerDecorationLook, registerDecorationLookPrefix } from './decorations/decorationLooks';
 export { formulaElement, formulaSourceOf } from './math/mathReplaced';
 export { iconContent } from './paint/media/iconPaths';
+export { JUMP_FLASH_MS, type JumpFlashSpec } from './paint/jumpFlash';

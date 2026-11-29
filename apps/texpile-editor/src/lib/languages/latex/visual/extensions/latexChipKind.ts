@@ -3,7 +3,7 @@ import type { EditorView } from 'prosemirror-view';
 import type { DrawnChipKind } from '$lib/editor/visual/extensions/drawnChips/chipKind';
 import { chipReplacement } from '$lib/editor/visual/extensions/drawnChips/chipReparse';
 import { treeToProseMirror } from '$lib/languages/latex/parser/tree/importTree';
-import { jumpToLabel } from './ref/jumpToLabel';
+import { jumpToLabel } from '$lib/editor/visual/extensions/reference/jumpToLabel';
 import { latexChipSettings } from '../core/latexChipSettings';
 import { macroCaret, macroFooter } from '../core/own/macroFooter';
 import { figureEditAction } from './figureEditAction';

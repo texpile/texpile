@@ -179,6 +179,10 @@ html {
 
 	/* the "you are here" flash after a SyncTeX, mode-switch or reference jump */
 	--jump-flash: var(--color-warning-400);
+	--jump-flash-fill: light-dark(
+		color-mix(in srgb, var(--jump-flash) 50%, transparent),
+		color-mix(in srgb, var(--jump-flash) 30%, transparent)
+	);
 	/* draft mode: the band around the paragraph being edited */
 	--draft-band: var(--color-warning-300);
 
