@@ -63,7 +63,12 @@ import { tablePlaceholderPlugin } from '$lib/editor/visual/extensions/table/tabl
 import { createWordCountPlugin } from '$lib/editor/visual/extensions/wordcount/wordCountPlugin';
 import { typstProse } from '$lib/workspace/wordCount/proseWords';
 import { createTocPlugin } from '$lib/editor/visual/extensions/tableofcontents/tocPlugin';
-import { itemLabelsWithBullets, listNumbersPlugin, TYPST_BULLETS } from '$lib/editor/visual/extensions/listNumbers/listNumbers';
+import {
+	isEmptyParagraph,
+	itemLabelsWithBullets,
+	listNumbersPlugin,
+	TYPST_BULLETS
+} from '$lib/editor/visual/extensions/listNumbers/listNumbers';
 import { createPersistentSelectionPlugin } from '$lib/editor/visual/extensions/persistentSelection/persistentSelectionPlugin';
 import { proofreadPlugin, spellClickBoundaryPlugin, spellProblemKeymap } from '$lib/editor/spellcheck/spellcheckplugin';
 import { typedWordPlugin } from '$lib/editor/spellcheck/proofreadHold';
@@ -89,6 +94,12 @@ import { toLf } from '$lib/workspace/edits/lineEndings';
 
 // typst-flavored autoformat: = headings, ``` fences, - / + / 1. lists. Deliberately no task
 // rule: the serializer has no typst form for a checkbox, so a task list must not be creatable.
+// an item written `5.` prints 5 and the `+` items after it count on from there; an empty paragraph saves as nothing
+const typstNumbering = {
+	explicit: (node: PmNode): number | null => (typeof node.attrs.typNumber === 'number' ? node.attrs.typNumber : null),
+	writesNothing: isEmptyParagraph
+};
+
 const typInputRules = [
 	textblockTypeInputRule(/^(={1,6})\s$/, typSchema.nodes.heading, (m) => ({ level: m[1].length })),
 	textblockTypeInputRule(/^```$/, typSchema.nodes.code_block, { env: 'fence', args: '' }),
@@ -259,7 +270,7 @@ export function typstEditorPlugins(setup: TypstEditorSetup): Plugin[] {
 		tablePlaceholderPlugin(),
 		createWordCountPlugin(typstProse),
 		createTocPlugin(),
-		listNumbersPlugin(itemLabelsWithBullets(TYPST_BULLETS)),
+		listNumbersPlugin(itemLabelsWithBullets(TYPST_BULLETS, typstNumbering)),
 		createPersistentSelectionPlugin(),
 		spellClickBoundaryPlugin, // must precede proofreadPlugin; see its comment
 		proofreadPlugin(spellLanguage),

@@ -58,7 +58,12 @@ import { placeholderPlugin } from '$lib/editor/visual/extensions/placeholderplug
 import { tablePlaceholderPlugin } from '$lib/editor/visual/extensions/table/tablePlaceholderPlugin';
 import { createWordCountPlugin } from '$lib/editor/visual/extensions/wordcount/wordCountPlugin';
 import { createTocPlugin } from '$lib/editor/visual/extensions/tableofcontents/tocPlugin';
-import { itemLabelsWithBullets, listNumbersPlugin, MARKDOWN_BULLETS } from '$lib/editor/visual/extensions/listNumbers/listNumbers';
+import {
+	isEmptyParagraph,
+	itemLabelsWithBullets,
+	listNumbersPlugin,
+	MARKDOWN_BULLETS
+} from '$lib/editor/visual/extensions/listNumbers/listNumbers';
 import { createPersistentSelectionPlugin } from '$lib/editor/visual/extensions/persistentSelection/persistentSelectionPlugin';
 import { proofreadPlugin, spellClickBoundaryPlugin, spellProblemKeymap } from '$lib/editor/spellcheck/spellcheckplugin';
 import { typedWordPlugin } from '$lib/editor/spellcheck/proofreadHold';
@@ -202,7 +207,7 @@ export function markdownEditorPlugins(setup: MarkdownEditorSetup): Plugin[] {
 		tablePlaceholderPlugin(),
 		createWordCountPlugin(),
 		createTocPlugin(),
-		listNumbersPlugin(itemLabelsWithBullets(MARKDOWN_BULLETS)),
+		listNumbersPlugin(itemLabelsWithBullets(MARKDOWN_BULLETS, { writesNothing: isEmptyParagraph })),
 		createPersistentSelectionPlugin(),
 		spellClickBoundaryPlugin, // must precede proofreadPlugin; see its comment
 		proofreadPlugin(spellLanguage),

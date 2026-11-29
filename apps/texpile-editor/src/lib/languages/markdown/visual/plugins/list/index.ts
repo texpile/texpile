@@ -38,6 +38,8 @@ function itemNumber(node: Node, ctx: Ctx): number {
 	if (ctx.parent) {
 		for (let i = ctx.index - 1; i >= 0; i--) {
 			const prev = ctx.parent.child(i);
+			// an empty paragraph is written as nothing, so the items around it are one list
+			if (prev.type.name === 'paragraph' && prev.content.size === 0) continue;
 			if (!sameList(prev, first)) break;
 			first = prev;
 			distance++;

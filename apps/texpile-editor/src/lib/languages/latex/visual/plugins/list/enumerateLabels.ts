@@ -1,4 +1,5 @@
 import { bulletItems, orderedRuns, printedValue, type ItemLabels, type NumberStyle } from '$lib/languages/latex/visual/core';
+import { continuesList, opensItsSourceList, runOptionsNode } from '$lib/languages/latex/visual/core/document';
 import type { Node as PMNode } from 'prosemirror-model';
 
 const KERNEL_LABELS = ['\\arabic*.', '(\\alph*)', '\\roman*.', '\\Alph*.'];
@@ -21,6 +22,18 @@ function optionsOf(envArgs: unknown): ListOptions {
 		start: start ? Number(start) : null,
 		resume: /(?:^|,)\s*resume\*?\s*(?:,|$)/.test(inner)
 	};
+}
+
+const COUNTERS = ['enumi', 'enumii', 'enumiii', 'enumiv'];
+
+/** the count after a \setcounter or \addtocounter of this depth's counter */
+function countAfterSetup(preBody: unknown, depth: number, count: number): number {
+	if (typeof preBody !== 'string') return count;
+	const counter = COUNTERS[Math.min(depth, 3)];
+	let value = count;
+	for (const m of preBody.matchAll(/\\(setcounter|addtocounter)\s*\{\s*(\w+)\s*\}\s*\{\s*(-?\d+)\s*\}/g))
+		if (m[2] === counter) value = m[1] === 'setcounter' ? Number(m[3]) : value + Number(m[3]);
+	return value;
 }
 
 function printedLabel(template: string, value: number, enumerateShort: boolean): string {
@@ -53,7 +66,8 @@ function printedBullet(template: string): string {
 function bulletLabels(doc: PMNode, out: ItemLabels): void {
 	for (const { node, pos, depth } of bulletItems(doc)) {
 		const label = optionsOf(node.attrs.envArgs).label;
-		out.set(pos, (label !== null && printedBullet(label)) || KERNEL_BULLETS[Math.min(depth, 3)]);
+		if (typeof node.attrs.itemLabel === 'string') out.set(pos, '');
+		else out.set(pos, (label !== null && printedBullet(label)) || KERNEL_BULLETS[Math.min(depth, 3)]);
 	}
 }
 
@@ -61,10 +75,16 @@ export function enumerateLabels(doc: PMNode): ItemLabels {
 	const out: ItemLabels = new Map();
 	bulletLabels(doc, out);
 	const last: number[] = [];
-	for (const run of orderedRuns(doc, (a, b) => a.attrs.envKey === b.attrs.envKey)) {
-		const options = optionsOf(run.items[0].node.attrs.envArgs);
+	// counted as the save writes the environments: an item Enter made has no source list and continues its neighbour's
+	for (const run of orderedRuns(doc, continuesList)) {
+		const { node, parent, index } = run.items[0];
+		const opener = runOptionsNode(node, { parent, index });
+		// a list Tab made inside its own source list is written without that list's options
+		const own = opensItsSourceList(opener, parent);
+		const options = optionsOf(own ? opener.attrs.envArgs : null);
 		const template = options.label ?? KERNEL_LABELS[Math.min(run.depth, 3)];
 		let value = options.resume ? (last[run.depth] ?? 0) : (options.start ?? 1) - 1;
+		value = countAfterSetup(own ? opener.attrs.preBody : null, run.depth, value);
 		for (const item of run.items) {
 			if (typeof item.node.attrs.itemLabel === 'string') {
 				out.set(item.pos, '');
@@ -72,6 +92,9 @@ export function enumerateLabels(doc: PMNode): ItemLabels {
 			}
 			value += 1;
 			out.set(item.pos, printedLabel(template, value, options.short));
+			item.node.descendants((n) => {
+				if (n.type.name === 'inline_latex' || n.type.name === 'raw_latex') value = countAfterSetup(n.textContent, run.depth, value);
+			});
 		}
 		last[run.depth] = value;
 	}

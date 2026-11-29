@@ -66,7 +66,9 @@ export function listLatex(node: Node, ctx: Ctx, core: LatexSaveCore): string {
 			const alone = labelled && !inner.trim() && node.childCount > first + 1 && node.child(first + 1).type.name !== 'list';
 			// a comment on the \item's own line would read back as part of it
 			const gap = labelled?.glued ? '' : inner.startsWith('%') ? '\n' : ' ';
-			parts.push(alone ? `${itemCmd} \\par` : `${itemCmd}${gap}${guardItemBody(inner)}`);
+			// an empty item ends its line, or the next \item is written on it
+			const empty = !inner && node.childCount === first + 1;
+			parts.push(alone ? `${itemCmd} \\par` : empty ? `${itemCmd}\n` : `${itemCmd}${gap}${guardItemBody(inner)}`);
 		} else parts.push('\n' + inner); // continuation block within the same item
 	});
 

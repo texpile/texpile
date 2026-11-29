@@ -33,7 +33,7 @@ const BOX_MARKER_LOOK: StyleLook = {
 function labelOf(decorations: readonly Decoration[]): string | null {
 	for (const decoration of decorations) {
 		const label = decorationAttrsOf(decoration)['data-item-label'];
-		if (label) return label;
+		if (typeof label === 'string') return label;
 	}
 	return null;
 }
@@ -66,8 +66,11 @@ export function listNodeView(
 	const kind = dom.getAttribute('data-list-kind');
 	const described = node.attrs.envName === 'description';
 	function markerOf(at: readonly Decoration[], from: PMNode): string | null {
-		if (kind === 'ordered') return `${labelOf(at) ?? countedLabel(from, view, getPos())} `;
-		return kind === 'bullet' && !described ? `${labelOf(at) ?? DEFAULT_BULLET} ` : null;
+		const label = labelOf(at);
+		// '' is an \item[label] item, which shows its own label in the text
+		if (label === '') return null;
+		if (kind === 'ordered') return `${label ?? countedLabel(from, view, getPos())} `;
+		return kind === 'bullet' && !described ? `${label ?? DEFAULT_BULLET} ` : null;
 	}
 	const marker = markerOf(decorations, node);
 	setLook(dom, described ? DESCRIPTION_LOOK : LIST_LOOK);

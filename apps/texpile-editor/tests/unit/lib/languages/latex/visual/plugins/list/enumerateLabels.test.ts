@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Fragment, Slice } from 'prosemirror-model';
 import { parseLatexFile } from '$lib/workspace/latexRoundtrip';
 import { enumerateLabels } from '$lib/languages/latex/visual/plugins/list/enumerateLabels';
 
@@ -19,6 +20,17 @@ describe('enumerate labels', () => {
 				'\\begin{enumerate}\n\\item a\n\\begin{enumerate}\n\\item x\n\\item[(*)] y\n\\item z\n\\end{enumerate}\n\\end{enumerate}\n\\begin{enumerate}[label=(\\roman*), start=3]\n\\item c\n\\end{enumerate}'
 			)
 		).toEqual(['1.', '(a)', '', '(b)', '(iii)']);
+	});
+});
+
+describe('an item Enter makes', () => {
+	it('counts on in its list, which keeps its start', () => {
+		const { doc } = parseLatexFile(
+			'\\documentclass{article}\n\\begin{document}\n\\begin{enumerate}[start=3]\n\\item a\n\\item b\n\\end{enumerate}\n\\end{document}\n'
+		);
+		const made = doc.type.schema.nodes.list.createAndFill({ kind: 'ordered' })!;
+		for (const at of [0, doc.firstChild!.nodeSize])
+			expect([...enumerateLabels(doc.replace(at, at, new Slice(Fragment.from(made), 0, 0))).values()]).toEqual(['3.', '4.', '5.']);
 	});
 });
 
