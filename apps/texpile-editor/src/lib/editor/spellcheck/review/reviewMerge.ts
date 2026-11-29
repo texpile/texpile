@@ -15,22 +15,40 @@ function escapeRegExp(text: string): string {
 	return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** the quote in the reading, as written or with its spaces read loosely; the first occurrence */
-export function findQuote(reading: string, quote: string): { offset: number; length: number } | null {
-	const at = reading.indexOf(quote);
-	if (at >= 0) return { offset: at, length: quote.length };
-	const loose = new RegExp(quote.trim().split(/\s+/).map(escapeRegExp).join('\\s+'));
-	const found = loose.exec(reading);
-	return found ? { offset: found.index, length: found[0].length } : null;
+type Span = { offset: number; length: number };
+
+const WORD_CHAR = /[\p{L}\p{N}]/u;
+
+function cutsWord(inside: string | undefined, outside: string | undefined): boolean {
+	return !!inside && !!outside && WORD_CHAR.test(inside) && WORD_CHAR.test(outside);
+}
+
+/** "increase" inside "increases" is another word */
+function wholeWords(reading: string, offset: number, length: number): boolean {
+	return !cutsWord(reading[offset], reading[offset - 1]) && !cutsWord(reading[offset + length - 1], reading[offset + length]);
+}
+
+/** the quote in the reading, as written or with its spaces read loosely; the first occurrence of whole words */
+export function findQuote(reading: string, quote: string): Span | null {
+	for (let at = reading.indexOf(quote); at >= 0; at = reading.indexOf(quote, at + 1))
+		if (wholeWords(reading, at, quote.length)) return { offset: at, length: quote.length };
+	const loose = new RegExp(quote.trim().split(/\s+/).map(escapeRegExp).join('\\s+'), 'g');
+	for (const found of reading.matchAll(loose))
+		if (wholeWords(reading, found.index, found[0].length)) return { offset: found.index, length: found[0].length };
+	return null;
+}
+
+/** where the finding's words are in the reading; a review carried through an edit finds its quotes again */
+export function ownSpan(reading: ReviewReading, own: OwnFinding): Span | null {
+	const { text } = reading;
+	if (text.slice(own.at, own.at + own.quote.length) === own.quote && wholeWords(text, own.at, own.quote.length))
+		return { offset: own.at, length: own.quote.length };
+	return findQuote(text, own.quote);
 }
 
 function ownMatch(reading: ReviewReading, own: OwnFinding, language: SpellLanguage): LintMatch | null {
 	if (own.replacement === own.quote || OVER_FORMULA.test(own.quote) || OVER_FORMULA.test(own.replacement)) return null;
-	// a review carried through an edit finds its quotes again
-	const span =
-		reading.text.slice(own.at, own.at + own.quote.length) === own.quote
-			? { offset: own.at, length: own.quote.length }
-			: findQuote(reading.text, own.quote);
+	const span = ownSpan(reading, own);
 	if (!span) return null;
 	const rule = AI_RULES[own.kind];
 	const replacements = [own.replacement];
