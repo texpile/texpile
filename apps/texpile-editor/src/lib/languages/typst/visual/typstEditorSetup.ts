@@ -105,7 +105,11 @@ const typInputRules = [
 	textblockTypeInputRule(/^```$/, typSchema.nodes.code_block, { env: 'fence', args: '' }),
 	wrappingListInputRule<ListAttributes>(/^\s?[-*]\s$/, { kind: 'bullet' }),
 	wrappingListInputRule<ListAttributes>(/^\s?\+\s$/, { kind: 'ordered' }),
-	wrappingListInputRule<ListAttributes>(/^\s?\d+\.\s$/, { kind: 'ordered' }),
+	// `5. ` keeps its number as typst does; `1. ` counts on
+	wrappingListInputRule<ListAttributes>(/^\s?(\d+)\.\s$/, ({ match }) => {
+		const typed = Number(match[1]);
+		return { kind: 'ordered', typNumber: typed === 1 ? null : typed };
+	}),
 	// "--- " (or the em dash the dash rules already made of it) alone on a line: divider
 	new InputRule(/^(?:---|—)\s$/, (state, _m, start, end) =>
 		state.tr.replaceRangeWith(start, end, typSchema.nodes.horizontal_rule.create())
