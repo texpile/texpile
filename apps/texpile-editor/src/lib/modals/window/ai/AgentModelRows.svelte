@@ -4,7 +4,9 @@
 	import { agentModels } from '$lib/ai/agent/agentModels';
 	import { agentName } from '$lib/ai/agent/aiAgent.svelte';
 	import type { AiAgent } from '$lib/ai/agent/aiAgents';
+	import { settings, updateSettings } from '$lib/settings';
 	import PrefsRow from '../rows/PrefsRow.svelte';
+	import PrefsSwitchRow from '../rows/PrefsSwitchRow.svelte';
 	import AgentModelSelect from './AgentModelSelect.svelte';
 	import { openPreferencesAt } from '$lib/stores/dialogStore';
 	import { m } from '$lib/paraglide/messages';
@@ -14,6 +16,10 @@
 	const list = $derived(agentModels(props.agent));
 	const name = $derived(agentName(props.agent));
 </script>
+
+{#snippet mathWords()}
+	<PrefsSwitchRow id="ai-math-words" checked={settings.current.mathFromWords} onChange={(v) => updateSettings({ mathFromWords: v })} />
+{/snippet}
 
 {#await list}
 	<p class="text-muted flex items-center gap-2 py-2 text-xs">
@@ -29,6 +35,8 @@
 			{/snippet}
 			{#snippet children(def)}<AgentModelSelect agent={props.agent} task="proofread" {models} label={def.label()} />{/snippet}
 		</PrefsRow>
+		<!-- under Proofread because it runs on that model -->
+		<div class="pl-4">{@render mathWords()}</div>
 		<PrefsRow id="ai-model-refine">
 			{#snippet children(def)}<AgentModelSelect agent={props.agent} task="refine" {models} label={def.label()} />{/snippet}
 		</PrefsRow>
@@ -42,5 +50,6 @@
 		<p class="text-error-ink py-2 text-xs leading-relaxed [overflow-wrap:anywhere]">
 			{m.prefs_ai_model_failed({ agent: name, error: result.error })}
 		</p>
+		{@render mathWords()}
 	{/if}
 {/await}

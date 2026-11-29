@@ -279,13 +279,20 @@ const STATIC_ROWS = [
 
 	{ id: 'ai-on', tab: 'ai', label: () => m.prefs_ai_on(), note: () => m.prefs_ai_on_note() },
 	{ id: 'ai-agent', tab: 'ai', label: () => m.prefs_ai_agent() },
-	{ id: 'ai-math-words', tab: 'ai', label: () => m.prefs_ai_math_words(), note: () => m.prefs_ai_math_words_note() },
 	{
 		id: 'ai-model-proofread',
 		tab: 'ai',
 		section: 'aiModels',
 		label: () => m.prefs_ai_model_proofread(),
 		note: () => m.prefs_ai_model_proofread_note(),
+		shown: aiModelsShown
+	},
+	{
+		id: 'ai-math-words',
+		tab: 'ai',
+		section: 'aiModels',
+		label: () => m.prefs_ai_math_words(),
+		note: () => m.prefs_ai_math_words_note(),
 		shown: aiModelsShown
 	},
 	{

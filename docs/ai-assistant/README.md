@@ -37,7 +37,7 @@ The menu lists the agents Texpile finds. Each agent it does not find has an **In
 
 | Task             | Default for Claude Code | Used for                                                                 |
 | ---------------- | ----------------------- | ------------------------------------------------------------------------ |
-| Proofread        | Haiku                   | Proofread with AI, which runs often                                      |
+| Proofread        | Haiku                   | Proofread with AI, which runs often, and From your words                 |
 | Refine           | Sonnet                  | Refine                                                                   |
 | Convert pictures | Opus                    | Convert to LaTeX and Paste as LaTeX. A strong model draws diagrams best. |
 | Agent tab        | Agent default           | The starting model of a new chat. Each chat can change it.               |
