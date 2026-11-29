@@ -6,6 +6,7 @@
 		url: string;
 		size: { w: number; h: number };
 		region: PictureRegion | null;
+		maxHeight: string;
 		onpick: (region: PictureRegion | null) => void;
 	};
 	const props: Props = $props();
@@ -54,7 +55,8 @@
 		src={props.url}
 		alt=""
 		draggable="false"
-		class="rounded-base block max-h-[45vh] max-w-full"
+		class="rounded-base block max-w-full"
+		style:max-height={props.maxHeight}
 		bind:clientWidth={shownWidth}
 		bind:clientHeight={shownHeight}
 	/>
