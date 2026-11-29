@@ -43,10 +43,9 @@ import {
 	bulletListInputRule,
 	orderedListInputRule,
 	wrappingListInputRule,
-	listKeymap,
 	createDedentListCommand
 } from 'prosemirror-flat-list';
-import { indentListItem } from '$lib/editor/visual/extensions/listIndent/listIndent';
+import { indentListItem, listKeymapNestingUnderItem } from '$lib/editor/visual/extensions/listIndent/listIndent';
 import { inputRules, InputRule, smartQuotes, ellipsis, undoInputRule } from 'prosemirror-inputrules';
 import { selectFigureBackward, selectFigureForward } from '$lib/editor/visual/figureDeleteGuard';
 import { deleteEmptyBlockBackward, deleteEmptyBlockForward } from '$lib/editor/visual/emptyBlockDelete';
@@ -157,7 +156,7 @@ export function latexEditorPlugins(setup: LatexEditorSetup): Plugin[] {
 		keymap({ Backspace: deleteEmptyBlockBackward, Delete: deleteEmptyBlockForward }),
 		keymap({ Backspace: selectFigureBackward, Delete: selectFigureForward }),
 		keymap({ Enter: enterKeepingListEnvironment }),
-		keymap(listKeymap),
+		keymap(listKeymapNestingUnderItem),
 		inputRules({
 			rules: [
 				// a LaTeX list holds bullets and numbers only: a task or toggle item saved as a plain \item

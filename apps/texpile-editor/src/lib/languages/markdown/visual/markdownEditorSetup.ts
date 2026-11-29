@@ -21,10 +21,9 @@ import {
 	orderedListInputRule,
 	taskListInputRule,
 	wrappingListInputRule,
-	listKeymap,
-	createIndentListCommand,
 	createDedentListCommand
 } from 'prosemirror-flat-list';
+import { indentListItem, listKeymapNestingUnderItem } from '$lib/editor/visual/extensions/listIndent/listIndent';
 import { inputRules, textblockTypeInputRule, wrappingInputRule, InputRule, undoInputRule } from 'prosemirror-inputrules';
 import { selectFigureBackward, selectFigureForward } from '$lib/editor/visual/figureDeleteGuard';
 import { liftFromStyleEnvironment } from '$lib/editor/visual/liftFromStyleEnvironment';
@@ -147,7 +146,7 @@ export function markdownEditorPlugins(setup: MarkdownEditorSetup): Plugin[] {
 		primarySelectionPlugin(),
 		heldWidthPlugin(),
 		islandKeysPlugin(),
-		keymap(listKeymap),
+		keymap(listKeymapNestingUnderItem),
 		// no toggle item: Markdown has no syntax for one
 		inputRules({
 			rules: [
@@ -187,7 +186,7 @@ export function markdownEditorPlugins(setup: MarkdownEditorSetup): Plugin[] {
 			Enter: enterInTable,
 			'Shift-Enter': insertHardBreak,
 			// table cell first, then list indent; always consume so focus stays in the editor
-			Tab: (state, dispatch, view) => tabThroughCells(state, dispatch, view) || createIndentListCommand()(state, dispatch) || true,
+			Tab: (state, dispatch, view) => tabThroughCells(state, dispatch, view) || indentListItem()(state, dispatch) || true,
 			'Shift-Tab': (state, dispatch) => goToNextCell(-1)(state, dispatch) || createDedentListCommand()(state, dispatch) || true
 		}),
 		mlarrowHandlers,

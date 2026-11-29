@@ -1,5 +1,5 @@
 // one with no item before it stays, as LyX keeps a depth to one past the paragraph above
-import { createIndentListCommand } from 'prosemirror-flat-list';
+import { createIndentListCommand, listKeymap } from 'prosemirror-flat-list';
 import type { Command } from 'prosemirror-state';
 
 export function indentListItem(): Command {
@@ -15,3 +15,5 @@ export function indentListItem(): Command {
 		return indent(state, dispatch, view);
 	};
 }
+
+export const listKeymapNestingUnderItem: Record<string, Command> = { ...listKeymap, 'Mod-]': indentListItem() };

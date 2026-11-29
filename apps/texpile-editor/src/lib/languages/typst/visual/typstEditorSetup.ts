@@ -33,14 +33,8 @@ import { enterInTable } from '$lib/editor/visual/extensions/table/rows/cellEnter
 import { crossBlockEdits } from '$lib/editor/visual/extensions/crossBlockEdits';
 import { columnResize } from '$lib/editor/visual/extensions/table/canvas/columnResize';
 import { captureColumnWidths } from '$lib/editor/visual/extensions/table/captureColumnWidths';
-import {
-	createListEventPlugin,
-	listKeymap,
-	createDedentListCommand,
-	wrappingListInputRule,
-	type ListAttributes
-} from 'prosemirror-flat-list';
-import { indentListItem } from '$lib/editor/visual/extensions/listIndent/listIndent';
+import { createListEventPlugin, createDedentListCommand, wrappingListInputRule, type ListAttributes } from 'prosemirror-flat-list';
+import { indentListItem, listKeymapNestingUnderItem } from '$lib/editor/visual/extensions/listIndent/listIndent';
 import { inputRules, textblockTypeInputRule, InputRule, undoInputRule, smartQuotes, ellipsis } from 'prosemirror-inputrules';
 import { selectFigureBackward, selectFigureForward } from '$lib/editor/visual/figureDeleteGuard';
 import { deleteEmptyBlockBackward, deleteEmptyBlockForward } from '$lib/editor/visual/emptyBlockDelete';
@@ -215,7 +209,7 @@ export function typstEditorPlugins(setup: TypstEditorSetup): Plugin[] {
 		keymap({ Backspace: liftFromStyleEnvironment }),
 		keymap({ Backspace: deleteEmptyBlockBackward, Delete: deleteEmptyBlockForward }),
 		keymap({ Backspace: selectFigureBackward, Delete: selectFigureForward }),
-		keymap(listKeymap),
+		keymap(listKeymapNestingUnderItem),
 		inputRules({ rules: typInputRules }),
 		pmCommandKeys({
 			'editor.bold': toggleMark(typSchema.marks.strong),
