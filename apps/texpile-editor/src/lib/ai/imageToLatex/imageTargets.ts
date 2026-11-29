@@ -1,8 +1,8 @@
 // Where a converted picture goes in either editor: below the picture it came from, or at the caret for a paste. The
 // package a drawing or aligned equation needs goes in with it, as Insert adds it
 import type { SyntaxNode } from '@lezer/common';
-import type { Node as PMNode } from 'prosemirror-model';
-import { TextSelection } from 'prosemirror-state';
+import type { Node as PMNode, Slice } from 'prosemirror-model';
+import { Selection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import type { EditorView as CMView } from '@codemirror/view';
 import { textNow } from '$lib/buffers/textNow';
@@ -16,6 +16,9 @@ import { latexTreeOf } from '$lib/languages/latex/syntax/latexTrees';
 import { environmentName } from '$lib/languages/latex/syntax/treeMode';
 import type { ImageDialect } from './imagePrompt';
 import { imageIncludeEnd } from './sourceImageAt';
+import { latexSourceSlice } from '$lib/editor/visual/extensions/latexClipboard';
+import { typstSourceSlice } from '$lib/languages/typst/visual/pasteMarkup';
+import { markdownSlice } from '$lib/editor/paste/markdownPaste';
 import type { ImageToLatexTarget, PreviewPlace } from './imageToLatexRequest';
 
 const LIBRARY_LINE = /^[ \t]*\\usetikzlibrary\s*\{([^}]*)\}[ \t]*\n?/gm;
@@ -59,11 +62,11 @@ async function placeIn(path: string | null, at: (text: string) => number): Promi
 	return { path, root, text, at: at(text) };
 }
 
-// the visual editor reads pasted source in the file's own language: so does a converted picture
-function pasteSource(view: EditorView, source: string): void {
-	const clipboard = new DataTransfer();
-	clipboard.setData('text/plain', source);
-	view.pasteText(source, new ClipboardEvent('paste', { clipboardData: clipboard }));
+/** the answer read as source in the file's own language, past the paste gate that keeps prose plain */
+function answerSlice(view: EditorView, dialect: ImageDialect, source: string): Slice | null {
+	if (dialect === 'latex') return latexSourceSlice(view, source);
+	if (dialect === 'typst') return typstSourceSlice(source);
+	return markdownSlice(source, view.state.schema);
 }
 
 export type VisualPicture = { src: string; at: number };
@@ -110,12 +113,12 @@ export function visualImageTarget(view: EditorView, dialect: ImageDialect, pictu
 		insert(answer) {
 			if (!view.dom.isConnected) return;
 			const { source, libraries } = withoutLibraryLines(dialect, answer);
+			const slice = answerSlice(view, dialect, withoutOwnImport(dialect, source, view.state.doc.textContent));
+			if (!slice) return;
 			const at = picture && belowImage(view.state.doc, picture);
-			if (at !== null) {
-				const tr = view.state.tr.insert(at, view.state.schema.nodes.paragraph.create());
-				view.dispatch(tr.setSelection(TextSelection.create(tr.doc, at + 1)));
-			}
-			pasteSource(view, withoutOwnImport(dialect, source, view.state.doc.textContent));
+			const tr = at === null ? view.state.tr.replaceSelection(slice) : view.state.tr.insert(at, slice.content);
+			const end = at === null ? tr.mapping.map(view.state.selection.to) : at + slice.content.size;
+			view.dispatch(tr.setSelection(Selection.near(tr.doc.resolve(end), -1)).scrollIntoView());
 			needPackages(dialect, source, libraries);
 			view.focus();
 		}

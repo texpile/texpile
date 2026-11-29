@@ -1,8 +1,7 @@
 // plugin stack, autoformat rules and paste handling for the Typst visual editor; TypstEditorView.svelte mounts it
 import { Plugin } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { Fragment, Slice, type Node as PmNode } from 'prosemirror-model';
-import { typstToProseMirror } from './convert/converter';
+import type { Node as PmNode } from 'prosemirror-model';
 import { typstCopyPlugin } from './clipboard';
 import { parseCarryPlugin } from '$lib/editor/visual/parseCarry';
 import { labelRenameUndo } from '$lib/editor/visual/repointRefs';
@@ -44,7 +43,7 @@ import { emDashRule, enDashRule, emDashUpgradeRule } from '$lib/editor/visual/ex
 import { visualFindPlugin } from '$lib/editor/visual/find/visualFindPlugin';
 import { typSchema } from './schema';
 import { pluginEditorPlugins } from './core/plugin/editorPieces';
-import { hasTypstMarkup } from './pasteMarkup';
+import { hasTypstMarkup, typstSourceSlice } from './pasteMarkup';
 import { splitBlockWithoutDuplicates, toggleHeading } from '$lib/editor/visual/helperCommands';
 import { createMathField } from '$lib/editor/visual/extensions/mathlivebridge/mlcommands';
 import { mathInputRules } from '$lib/editor/visual/extensions/mathlivebridge/mathInputRule';
@@ -125,24 +124,13 @@ const typInputRules = [
 ];
 
 // Pasted TYPST SOURCE becomes rich nodes - the typst counterpart of the latex clipboard.
-// Gated on structural markers so ordinary prose still pastes as plain text. The parse knows
-// nothing of this document, so the pasted blocks carry no origins and are always written out afresh.
+// Gated on structural markers so ordinary prose still pastes as plain text.
 function pasteTypstSource(view: EditorView, text: string): boolean {
 	if (!hasTypstMarkup(text)) return false;
-	try {
-		const { doc } = typstToProseMirror(text);
-		const blocks: PmNode[] = [];
-		doc.forEach((c) => blocks.push(c));
-		if (blocks.length === 0) return false;
-		const frag = Fragment.fromArray(blocks);
-		// a single pasted paragraph merges inline into the current one; anything more
-		// structured inserts as whole blocks
-		const open = blocks.length === 1 && blocks[0].type.name === 'paragraph' ? 1 : 0;
-		pasteReadingOfText(view, text, new Slice(frag, open, open));
-		return true;
-	} catch {
-		return false; // unparsable clipboard: let the plain-text path have it
-	}
+	const slice = typstSourceSlice(text);
+	if (!slice) return false;
+	pasteReadingOfText(view, text, slice);
+	return true;
 }
 
 // html-flavored pastes keep ProseMirror's own path; smart paste reads a code editor's copy itself
