@@ -649,6 +649,7 @@
 	"ctxmenu_paste_images_hint_toast": "Use Ctrl/Command+V para colar imagens e outros conteúdos.",
 	"paste_images_left_out": "Algumas imagens ficaram de fora",
 	"paste_images_left_out_note": "Elas apontam para a web ou para um arquivo. Copie uma imagem sozinha para colá-la.",
+	"paste_images_not_found": "Arquivo de imagem não encontrado: {names}",
 	"paste_as_command": "Colar como…",
 	"paste_as_plain": "Colar como texto simples",
 	"paste_as_language": "Colar como {language}",

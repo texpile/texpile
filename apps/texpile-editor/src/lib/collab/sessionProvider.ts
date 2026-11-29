@@ -2,7 +2,7 @@
 // their Y.Text and the tree from the manifest; text edits flow through the CRDT and tree writes
 // execute on the host, which owns the disk. Paths are the manifest's root-relative keys.
 
-import { basename } from '$lib/workspace/fileSystem';
+import { basename, normalizePath } from '$lib/workspace/fileSystem';
 import { diskProvider } from '$lib/workspace/diskProvider';
 import type { TreeEntry, TexFile } from '$lib/workspace/fileSystem';
 import type { WorkspaceProvider } from '$lib/workspace/workspaceProvider';
@@ -41,7 +41,7 @@ function buildTree(files: { rel: string; kind: 'text' | 'binary' }[], ghostDirs:
 // the guest's WorkspaceView runs on a synthetic root; strip it so paths are manifest-relative
 export const GUEST_ROOT = 'session';
 export function guestRelPath(p: string) {
-	const s = p.replace(/\\/g, '/');
+	const s = normalizePath(p.replace(/\\/g, '/'));
 	if (s === GUEST_ROOT) return '';
 	return s.startsWith(GUEST_ROOT + '/') ? s.slice(GUEST_ROOT.length + 1) : s;
 }

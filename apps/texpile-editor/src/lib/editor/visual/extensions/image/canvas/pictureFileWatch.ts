@@ -19,18 +19,19 @@ export function watchPictureFiles(win: Window): void {
 	function lookAgain(): void {
 		forgetPictures(win, () => false);
 	}
+	// a move or delete may take the picture's folder with it
 	fileService.onDidRunOperation((e) => {
-		if (!e.isOperation('write')) return lookAgain();
+		const write = e.isOperation('write');
 		forgetPictures(win, (url) => {
 			const file = fileOf(url);
-			return !!file && extUri.isEqual(e.resource, file);
+			return !!file && (write ? extUri.isEqual(e.resource, file) : extUri.isEqualOrParent(file, e.resource));
 		});
 	});
 	// a guest's picture is a blob of the host's bytes, read again at any new revision
 	fileService.onDidFilesChange((e) =>
 		forgetPictures(win, (url) => {
 			const file = fileOf(url);
-			return file ? e.contains(file, 'updated') : url.startsWith('blob:') && e.gotUpdated();
+			return file ? e.contains(file) : url.startsWith('blob:') && (e.gotUpdated() || e.gotDeleted());
 		})
 	);
 	win.addEventListener('focus', lookAgain);

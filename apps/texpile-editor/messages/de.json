@@ -724,6 +724,7 @@
 	"ctxmenu_paste_images_hint_toast": "Bitte verwenden Sie Ctrl/Command+V, um Bilder und andere Inhalte einzufügen.",
 	"paste_images_left_out": "Einige Bilder wurden ausgelassen",
 	"paste_images_left_out_note": "Sie verweisen auf das Web oder auf eine Datei. Kopieren Sie ein Bild einzeln, um es einzufügen.",
+	"paste_images_not_found": "Bilddatei nicht gefunden: {names}",
 	"paste_as_command": "Einfügen als…",
 	"paste_as_plain": "Als reinen Text einfügen",
 	"paste_as_language": "Als {language} einfügen",

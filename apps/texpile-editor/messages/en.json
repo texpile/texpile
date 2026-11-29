@@ -724,6 +724,7 @@
 	"ctxmenu_paste_images_hint_toast": "Please use Ctrl/Command+V to paste images and other content.",
 	"paste_images_left_out": "Some pictures were left out",
 	"paste_images_left_out_note": "They link to the web or to a file on disk. Copy a picture on its own to paste it.",
+	"paste_images_not_found": "Picture file not found: {names}",
 	"paste_as_command": "Paste As…",
 	"paste_as_plain": "Paste as Plain Text",
 	"paste_as_language": "Paste as {language}",

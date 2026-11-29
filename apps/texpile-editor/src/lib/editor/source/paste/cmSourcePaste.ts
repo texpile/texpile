@@ -18,6 +18,9 @@ import { isLiteralAt, isMathContext } from '$lib/languages/latex/intellisense/co
 import { commandNames } from '$lib/languages/latex/knowledge/calls/commandCalls';
 import { typstInsertContextAt } from '$lib/languages/typst/symbols/typstSymbolInsert';
 import { cmCommandKeys } from '$lib/keybindings/editors/cmCommandKeys';
+import { isTexpileCopy } from '$lib/editor/paste/texpileCopy';
+import { textWithMovedSrcs } from '$lib/editor/paste/images/copiedImagePaths';
+import { imagePasteTarget, movedImages, movesImages, warnImagesNotFound } from '$lib/editor/paste/images/movedImages';
 
 export type SourcePasteSetup = {
 	dialect: PasteDialect;
@@ -145,6 +148,30 @@ function pasteClipboard(view: CMView, clip: SourceClipboard, setup: SourcePasteS
 	return true;
 }
 
+/** a copy from a visual editor with pictures this file reaches by another path, or not at all yet */
+function movesCopiedImages(clip: SourceClipboard, setup: SourcePasteSetup): boolean {
+	const target = imagePasteTarget(setup.imageDir(), setup.dialect);
+	return !!clip.html && isTexpileCopy(clip.html) && !!target && movesImages(clip.html, target);
+}
+
+async function withMovedImages(clip: SourceClipboard, setup: SourcePasteSetup): Promise<SourceClipboard> {
+	const target = imagePasteTarget(setup.imageDir(), setup.dialect);
+	if (!target) return clip;
+	const { html, moved, missing } = await movedImages(clip.html, target);
+	if (missing.length) warnImagesNotFound(missing);
+	return { html, text: textWithMovedSrcs(clip.text, moved) };
+}
+
+function pasteText(view: CMView, clip: SourceClipboard, setup: SourcePasteSetup): void {
+	if (!(settings.current.smartPaste !== false && pasteClipboard(view, clip, setup)))
+		view.dispatch({ ...view.state.replaceSelection(clip.text), userEvent: 'input.paste', scrollIntoView: true });
+}
+
+async function pasteMovingImages(view: CMView, clip: SourceClipboard, setup: SourcePasteSetup): Promise<void> {
+	const moved = await withMovedImages(clip, setup);
+	if (view.dom.isConnected) pasteText(view, moved, setup);
+}
+
 async function readClipboard(): Promise<{ clip: SourceClipboard; image: File | null }> {
 	const read = { clip: { html: '', text: '' }, image: null as File | null };
 	for (const item of await navigator.clipboard.read()) {
@@ -163,8 +190,8 @@ export async function pasteIntoSource(view: CMView): Promise<void> {
 	const read = await readClipboard().catch(() => null);
 	const dir = setup.imageDir();
 	if (read?.image && !read.clip.text && dir) await pasteImageFile(view, read.image, setup.dialect, dir);
-	else if (read?.clip.text && !(settings.current.smartPaste !== false && pasteClipboard(view, read.clip, setup)))
-		view.dispatch({ ...view.state.replaceSelection(read.clip.text), userEvent: 'input.paste', scrollIntoView: true });
+	else if (read?.clip.text && movesCopiedImages(read.clip, setup)) await pasteMovingImages(view, read.clip, setup);
+	else if (read?.clip.text) pasteText(view, read.clip, setup);
 	view.focus();
 }
 
@@ -190,9 +217,14 @@ function handlePaste(event: ClipboardEvent, view: CMView): boolean {
 		void pasteImageFile(view, image, setup.dialect, dir);
 		return true;
 	}
+	const clip = { html: clipboard.getData('text/html'), text: clipboard.getData('text/plain') };
+	if (clip.text && view.state.selection.ranges.length === 1 && movesCopiedImages(clip, setup)) {
+		event.preventDefault();
+		void pasteMovingImages(view, clip, setup);
+		return true;
+	}
 	// several carets keep CodeMirror's paste, which gives each caret its own line
 	if (settings.current.smartPaste === false || view.state.selection.ranges.length > 1) return false;
-	const clip = { html: clipboard.getData('text/html'), text: clipboard.getData('text/plain') };
 	if (!clip.html && !clip.text) return false;
 	if (!pasteClipboard(view, clip, setup)) return false;
 	event.preventDefault();

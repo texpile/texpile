@@ -15,6 +15,7 @@ import type { EditorView } from 'prosemirror-view';
 import { ListDOMSerializer } from 'prosemirror-flat-list';
 import { addCopiedMathLatex } from './pastedMath';
 import { markCopiedRawLanguages } from './pastedRawBlocks';
+import { copiedImagePaths, endImageCopy } from './images/copiedImagePaths';
 
 const COPY_MARK = 'data-texpile-copy';
 // a mark's attributes as JSON: its DOM says only what it looks like (an \emph and a \textit are both <em>)
@@ -42,13 +43,15 @@ class MarkingSerializer extends ListDOMSerializer {
 		for (const child of dom.childNodes) if (child.nodeType === 1) (child as Element).setAttribute(COPY_MARK, '');
 		addCopiedMathLatex(dom);
 		markCopiedRawLanguages(fragment, dom);
+		endImageCopy();
 		return dom;
 	}
 }
 
 function withCopiedAttrs(spec: DOMOutputSpec, holder: Mark | PMNode, attribute: string): DOMOutputSpec {
 	if (typeof spec === 'string') return spec;
-	const value = JSON.stringify({ type: holder.type.name, attrs: holder.attrs });
+	const paths = holder.type.name === 'image' ? copiedImagePaths(String(holder.attrs.src ?? '')) : [];
+	const value = JSON.stringify({ type: holder.type.name, attrs: holder.attrs, ...(paths.length ? { paths } : {}) });
 	if (Array.isArray(spec)) {
 		const [tag, second, ...rest] = spec as readonly unknown[];
 		const hasAttrs = second !== null && typeof second === 'object' && !Array.isArray(second) && !('nodeType' in second);

@@ -724,6 +724,7 @@
 	"ctxmenu_paste_images_hint_toast": "請使用 Ctrl/Command+V 貼上圖片和其他內容。",
 	"paste_images_left_out": "部分圖片未貼上",
 	"paste_images_left_out_note": "這些圖片連結到網頁或磁碟上的檔案。請單獨複製圖片後再貼上。",
+	"paste_images_not_found": "找不到圖片檔案：{names}",
 	"paste_as_command": "貼上為…",
 	"paste_as_plain": "貼上為純文字",
 	"paste_as_language": "貼上為 {language}",
