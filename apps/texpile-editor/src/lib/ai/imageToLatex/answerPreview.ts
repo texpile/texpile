@@ -5,6 +5,7 @@ import { m } from '$lib/paraglide/messages';
 import { figureProvider } from '$lib/draw/host/engine/figureProvider';
 import { documentPreamble } from '$lib/draw/host/engine/documentPreamble';
 import { drawingToSvg } from '$lib/draw/editor/drawing/drawingSvg';
+import { readyTypstMath } from '$lib/languages/typst/syntax/typstMathReader';
 import type { ImageDialect } from './imagePrompt';
 import type { PreviewPlace } from './imageToLatexRequest';
 
@@ -63,6 +64,7 @@ async function drawingPreview(source: string, dialect: ImageDialect, place: Prev
 }
 
 export async function answerPreview(source: string, dialect: ImageDialect, place: PreviewPlace | null): Promise<AnswerPreview> {
+	if (dialect === 'typst') await readyTypstMath();
 	const markup = mathMarkup(source, dialect);
 	if (markup !== null) return { kind: 'math', markup };
 	return (place && (await drawingPreview(source, dialect, place))) || { kind: 'source' };

@@ -2,6 +2,7 @@
 // everything there is, far more rows than are worth drawing up front, and each drawing is kept.
 import type { ActionReturn } from 'svelte/action';
 import type { MathSyntax } from '../mathFieldFactory';
+import { readyTypstMath } from '$lib/languages/typst/syntax/typstMathReader';
 
 type Preview = { source: string; syntax: MathSyntax };
 
@@ -17,6 +18,7 @@ async function markupOf({ source, syntax }: Preview): Promise<string> {
 	if (markup === undefined) {
 		const ml = await (mathlive ??= import('mathlive'));
 		try {
+			if (syntax === 'typst') await readyTypstMath();
 			markup = syntax === 'typst' ? ml.convertTypstToMarkup(source) : ml.convertLatexToMarkup(source);
 		} catch {
 			markup = '';
