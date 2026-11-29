@@ -2041,7 +2041,6 @@
 	"typst_preview_guest_waiting": "Waiting for the host's preview.",
 	"wsview_pane_no_main": "No main file is set. The preview follows the main document, so pick one first.",
 	"wsview_pane_pick_main": "Set Main File",
-	"typst_preview_live": "Live",
 	"wsview_typst_preview_note": "Recompiles automatically and displays changes instantly.",
 	"typst_preview_unavailable": "The Typst preview bridge is unavailable. Try restarting Texpile.",
 	"typst_preview_stall_no_viewer": "The preview page loaded but its viewer did not start.",

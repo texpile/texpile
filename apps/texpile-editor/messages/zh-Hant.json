@@ -2041,7 +2041,6 @@
 	"typst_preview_guest_waiting": "等待主持人的預覽。",
 	"wsview_pane_no_main": "尚未設定主檔案。預覽跟隨主文件，請先選擇一個。",
 	"wsview_pane_pick_main": "設定主檔案",
-	"typst_preview_live": "即時",
 	"wsview_typst_preview_note": "自動重新編譯，並即時顯示變更。",
 	"typst_preview_unavailable": "Typst 預覽橋接無法使用。請重新啟動 Texpile。",
 	"typst_preview_stall_no_viewer": "預覽頁面已載入，但其檢視器未啟動。",

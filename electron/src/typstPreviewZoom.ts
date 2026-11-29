@@ -56,6 +56,15 @@ export function zoomScript(sideGap: number): string {
 		var p = v && pxPerPt(v, v.impl.currentScaleRatio);
 		return p ? Math.round((p / PX_PER_PT) * 100) : null;
 	}
+	// what the bar shows, its pages counted from 1: the page at the top of the view, the page count, and whether it is at fit width
+	function reportView() {
+		var v = view(), at = place();
+		reply('view', {
+			page: at ? at.page + 1 : 1,
+			pages: pages().length,
+			fit: !!v && Math.abs(v.impl.currentScaleRatio - 1) < 1e-5
+		});
+	}
 	function scroller(v) {
 		return v.impl.hookedElem && v.impl.hookedElem.parentElement;
 	}
@@ -160,6 +169,7 @@ export function zoomScript(sideGap: number): string {
 				if (at) goTo(at);
 				reply('zoom', percent());
 				reply('place', place());
+				reportView();
 			});
 		})(ratio);
 	}
@@ -186,6 +196,7 @@ export function zoomScript(sideGap: number): string {
 			whenSettled(v, function () {
 				goTo(p);
 				reply('zoom', percent());
+				reportView();
 			});
 		});
 	}
@@ -198,14 +209,24 @@ export function zoomScript(sideGap: number): string {
 		wheelReport = setTimeout(function () {
 			reply('zoom', percent());
 			reply('place', place());
+			reportView();
 		}, 50);
 	}, { capture: true, passive: true });
 	var placeReport = 0;
 	document.addEventListener('scroll', function () {
 		if (pending) return;
 		clearTimeout(placeReport);
-		placeReport = setTimeout(function () { reply('place', place()); }, 150);
+		placeReport = setTimeout(function () {
+			reply('place', place());
+			reportView();
+		}, 150);
 	}, { capture: true, passive: true });
+	// an edit adds or drops pages without a scroll
+	var pagesReport = 0;
+	new MutationObserver(function () {
+		clearTimeout(pagesReport);
+		pagesReport = setTimeout(reportView, 150);
+	}).observe(document.documentElement, { childList: true, subtree: true });
 	window.addEventListener('message', function (e) {
 		var m = e.data;
 		if (!m || typeof m !== 'object' || m.channel !== CHANNEL) return;
@@ -214,6 +235,10 @@ export function zoomScript(sideGap: number): string {
 			var v = view();
 			if (v) zoomTo(m.value === 'fit' ? 1 : ratioFor(v, m.value));
 		} else if (m.type === 'restore' && m.value && typeof m.value === 'object') restore(m.value);
+		else if (m.type === 'page' && typeof m.value === 'number') {
+			var at = place();
+			goTo({ page: m.value - 1, frac: 0, left: at ? at.left : 0 });
+		}
 	});
 })();
 </script>
