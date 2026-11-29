@@ -2041,7 +2041,6 @@
 	"typst_preview_guest_waiting": "Warten auf die Vorschau des Hosts.",
 	"wsview_pane_no_main": "Keine Hauptdatei festgelegt. Die Vorschau folgt dem Hauptdokument, wähle also zuerst eines aus.",
 	"wsview_pane_pick_main": "Hauptdatei festlegen",
-	"typst_preview_live": "Live",
 	"wsview_typst_preview_note": "Kompiliert automatisch neu und zeigt Änderungen sofort an.",
 	"typst_preview_unavailable": "Die Typst-Vorschau ist nicht verfügbar. Starten Sie Texpile neu.",
 	"typst_preview_stall_no_viewer": "Die Vorschauseite wurde geladen, aber ihr Viewer startete nicht.",

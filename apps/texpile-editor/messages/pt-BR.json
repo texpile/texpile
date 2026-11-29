@@ -1919,7 +1919,6 @@
 	"typst_preview_guest_waiting": "Aguardando a visualização do anfitrião.",
 	"wsview_pane_no_main": "Nenhum arquivo principal está definido. A visualização segue o documento principal, então escolha um primeiro.",
 	"wsview_pane_pick_main": "Definir arquivo principal",
-	"typst_preview_live": "Ao vivo",
 	"wsview_typst_preview_note": "Recompila automaticamente e exibe as alterações instantaneamente.",
 	"typst_preview_unavailable": "A ponte de visualização do Typst está indisponível. Tente reiniciar o Texpile.",
 	"typst_preview_stall_no_viewer": "A página de visualização carregou, mas seu visualizador não iniciou.",

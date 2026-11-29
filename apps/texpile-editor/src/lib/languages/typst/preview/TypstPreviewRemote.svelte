@@ -19,7 +19,10 @@
 	// preview restarting, the relay dropping) is turned into a close at the shim, the viewer
 	// constructs a new "socket", and that reattach starts over with a whole-document frame.
 	import { tip } from '$lib/components/tooltip.svelte';
-	import { ZoomIn, ZoomOut, Crosshair, PictureInPicture2 } from '@lucide/svelte';
+	import { Crosshair, PictureInPicture2 } from '@lucide/svelte';
+	import { PreviewFrameView } from './toolbar/previewFrameView.svelte';
+	import PreviewPageGroup from './toolbar/PreviewPageGroup.svelte';
+	import PreviewZoomGroup from './toolbar/PreviewZoomGroup.svelte';
 	import type { Snippet } from 'svelte';
 	import PreviewToolbar, { type PreviewToolbarPlace } from '$lib/preview/PreviewToolbar.svelte';
 	import ColorVisionMenu from '$lib/preview/colorVision/ColorVisionMenu.svelte';
@@ -56,7 +59,7 @@
 	let frameUrl = $state<string | null>(null);
 	let reports = $state(0);
 	let error = $state<string | null>(null);
-	let zoom = $state<number | null>(null);
+	const frameView = new PreviewFrameView(() => frame);
 	/** frozen during splitter drags; see TypstPreview, same trade for the same reason */
 	let frozenWidth = $state<number | null>(null);
 	$effect(() => {
@@ -182,10 +185,10 @@
 			const d = e.data;
 			if (!d || typeof d !== 'object') return;
 			if (d.channel === CHANNEL) {
-				if (d.type === 'zoom' && typeof d.value === 'number') zoom = d.value;
-				else if (d.type === 'status' && d.value) {
+				if (frameView.take(d.type, d.value)) return;
+				if (d.type === 'status' && d.value) {
 					reports += 1;
-					if (typeof d.value.zoom === 'number') zoom = d.value.zoom;
+					if (typeof d.value.zoom === 'number') frameView.zoom = d.value.zoom;
 				} else if (d.type === 'error' && typeof d.value === 'string') error = d.value;
 				return;
 			}
@@ -261,11 +264,6 @@
 		frame?.contentWindow?.postMessage({ channel: CHANNEL, type: 'invert', value: on }, '*');
 	});
 
-	/** `dir` is +1 to zoom in, -1 out */
-	function stepZoom(dir: 1 | -1): void {
-		frame?.contentWindow?.postMessage({ channel: CHANNEL, type: 'zoom', value: dir }, '*');
-	}
-
 	// same courtesy as the host pane: follow jumps are ambient, so the frame swallows the ripple
 	$effect(() => {
 		if (followScrollTick.current === 0) return;
@@ -281,19 +279,16 @@
 		{#if place === 'bar'}
 			{#if error}
 				<span class="text-error-ink truncate text-sm" use:tip={error}>{error}</span>
-			{:else}
-				<span class="truncate text-sm">{frameUrl ? m.typst_preview_live() : m.typst_preview_connecting()}</span>
+			{:else if !frameUrl}
+				<span class="truncate text-sm">{m.typst_preview_connecting()}</span>
 			{/if}
 		{/if}
 	{/snippet}
+	{#snippet pageGroup()}
+		<PreviewPageGroup view={frameView} />
+	{/snippet}
 	{#snippet zoomGroup()}
-		<button onclick={() => stepZoom(-1)} disabled={!frameUrl} use:tip={m.draft_toolbar_zoom_out()} aria-label={m.draft_toolbar_zoom_out()}>
-			<ZoomOut size={16} />
-		</button>
-		<span class="preview-toolbar-readout">{zoom !== null ? `${zoom}%` : '—'}</span>
-		<button onclick={() => stepZoom(1)} disabled={!frameUrl} use:tip={m.draft_toolbar_zoom_in()} aria-label={m.draft_toolbar_zoom_in()}>
-			<ZoomIn size={16} />
-		</button>
+		<PreviewZoomGroup view={frameView} disabled={!frameUrl} />
 	{/snippet}
 	<!-- follow works for guests too: the caret position travels to the host, tinymist resolves
 	     it, and the relay hands the resulting jump to only this viewer -->
@@ -326,7 +321,8 @@
 		trailing={onPopout ? popout : undefined}
 		{asTabStrip}
 		groups={[
-			...(controls ? [{ id: 'status', pinned: !!error, foldsFirst: true, render: status }] : []),
+			...(controls && (error || !frameUrl) ? [{ id: 'status', pinned: !!error, foldsFirst: true, render: status }] : []),
+			...(frameView.pages ? [{ id: 'pages', render: pageGroup }] : []),
 			{ id: 'zoom', render: zoomGroup },
 			{ id: 'follow', render: follow },
 			{ id: 'invert', inMenu: true, render: invert },

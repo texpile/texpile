@@ -9,8 +9,10 @@
 	// channel between us is postMessage, and the bridge on the far side is one we injected. That is
 	// what lets the zoom control below drive a viewer we cannot otherwise touch.
 	import { tip } from '$lib/components/tooltip.svelte';
-	import { ZoomIn, ZoomOut, Crosshair, FileOutput, PictureInPicture2, MoveHorizontal } from '@lucide/svelte';
-	import ZoomMenu from '$lib/preview/zoom/ZoomMenu.svelte';
+	import { Crosshair, FileOutput, PictureInPicture2 } from '@lucide/svelte';
+	import { PreviewFrameView } from './toolbar/previewFrameView.svelte';
+	import PreviewPageGroup from './toolbar/PreviewPageGroup.svelte';
+	import PreviewZoomGroup from './toolbar/PreviewZoomGroup.svelte';
 	import { mainFile } from '$lib/workspace/workspaceStore';
 	import { previewPlaceFor, rememberPreviewPlace } from './previewPlace';
 	import { typstExport } from '../export/dialog/typstExportState.svelte';
@@ -65,8 +67,8 @@
 
 	let frameUrl = $state<string | null>(null);
 	let error = $state<string | null>(null);
-	let zoom = $state<number | null>(null);
 	let frame = $state<HTMLIFrameElement | null>(null);
+	const frameView = new PreviewFrameView(() => frame);
 
 	const dark = $derived(resolvedMode.current === 'dark');
 
@@ -102,7 +104,7 @@
 		let cancelled = false;
 		frameUrl = null;
 		error = null;
-		zoom = null;
+		frameView.reset();
 
 		// Checked as a FUNCTION, not just for the bridge object. `?.` guards a missing bridge (the
 		// browser dev server has none) but not a bridge missing this method, which is what a stale
@@ -165,11 +167,11 @@
 		function onMessage(e: MessageEvent) {
 			const d = e.data;
 			if (!d || typeof d !== 'object' || d.channel !== CHANNEL) return;
-			if (d.type === 'zoom' && typeof d.value === 'number') zoom = d.value;
-			else if (d.type === 'place') rememberPreviewPlace(mainFile.current, d.value);
+			if (frameView.take(d.type, d.value)) return;
+			if (d.type === 'place') rememberPreviewPlace(mainFile.current, d.value);
 			else if (d.type === 'status' && d.value) {
 				status = d.value as FrameStatus;
-				if (typeof status.zoom === 'number') zoom = status.zoom;
+				if (typeof status.zoom === 'number') frameView.zoom = status.zoom;
 			} else if (d.type === 'error' && typeof d.value === 'string') error = d.value;
 		}
 		win.addEventListener('message', onMessage);
@@ -191,6 +193,8 @@
 	const noDocument = $derived(
 		!!frameUrl && !error && !!status && status.pages === 0 && status.viewer && status.socket === 1 && !status.initialized
 	);
+
+	const live = $derived(!!frameUrl && !error && !(stall && !noDocument) && !typstPreviewPaused.current);
 
 	/** the raw numbers behind `stall`, for the tooltip - enough to tell the faults apart */
 	const stallDetail = $derived(
@@ -220,16 +224,6 @@
 		void status;
 		frame?.contentWindow?.postMessage({ channel: CHANNEL, type: 'hold', value: held }, '*');
 	});
-
-	/** `dir` is +1 to zoom in, -1 out */
-	function stepZoom(dir: 1 | -1): void {
-		frame?.contentWindow?.postMessage({ channel: CHANNEL, type: 'zoom', value: dir }, '*');
-	}
-
-	/** a percent of the printed page, or 'fit' for fit width */
-	function zoomTo(value: number | 'fit'): void {
-		frame?.contentWindow?.postMessage({ channel: CHANNEL, type: 'zoomTo', value }, '*');
-	}
 
 	function restorePlace(): void {
 		const place = previewPlaceFor(mainFile.current);
@@ -263,37 +257,18 @@
 				<!-- the no-document stall is NOT repeated here: the frame overlay below already says it -->
 				<span class="text-warning-ink truncate text-sm" use:tip={`${stall}\n${stallDetail}`}>{stall}</span>
 				<span class="text-muted truncate font-mono text-[10px]">{stallDetail}</span>
-			{:else}
-				<span class="truncate text-sm"
-					>{typstPreviewPaused.current && frameUrl
-						? m.wsview_paused_label()
-						: frameUrl
-							? m.typst_preview_live()
-							: tinymistMissing.current
-								? m.typst_preview_not_running()
-								: m.typst_preview_connecting()}</span
-				>
+			{:else if !frameUrl}
+				<span class="truncate text-sm">{tinymistMissing.current ? m.typst_preview_not_running() : m.typst_preview_connecting()}</span>
+			{:else if typstPreviewPaused.current}
+				<span class="truncate text-sm">{m.wsview_paused_label()}</span>
 			{/if}
 		{/if}
 	{/snippet}
-	<!-- zoom is the only viewer control: tinymist's viewer ships no toolbar and its users scroll, so
-	     zoom is the one thing with no keyboard-free equivalent -->
+	{#snippet pageGroup()}
+		<PreviewPageGroup view={frameView} />
+	{/snippet}
 	{#snippet zoomGroup()}
-		<button onclick={() => stepZoom(-1)} disabled={!frameUrl} use:tip={m.draft_toolbar_zoom_out()} aria-label={m.draft_toolbar_zoom_out()}>
-			<ZoomOut size={16} />
-		</button>
-		{#if zoom !== null}
-			<ZoomMenu
-				scale={zoom / 100}
-				fits={[{ label: m.draft_toolbar_fit_width(), icon: MoveHorizontal, run: () => zoomTo('fit') }]}
-				onscale={(scale) => zoomTo(Math.round(scale * 100))}
-			/>
-		{:else}
-			<span class="preview-toolbar-readout">—</span>
-		{/if}
-		<button onclick={() => stepZoom(1)} disabled={!frameUrl} use:tip={m.draft_toolbar_zoom_in()} aria-label={m.draft_toolbar_zoom_in()}>
-			<ZoomIn size={16} />
-		</button>
+		<PreviewZoomGroup view={frameView} disabled={!frameUrl} />
 	{/snippet}
 	<!-- follow-always lives here; its one-shot sibling rides the pane splitter (PreviewPane) -->
 	{#snippet follow()}
@@ -339,7 +314,8 @@
 		trailing={onPopout ? popout : undefined}
 		{asTabStrip}
 		groups={[
-			...(controls ? [{ id: 'status', pinned: !!error || !!stall, foldsFirst: true, render: status }] : []),
+			...(controls && !live ? [{ id: 'status', pinned: !!error || !!stall, foldsFirst: true, render: status }] : []),
+			...(frameView.pages ? [{ id: 'pages', render: pageGroup }] : []),
 			{ id: 'zoom', render: zoomGroup },
 			{ id: 'follow', render: follow },
 			{ id: 'invert', inMenu: true, render: invert },
