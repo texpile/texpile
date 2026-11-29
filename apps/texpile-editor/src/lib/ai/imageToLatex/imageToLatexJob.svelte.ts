@@ -2,7 +2,7 @@
 import { m } from '$lib/paraglide/messages';
 import { agentName, agentOffered } from '$lib/ai/agent/aiAgent.svelte';
 import { imageToLatexBridge, type ImageToLatexBridge } from './imageToLatexBridge';
-import { imageAnswerSource, imageRequest, imageRetryRequest, imageSystem } from './imagePrompt';
+import { imageAgainRequest, imageAnswerSource, imageRequest, imageRetryRequest, imageSystem } from './imagePrompt';
 import { pictureBitmap, pictureForService, wantsRegion, type PictureRegion } from './pictureBytes';
 import { answerPreview, type AnswerPreview } from './answerPreview';
 import type { ImageToLatexRequest, ImageToLatexTarget } from './imageToLatexRequest';
@@ -25,6 +25,8 @@ export class ImageToLatexJob {
 	private running: string | null = null;
 	private ownUrl = false;
 	private closed = false;
+	/** the part of the picture the code in the box was made for */
+	private sourceRegion: PictureRegion | null = null;
 
 	constructor(
 		readonly target: ImageToLatexTarget,
@@ -57,26 +59,28 @@ export class ImageToLatexJob {
 		const bridge = imageToLatexBridge();
 		if (!bridge || !this.bitmap || this.closed) return;
 		this.stop();
+		const current = this.phase === 'done' && this.region === this.sourceRegion ? this.source : '';
+		this.sourceRegion = this.region;
 		const id = crypto.randomUUID();
 		this.running = id;
 		this.phase = 'reading';
 		this.error = null;
 		this.preview = null;
 		try {
-			await this.read(bridge, id);
+			await this.read(bridge, id, current);
 		} catch (error) {
 			if (this.running === id) this.fail({ error: error instanceof Error ? error.message : String(error) });
 		}
 	}
 
-	private async read(bridge: ImageToLatexBridge, id: string): Promise<void> {
+	private async read(bridge: ImageToLatexBridge, id: string, current: string): Promise<void> {
 		const { dialect } = this.target;
 		const image = await pictureForService(this.bitmap!, this.region);
 		if (this.running !== id) return;
 		function ask(request: string) {
 			return bridge.imageToLatex({ id, system: imageSystem(dialect), request, ...image });
 		}
-		const first = await ask(imageRequest(dialect));
+		const first = await ask(current ? imageAgainRequest(dialect, current) : imageRequest(dialect));
 		if (this.running !== id) return;
 		if (!first.ok) return this.fail(first);
 		this.source = imageAnswerSource(first.text);

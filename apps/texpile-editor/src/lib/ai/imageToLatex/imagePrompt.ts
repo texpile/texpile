@@ -34,6 +34,17 @@ export function imageRequest(dialect: ImageDialect): string {
 	return `Write the ${LANGUAGE[dialect]} for this picture.`;
 }
 
+/** Convert Again: the code as it stands, with whatever the writer changed or noted in it */
+export function imageAgainRequest(dialect: ImageDialect, current: string): string {
+	return `Here is the ${LANGUAGE[dialect]} written so far for this picture. The writer may have edited it or left notes to you in comments:
+
+${'```'}
+${current}
+${'```'}
+
+Follow their notes and keep their changes. Correct whatever still differs from the picture. Write the whole ${LANGUAGE[dialect]} again, without the notes.`;
+}
+
 /** asked once when the drawing does not compile, with the error */
 export function imageRetryRequest(dialect: ImageDialect, answer: string, error: string): string {
 	return `You wrote this ${LANGUAGE[dialect]} for the picture:
