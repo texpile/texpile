@@ -351,8 +351,7 @@
 							{/if}
 						</div>
 					{:else if structured && held.current}
-						<!-- at 150 percent Chromium rounds the canvas rows a hair past the pane, which drew a sideways scrollbar -->
-						<div class="flex min-h-full items-stretch overflow-x-clip">
+						<div class="flex min-h-full items-stretch">
 							<div class="isolate min-w-0 flex-1">
 								<!-- deliberately NOT keyed on the file: it takes the next document via docSwap -->
 								<VisualEditorHost
