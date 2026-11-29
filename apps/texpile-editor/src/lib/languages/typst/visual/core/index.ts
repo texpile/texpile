@@ -32,6 +32,8 @@ export { inEditorPane } from '$lib/editor/visual/editorPanePositioning';
 export { settingsPanelOffer, type PanelProps } from '$lib/editor/visual/extensions/blockHandle/settingsPanelOffer.svelte';
 export { referenceStore } from '$lib/stores/editorStore';
 export { isReadOnly } from '$lib/stores/permissionStore';
+export { jumpToLabel } from '$lib/editor/visual/extensions/reference/jumpToLabel';
+export { labelPos } from '$lib/editor/visual/labelTaken';
 export { citationText } from '$lib/editor/visual/extensions/citation/citationText';
 export { default as CitationReferenceField } from '$lib/editor/visual/extensions/citation/CitationReferenceField.svelte';
 export { default as CitationPagesField } from '$lib/editor/visual/extensions/citation/CitationPagesField.svelte';
