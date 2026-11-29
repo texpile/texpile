@@ -38,14 +38,8 @@ import { remoteCursorsPlugin } from '$lib/editor/visual/extensions/remoteCursors
 import { pasteUuidFixPlugin } from '$lib/editor/visual/extensions/paste-uuid-fix';
 import { latexClipboardPlugin, pasteLatexText } from '$lib/editor/visual/extensions/latexClipboard';
 import { visualSmartPaste } from '$lib/editor/paste/visualSmartPaste';
-import {
-	createListEventPlugin,
-	bulletListInputRule,
-	orderedListInputRule,
-	wrappingListInputRule,
-	createDedentListCommand
-} from 'prosemirror-flat-list';
-import { indentListItem, listKeymapNestingUnderItem } from '$lib/editor/visual/extensions/listIndent/listIndent';
+import { createListEventPlugin, bulletListInputRule, orderedListInputRule, wrappingListInputRule } from 'prosemirror-flat-list';
+import { dedentListItem, indentListItem, listKeymapNestingUnderItem } from '$lib/editor/visual/extensions/listIndent/listIndent';
 import { inputRules, InputRule, smartQuotes, ellipsis, undoInputRule } from 'prosemirror-inputrules';
 import { selectFigureBackward, selectFigureForward } from '$lib/editor/visual/figureDeleteGuard';
 import { deleteEmptyBlockBackward, deleteEmptyBlockForward } from '$lib/editor/visual/emptyBlockDelete';
@@ -86,6 +80,7 @@ import { numberedFilesOf } from '$lib/workspace/document/numberedFiles';
 import { createLinkPlugin } from '$lib/editor/visual/extensions/link';
 import { pmComments } from '$lib/editor/visual/extensions/pmComments';
 import { listRuleWithoutIndent } from './listItemIndent';
+import { latexListNestingFits } from './listDepthLimit';
 import { enterKeepingListEnvironment } from './listEnterKeepsEnvironment';
 import type { CommentAnchor } from '$lib/comments/anchor';
 import type { SourceAnchorFn } from '$lib/editor/visual/extensions/pmComments';
@@ -156,7 +151,7 @@ export function latexEditorPlugins(setup: LatexEditorSetup): Plugin[] {
 		keymap({ Backspace: deleteEmptyBlockBackward, Delete: deleteEmptyBlockForward }),
 		keymap({ Backspace: selectFigureBackward, Delete: selectFigureForward }),
 		keymap({ Enter: enterKeepingListEnvironment }),
-		keymap(listKeymapNestingUnderItem),
+		keymap(listKeymapNestingUnderItem(latexListNestingFits)),
 		inputRules({
 			rules: [
 				// a LaTeX list holds bullets and numbers only: a task or toggle item saved as a plain \item
@@ -211,13 +206,13 @@ export function latexEditorPlugins(setup: LatexEditorSetup): Plugin[] {
 			// instead of sinking it. always consume Tab so focus stays in the editor
 			Tab: (state: EditorState, dispatch?: (tr: Transaction) => void, view?: EditorView) => {
 				if (tabThroughCells(state, dispatch, view)) return true;
-				if (indentListItem()(state, dispatch)) return true;
+				if (indentListItem(latexListNestingFits)(state, dispatch)) return true;
 				cycleParagraphIndent(1)(state, dispatch);
 				return true;
 			},
 			'Shift-Tab': (state: EditorState, dispatch?: (tr: Transaction) => void) => {
 				if (goToNextCell(-1)(state, dispatch)) return true;
-				if (createDedentListCommand()(state, dispatch)) return true;
+				if (dedentListItem()(state, dispatch)) return true;
 				cycleParagraphIndent(-1)(state, dispatch);
 				return true;
 			}

@@ -33,8 +33,8 @@ import { enterInTable } from '$lib/editor/visual/extensions/table/rows/cellEnter
 import { crossBlockEdits } from '$lib/editor/visual/extensions/crossBlockEdits';
 import { columnResize } from '$lib/editor/visual/extensions/table/canvas/columnResize';
 import { captureColumnWidths } from '$lib/editor/visual/extensions/table/captureColumnWidths';
-import { createListEventPlugin, createDedentListCommand, wrappingListInputRule, type ListAttributes } from 'prosemirror-flat-list';
-import { indentListItem, listKeymapNestingUnderItem } from '$lib/editor/visual/extensions/listIndent/listIndent';
+import { createListEventPlugin, wrappingListInputRule, type ListAttributes } from 'prosemirror-flat-list';
+import { dedentListItem, indentListItem, listKeymapNestingUnderItem } from '$lib/editor/visual/extensions/listIndent/listIndent';
 import { inputRules, textblockTypeInputRule, InputRule, undoInputRule, smartQuotes, ellipsis } from 'prosemirror-inputrules';
 import { selectFigureBackward, selectFigureForward } from '$lib/editor/visual/figureDeleteGuard';
 import { deleteEmptyBlockBackward, deleteEmptyBlockForward } from '$lib/editor/visual/emptyBlockDelete';
@@ -209,7 +209,7 @@ export function typstEditorPlugins(setup: TypstEditorSetup): Plugin[] {
 		keymap({ Backspace: liftFromStyleEnvironment }),
 		keymap({ Backspace: deleteEmptyBlockBackward, Delete: deleteEmptyBlockForward }),
 		keymap({ Backspace: selectFigureBackward, Delete: selectFigureForward }),
-		keymap(listKeymapNestingUnderItem),
+		keymap(listKeymapNestingUnderItem()),
 		inputRules({ rules: typInputRules }),
 		pmCommandKeys({
 			'editor.bold': toggleMark(typSchema.marks.strong),
@@ -243,7 +243,7 @@ export function typstEditorPlugins(setup: TypstEditorSetup): Plugin[] {
 			Enter: (state, dispatch, view) => enterInTable(state, dispatch, view) || splitBlockWithoutDuplicates(state, dispatch),
 			// table cell first, then list indent; always consume so focus stays in the editor
 			Tab: (state, dispatch, view) => tabThroughCells(state, dispatch, view) || indentListItem()(state, dispatch) || true,
-			'Shift-Tab': (state, dispatch) => goToNextCell(-1)(state, dispatch) || createDedentListCommand()(state, dispatch) || true
+			'Shift-Tab': (state, dispatch) => goToNextCell(-1)(state, dispatch) || dedentListItem()(state, dispatch) || true
 		}),
 		mlarrowHandlers,
 		mathlivePlugin,
