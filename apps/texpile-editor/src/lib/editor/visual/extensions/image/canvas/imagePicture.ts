@@ -57,7 +57,7 @@ async function loadPicture(
 
 function settle(win: Window, key: string, load: Promise<Picture>, shown: Picture): void {
 	void load.then((picture) => {
-		if (pictures.get(key) !== shown) return;
+		if (pictures.get(key) !== shown || picture === shown) return;
 		pictures.set(key, picture);
 		windowInvalidation(win).fire({ kind: 'bitmap', source: key });
 	});
@@ -91,17 +91,15 @@ export function pictureFor(win: Window, settings: ImagePluginSettings, node: PMN
 	);
 }
 
-/** a missing picture is looked for again; one whose file `matches` is read again, the old one shown until the new one is in */
+/** a missing picture is looked for again; one whose file `matches` is read again. What is shown stays until the new one is in */
 export function forgetPictures(win: Window, matches: (url: string) => boolean): void {
 	for (const [key, picture] of pictures) {
 		const url = urls.get(key);
-		if (picture === MISSING) {
-			pictures.delete(key);
-			windowInvalidation(win).fire({ kind: 'bitmap', source: key });
-		} else if (picture.state === 'ready' && url !== undefined && matches(url)) {
+		const load = loaders.get(key);
+		if (picture === MISSING && load) settle(win, key, load(), picture);
+		else if (picture.state === 'ready' && url !== undefined && matches(url)) {
 			forgetShown(picture.url);
 			versions.set(url, (versions.get(url) ?? 0) + 1);
-			const load = loaders.get(key);
 			if (load) settle(win, key, load(), picture);
 		}
 	}
