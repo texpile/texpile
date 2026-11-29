@@ -58,6 +58,38 @@ function fromCell(view: VisualView, at: CellAt, dir: -1 | 1, x: number): Vertica
 	return text ? { place: placeAt(view, text.head, x) } : toStop(view, blockStopFrom(view, edge, dir), x);
 }
 
+function floated(view: VisualView, pos: number): boolean {
+	const dom = view.nodeDOM(pos) as { style?: { float?: string } } | null;
+	return !!dom?.style?.float && dom.style.float !== 'none';
+}
+
+// a term's name floats beside its description: the sibling on the caret's own row is passed, as Up and Down change rows
+function pastRow(
+	view: VisualView,
+	line: LineGeometry,
+	stop: BlockStop | null,
+	dir: -1 | 1,
+	x: number,
+	extend: boolean
+): VerticalStop | null {
+	const { $head } = view.state.selection;
+	const $stop = stop?.kind === 'text' ? view.state.doc.resolve(stop.pos) : null;
+	if (
+		!$stop ||
+		$head.depth < 2 ||
+		$stop.depth !== $head.depth ||
+		$stop.start($stop.depth - 1) !== $head.start($head.depth - 1) ||
+		!(floated(view, $stop.before()) || floated(view, $head.before()))
+	)
+		return toStop(view, stop, x);
+	const { geometry } = view.canvas;
+	const lines = geometry.linesOf($stop.before());
+	if (!lines.some((l) => l.top < line.bottom && l.bottom > line.top)) return toStop(view, stop, x);
+	const beyond = dir > 0 ? lines.find((l) => l.top >= line.bottom) : lines.findLast((l) => l.bottom <= line.top);
+	if (beyond) return { place: geometry.placeOnLine(beyond.ref, x) };
+	return toStop(view, blockStopFrom(view, dir > 0 ? $stop.after() : $stop.before(), dir, { extend }), x);
+}
+
 function fromLine(view: VisualView, line: LineGeometry, dir: -1 | 1, x: number, extend: boolean, byCell: boolean): VerticalStop | null {
 	const { geometry } = view.canvas;
 	const nextRef = geometry.adjacentLine(line.ref, dir);
@@ -65,7 +97,7 @@ function fromLine(view: VisualView, line: LineGeometry, dir: -1 | 1, x: number, 
 	const { selection } = view.state;
 	const cell = cellAround(selection.$head);
 	if (cell && byCell) return fromCell(view, cell, dir, x);
-	return toStop(view, stopBeyond(view, selection, dir, { extend }), x);
+	return pastRow(view, line, stopBeyond(view, selection, dir, { extend }), dir, x, extend);
 }
 
 /** Up or Down from the selection at goal `x`; null when nothing lies that way. `extend`: a range's head, which stands in

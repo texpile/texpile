@@ -42,7 +42,7 @@ it('a missing picture is looked for again', async () => {
 	expect(pictureFor(window, settings, node).state).toBe('missing');
 	found = 'texfile://paper/figs/later.png';
 	forgetPictures(window, () => false);
-	expect(pictureFor(window, settings, node).state).toBe('loading');
+	expect(pictureFor(window, settings, node).state).toBe('missing');
 	await settle();
 	expect(pictureFor(window, settings, node).state).toBe('ready');
 });

@@ -7,6 +7,7 @@ import type { CanvasMathSession } from './mathSession';
 import { formulaFieldRect } from './mathGeometryHost';
 import { macroCallAt } from './mathMacroKeys';
 import { openMathMacroPanel } from './mathMacroPanel';
+import { forgetPickedSelection } from '../../interaction/pointer/pickedSelection';
 
 const pressing = new WeakMap<VisualView, FaceEventContext>();
 
@@ -49,6 +50,7 @@ export function pressFormula(event: CanvasPointerEvent, ctx: FaceEventContext): 
 	let session = sessionOf(view);
 	if (!view.hasFocus()) view.focus();
 	if (session?.pos !== pos) {
+		forgetPickedSelection(view);
 		view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)).setMeta('pointer', true));
 		session = sessionOf(view);
 	}

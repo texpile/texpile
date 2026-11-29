@@ -92,6 +92,7 @@ export function cellLook({ printed, header, edges, guide }: CellOptions): StyleL
 	};
 	if (!printed) {
 		Object.assign(base, { border: '1px solid var(--color-surface-200-800)', fontWeight: header ? '600' : 'inherit' });
+		if (edges?.align) base.textAlign = edges.align;
 		return base;
 	}
 	const rules: Record<(typeof SIDES)[number], RuleWeight | null> = {

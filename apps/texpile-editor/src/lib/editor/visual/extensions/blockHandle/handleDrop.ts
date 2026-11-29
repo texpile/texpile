@@ -5,7 +5,8 @@ import type { Node as PMNode } from 'prosemirror-model';
 import { DropIndicator, dropBarAt } from '$lib/editor/canvas';
 import { handleUnitAt } from './handleUnit';
 
-export type HandleDropState = { active: boolean };
+// `from`: the block being dragged. A table's NodeSelection turns into a CellSelection, so the selection cannot say
+export type HandleDropState = { active: boolean; from?: number };
 
 export const blockHandlePluginKey = new PluginKey<HandleDropState>('block-handle');
 
@@ -13,7 +14,8 @@ export const handleDropState = {
 	init: (): HandleDropState => ({ active: false }),
 	apply(tr: Transaction, value: HandleDropState): HandleDropState {
 		const meta = tr.getMeta(blockHandlePluginKey) as HandleDropState | undefined;
-		return meta ?? value;
+		if (meta) return meta;
+		return value.from === undefined || !tr.docChanged ? value : { ...value, from: tr.mapping.map(value.from, 1) };
 	}
 };
 
@@ -43,9 +45,10 @@ function dropSpotAt(view: EditorView, node: PMNode, source: { from: number; to: 
 	return at >= source.from && at <= source.to ? null : at;
 }
 
-function draggedUnit(view: EditorView) {
-	const { selection } = view.state;
-	return blockHandlePluginKey.getState(view.state)?.active && selection instanceof NodeSelection ? selection : null;
+function draggedUnit(view: EditorView): { node: PMNode; from: number; to: number } | null {
+	const state = blockHandlePluginKey.getState(view.state);
+	const node = state?.active && state.from !== undefined ? view.state.doc.nodeAt(state.from) : null;
+	return node && state?.from !== undefined ? { node, from: state.from, to: state.from + node.nodeSize } : null;
 }
 
 function showLine(view: EditorView, line: number | null) {

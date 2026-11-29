@@ -8,18 +8,8 @@ import { pmCommandKeys } from '$lib/keybindings/editors/pmCommandKeys';
 import { pmEditorScope } from '$lib/keybindings/editors/editorScopes';
 import { baseKeymap, toggleMark } from 'prosemirror-commands';
 import { history } from 'prosemirror-history';
-import { undoVisual, redoVisual } from '$lib/editor/visual/visualUndo';
 import { toggleBlockQuote, toggleHeading, cycleParagraphIndent, splitBlockWithoutDuplicates } from '$lib/editor/visual/helperCommands';
-import { selectAllScoped } from '$lib/editor/visual/selectAllScoped';
-import {
-	extendToDocEnd,
-	extendToDocStart,
-	holdAtDocEnd,
-	holdAtDocStart,
-	selectDocEnd,
-	selectDocStart
-} from '$lib/editor/visual/selectDocBoundary';
-import { lineEdgeKeys } from '$lib/editor/visual/lineEdgeArrows';
+import { documentKeys } from '$lib/editor/visual/documentKeys';
 import { heldGapCursor } from '$lib/editor/visual/gapArrows';
 import { oldWordsArrowsPlugin } from '$lib/editor/visual/extensions/pmOldWordsCaret';
 import { caretArrowsPlugin } from '$lib/editor/canvas';
@@ -38,18 +28,12 @@ import { remoteCursorsPlugin } from '$lib/editor/visual/extensions/remoteCursors
 import { pasteUuidFixPlugin } from '$lib/editor/visual/extensions/paste-uuid-fix';
 import { latexClipboardPlugin, pasteLatexText } from '$lib/editor/visual/extensions/latexClipboard';
 import { visualSmartPaste } from '$lib/editor/paste/visualSmartPaste';
-import {
-	createListEventPlugin,
-	bulletListInputRule,
-	orderedListInputRule,
-	wrappingListInputRule,
-	listKeymap,
-	createDedentListCommand
-} from 'prosemirror-flat-list';
-import { indentListItem } from '$lib/editor/visual/extensions/listIndent/listIndent';
-import { inputRules, InputRule, smartQuotes, ellipsis, undoInputRule } from 'prosemirror-inputrules';
+import { createListEventPlugin, bulletListInputRule, orderedListInputRule, wrappingListInputRule } from 'prosemirror-flat-list';
+import { dedentListItem, indentListItem, listKeymapNestingUnderItem } from '$lib/editor/visual/extensions/listIndent/listIndent';
+import { inputRules, InputRule, smartQuotes, ellipsis } from 'prosemirror-inputrules';
 import { selectFigureBackward, selectFigureForward } from '$lib/editor/visual/figureDeleteGuard';
 import { deleteEmptyBlockBackward, deleteEmptyBlockForward } from '$lib/editor/visual/emptyBlockDelete';
+import { deleteSelectedBlock } from '$lib/editor/visual/selectedBlockDelete';
 import { liftFromStyleEnvironment } from '$lib/editor/visual/liftFromStyleEnvironment';
 import { placeholderPlugin } from '$lib/editor/visual/extensions/placeholderplugin';
 import { tablePlaceholderPlugin } from '$lib/editor/visual/extensions/table/tablePlaceholderPlugin';
@@ -86,6 +70,7 @@ import { numberedFilesOf } from '$lib/workspace/document/numberedFiles';
 import { createLinkPlugin } from '$lib/editor/visual/extensions/link';
 import { pmComments } from '$lib/editor/visual/extensions/pmComments';
 import { listRuleWithoutIndent } from './listItemIndent';
+import { latexListNestingFits } from './listDepthLimit';
 import { enterKeepingListEnvironment } from './listEnterKeepsEnvironment';
 import type { CommentAnchor } from '$lib/comments/anchor';
 import type { SourceAnchorFn } from '$lib/editor/visual/extensions/pmComments';
@@ -150,12 +135,13 @@ export function latexEditorPlugins(setup: LatexEditorSetup): Plugin[] {
 		heldWidthPlugin(),
 		islandKeysPlugin(),
 		// before the list keymap, whose Backspace and Delete act at a block edge: they would join the block after an empty one into it, and a block into a figure
+		keymap({ Backspace: deleteSelectedBlock, Delete: deleteSelectedBlock }),
 		keymap({ Backspace: unnumberHeading((state) => numbersKey.getState(state)?.set) }),
 		keymap({ Backspace: liftFromStyleEnvironment }),
 		keymap({ Backspace: deleteEmptyBlockBackward, Delete: deleteEmptyBlockForward }),
 		keymap({ Backspace: selectFigureBackward, Delete: selectFigureForward }),
 		keymap({ Enter: enterKeepingListEnvironment }),
-		keymap(listKeymap),
+		keymap(listKeymapNestingUnderItem(latexListNestingFits)),
 		inputRules({
 			rules: [
 				// a LaTeX list holds bullets and numbers only: a task or toggle item saved as a plain \item
@@ -189,20 +175,7 @@ export function latexEditorPlugins(setup: LatexEditorSetup): Plugin[] {
 		}),
 		pmEditorScope('latex'),
 		keymap({
-			'Mod-z': undoVisual,
-			'Mod-y': redoVisual,
-			'Mod-Shift-z': redoVisual,
-			Backspace: undoInputRule,
-			'Mod-a': selectAllScoped,
-			'Mod-Home': selectDocStart,
-			ArrowUp: holdAtDocStart,
-			ArrowLeft: holdAtDocStart,
-			ArrowDown: holdAtDocEnd,
-			ArrowRight: holdAtDocEnd,
-			...lineEdgeKeys,
-			'Mod-End': selectDocEnd,
-			'Shift-Mod-Home': extendToDocStart,
-			'Shift-Mod-End': extendToDocEnd,
+			...documentKeys,
 			Enter: (state: EditorState, dispatch?: (tr: Transaction) => void, view?: EditorView) =>
 				enterInTable(state, dispatch, view) || splitBlockWithoutDuplicates(state, dispatch),
 			// table cell, then list nesting (as markdown and typst do), and only outside both does Tab
@@ -210,13 +183,13 @@ export function latexEditorPlugins(setup: LatexEditorSetup): Plugin[] {
 			// instead of sinking it. always consume Tab so focus stays in the editor
 			Tab: (state: EditorState, dispatch?: (tr: Transaction) => void, view?: EditorView) => {
 				if (tabThroughCells(state, dispatch, view)) return true;
-				if (indentListItem()(state, dispatch)) return true;
+				if (indentListItem(latexListNestingFits)(state, dispatch)) return true;
 				cycleParagraphIndent(1)(state, dispatch);
 				return true;
 			},
 			'Shift-Tab': (state: EditorState, dispatch?: (tr: Transaction) => void) => {
 				if (goToNextCell(-1)(state, dispatch)) return true;
-				if (createDedentListCommand()(state, dispatch)) return true;
+				if (dedentListItem()(state, dispatch)) return true;
 				cycleParagraphIndent(-1)(state, dispatch);
 				return true;
 			}

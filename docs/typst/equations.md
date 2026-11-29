@@ -10,7 +10,7 @@ Type math as you would in Typst and see it typeset as you go.
 ![An equation being edited, with the math toolbar and the symbol search open](../../landing/src/lib/assets/showcase/docs/typst/math-toolbar.png)
 
 1. **Math toolbar.** Shows while the cursor is in an equation: roots and fractions, Greek letters, operators, arrows, brackets, accents, matrices and more.
-2. **Symbol search.** Press Tab or Ctrl Space in an equation and type a name or what the symbol means, such as `arrow r double` or `not eq`. With an empty slot ahead, such as a fraction's denominator, Tab moves to that slot first.
+2. **Symbol search.** Press Tab or Ctrl Space in an equation and type a name or what the symbol means, such as `arrow r double` or `not eq`. With an empty slot ahead, such as a fraction's denominator, Tab moves to that slot first. A phrase of two or more words also offers **From your words**, which asks the [AI agent](../ai-assistant/README.md) to write it as math.
 
 ## Insert an equation
 

@@ -114,11 +114,12 @@ describe('the math views', () => {
 		expect(formulaIn(filled.el).style.outline).toBe('');
 	});
 
-	it('frames a selected display on its field, and no selected formula in a read-only view', () => {
+	it('outlines a picked display as a block, and no selected formula in a read-only view', () => {
 		const schema = schemaFor({});
 		const display = viewOf(schema.nodes.block_math.create(null, schema.text('x')), 'latex');
 		display.spec.selectNode!();
-		expect(display.el.querySelector('.math-static-placeholder')!.style.outline).toBe('1px solid var(--mathfield-focus-border)');
+		expect(display.el.style.outline).toBe('2px solid var(--selected-node-outline)');
+		expect(display.el.querySelector('.math-static-placeholder')!.style.outline).toBe('');
 		expect(formulaIn(display.el).style.outline).toBe('');
 		const readOnly = viewOf(schema.nodes.inline_math.create(null, schema.text('x')), 'latex', { editable: false });
 		readOnly.spec.selectNode!();

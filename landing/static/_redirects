@@ -17,11 +17,16 @@
 /zh-Hant/docs/installation/macos /zh-Hant/docs/installation 301
 /zh-Hant/docs/installation/linux /zh-Hant/docs/installation 301
 
+/de/docs/installation/windows /de/docs/installation 301
+/de/docs/installation/macos /de/docs/installation 301
+/de/docs/installation/linux /de/docs/installation 301
+
 # MCP moved under Integrations, then with the agent pages under AI Assistant. Each has an exact new
 # home, so it redirects to the page itself rather than to a parent.
 /docs/mcp /docs/ai-assistant/mcp 301
 /zh-Hans/docs/mcp /zh-Hans/docs/ai-assistant/mcp 301
 /zh-Hant/docs/mcp /zh-Hant/docs/ai-assistant/mcp 301
+/de/docs/mcp /de/docs/ai-assistant/mcp 301
 
 # The LaTeX-only pages moved under a LaTeX chapter when the docs got a chapter per format. Each
 # one has an exact new home.
@@ -36,6 +41,10 @@
 /zh-Hant/docs/live-preview /zh-Hant/docs/latex/live-preview 301
 /zh-Hant/docs/compiling /zh-Hant/docs/latex/compiling 301
 /zh-Hant/docs/intellisense /zh-Hant/docs/latex/source-editor 301
+
+/de/docs/live-preview /de/docs/latex/live-preview 301
+/de/docs/compiling /de/docs/latex/compiling 301
+/de/docs/intellisense /de/docs/latex/source-editor 301
 
 # The AI pages left Integrations for their own AI Assistant chapter, the terminal page moved to Build
 # and preview, and LaTeX intellisense became part of the LaTeX source editor page.
@@ -63,6 +72,14 @@
 /zh-Hant/docs/integrations/terminal /zh-Hant/docs/build-and-preview/terminal 301
 /zh-Hant/docs/latex/intellisense /zh-Hant/docs/latex/source-editor 301
 
+/de/docs/integrations/mcp /de/docs/ai-assistant/mcp 301
+/de/docs/integrations/mcp-tools /de/docs/ai-assistant/mcp-tools 301
+/de/docs/integrations/agent-panel /de/docs/ai-assistant/agent-panel 301
+/de/docs/integrations/agents /de/docs/ai-assistant 301
+/de/docs/integrations/refine /de/docs/ai-assistant/refine 301
+/de/docs/integrations/terminal /de/docs/build-and-preview/terminal 301
+/de/docs/latex/intellisense /de/docs/latex/source-editor 301
+
 # Troubleshooting became its own section, one page per area, and the formats page joined the other
 # reference pages. The glossary was dropped; its old URL lands on the reference section.
 /docs/latex/troubleshooting /docs/troubleshooting/latex 301
@@ -88,6 +105,14 @@
 /zh-Hant/docs/reference/troubleshooting /zh-Hant/docs/troubleshooting 301
 /zh-Hant/docs/formats /zh-Hant/docs/reference/formats 301
 /zh-Hant/docs/reference/glossary /zh-Hant/docs/reference 301
+
+/de/docs/latex/troubleshooting /de/docs/troubleshooting/latex 301
+/de/docs/typst/troubleshooting /de/docs/troubleshooting/typst 301
+/de/docs/version-control/troubleshooting /de/docs/troubleshooting/git 301
+/de/docs/collaboration/troubleshooting /de/docs/troubleshooting/collaboration 301
+/de/docs/reference/troubleshooting /de/docs/troubleshooting 301
+/de/docs/formats /de/docs/reference/formats 301
+/de/docs/reference/glossary /de/docs/reference 301
 
 # The Writing pages became each format's own editor pages (they land on the LaTeX one, the
 # format most old links were about), and short pages merged into their chapter's main page.
@@ -166,14 +191,34 @@
 /zh-Hant/docs/collaboration/security /zh-Hant/docs/collaboration 301
 /zh-Hant/docs/ai-assistant/agents /zh-Hant/docs/ai-assistant 301
 
+/de/docs/visual-editing /de/docs/latex/visual-editor 301
+/de/docs/visual-editing/text-and-structure /de/docs/latex/visual-editor 301
+/de/docs/visual-editing/menus /de/docs/latex/visual-editor 301
+/de/docs/visual-editing/commands /de/docs/latex/visual-editor 301
+/de/docs/visual-editing/pasting /de/docs/latex/visual-editor 301
+/de/docs/visual-editing/math /de/docs/latex/equations 301
+/de/docs/visual-editing/tables /de/docs/latex/tables 301
+/de/docs/visual-editing/images /de/docs/latex/images 301
+/de/docs/visual-editing/citations /de/docs/latex/citations 301
+/de/docs/visual-editing/smart-selection /de/docs/typing 301
+/de/docs/source-editing /de/docs/latex/source-editor 301
+/de/docs/format-document /de/docs/latex/source-editor 301
+/de/docs/build-and-preview/compile /de/docs/latex/compiling 301
+/de/docs/typst/intellisense /de/docs/typst/source-editor 301
+/de/docs/reference/settings /de/docs/preferences 301
+/de/docs/projects/file-tree /de/docs/projects 301
+/de/docs/projects/tabs /de/docs/projects 301
+/de/docs/projects/find-in-files /de/docs/projects 301
+/de/docs/version-control/workflows /de/docs/version-control 301
+/de/docs/comments/placement /de/docs/comments 301
+/de/docs/collaboration/hosting /de/docs/collaboration 301
+/de/docs/collaboration/joining /de/docs/collaboration 301
+/de/docs/collaboration/security /de/docs/collaboration 301
+/de/docs/ai-assistant/agents /de/docs/ai-assistant 301
+
 # The site before this one had a /learn section. Search engines still list those URLs, and the
 # docs are the nearest thing to what they covered.
 /learn/* /docs 301
-
-# German was dropped from this site (the app still has it). Every old German URL lands on its
-# English page, and the browser then follows any rule above for a page that has moved.
-/de / 301
-/de/* /:splat 301
 
 # The comparison pages were taken down. They were in the sitemap, so each lands on the home page
 # rather than a 404.
@@ -183,3 +228,5 @@
 /zh-Hans/vs/* /zh-Hans 301
 /zh-Hant/overleaf-alternatives /zh-Hant 301
 /zh-Hant/vs/* /zh-Hant 301
+/de/overleaf-alternatives /de 301
+/de/vs/* /de 301

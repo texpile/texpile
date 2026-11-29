@@ -2,13 +2,9 @@
 import { NodeSelection, type EditorState, type Selection } from 'prosemirror-state';
 import { PLATFORM_RULES, type Platform } from '$lib/editor/keys/platformKeys';
 import type { CanvasHit } from '../../contracts/geometryTypes';
-import type { VisualView } from '../../contracts/viewTypes';
 import { pressedNode } from './clickRules';
 
 export type ContextClickPlan = { kind: 'keep' } | { kind: 'node'; pos: number } | { kind: 'caret' } | { kind: 'word' };
-
-/** the selection a right press made on an atom: a formula session or chip panel that would start from it waits */
-const nodeSelected = new WeakMap<VisualView, Selection>();
 
 /** the node a right press selects: a formula, an island chip or a leaf that is selectable */
 function atomUnder(state: EditorState, hit: CanvasHit): number | null {
@@ -38,13 +34,4 @@ export function contextClickPlan(state: EditorState, hit: CanvasHit, platform: P
 	if (insideSelection(state.selection, hit, atom, state)) return { kind: 'keep' };
 	if (atom !== null) return { kind: 'node', pos: atom };
 	return { kind: PLATFORM_RULES[platform].contextClickSelectsWord ? 'word' : 'caret' };
-}
-
-export function markContextSelection(view: VisualView, selection: Selection): void {
-	nodeSelected.set(view, selection);
-}
-
-/** the selection is still the one a right press made on an atom */
-export function isContextSelection(view: VisualView): boolean {
-	return nodeSelected.get(view)?.eq(view.state.selection) ?? false;
 }

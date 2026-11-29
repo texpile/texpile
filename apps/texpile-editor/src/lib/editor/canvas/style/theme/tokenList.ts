@@ -47,7 +47,7 @@ export const COLOR_TOKENS = [
 	'--git-deleted',
 	'--git-modified',
 	'--glass-line',
-	'--image-frame',
+	'--jump-flash-fill',
 	'--math-empty-tint',
 	'--math-error-tint',
 	'--math-key-down',

@@ -21,6 +21,7 @@ import { rectBoxOps } from './paintBoxes';
 import { paintCompositionUnderlines } from './paintComposition';
 import { heldPassageShown, paintBlockDecorations } from './paintInline';
 import { islandFrameColor, islandFrameRects } from './islandFrame';
+import { jumpFlashColor, jumpFlashesIn, type JumpFlashPaint } from './jumpFlash';
 import { selectionShade, shadedRange } from './paintSelection';
 import type { TextPaintTools } from './paintText';
 
@@ -73,6 +74,8 @@ function formulaRectsIn(model: DocumentModel, block: PlacedBlock, which: 'select
 	return rects.call(owner).map((rect) => ({ ...rect, y: rect.y - block.top }));
 }
 
+const FLASH_RADIUS = 4;
+
 export function createCanvasPainter(model: DocumentModel, repaintCarets: () => void, host: PainterHost): CanvasPainter {
 	const { styles } = host;
 	const lists = new WeakMap<BlockLayout, CachedList>();
@@ -109,6 +112,12 @@ export function createCanvasPainter(model: DocumentModel, repaintCarets: () => v
 		style: styleNow
 	};
 
+	function flashesOf(block: PlacedBlock, frame: PaintFrame): JumpFlashPaint[] {
+		if (!frame.decorations.nodes.size) return [];
+		const to = block.pos + model.block(block.index).node.nodeSize;
+		return jumpFlashesIn(frame.decorations.nodes, host.geometry, { from: block.pos, to, top: block.top }, performance.now());
+	}
+
 	function listOf(layout: BlockLayout, node: PMNode, placement: BlockPlacement): BlockDisplayList {
 		const epoch = styles.paintEpoch;
 		const known = lists.get(layout);
@@ -128,13 +137,16 @@ export function createCanvasPainter(model: DocumentModel, repaintCarets: () => v
 			return inkChanges(old.list, listOf(after.layout, after.node, placementOf(after.layout, after.node)));
 		},
 		sessionKey(block, frame) {
-			if (frame.focus !== 'editor') return '';
+			const flashes = flashesOf(block, frame)
+				.map(({ rect, step }) => `${rect.x},${rect.y},${rect.width},${rect.height}@${step}`)
+				.join(';');
+			if (frame.focus !== 'editor') return flashes;
 			const rects = [
 				...formulaRectsIn(model, block, 'selectionRects'),
 				...formulaRectsIn(model, block, 'outlineRects'),
 				...islandFrameRects(model, host.geometry, block)
 			];
-			return rects.map(({ x, y, width, height }) => `${x},${y},${width},${height}`).join(';');
+			return rects.map(({ x, y, width, height }) => `${x},${y},${width},${height}`).join(';') + flashes;
 		},
 		paintKey() {
 			const ground = host.ground();
@@ -173,9 +185,27 @@ export function createCanvasPainter(model: DocumentModel, repaintCarets: () => v
 			const selection = shade.under.length || shade.over.length || formula.length ? canvasFill(styles.token(SELECTION_FILL_TOKEN)) : '';
 			fillRects(ctx, shade.under, selection, px);
 			fillRects(ctx, formula, selection, px);
+			const flashes = flashesOf(block, frame);
+			if (flashes.length) {
+				const fill = styles.token('--jump-flash-fill');
+				const radii = { tl: FLASH_RADIUS, tr: FLASH_RADIUS, br: FLASH_RADIUS, bl: FLASH_RADIUS };
+				const ops = flashes.map(({ rect, step }): PaintOp => ({
+					kind: 'fill',
+					rect,
+					color: canvasFill(jumpFlashColor(fill, step)),
+					radii
+				}));
+				replayDisplayList(ctx, ops, token, px, within);
+			}
 			replayDisplayList(ctx, list.over, token, px, within);
 			if (frame.composition) paintCompositionUnderlines(ctx, onBlock, frame.composition, { measure: host.measure, run: runNow }, px);
 			fillRects(ctx, shade.over, selection, px);
+		},
+		paintOutlines(ctx, block: PlacedBlock, frame) {
+			const { node } = model.block(block.index);
+			const list = listOf(block.layout, node, placementOf(block.layout, node));
+			const px = devicePixelsOf(ctx);
+			const within = { from: frame.viewport.y - block.top, to: frame.viewport.y + frame.viewport.height - block.top };
 			replayDisplayList(ctx, list.outlines, token, px, within);
 			const calls = frame.focus === 'editor' ? formulaRectsIn(model, block, 'outlineRects') : [];
 			if (calls.length) strokeInside(ctx, calls, canvasFill(styles.token(MACRO_OUTLINE_TOKEN)), px);

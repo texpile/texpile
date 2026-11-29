@@ -1,28 +1,17 @@
 // plugin stack, autoformat rules and paste handling for the Typst visual editor; TypstEditorView.svelte mounts it
 import { Plugin } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { Fragment, Slice, type Node as PmNode } from 'prosemirror-model';
-import { typstToProseMirror } from './convert/converter';
+import type { Node as PmNode } from 'prosemirror-model';
 import { typstCopyPlugin } from './clipboard';
 import { parseCarryPlugin } from '$lib/editor/visual/parseCarry';
 import { labelRenameUndo } from '$lib/editor/visual/repointRefs';
 import { createSuggestPlugin } from '$lib/editor/visual/extensions/suggest/suggestPlugin';
-import { selectAllScoped } from '$lib/editor/visual/selectAllScoped';
-import {
-	extendToDocEnd,
-	extendToDocStart,
-	holdAtDocEnd,
-	holdAtDocStart,
-	selectDocEnd,
-	selectDocStart
-} from '$lib/editor/visual/selectDocBoundary';
-import { lineEdgeKeys } from '$lib/editor/visual/lineEdgeArrows';
+import { documentKeys } from '$lib/editor/visual/documentKeys';
 import { keymap } from 'prosemirror-keymap';
 import { pmCommandKeys } from '$lib/keybindings/editors/pmCommandKeys';
 import { pmEditorScope } from '$lib/keybindings/editors/editorScopes';
 import { baseKeymap, toggleMark } from 'prosemirror-commands';
 import { history } from 'prosemirror-history';
-import { undoVisual, redoVisual } from '$lib/editor/visual/visualUndo';
 import { heldGapCursor } from '$lib/editor/visual/gapArrows';
 import { oldWordsArrowsPlugin } from '$lib/editor/visual/extensions/pmOldWordsCaret';
 import { caretArrowsPlugin } from '$lib/editor/canvas';
@@ -33,23 +22,18 @@ import { enterInTable } from '$lib/editor/visual/extensions/table/rows/cellEnter
 import { crossBlockEdits } from '$lib/editor/visual/extensions/crossBlockEdits';
 import { columnResize } from '$lib/editor/visual/extensions/table/canvas/columnResize';
 import { captureColumnWidths } from '$lib/editor/visual/extensions/table/captureColumnWidths';
-import {
-	createListEventPlugin,
-	listKeymap,
-	createDedentListCommand,
-	wrappingListInputRule,
-	type ListAttributes
-} from 'prosemirror-flat-list';
-import { indentListItem } from '$lib/editor/visual/extensions/listIndent/listIndent';
-import { inputRules, textblockTypeInputRule, InputRule, undoInputRule, smartQuotes, ellipsis } from 'prosemirror-inputrules';
+import { createListEventPlugin, wrappingListInputRule, type ListAttributes } from 'prosemirror-flat-list';
+import { dedentListItem, indentListItem, listKeymapNestingUnderItem } from '$lib/editor/visual/extensions/listIndent/listIndent';
+import { inputRules, textblockTypeInputRule, InputRule, smartQuotes, ellipsis } from 'prosemirror-inputrules';
 import { selectFigureBackward, selectFigureForward } from '$lib/editor/visual/figureDeleteGuard';
 import { deleteEmptyBlockBackward, deleteEmptyBlockForward } from '$lib/editor/visual/emptyBlockDelete';
+import { deleteSelectedBlock } from '$lib/editor/visual/selectedBlockDelete';
 import { liftFromStyleEnvironment } from '$lib/editor/visual/liftFromStyleEnvironment';
 import { emDashRule, enDashRule, emDashUpgradeRule } from '$lib/editor/visual/extensions/inputrules/dashRules';
 import { visualFindPlugin } from '$lib/editor/visual/find/visualFindPlugin';
 import { typSchema } from './schema';
 import { pluginEditorPlugins } from './core/plugin/editorPieces';
-import { hasTypstMarkup } from './pasteMarkup';
+import { hasTypstMarkup, typstSourceSlice } from './pasteMarkup';
 import { splitBlockWithoutDuplicates, toggleHeading } from '$lib/editor/visual/helperCommands';
 import { createMathField } from '$lib/editor/visual/extensions/mathlivebridge/mlcommands';
 import { mathInputRules } from '$lib/editor/visual/extensions/mathlivebridge/mathInputRule';
@@ -68,7 +52,12 @@ import { tablePlaceholderPlugin } from '$lib/editor/visual/extensions/table/tabl
 import { createWordCountPlugin } from '$lib/editor/visual/extensions/wordcount/wordCountPlugin';
 import { typstProse } from '$lib/workspace/wordCount/proseWords';
 import { createTocPlugin } from '$lib/editor/visual/extensions/tableofcontents/tocPlugin';
-import { itemLabelsWithBullets, listNumbersPlugin, TYPST_BULLETS } from '$lib/editor/visual/extensions/listNumbers/listNumbers';
+import {
+	isEmptyParagraph,
+	itemLabelsWithBullets,
+	listNumbersPlugin,
+	TYPST_BULLETS
+} from '$lib/editor/visual/extensions/listNumbers/listNumbers';
 import { createPersistentSelectionPlugin } from '$lib/editor/visual/extensions/persistentSelection/persistentSelectionPlugin';
 import { proofreadPlugin, spellClickBoundaryPlugin, spellProblemKeymap } from '$lib/editor/spellcheck/spellcheckplugin';
 import { typedWordPlugin } from '$lib/editor/spellcheck/proofreadHold';
@@ -94,12 +83,22 @@ import { toLf } from '$lib/workspace/edits/lineEndings';
 
 // typst-flavored autoformat: = headings, ``` fences, - / + / 1. lists. Deliberately no task
 // rule: the serializer has no typst form for a checkbox, so a task list must not be creatable.
+// an item written `5.` prints 5 and the `+` items after it count on from there; an empty paragraph saves as nothing
+const typstNumbering = {
+	explicit: (node: PmNode): number | null => (typeof node.attrs.typNumber === 'number' ? node.attrs.typNumber : null),
+	writesNothing: isEmptyParagraph
+};
+
 const typInputRules = [
 	textblockTypeInputRule(/^(={1,6})\s$/, typSchema.nodes.heading, (m) => ({ level: m[1].length })),
 	textblockTypeInputRule(/^```$/, typSchema.nodes.code_block, { env: 'fence', args: '' }),
 	wrappingListInputRule<ListAttributes>(/^\s?[-*]\s$/, { kind: 'bullet' }),
 	wrappingListInputRule<ListAttributes>(/^\s?\+\s$/, { kind: 'ordered' }),
-	wrappingListInputRule<ListAttributes>(/^\s?\d+\.\s$/, { kind: 'ordered' }),
+	// `5. ` keeps its number as typst does; `1. ` counts on
+	wrappingListInputRule<ListAttributes>(/^\s?(\d+)\.\s$/, ({ match }) => {
+		const typed = Number(match[1]);
+		return { kind: 'ordered', typNumber: typed === 1 ? null : typed };
+	}),
 	// "--- " (or the em dash the dash rules already made of it) alone on a line: divider
 	new InputRule(/^(?:---|—)\s$/, (state, _m, start, end) =>
 		state.tr.replaceRangeWith(start, end, typSchema.nodes.horizontal_rule.create())
@@ -115,24 +114,13 @@ const typInputRules = [
 ];
 
 // Pasted TYPST SOURCE becomes rich nodes - the typst counterpart of the latex clipboard.
-// Gated on structural markers so ordinary prose still pastes as plain text. The parse knows
-// nothing of this document, so the pasted blocks carry no origins and are always written out afresh.
+// Gated on structural markers so ordinary prose still pastes as plain text.
 function pasteTypstSource(view: EditorView, text: string): boolean {
 	if (!hasTypstMarkup(text)) return false;
-	try {
-		const { doc } = typstToProseMirror(text);
-		const blocks: PmNode[] = [];
-		doc.forEach((c) => blocks.push(c));
-		if (blocks.length === 0) return false;
-		const frag = Fragment.fromArray(blocks);
-		// a single pasted paragraph merges inline into the current one; anything more
-		// structured inserts as whole blocks
-		const open = blocks.length === 1 && blocks[0].type.name === 'paragraph' ? 1 : 0;
-		pasteReadingOfText(view, text, new Slice(frag, open, open));
-		return true;
-	} catch {
-		return false; // unparsable clipboard: let the plain-text path have it
-	}
+	const slice = typstSourceSlice(text);
+	if (!slice) return false;
+	pasteReadingOfText(view, text, slice);
+	return true;
 }
 
 // html-flavored pastes keep ProseMirror's own path; smart paste reads a code editor's copy itself
@@ -209,11 +197,12 @@ export function typstEditorPlugins(setup: TypstEditorSetup): Plugin[] {
 		heldWidthPlugin(),
 		islandKeysPlugin(),
 		// before the list keymap, whose Backspace and Delete act at a block edge: they would join the block after an empty one into it, and a block into a figure
+		keymap({ Backspace: deleteSelectedBlock, Delete: deleteSelectedBlock }),
 		keymap({ Backspace: unnumberHeading((state) => typstNumbersKey.getState(state)?.set) }),
 		keymap({ Backspace: liftFromStyleEnvironment }),
 		keymap({ Backspace: deleteEmptyBlockBackward, Delete: deleteEmptyBlockForward }),
 		keymap({ Backspace: selectFigureBackward, Delete: selectFigureForward }),
-		keymap(listKeymap),
+		keymap(listKeymapNestingUnderItem()),
 		inputRules({ rules: typInputRules }),
 		pmCommandKeys({
 			'editor.bold': toggleMark(typSchema.marks.strong),
@@ -230,24 +219,11 @@ export function typstEditorPlugins(setup: TypstEditorSetup): Plugin[] {
 		}),
 		pmEditorScope('typst'),
 		keymap({
-			'Mod-z': undoVisual,
-			'Mod-y': redoVisual,
-			'Mod-Shift-z': redoVisual,
-			Backspace: undoInputRule,
-			'Mod-a': selectAllScoped,
-			'Mod-Home': selectDocStart,
-			ArrowUp: holdAtDocStart,
-			ArrowLeft: holdAtDocStart,
-			ArrowDown: holdAtDocEnd,
-			ArrowRight: holdAtDocEnd,
-			...lineEdgeKeys,
-			'Mod-End': selectDocEnd,
-			'Shift-Mod-Home': extendToDocStart,
-			'Shift-Mod-End': extendToDocEnd,
+			...documentKeys,
 			Enter: (state, dispatch, view) => enterInTable(state, dispatch, view) || splitBlockWithoutDuplicates(state, dispatch),
 			// table cell first, then list indent; always consume so focus stays in the editor
 			Tab: (state, dispatch, view) => tabThroughCells(state, dispatch, view) || indentListItem()(state, dispatch) || true,
-			'Shift-Tab': (state, dispatch) => goToNextCell(-1)(state, dispatch) || createDedentListCommand()(state, dispatch) || true
+			'Shift-Tab': (state, dispatch) => goToNextCell(-1)(state, dispatch) || dedentListItem()(state, dispatch) || true
 		}),
 		mlarrowHandlers,
 		mathlivePlugin,
@@ -263,7 +239,7 @@ export function typstEditorPlugins(setup: TypstEditorSetup): Plugin[] {
 		tablePlaceholderPlugin(),
 		createWordCountPlugin(typstProse),
 		createTocPlugin(),
-		listNumbersPlugin(itemLabelsWithBullets(TYPST_BULLETS)),
+		listNumbersPlugin(itemLabelsWithBullets(TYPST_BULLETS, typstNumbering)),
 		createPersistentSelectionPlugin(),
 		spellClickBoundaryPlugin, // must precede proofreadPlugin; see its comment
 		proofreadPlugin(spellLanguage),

@@ -30,6 +30,22 @@ export function labelPos(doc: PMNode, name: string): number | null {
 		if (found !== null) return false;
 		const own = node.type.name === 'label' ? node.attrs.name : node.attrs.label;
 		if (own === name || (Array.isArray(node.attrs.lineLabels) && node.attrs.lineLabels.includes(name))) found = pos;
+		// a Typst label written after text stays a raw chip
+		else if (node.type.name === 'inline_latex' && node.textContent === `<${name}>`) found = pos;
 	});
 	return found;
+}
+
+/** what a label names: a node carrying it, else the list item or top-level block its chip sits in */
+export function labelledNodeAt(doc: PMNode, pos: number): number {
+	if (!doc.nodeAt(pos)?.isInline) return pos;
+	const $pos = doc.resolve(pos);
+	// \section{...}\label{...} reads the label into the paragraph after the heading
+	if ($pos.parentOffset === 0 && $pos.depth) {
+		const $block = doc.resolve($pos.before());
+		const before = $block.nodeBefore;
+		if (before?.type.name === 'heading') return $block.pos - before.nodeSize;
+	}
+	for (let depth = $pos.depth; depth > 1; depth--) if ($pos.node(depth).type.name === 'list') return $pos.before(depth);
+	return $pos.depth ? $pos.before(1) : pos;
 }

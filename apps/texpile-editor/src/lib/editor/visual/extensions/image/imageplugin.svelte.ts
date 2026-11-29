@@ -5,7 +5,7 @@ import type { ImagePluginAction, ImagePluginSettings } from './types';
 import { imagePluginKey } from './imagepluginutils';
 import { joinPath, relativeInside, pathOfPickedFile } from '$lib/workspace/fileSystem';
 import { fileService } from '$lib/files/service/fileService';
-import { knownLocalImageUrl, localImageUrl } from './localImageUrl';
+import { knownLocalImageUrl, localImagePaths, localImageUrl } from './localImageUrl';
 
 export const defaultExtraAttributes = {
 	width: null,
@@ -109,6 +109,8 @@ export function createLocalImageSettings(imageDir: () => string): ImagePluginSet
 	return {
 		...sharedImageSettings,
 		uploadFile: (file: File) => uploadLocalImage(file, imageDir()),
+		imageDir,
+		pathsOf: (src: string) => localImagePaths(src, imageDir),
 		downloadImage: (src: string) => localImageUrl(src, imageDir),
 		knownImage: (src: string) => knownLocalImageUrl(src, imageDir),
 		deleteSrc: async () => {}

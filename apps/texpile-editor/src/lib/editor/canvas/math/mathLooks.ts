@@ -4,6 +4,8 @@ import { faceElement, type FaceElement } from '../tree/faceElement';
 import { setLook } from '../tree/faceStyle';
 
 export const DISPLAY_CONTAINER: StyleLook = { display: 'flex', justifyContent: 'safe center', position: 'relative', alignItems: 'center' };
+/** a display picked without its formula open: the outline every selected block takes */
+export const PICKED_DISPLAY_OUTLINE = '2px solid var(--selected-node-outline)';
 export const DISPLAY_FIELD: StyleLook = { maxWidth: '100%', overflowX: 'auto', overflowY: 'hidden' };
 
 const NUMBER_PLACE: StyleLook = {

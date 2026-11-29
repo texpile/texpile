@@ -1,11 +1,11 @@
 // notion-style block handle: floating insert and drag gutters beside the hovered block
-import { caretAfterDelete } from './blockHandle/caretAfterDelete';
 import { Plugin, NodeSelection, type EditorState } from 'prosemirror-state';
 import { mount, unmount } from 'svelte';
 import type { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';
 import BlockHandle from './BlockHandle.svelte';
 import { scrollParent } from '$lib/editor/visual/scrollParent';
+import { markPickedSelection, type VisualView } from '$lib/editor/canvas';
 import type { BlockInsertItem, InsertItem } from '$lib/editor/visual/insert/insertItem';
 import { insertItems } from '$lib/editor/visual/insert/insertItems.svelte';
 import { insertBlockAfter, openEmptyChip } from '$lib/editor/visual/insert/insertRun';
@@ -60,7 +60,6 @@ class BlockHandleView {
 		right: number;
 		stacked: boolean;
 		popoverOpen: boolean;
-		menuOpen: boolean;
 		settings: string | null;
 	}>({
 		visible: false,
@@ -69,7 +68,6 @@ class BlockHandleView {
 		right: 0,
 		stacked: false,
 		popoverOpen: false,
-		menuOpen: false,
 		settings: null
 	});
 	private hoveredPos: number | null = null;
@@ -104,7 +102,7 @@ class BlockHandleView {
 				state: this.state,
 				onInsert: (item: BlockInsertItem) => this.runInsert(item),
 				onDragStart: this.onDragStart,
-				onDelete: this.runDelete,
+				onSelect: this.selectBlock,
 				onSettings: this.openSettings,
 				focusEditor: () => returnFocusToText(view),
 				items: () => items().filter((item): item is BlockInsertItem => item.shape === 'block')
@@ -125,7 +123,7 @@ class BlockHandleView {
 	}
 
 	private get menuShown(): boolean {
-		return this.state.popoverOpen || this.state.menuOpen;
+		return this.state.popoverOpen;
 	}
 
 	private onMouseMove = (event: MouseEvent) => {
@@ -255,7 +253,7 @@ class BlockHandleView {
 		if (this.hoveredPos == null) return;
 		const { view } = this;
 		const sel = NodeSelection.create(view.state.doc, this.hoveredPos);
-		view.dispatch(view.state.tr.setSelection(sel).setMeta(blockHandlePluginKey, { active: true }));
+		view.dispatch(view.state.tr.setSelection(sel).setMeta(blockHandlePluginKey, { active: true, from: this.hoveredPos }));
 		(view as unknown as { dragging: unknown }).dragging = { slice: sel.content(), move: true };
 		event.dataTransfer?.setData('text/plain', '');
 		// eslint-disable-next-line no-param-reassign -- the DnD API works by mutating the event's dataTransfer
@@ -281,23 +279,13 @@ class BlockHandleView {
 		this.scheduleHide();
 	}
 
-	private runDelete = () => {
+	private selectBlock = () => {
 		if (this.hoveredPos == null) return;
 		const { view } = this;
-		const node = view.state.doc.nodeAt(this.hoveredPos);
-		if (!node) return;
-		// tr.delete respects the schema: removing the last required child (e.g. last table row)
-		// no-ops instead of corrupting the doc
-		const { from, to } = view.state.selection;
-		const end = this.hoveredPos + node.nodeSize;
-		const tr = view.state.tr.delete(this.hoveredPos, end);
-		// a caret inside the block would map to the start of the next one; Word leaves it at the end of the one before
-		if (tr.docChanged && to > this.hoveredPos && from < end) tr.setSelection(caretAfterDelete(tr.doc, this.hoveredPos));
-		view.dispatch(tr);
+		const selection = NodeSelection.create(view.state.doc, this.hoveredPos);
+		markPickedSelection(view as unknown as VisualView, selection);
+		view.dispatch(view.state.tr.setSelection(selection));
 		view.focus();
-		this.state.visible = false;
-		this.hoveredPos = null;
-		this.hoveredNode = null;
 	};
 
 	private openSettings = (gear: HTMLElement) => {

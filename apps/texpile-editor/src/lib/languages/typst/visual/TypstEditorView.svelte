@@ -13,7 +13,7 @@
 	import { typstEditorPlugins } from './typstEditorSetup';
 	import { typstNodeViews } from './typstNodeViews';
 	import { typstNamesNow } from './core/scope/fileScopeNow.svelte';
-	import { loadTypstParser } from '../syntax/typstTrees';
+	import { readyTypstMath } from '../syntax/typstMathReader';
 	import { swapParsedDoc, swapDocForNewFile, docSwapKind } from '$lib/editor/visual/docSwap';
 	import { referenceStore } from '$lib/stores/editorStore';
 	import { groupView } from '$lib/editor/visual/groupView.svelte';
@@ -119,13 +119,10 @@
 
 	onMount(async () => {
 		// the math fields read and write each equation's Typst, parsed by Typst's own parser
-		const [{ mathlivePlugin, mlarrowHandlers }, { configureTypst }, { parseTypstMath }] = await Promise.all([
+		const [{ mathlivePlugin, mlarrowHandlers }] = await Promise.all([
 			import('$lib/editor/visual/extensions/mathlivebridge/mlplugin'),
-			import('mathlive'),
-			import('texpile-typst-syntax-wasm'),
-			loadTypstParser()
+			readyTypstMath()
 		]);
-		configureTypst({ parse: parseTypstMath });
 
 		const plugins = typstEditorPlugins({
 			mathlivePlugin,

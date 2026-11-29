@@ -26,6 +26,10 @@ export type ImagePluginSettings<T = any> = {
 	knownImage?: (url: string) => string | null;
 	downloadPlaceholder?: (url: string, view: EditorView) => string | ImagePlaceholderObject;
 	uploadFile: (file: File) => Promise<string>;
+	/** the folder a relative src is written from */
+	imageDir?: () => string;
+	/** where a relative src may be on disk, the one it was shown from first */
+	pathsOf?: (src: string) => string[];
 	deleteSrc: (src: string) => Promise<void>;
 	hasTitle: boolean;
 	extraAttributes: Record<string, string | null>;

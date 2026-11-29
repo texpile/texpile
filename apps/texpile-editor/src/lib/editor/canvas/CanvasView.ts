@@ -261,7 +261,7 @@ export class CanvasView implements VisualView {
 			this.styles.onEpoch(() => this.frames.requestFrame())
 		);
 		if (probeEnabled(win)) this.installProbe(win, setup);
-		this.cleanups.push(OverlayHost.mount(this.exposed, this.overlaid, this.hover));
+		this.cleanups.push(OverlayHost.mount(this.exposed, this.overlaid));
 		this.cycle.update(props.state, null);
 	}
 

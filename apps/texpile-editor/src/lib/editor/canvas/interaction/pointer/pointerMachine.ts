@@ -19,9 +19,10 @@ import {
 	selectionForTripleClick,
 	updateSelection
 } from './clickRules';
-import { contextClickPlan, markContextSelection } from './contextClick';
+import { contextClickPlan } from './contextClick';
+import { markPickedSelection } from './pickedSelection';
 import { runFaceHandlers, viewsStopEvent } from './faceHandlers';
-import { beforeCellStart, dragHead } from './dragHeads';
+import { beforeCellStart, dragHead, textHeadToward } from './dragHeads';
 
 export type { ClickKind } from './clickCounter';
 export { ClickCounter } from './clickCounter';
@@ -197,7 +198,7 @@ export class PointerMachine {
 			updateSelection(view, TextSelection.create(view.state.doc, word.from, word.to));
 		} else if (plan.kind === 'node') {
 			const selection = NodeSelection.create(view.state.doc, plan.pos);
-			markContextSelection(view, selection);
+			markPickedSelection(view, selection);
 			if (!view.state.selection.eq(selection)) view.dispatch(caretTr(view, selection, hit.caret));
 		}
 	}
@@ -323,7 +324,9 @@ export class PointerMachine {
 		const { view } = this;
 		const { doc } = view.state;
 		const $anchor = doc.resolve(anchor);
-		const $head = drag && head.pos > anchor ? beforeCellStart($anchor, doc.resolve(head.pos)) : doc.resolve(head.pos);
+		let $head = doc.resolve(head.pos);
+		if (drag) $head = textHeadToward(view, $anchor, $head);
+		if (drag && head.pos > anchor) $head = beforeCellStart($anchor, $head);
 		const selection = view.someProp('createSelectionBetween', (f) => f(view, $anchor, $head)) ?? TextSelection.between($anchor, $head);
 		if (view.state.selection.eq(selection)) return;
 		const tr = caretTr(view, selection, head);

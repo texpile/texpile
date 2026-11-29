@@ -21,6 +21,15 @@ import { convertPastedRawBlocksHtml } from './pastedRawBlocks';
 import { selectionAfterBlockCut } from './block/blockCutSelection';
 import { closedBlockPasteSlice } from './block/closedBlockPaste';
 import { blockMathClipboard } from './block/blockMathClipboard';
+import { beginImageCopy, textWithMovedSrcs } from './images/copiedImagePaths';
+import {
+	imagesMovedNow,
+	movedImages,
+	movesImages,
+	viewImagePasteTarget,
+	warnImagesNotFound,
+	type ImagePasteTarget
+} from './images/movedImages';
 
 // LaTeX has no header cell its file can hold, so a pasted table's header row comes in as ordinary cells
 export function withoutHeaderCells(slice: Slice, schema: Schema): Slice {
@@ -55,6 +64,17 @@ export function pasteMarkdownSource(view: EditorView, text: string): boolean {
 	return looksLikeMarkdown(text, 'markdown') && pasteMarkdown(view, text, 'markdown');
 }
 
+// the copy's pictures are looked for or copied in first, then it pastes as it would have
+async function pasteWithMovedImages(view: EditorView, html: string, text: string, target: ImagePasteTarget): Promise<void> {
+	const { html: moved, moved: srcs, missing } = await movedImages(html, target);
+	if (view.isDestroyed) return;
+	if (missing.length) warnImagesNotFound(missing);
+	const clipboardData = new DataTransfer();
+	clipboardData.setData('text/html', moved);
+	clipboardData.setData('text/plain', textWithMovedSrcs(text, srcs));
+	view.pasteHTML(moved, new ClipboardEvent('paste', { clipboardData }));
+}
+
 export function visualSmartPaste(dialect: PasteDialect, schema: Schema, pasteSource: SourceTextPaste): Plugin {
 	let fromTexpile = false;
 	// the closed block of a whole-paragraph copy, for the paste whose HTML it came in
@@ -79,16 +99,20 @@ export function visualSmartPaste(dialect: PasteDialect, schema: Schema, pasteSou
 		props: {
 			clipboardSerializer: texpileClipboardSerializer(schema),
 			clipboardParser: texpileClipboardParser(schema),
-			transformCopied: unwrapListSlice,
+			transformCopied(slice, view) {
+				beginImageCopy(view);
+				return unwrapListSlice(slice);
+			},
 			handleKeyDown: keydownHandler({
 				'Mod-Shift-v': (_state, _dispatch, view) => {
 					if (view) void pasteWithoutFormatting(view);
 					return true;
 				}
 			}),
-			transformPastedHTML(html) {
+			transformPastedHTML(html, view) {
 				fromTexpile = htmlFromTexpile = isTexpileCopy(html);
-				const cleaned = fromTexpile ? html : cleanPastedHtml(html);
+				const target = fromTexpile ? viewImagePasteTarget(view, dialect) : null;
+				const cleaned = target ? imagesMovedNow(html, target) : fromTexpile ? html : cleanPastedHtml(html);
 				// a Texpile copy holds its math as math already, and a dollar in its text is a dollar
 				const own = fromTexpile ? cleaned : convertDollarMathHtml(cleaned);
 				return convertPastedMathHtml(dialect === 'markdown' ? own : convertPastedRawBlocksHtml(own, dialect), schemaMathSyntax(schema));
@@ -116,6 +140,13 @@ export function visualSmartPaste(dialect: PasteDialect, schema: Schema, pasteSou
 				// a code editor's copy is its text with colors on: in the file's own language, it is read as that
 				if (html && text && isCodeEditorCopy(html) && pasteSource(view, text)) return true;
 				if (html && text && !isTexpileCopy(html) && !smart) return view.pasteText(text);
+				if (html && isTexpileCopy(html)) {
+					const target = viewImagePasteTarget(view, dialect);
+					if (target && movesImages(html, target)) {
+						void pasteWithMovedImages(view, html, text, target);
+						return true;
+					}
+				}
 				if (html) {
 					// ProseMirror's own paste of the HTML goes ahead
 					if (imagesLeftOut) warnImagesLeftOut();

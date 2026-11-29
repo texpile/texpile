@@ -1,6 +1,6 @@
 // the url a figure's src is shown from
-import { isRemoteSrc, joinPath } from '$lib/workspace/fileSystem';
-import { editorFileUrl, editorGraphicDirs, fileUrlExists } from '$lib/editor/visual/fileAccess';
+import { isRemoteSrc, joinPath, normalizePath } from '$lib/workspace/fileSystem';
+import { editorFileUrl, editorGraphicDirs, fileUrlExists, pathOfFileUrl } from '$lib/editor/visual/fileAccess';
 import { resolveGraphicUrl } from './graphicSrcResolve';
 import { pdfPageImageUrl } from './pdfImageSource';
 import { graphicExtensionsFor } from '$lib/languages/latex/knowledge/registries/graphicExtensions';
@@ -41,6 +41,14 @@ function graphicDirs(imageDir?: () => string): string[] {
 /** the url `src` resolved to last time, among the same dirs, if it has been */
 export function knownLocalImageUrl(src: string, imageDir?: () => string): string | null {
 	return resolvedUrls.get(`${src}\n${graphicDirs(imageDir).join('\n')}`) ?? null;
+}
+
+/** where `src` may be on disk: where it was shown from, then each dir it is looked for in */
+export function localImagePaths(src: string, imageDir?: () => string): string[] {
+	const known = knownLocalImageUrl(src, imageDir);
+	const shown = known ? pathOfFileUrl(known) : null;
+	const dirs = graphicDirs(imageDir).map((dir) => joinPath(dir, src));
+	return [...new Set([...(shown ? [shown] : []), ...dirs].map(normalizePath))];
 }
 
 /**

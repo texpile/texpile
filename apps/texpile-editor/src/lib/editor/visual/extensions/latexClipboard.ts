@@ -49,14 +49,19 @@ export function parseLatexFragment(text: string): Fragment | null {
 /** parse LaTeX-looking text and insert it as rich nodes; false = not LaTeX, caller inserts it as
  *  plain text */
 export function pasteLatexText(view: EditorView, text: string): boolean {
-	if (!text || !looksLikeLatex(text)) return false;
-	const frag = parseLatexFragment(text);
-	if (!frag) return false;
-	// a single paragraph pastes open (merges into the paragraph at the caret); anything
-	// heavier inserts as blocks
-	const open = frag.childCount === 1 && frag.firstChild!.type.name === 'paragraph' ? 1 : 0;
-	pasteReadingOfText(view, text, regenerateCopiedLabels(new Slice(frag, open, open), view));
+	const slice = looksLikeLatex(text) ? latexSourceSlice(view, text) : null;
+	if (!slice) return false;
+	pasteReadingOfText(view, text, slice);
 	return true;
+}
+
+/** null when it reads as nothing */
+export function latexSourceSlice(view: EditorView, text: string): Slice | null {
+	const frag = text ? parseLatexFragment(text) : null;
+	if (!frag) return null;
+	// a single paragraph pastes open (merges into the paragraph at the caret); anything heavier inserts as blocks
+	const open = frag.childCount === 1 && frag.firstChild!.type.name === 'paragraph' ? 1 : 0;
+	return regenerateCopiedLabels(new Slice(frag, open, open), view);
 }
 
 export const latexClipboardPlugin = new Plugin({

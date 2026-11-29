@@ -30,13 +30,15 @@ In a LaTeX paragraph, Tab changes whether its first line is indented.
 
 ## Select a whole block
 
-Ctrl-click (Cmd-click on macOS) a paragraph, an equation, a table or any other block to select all of it. Ctrl-click again to select the block around it, such as the whole list. The **Select block** button, under the arrow at the end of the toolbar, does the same for the block the cursor is in.
+Ctrl-click (Cmd-click on macOS) a paragraph, an equation, a table or any other block to select all of it. Ctrl-click again to select the block around it, such as the whole list. A click on the block handle beside a block selects it too.
 
 Ctrl A in a table cell or a caption selects just that field. Press it again for the whole document.
 
 ## In an equation
 
 Press Tab or Ctrl Space to find a symbol by its name or by what it means, such as `not eq` or `arrow right`. Enter inserts it. With an empty slot ahead, Tab moves to that slot first.
+
+A phrase of two or more words also offers **From your words**. Enter asks the [AI agent](ai-assistant/README.md) to write it as math.
 
 ## Delete a figure or an equation
 

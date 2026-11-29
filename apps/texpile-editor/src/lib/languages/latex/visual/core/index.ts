@@ -84,7 +84,6 @@ export { projectIntelStore, type ProjectIntel } from '$lib/stores/projectIntel';
 
 export { pictureKey } from '$lib/draw/host/drawingCache';
 export { OPEN_FIGURE, type OpenFigureDetail } from '$lib/draw/host/card/figureEvents';
-export { figureSummary } from '$lib/draw/host/card/figureSummary';
 export { figureCardFace } from '$lib/draw/host/card/figureCardFace';
 export { figurePlaceholderFace } from '$lib/draw/host/card/figurePlaceholderFace';
 export { tikzLanguage } from '$lib/draw/tikz/tikzLanguage';
@@ -97,7 +96,7 @@ export { default as CitationReferenceField } from '$lib/editor/visual/extensions
 export { default as CitationPagesField } from '$lib/editor/visual/extensions/citation/CitationPagesField.svelte';
 export { chipHost } from '$lib/editor/visual/extensions/chipHost';
 export { quietTemplateSpaces } from '$lib/editor/visual/extensions/chipHost';
-export { jumpToLabel } from '$lib/languages/latex/visual/extensions/ref/jumpToLabel';
+export { jumpToLabel } from '$lib/editor/visual/extensions/reference/jumpToLabel';
 export { sanitizeLabel } from '$lib/editor/visual/label';
 export { liveRefProblems } from '$lib/workspace/document/liveRefChecks.svelte';
 export { refProblemText } from '$lib/workspace/document/liveRefDiagnostics';

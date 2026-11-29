@@ -5,7 +5,6 @@ import { pmCommandKeys } from '$lib/keybindings/editors/pmCommandKeys';
 import { pmEditorScope } from '$lib/keybindings/editors/editorScopes';
 import { baseKeymap, toggleMark } from 'prosemirror-commands';
 import { history } from 'prosemirror-history';
-import { undoVisual, redoVisual } from '$lib/editor/visual/visualUndo';
 import { heldGapCursor } from '$lib/editor/visual/gapArrows';
 import { oldWordsArrowsPlugin } from '$lib/editor/visual/extensions/pmOldWordsCaret';
 import { caretArrowsPlugin } from '$lib/editor/canvas';
@@ -20,27 +19,17 @@ import {
 	bulletListInputRule,
 	orderedListInputRule,
 	taskListInputRule,
-	wrappingListInputRule,
-	listKeymap,
-	createIndentListCommand,
-	createDedentListCommand
+	wrappingListInputRule
 } from 'prosemirror-flat-list';
-import { inputRules, textblockTypeInputRule, wrappingInputRule, InputRule, undoInputRule } from 'prosemirror-inputrules';
+import { dedentListItem, indentListItem, listKeymapNestingUnderItem } from '$lib/editor/visual/extensions/listIndent/listIndent';
+import { inputRules, textblockTypeInputRule, wrappingInputRule, InputRule } from 'prosemirror-inputrules';
 import { selectFigureBackward, selectFigureForward } from '$lib/editor/visual/figureDeleteGuard';
 import { liftFromStyleEnvironment } from '$lib/editor/visual/liftFromStyleEnvironment';
 import { deleteEmptyBlockBackward, deleteEmptyBlockForward } from '$lib/editor/visual/emptyBlockDelete';
+import { deleteSelectedBlock } from '$lib/editor/visual/selectedBlockDelete';
 import { visualFindPlugin } from '$lib/editor/visual/find/visualFindPlugin';
 import { parseCarryPlugin } from '$lib/editor/visual/parseCarry';
 import { toggleHeading, toggleBlockQuote, insertHardBreak } from '$lib/editor/visual/helperCommands';
-import { selectAllScoped } from '$lib/editor/visual/selectAllScoped';
-import {
-	extendToDocEnd,
-	extendToDocStart,
-	holdAtDocEnd,
-	holdAtDocStart,
-	selectDocEnd,
-	selectDocStart
-} from '$lib/editor/visual/selectDocBoundary';
 import { createMathField } from '$lib/editor/visual/extensions/mathlivebridge/mlcommands';
 import { mathInputRules } from '$lib/editor/visual/extensions/mathlivebridge/mathInputRule';
 import { createCodeBlock } from '$lib/editor/visual/extensions/codemirrorbridge/cmcommands';
@@ -59,7 +48,12 @@ import { placeholderPlugin } from '$lib/editor/visual/extensions/placeholderplug
 import { tablePlaceholderPlugin } from '$lib/editor/visual/extensions/table/tablePlaceholderPlugin';
 import { createWordCountPlugin } from '$lib/editor/visual/extensions/wordcount/wordCountPlugin';
 import { createTocPlugin } from '$lib/editor/visual/extensions/tableofcontents/tocPlugin';
-import { itemLabelsWithBullets, listNumbersPlugin, MARKDOWN_BULLETS } from '$lib/editor/visual/extensions/listNumbers/listNumbers';
+import {
+	isEmptyParagraph,
+	itemLabelsWithBullets,
+	listNumbersPlugin,
+	MARKDOWN_BULLETS
+} from '$lib/editor/visual/extensions/listNumbers/listNumbers';
 import { createPersistentSelectionPlugin } from '$lib/editor/visual/extensions/persistentSelection/persistentSelectionPlugin';
 import { proofreadPlugin, spellClickBoundaryPlugin, spellProblemKeymap } from '$lib/editor/spellcheck/spellcheckplugin';
 import { typedWordPlugin } from '$lib/editor/spellcheck/proofreadHold';
@@ -79,6 +73,8 @@ import { firstRowHeader } from './firstRowHeader';
 import { tableAlignment } from './tableAlignment';
 import { markdownInsertItems } from './blockInsertItems';
 import { createMarkdownImageSettings } from './imageSettings.svelte';
+import { jumpToHeadingLink } from './headingLinks';
+import { documentKeys } from '$lib/editor/visual/documentKeys';
 
 // markdown-flavored autoformat: # headings, > quotes, ``` fences, --- rules
 const mdInputRules = [
@@ -139,13 +135,14 @@ export function markdownEditorPlugins(setup: MarkdownEditorSetup): Plugin[] {
 		listAttrInheritance,
 		history(),
 		// before the list keymap, whose Backspace and Delete act at a block edge: they would join the block after an empty one into it, and a block into a figure
+		keymap({ Backspace: deleteSelectedBlock, Delete: deleteSelectedBlock }),
 		keymap({ Backspace: liftFromStyleEnvironment }),
 		keymap({ Backspace: deleteEmptyBlockBackward, Delete: deleteEmptyBlockForward }),
 		keymap({ Backspace: selectFigureBackward, Delete: selectFigureForward }),
 		primarySelectionPlugin(),
 		heldWidthPlugin(),
 		islandKeysPlugin(),
-		keymap(listKeymap),
+		keymap(listKeymapNestingUnderItem()),
 		// no toggle item: Markdown has no syntax for one
 		inputRules({
 			rules: [
@@ -169,24 +166,12 @@ export function markdownEditorPlugins(setup: MarkdownEditorSetup): Plugin[] {
 		}),
 		pmEditorScope('markdown'),
 		keymap({
-			'Mod-z': undoVisual,
-			'Mod-y': redoVisual,
-			'Mod-Shift-z': redoVisual,
-			Backspace: undoInputRule,
-			'Mod-a': selectAllScoped,
-			'Mod-Home': selectDocStart,
-			ArrowUp: holdAtDocStart,
-			ArrowLeft: holdAtDocStart,
-			ArrowDown: holdAtDocEnd,
-			ArrowRight: holdAtDocEnd,
-			'Mod-End': selectDocEnd,
-			'Shift-Mod-Home': extendToDocStart,
-			'Shift-Mod-End': extendToDocEnd,
+			...documentKeys,
 			Enter: enterInTable,
 			'Shift-Enter': insertHardBreak,
 			// table cell first, then list indent; always consume so focus stays in the editor
-			Tab: (state, dispatch, view) => tabThroughCells(state, dispatch, view) || createIndentListCommand()(state, dispatch) || true,
-			'Shift-Tab': (state, dispatch) => goToNextCell(-1)(state, dispatch) || createDedentListCommand()(state, dispatch) || true
+			Tab: (state, dispatch, view) => tabThroughCells(state, dispatch, view) || indentListItem()(state, dispatch) || true,
+			'Shift-Tab': (state, dispatch) => goToNextCell(-1)(state, dispatch) || dedentListItem()(state, dispatch) || true
 		}),
 		mlarrowHandlers,
 		mathlivePlugin,
@@ -195,14 +180,14 @@ export function markdownEditorPlugins(setup: MarkdownEditorSetup): Plugin[] {
 		menuUpdatePlugin(),
 		createCursorPlugin(),
 		wordBeingTypedPlugin(),
-		createLinkPlugin({ onOpen: onOpenLink }),
+		createLinkPlugin({ onOpen: (href, view) => jumpToHeadingLink(view, href) || (onOpenLink?.(href) ?? false) }),
 		pasteUuidFixPlugin,
 		visualFindPlugin(),
 		placeholderPlugin(placeholder),
 		tablePlaceholderPlugin(),
 		createWordCountPlugin(),
 		createTocPlugin(),
-		listNumbersPlugin(itemLabelsWithBullets(MARKDOWN_BULLETS)),
+		listNumbersPlugin(itemLabelsWithBullets(MARKDOWN_BULLETS, { writesNothing: isEmptyParagraph })),
 		createPersistentSelectionPlugin(),
 		spellClickBoundaryPlugin, // must precede proofreadPlugin; see its comment
 		proofreadPlugin(spellLanguage),

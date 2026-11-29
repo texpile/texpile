@@ -183,6 +183,16 @@ export function complete(
   });
   const first = newPos.parent ? newPos.rightSibling : undefined;
   if (lead !== undefined && first) first.typstLead ??= lead;
+  // `\sqrt` accepted bare: what is typed next goes in its empty body, where insert selected the command itself
+  const { model } = mathfield;
+  const [start, end] = model.selection.ranges[0];
+  const command = model.at(end);
+  if (
+    end - start === 1 &&
+    command.hasEmptyBranch('body') &&
+    model.at(start) === command.body?.[0]
+  )
+    model.position = start;
 
   mathfield.snapshot();
   mathfield.model.announce('replacement');

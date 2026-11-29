@@ -63,9 +63,12 @@ function isSameKindList(node: Node | undefined, kind: unknown): boolean {
 	return node?.type.name === 'list' && node.attrs.kind === kind;
 }
 
+/** the node whose options and setup a run writes: an item made before a list's first one opens it with that list's */
 export function runOptionsNode(node: Node, ctx: Pick<Ctx, 'parent' | 'index'>): Node {
 	if (envKeyOf(node) || !ctx.parent) return node;
-	return ownerAhead(ctx.parent, ctx.index, node.attrs.kind) ?? node;
+	const at = keyedAhead(ctx.parent, ctx.index, node.attrs.kind);
+	const keyed = at < 0 ? null : ctx.parent.child(at);
+	return keyed && sameEnvName(ctx.parent, ctx.index, at, keyed) ? keyed : node;
 }
 
 function sameEnvName(parent: Node, from: number, end: number, keyed: Node): boolean {
@@ -73,15 +76,19 @@ function sameEnvName(parent: Node, from: number, end: number, keyed: Node): bool
 	return true;
 }
 
-function ownerAhead(parent: Node, index: number, kind: unknown): Node | null {
+/** the index of the first source item at or after `index` in a run that `index`'s editor-made items open, or -1 */
+function keyedAhead(parent: Node, index: number, kind: unknown): number {
 	let start = index;
 	while (start > 0 && isSameKindList(parent.child(start - 1), kind) && !envKeyOf(parent.child(start - 1))) start--;
-	if (start > 0 && isSameKindList(parent.child(start - 1), kind)) return null;
-	for (let i = index; i < parent.childCount && isSameKindList(parent.child(i), kind); i++) {
-		const n = parent.child(i);
-		if (envKeyOf(n)) return ownEnvName(n) && i > index && sameEnvName(parent, index, i, n) ? n : null;
-	}
-	return null;
+	if (start > 0 && isSameKindList(parent.child(start - 1), kind)) return -1;
+	for (let i = index; i < parent.childCount && isSameKindList(parent.child(i), kind); i++) if (envKeyOf(parent.child(i))) return i;
+	return -1;
+}
+
+function ownerAhead(parent: Node, index: number, kind: unknown): Node | null {
+	const at = keyedAhead(parent, index, kind);
+	const n = at < 0 ? null : parent.child(at);
+	return n && ownEnvName(n) && at > index && sameEnvName(parent, index, at, n) ? n : null;
 }
 
 export function runEnvName(node: Node, ctx: Pick<Ctx, 'parent' | 'index'>): string | null {
