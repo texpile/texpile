@@ -82,6 +82,16 @@ class BlockBarView implements BlockBarModel {
 	};
 
 	private position(pos: number): void {
+		if (this.timer) return;
+		if (this.host.style.display === 'block') return this.show(pos);
+		this.timer = setTimeout(() => {
+			this.timer = null;
+			if (this.shownFor !== null) this.show(this.shownFor);
+		}, SHOW_DELAY);
+	}
+
+	// shown from display none in one task: the buttons have no earlier style to transition from
+	private show(pos: number): void {
 		if (this.selectedBlock() !== pos) return;
 		const rect = this.view.canvas.nodeClientRect(pos)?.rect;
 		if (!rect) return this.hide();
@@ -94,18 +104,12 @@ class BlockBarView implements BlockBarModel {
 		if (!at) return this.hide();
 		style.left = `${at.left}px`;
 		style.top = `${at.top}px`;
-		if (style.visibility === 'visible' || this.timer) return;
-		style.visibility = 'hidden';
-		this.timer = setTimeout(() => {
-			this.timer = null;
-			style.visibility = 'visible';
-		}, SHOW_DELAY);
 	}
 
 	private hide(): void {
 		if (this.timer) clearTimeout(this.timer);
 		this.timer = null;
-		Object.assign(this.host.style, { display: 'none', visibility: '' });
+		this.host.style.display = 'none';
 	}
 
 	private dismiss(): void {
