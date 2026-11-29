@@ -1349,8 +1349,6 @@
 	"mathsearch_words_failed": "代理没有给出公式",
 	"mathpanel_close_aria": "关闭符号面板",
 	"mathtoolbar_virtual_keyboard_title": "虚拟键盘",
-	"mathtoolbar_select_block_aria": "选择区块",
-	"mathtoolbar_select_equation_block_title": "选择公式区块",
 	"draft_status_updated": "已在 {ms} 毫秒内更新",
 	"draft_status_compiling": "正在编译项目……",
 	"draft_status_compiling_export": "正在编译文档以导出……",

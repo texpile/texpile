@@ -16,6 +16,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: German website (by @louisqli)
 - feat: page controls and fit width in the Typst preview bar (by @louisqli)
 - fix: TeX Live install and removal on Windows (by @louisqli)
+- fix: removed the Select equation block button from the math toolbar (by @louisqli)
 - fix: various visual editor bugfixes (by @louisqli)
 - fix: various smaller bugfixes (by @louisqli)
 

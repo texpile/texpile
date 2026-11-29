@@ -12,27 +12,11 @@
 
 <script lang="ts">
 	import { tip } from '$lib/components/tooltip.svelte';
-	import { ChevronDown, BoxSelect } from '@lucide/svelte';
-	import { activeMath } from './activeMath.svelte';
-	import { TextSelection } from 'prosemirror-state';
+	import { ChevronDown } from '@lucide/svelte';
 	import { m } from '$lib/paraglide/messages';
 	import ToolbarOverflow from './ToolbarOverflow.svelte';
 	import MathSymbolPanel from './MathSymbolPanel.svelte';
 	import { SYMBOL_GROUPS } from './mathSymbols';
-
-	const isBlockMath = $derived(activeMath.current?.display ?? false);
-
-	/** the whole display as a text range, so the format bar's own commands act on it */
-	function selectBlockMath() {
-		const math = activeMath.current;
-		if (!math?.display) return;
-		const { view } = math;
-		const from = math.pos();
-		const node = view.state.doc.nodeAt(from);
-		if (node?.type.name !== 'block_math') return;
-		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, from, from + node.nodeSize)));
-		view.focus();
-	}
 
 	let openGroup = $state<string | null>(null);
 
@@ -87,22 +71,6 @@
 	</div>
 {/snippet}
 
-{#snippet blockMathItem()}
-	<div class="flex items-center gap-1 sm:gap-1.5">
-		<span class="border-surface-300-700 h-6 border-r"></span>
-		<button
-			class="toolbarButton rounded-base hover:preset-tonal flex items-center p-1"
-			tabindex="-1"
-			onmousedown={preventFocusLoss}
-			onclick={selectBlockMath}
-			aria-label={m.mathtoolbar_select_block_aria()}
-			use:tip={m.mathtoolbar_select_equation_block_title()}
-		>
-			<BoxSelect class="h-5 w-5" />
-		</button>
-	</div>
-{/snippet}
-
 {#if mathToolbarState.openGroup}
 	<MathSymbolPanel
 		groupId={mathToolbarState.openGroup}
@@ -120,10 +88,7 @@
 	<ToolbarOverflow
 		gapClass="gap-1 sm:gap-1.5 2xl:gap-2"
 		menuLabel={m.toolbar_more_actions_aria()}
-		items={[
-			...SYMBOL_GROUPS.map((g) => ({ id: g.id, payload: g, render: symbolGroup })),
-			...(isBlockMath ? [{ id: 'blockmath', pinned: true, render: blockMathItem }] : [])
-		]}
+		items={SYMBOL_GROUPS.map((g) => ({ id: g.id, payload: g, render: symbolGroup }))}
 	/>
 </div>
 
