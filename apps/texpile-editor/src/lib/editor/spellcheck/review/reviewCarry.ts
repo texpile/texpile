@@ -5,7 +5,16 @@ import type { HarperVerdict, ParagraphReview } from './reviewTypes';
 // a change past this on either side is a new paragraph to the model
 const MOST_CHANGED = 200;
 
-export type ReviewedText = { context: string; linted: string; matches: LintMatch[]; review: ParagraphReview };
+type Span = { offset: number; length: number };
+
+/** ownSpans: where each of the model's own findings was drawn, in `linted` */
+export type ReviewedText = {
+	context: string;
+	linted: string;
+	matches: LintMatch[];
+	review: ParagraphReview;
+	ownSpans: readonly (Span | null)[];
+};
 
 /** the one span that changed: [from, oldTo) in the text before, [from, newTo) in the text after */
 export type TextEdit = { from: number; oldTo: number; newTo: number; shared: number };
@@ -44,8 +53,9 @@ function shiftedOffset(match: LintMatch, edit: TextEdit): number | null {
 	return null;
 }
 
-/** verdicts follow their findings past the edit; the model's own findings are found again by their quotes */
-export function carriedReview(from: ReviewedText, matches: LintMatch[], edit: TextEdit): ParagraphReview {
+/** verdicts follow their findings past the edit, and so do the model's own; one whose words the edit touched, such as
+ *  the one just accepted, is done */
+export function carriedReview(from: ReviewedText, linted: string, matches: LintMatch[], edit: TextEdit): ParagraphReview {
 	const verdicts = new Map<number, HarperVerdict>();
 	from.matches.forEach((match, id) => {
 		const said = from.review.verdicts.get(id);
@@ -54,5 +64,11 @@ export function carriedReview(from: ReviewedText, matches: LintMatch[], edit: Te
 		const now = matches.findIndex((m) => m.rule === match.rule && m.offset === at && m.length === match.length);
 		if (now >= 0) verdicts.set(now, said);
 	});
-	return { verdicts, own: from.review.own };
+	const own = from.review.own.flatMap((finding, i) => {
+		const span = from.ownSpans[i];
+		if (!span || (span.offset <= edit.oldTo && edit.from <= span.offset + span.length)) return [];
+		if (from.linted.slice(0, span.offset) + finding.replacement + from.linted.slice(span.offset + span.length) === linted) return [];
+		return [span.offset > edit.oldTo ? { ...finding, at: finding.at + edit.newTo - edit.oldTo } : finding];
+	});
+	return { verdicts, own };
 }

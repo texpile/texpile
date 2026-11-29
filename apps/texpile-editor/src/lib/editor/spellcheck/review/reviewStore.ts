@@ -4,9 +4,9 @@ import { proofreadBridge } from '$lib/ai/proofread/proofreadBridge';
 import { agentOffered } from '$lib/ai/agent/aiAgent.svelte';
 import type { LintMatch } from '../linter';
 import { englishVariant, PROMPT_VERSION } from './reviewPrompt';
-import { mergeReview } from './reviewMerge';
+import { mergeReview, ownSpan } from './reviewMerge';
 import { carriedReview, closestReviewed, type ReviewedText } from './reviewCarry';
-import type { ParagraphReview, ReviewTarget } from './reviewTypes';
+import type { ParagraphReview, ReviewReading, ReviewTarget } from './reviewTypes';
 
 const MOST_KEPT = 3000;
 const MOST_CARRIED_FROM = 200;
@@ -84,11 +84,19 @@ export function reviewedMatches(target: ReviewTarget, drawn = true): LintMatch[]
 	const shown = review ?? carriedTo(target);
 	if (!shown) return target.matches;
 	const { linted, matches } = target;
-	remember(reviewedTexts, linted, { context: reviewContext(target.language), linted, matches, review: shown }, MOST_CARRIED_FROM);
-	return mergeReview(target, shown, settings.current.grammarRules ?? {});
+	let read: ReviewReading | undefined;
+	function reading(): ReviewReading {
+		return (read ??= target.reading());
+	}
+	const ownSpans = shown.own.map((own) => {
+		const span = ownSpan(reading(), own);
+		return span && reading().toLinted(span.offset, span.length);
+	});
+	remember(reviewedTexts, linted, { context: reviewContext(target.language), linted, matches, review: shown, ownSpans }, MOST_CARRIED_FROM);
+	return mergeReview({ ...target, reading }, shown, settings.current.grammarRules ?? {});
 }
 
 function carriedTo(target: ReviewTarget): ParagraphReview | null {
 	const closest = closestReviewed(reviewedTexts.values(), reviewContext(target.language), target.linted);
-	return closest && carriedReview(closest.from, target.matches, closest.edit);
+	return closest && carriedReview(closest.from, target.linted, target.matches, closest.edit);
 }
