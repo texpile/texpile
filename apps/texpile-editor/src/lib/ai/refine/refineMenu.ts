@@ -6,8 +6,8 @@ import { m } from '$lib/paraglide/messages';
 import { REFINE_ACTIONS } from './refineActions';
 import { openRefineCard } from './refineCardState.svelte';
 import { refiner, type SelectionRefiner } from './selectionRefiner';
-import { agentName, agentOffered } from './agent/aiAgent.svelte';
-import type { AiAgent } from './agent/aiAgents';
+import { agentName, agentOffered } from '../agent/aiAgent.svelte';
+import type { AiAgent } from '../agent/aiAgents';
 import { openPreferencesAt } from '$lib/stores/dialogStore';
 
 function actionItems(r: SelectionRefiner, agent: AiAgent): ContextMenuItem[] {

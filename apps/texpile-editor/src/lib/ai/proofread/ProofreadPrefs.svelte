@@ -35,6 +35,11 @@
 				checked={settings.current.proofreadAddTerms}
 				onChange={(v) => updateSettings({ proofreadAddTerms: v })}
 			/>
+			<PrefsSwitchRow
+				id="ai-proofread-math"
+				checked={settings.current.mathFromWords}
+				onChange={(v) => updateSettings({ mathFromWords: v })}
+			/>
 			{#if proofreadStatus.lastError}
 				<div class="border-surface-200-800 border-b py-3">
 					<p class="text-warning-ink text-xs leading-relaxed [overflow-wrap:anywhere]">

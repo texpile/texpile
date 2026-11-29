@@ -35,12 +35,12 @@ The menu lists the agents Texpile finds. Each agent it does not find has an **In
 
 **Models** picks the model the agent runs for each task. The list comes from the agent picked above. **Agent default** uses the agent's own choice.
 
-| Task             | Default for Claude Code | Used for                                                                 |
-| ---------------- | ----------------------- | ------------------------------------------------------------------------ |
-| Proofread        | Haiku                   | Proofread with AI, which runs often, and From your words                 |
-| Refine           | Sonnet                  | Refine                                                                   |
-| Convert pictures | Opus                    | Convert to LaTeX and Paste as LaTeX. A strong model draws diagrams best. |
-| Agent tab        | Agent default           | The starting model of a new chat. Each chat can change it.               |
+| Task             | Default for Claude Code | Used for                                                   |
+| ---------------- | ----------------------- | ---------------------------------------------------------- |
+| Proofread        | Haiku                   | Proofread with AI, which runs often, and From your words   |
+| Refine           | Sonnet                  | Refine                                                     |
+| Convert pictures | Opus                    | Convert to LaTeX and Paste as LaTeX.                       |
+| Agent tab        | Agent default           | The starting model of a new chat. Each chat can change it. |
 
 ## Turn off AI
 

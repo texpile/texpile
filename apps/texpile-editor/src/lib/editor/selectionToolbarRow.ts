@@ -4,10 +4,10 @@
 import { updateSettings } from '$lib/settings';
 import { m } from '$lib/paraglide/messages';
 import { tip } from '$lib/components/tooltip.svelte';
-import { refiner } from '$lib/ai/selectionRefiner';
+import { refiner } from '$lib/ai/refine/selectionRefiner';
 import { agentName } from '$lib/ai/agent/aiAgent.svelte';
 import { agentOffered } from '$lib/ai/agent/aiAgent.svelte';
-import { openRefineCard } from '$lib/ai/refineCardState.svelte';
+import { openRefineCard } from '$lib/ai/refine/refineCardState.svelte';
 import { openPreferencesAt } from '$lib/stores/dialogStore';
 
 function svgIcon(body: string) {

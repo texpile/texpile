@@ -49,9 +49,14 @@
 
 	// the Refine card comes when one first opens: its code reaches the editors' own (formulas, comments, the source
 	// editor), which the start screen read before it could paint
-	let RefineCard = $state<typeof import('$lib/ai/RefineCard.svelte').default | null>(null);
+	let RefineCard = $state<typeof import('$lib/ai/refine/RefineCard.svelte').default | null>(null);
 	$effect(() => {
-		if (refineCard.current && !RefineCard) void import('$lib/ai/RefineCard.svelte').then((mod) => (RefineCard = mod.default));
+		if (refineCard.current && !RefineCard) void import('$lib/ai/refine/RefineCard.svelte').then((mod) => (RefineCard = mod.default));
+	});
+	let RefinePreviewBar = $state<typeof import('$lib/ai/refine/RefinePreviewBar.svelte').default | null>(null);
+	$effect(() => {
+		if (refinePreview.current && !RefinePreviewBar)
+			void import('$lib/ai/refine/RefinePreviewBar.svelte').then((mod) => (RefinePreviewBar = mod.default));
 	});
 	let ImageToLatexDialog = $state<typeof import('$lib/ai/imageToLatex/ui/ImageToLatexDialog.svelte').default | null>(null);
 	$effect(() => {
@@ -148,7 +153,8 @@
 	import ConfirmHost from '$lib/modals/ConfirmHost.svelte';
 	import TooltipHost from '$lib/components/TooltipHost.svelte';
 	import ContextMenuHost from '$lib/menus/ContextMenuHost.svelte';
-	import { refineCard } from '$lib/ai/refineCardState.svelte';
+	import { refineCard } from '$lib/ai/refine/refineCardState.svelte';
+	import { refinePreview } from '$lib/ai/refine/refinePreview.svelte';
 	import { imageToLatexRequest } from '$lib/ai/imageToLatex/imageToLatexRequest';
 	import MissingProgramDialog from '$lib/modals/window/missingProgram/MissingProgramDialog.svelte';
 </script>
@@ -183,6 +189,7 @@
 <ConfirmHost />
 <TooltipHost />
 {#if RefineCard}<RefineCard />{/if}
+{#if RefinePreviewBar}<RefinePreviewBar />{/if}
 {#if ImageToLatexDialog && imageToLatexRequest.current}
 	{#key imageToLatexRequest.current}<ImageToLatexDialog request={imageToLatexRequest.current} />{/key}
 {/if}

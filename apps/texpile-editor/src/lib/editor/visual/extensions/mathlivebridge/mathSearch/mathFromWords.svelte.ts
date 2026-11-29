@@ -22,7 +22,7 @@ export function isPhrase(query: string): boolean {
 }
 
 export function wordsOffered(): boolean {
-	return settings.current.mathFromWords && agentOffered() !== null && !!agentBridge();
+	return settings.current.proofreadAi && settings.current.mathFromWords && agentOffered() !== null && !!agentBridge();
 }
 
 /** the agent's answer without the wrapping a model adds anyway */

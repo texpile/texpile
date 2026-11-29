@@ -202,6 +202,13 @@ const STATIC_ROWS = [
 		shown: () => settings.current.proofreadAi && !settings.current.aiOff
 	},
 	{
+		id: 'ai-proofread-math',
+		tab: 'proofing',
+		label: () => m.prefs_proofread_math(),
+		note: () => m.prefs_proofread_math_note(),
+		shown: () => settings.current.proofreadAi && !settings.current.aiOff
+	},
+	{
 		id: 'folder-language',
 		tab: 'proofing',
 		section: 'spellFolder',
@@ -288,14 +295,6 @@ const STATIC_ROWS = [
 		shown: aiModelsShown
 	},
 	{
-		id: 'ai-math-words',
-		tab: 'ai',
-		section: 'aiModels',
-		label: () => m.prefs_ai_math_words(),
-		note: () => m.prefs_ai_math_words_note(),
-		shown: aiModelsShown
-	},
-	{
 		id: 'ai-model-refine',
 		tab: 'ai',
 		section: 'aiModels',
@@ -308,7 +307,6 @@ const STATIC_ROWS = [
 		tab: 'ai',
 		section: 'aiModels',
 		label: () => m.prefs_ai_model_convert(),
-		note: () => m.prefs_ai_model_convert_note(),
 		shown: aiModelsShown
 	},
 	{

@@ -24,7 +24,19 @@ export function fileFormat(path: string): FileFormat & { extension: string } {
 }
 
 /** `path` only lends its extension; the file's name and folders stay here */
-export type RefineRequest = { ask: string; path: string; passage: string; before: string; after: string };
+export type RefineRequest = { ask: string; path: string; passage: string; before: string; after: string; handoff?: boolean };
+
+const HANDOFF = 'HANDOFF';
+
+/** the agent said the task needs more than a new passage */
+export function isHandoff(answer: string): boolean {
+	return answer.trim() === HANDOFF;
+}
+
+export const HANDOFF_RULE = [
+	'If the task needs more than this, such as changes elsewhere in the document, other files, or running a command,',
+	`reply with ${HANDOFF} and nothing else.`
+];
 
 /** `system` is what an agent takes in place of its own instructions, where it has a place for them */
 export function refinePrompt(r: RefineRequest): { system: string; request: string } {
@@ -36,7 +48,8 @@ export function refinePrompt(r: RefineRequest): { system: string; request: strin
 		'Keep every command, formula, citation, cross-reference and label exactly as written unless the task needs otherwise.',
 		'Never add a citation, a number or a claim the passage does not already have.',
 		"Keep the author's voice and the spelling conventions the document uses.",
-		`A list is ${format.list}.`
+		`A list is ${format.list}.`,
+		...(r.handoff ? HANDOFF_RULE : [])
 	].join('\n');
 	const request = [
 		r.ask,

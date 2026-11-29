@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { it, expect } from 'vitest';
-import { SelectionRefiner } from '$lib/ai/selectionRefiner';
-import { REFINE_ACTIONS } from '$lib/ai/refineActions';
+import { SelectionRefiner } from '$lib/ai/refine/selectionRefiner';
+import { REFINE_ACTIONS, customRefineAction } from '$lib/ai/refine/refineActions';
 
 it('puts no suggestion in a copy of the file the reader switched to while the agent worked', async () => {
 	const paper = '\\section{Intro}\nWe show that the method works well on every dataset we tried.\nMore text follows here.\n';
@@ -23,7 +23,8 @@ it('puts no suggestion in a copy of the file the reader switched to while the ag
 			made.push(open);
 			return 'id';
 		},
-		reveal: () => {}
+		present: () => {},
+		handOff: () => {}
 	});
 	await refiner.refine(
 		REFINE_ACTIONS.find((a) => a.id === 'shorten')!,
@@ -41,7 +42,8 @@ it('leaves the menus while AI is off, and leads to Preferences until an agent is
 		path: () => '/p/main.tex',
 		canSuggest: () => true,
 		suggestAs: async () => 'id',
-		reveal: () => {}
+		present: () => {},
+		handOff: () => {}
 	});
 	updateSettings({ agent: '' });
 	expect(refiner.needsAgent).toBe(true);
@@ -49,4 +51,36 @@ it('leaves the menus while AI is off, and leads to Preferences until an agent is
 	expect([refiner.needsAgent, refiner.available]).toEqual([false, false]);
 	updateSettings({ aiOff: false });
 	expect(refiner.available).toBe(true);
+});
+
+it('sends an instruction the agent answers with HANDOFF to the Agent tab instead of suggesting it', async () => {
+	const paper = 'Intro.\nWe show that the method works.\nMore.\n';
+	const from = paper.indexOf('We show');
+	const to = paper.indexOf('\nMore');
+	let system = '';
+	(globalThis as { texpileAgent?: unknown }).texpileAgent = {
+		run: async (_id: string, _request: string, sys: string) => {
+			system = sys;
+			return { ok: true, text: 'HANDOFF\n' };
+		},
+		cancel: () => {}
+	};
+	const handed: unknown[] = [];
+	let suggested = false;
+	const refiner = new SelectionRefiner({
+		selection: () => ({ from, to }),
+		activeText: () => paper,
+		path: () => '/p/main.tex',
+		canSuggest: () => true,
+		suggestAs: async () => {
+			suggested = true;
+			return 'id';
+		},
+		present: () => {},
+		handOff: (...args) => void handed.push(args)
+	});
+	await refiner.refine(customRefineAction('cite this in every section'), 'claude');
+	expect(system).toContain('HANDOFF');
+	expect(handed).toEqual([['cite this in every section', '/p/main.tex', paper, { from, to }]]);
+	expect(suggested).toBe(false);
 });

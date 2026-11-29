@@ -197,6 +197,9 @@ export function makeMainActions(d: ActionSurfaceDeps) {
 		showProblems: () => toggleDockPanel(d, 'problems'),
 		showComments: () => toggleDockPanel(d, 'comments'),
 		showAgent: () => toggleAgentTab(d),
+		revealAgent: () => {
+			if (!agentTabOpen(d)) toggleAgentTab(d);
+		},
 		agentToBottom: () => {
 			agentSide.moveTo('bottom');
 			toggleDockPanel(d, 'agent');

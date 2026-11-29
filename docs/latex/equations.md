@@ -10,7 +10,7 @@ Type math as you would in LaTeX and see it typeset as you go.
 ![An equation being edited, with the math toolbar and the symbol search open](../../landing/src/lib/assets/showcase/docs/latex/math-toolbar.png)
 
 1. **Math toolbar.** Shows while the cursor is in an equation: Greek letters, operators, arrows, brackets, matrices and environments.
-2. **Symbol search.** Press Tab or Ctrl Space in an equation and type a name or what the symbol means, such as `not eq` or `arrow right`. With an empty slot ahead, such as a fraction's denominator, Tab moves to that slot first. A phrase of two or more words also offers **From your words**, which asks the [AI agent](../ai-assistant/README.md) to write it as math.
+2. **Symbol search.** Press Tab or Ctrl Space in an equation and type a name or what the symbol means, such as `not eq` or `arrow right`. With an empty slot ahead, such as a fraction's denominator, Tab moves to that slot first. A phrase of two or more words also offers **From your words**, which asks the [AI agent](../ai-assistant/README.md) to write it as math. Turn it off in Preferences › Spelling & Grammar › Proofread with AI › Math from natural language suggestions.
 
 ## Insert an equation
 

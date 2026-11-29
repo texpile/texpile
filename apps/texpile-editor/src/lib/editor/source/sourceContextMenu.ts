@@ -18,7 +18,7 @@ import { copySelection, cutSelection, pasteAtCursor } from '$lib/editor/source/c
 import { hasSourcePaste, pasteIntoSource } from '$lib/editor/source/paste/cmSourcePaste';
 import { showContextMenu, type ContextMenuItem } from '$lib/menus/contextMenu.svelte';
 import { m } from '$lib/paraglide/messages';
-import { domSelectionRect, refineMenuItems } from '$lib/ai/refineMenu';
+import { domSelectionRect, refineMenuItems } from '$lib/ai/refine/refineMenu';
 import { sourceImageItems } from '$lib/ai/imageToLatex/imageToLatexMenu';
 import { activeFilePath } from '$lib/workspace/workspaceStore';
 import { renameAtCursor, renameLabelOf, renameTargetOf } from '$lib/languages/latex/intellisense/rename/renameCommand';

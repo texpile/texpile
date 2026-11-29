@@ -12,6 +12,7 @@ import type { PaletteActions } from '$lib/workspace/commandPalette.svelte';
 import type { EditorView as CMView } from '@codemirror/view';
 import { m } from '$lib/paraglide/messages';
 import { proofreadOn } from '$lib/editor/spellcheck/review/reviewStore';
+import { openRefineAtSelection, refineCommandOffered } from '$lib/ai/refine/refineShortcut';
 import {
 	fileProofreadOffered,
 	projectProofreadOffered,
@@ -63,6 +64,11 @@ export function editorCommands(a: PaletteActions): CommandImpl[] {
 				a.showProblems();
 				void proofreadProject();
 			}
+		},
+		{
+			id: 'editor.refine',
+			enabled: () => a.hasFile() && refineCommandOffered(a.getViewMode() === 'source'),
+			run: () => openRefineAtSelection(a.getViewMode() === 'source')
 		},
 		{
 			id: 'editor.zoteroCitation',

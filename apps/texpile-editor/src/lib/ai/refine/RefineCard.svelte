@@ -6,9 +6,9 @@
 	import { ArrowUp, ChevronDown } from '@lucide/svelte';
 	import { showContextMenu } from '$lib/menus/contextMenu.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { REFINE_ACTIONS, customRefineAction, type RefineAction } from './refineActions';
+	import { REFINE_ACTIONS, customRefineAction, writeRefineAction, type RefineAction } from './refineActions';
 	import { refiner } from './selectionRefiner';
-	import { agentName, agentOffered } from './agent/aiAgent.svelte';
+	import { agentName, agentOffered } from '../agent/aiAgent.svelte';
 	import { closeRefineCard, refineCard } from './refineCardState.svelte';
 	import { editorViewStore } from '$lib/stores/editorStore';
 	import { setPmCommentPending } from '$lib/editor/visual/extensions/pmComments';
@@ -59,7 +59,7 @@
 	function run(action: RefineAction): void {
 		const r = refiner.current;
 		const by = agent;
-		closeRefineCard();
+		closeRefineCard(true);
 		instruction = '';
 		if (!r || !by) return;
 		void r.refine(action, by);
@@ -75,16 +75,17 @@
 
 	function send(): void {
 		const text = instruction.trim();
-		if (text) run(customRefineAction(text));
+		if (!text) return closeRefineCard(true);
+		run(refineCard.current?.write ? writeRefineAction(text) : customRefineAction(text));
 	}
 </script>
 
-<svelte:window onkeydown={(e) => refineCard.current && e.key === 'Escape' && closeRefineCard()} />
+<svelte:window onkeydown={(e) => refineCard.current && e.key === 'Escape' && closeRefineCard(true)} />
 
 {#if refineCard.current}
 	{@const open = refineCard.current}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="z-dropdown fixed inset-0" onpointerdown={closeRefineCard}></div>
+	<div class="z-dropdown fixed inset-0" onpointerdown={() => closeRefineCard()}></div>
 	<!-- data-keep-caret: the card holds focus while the passage it is about must stay marked, which
 	     is what persistentSelectionPlugin draws once the focus sits in an overlay it knows -->
 	<div
@@ -95,19 +96,21 @@
 		class="bg-surface-50-950 border-surface-300-700 z-dropdown card fixed w-max max-w-[calc(100vw-16px)] min-w-96 border shadow-lg"
 		style="left: {placed?.x ?? open.anchor.left}px; top: {placed?.y ?? open.anchor.bottom}px; opacity: {placed?.for === open ? 1 : 0}"
 	>
-		<div class="flex items-center gap-1 px-2 py-1.5">
-			{#each quick as action (action.id)}
-				{@const Icon = action.icon}
-				<button type="button" class="btn btn-sm hover:preset-tonal gap-1.5 px-2 text-sm" onclick={() => run(action)}>
-					<Icon class="text-muted size-4" />{action.label()}
+		{#if !open.write}
+			<div class="border-surface-200-800 flex items-center gap-1 border-b px-2 py-1.5">
+				{#each quick as action (action.id)}
+					{@const Icon = action.icon}
+					<button type="button" class="btn btn-sm hover:preset-tonal gap-1.5 px-2 text-sm" onclick={() => run(action)}>
+						<Icon class="text-muted size-4" />{action.label()}
+					</button>
+				{/each}
+				<button type="button" class="btn btn-sm hover:preset-tonal gap-1 px-2 text-sm" onclick={(e) => more(e.currentTarget)}>
+					{m.ai_refine_more()}<ChevronDown class="text-muted size-4" />
 				</button>
-			{/each}
-			<button type="button" class="btn btn-sm hover:preset-tonal gap-1 px-2 text-sm" onclick={(e) => more(e.currentTarget)}>
-				{m.ai_refine_more()}<ChevronDown class="text-muted size-4" />
-			</button>
-		</div>
+			</div>
+		{/if}
 		<form
-			class="border-surface-200-800 flex items-center gap-2 border-t px-3 py-2"
+			class="flex items-center gap-2 px-3 py-2"
 			onsubmit={(e) => {
 				e.preventDefault();
 				send();
@@ -115,16 +118,12 @@
 		>
 			<input
 				class="min-w-0 flex-1 bg-transparent text-sm outline-none"
-				placeholder={agent ? m.ai_refine_instruction({ agent: agentName(agent) }) : ''}
+				placeholder={agent ? (open.write ? m.ai_write_instruction : m.ai_refine_instruction)({ agent: agentName(agent) }) : ''}
 				bind:value={instruction}
 				bind:this={input}
 			/>
-			<button
-				type="submit"
-				class="btn-icon btn-icon-sm preset-tonal shrink-0 rounded-full"
-				disabled={!instruction.trim()}
-				aria-label={m.ai_refine_send()}
-			>
+			<!-- not disabled while empty: a disabled default button stops Enter, which closes the card then -->
+			<button type="submit" class="btn-icon btn-icon-sm preset-tonal shrink-0 rounded-full" aria-label={m.ai_refine_send()}>
 				<ArrowUp class="size-4" />
 			</button>
 		</form>

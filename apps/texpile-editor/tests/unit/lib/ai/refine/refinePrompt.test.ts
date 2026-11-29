@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { refinedText, refinePrompt } from '$lib/ai/refinePrompt';
+import { refinedText, refinePrompt } from '$lib/ai/refine/refinePrompt';
 
 const ask = (path: string) => refinePrompt({ ask: 'Shorten it.', path, passage: 'Some words.', before: '', after: '' }).system;
 

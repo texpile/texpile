@@ -10,8 +10,8 @@ import type { CanvasView } from '$lib/editor/canvas';
 import { schema } from '$lib/languages/latex/schema/latexPMSchema';
 import { settings } from '$lib/settings';
 import { pmComments } from '$lib/editor/visual/extensions/pmComments';
-import { refiner, type SelectionRefiner } from '$lib/ai/selectionRefiner';
-import { refineCard } from '$lib/ai/refineCardState.svelte';
+import { refiner, type SelectionRefiner } from '$lib/ai/refine/selectionRefiner';
+import { refineCard } from '$lib/ai/refine/refineCardState.svelte';
 import { createTestCanvasView } from '../editor/canvas/testing/testCanvasView';
 
 let view: CanvasView | null = null;

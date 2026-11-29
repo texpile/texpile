@@ -7,22 +7,26 @@ import { buildAnchor, dialectOfPath } from '$lib/comments/anchor';
 import { resolveExactly } from '$lib/comments/anchorSearch';
 import { projectIntelStore } from '$lib/stores/projectIntel';
 import type { SourceEdit } from '$lib/workspace/suggestions/suggestionsController';
-import { agentEditProblem, knownCiteKeys } from './agentEditGuard';
-import { contextAround, refinedText, refinePrompt } from './refinePrompt';
+import { agentEditProblem, knownCiteKeys } from '../agentEditGuard';
+import { contextAround, isHandoff, refinedText, refinePrompt } from './refinePrompt';
+import { writePrompt, writtenText } from './writePrompt';
 import type { RefineAction } from './refineActions';
-import { agentName, agentOffered } from './agent/aiAgent.svelte';
-import { agentBridge } from './agent/agentBridge';
-import type { AiAgent } from './agent/aiAgents';
+import { agentName, agentOffered } from '../agent/aiAgent.svelte';
+import { agentBridge } from '../agent/agentBridge';
+import type { AiAgent } from '../agent/aiAgents';
 
 export type RefinerDeps = {
-	/** the selection as a span of the open file's text, or null when it cannot be mapped to one */
-	selection(): { from: number; to: number } | null;
+	/** the selection as a span of the open file's text, or null when it cannot be mapped to one; `caret` takes an empty one */
+	selection(caret?: boolean): { from: number; to: number } | null;
 	activeText(): string;
 	path(): string | null;
 	/** false wherever no suggestion can be recorded: a guest, a single file, a hosted session */
 	canSuggest(): boolean;
 	suggestAs(by: string, edit: SourceEdit, note: string): Promise<string | null>;
-	reveal(id: string): void;
+	/** the suggestion made, shown as its card while suggesting and as a keep or discard bar while editing */
+	present(id: string, by: string): void;
+	/** the instruction goes to the Agent tab with the passage's lines */
+	handOff(instruction: string, path: string, text: string, span: { from: number; to: number }): void;
 };
 
 export class SelectionRefiner {
@@ -47,7 +51,7 @@ export class SelectionRefiner {
 		const bridge = agentBridge();
 		if (!bridge || this.running) return;
 		const agent = agentName(by);
-		const span = this.deps.selection();
+		const span = this.deps.selection(action.write);
 		if (!span) {
 			toaster.info({ title: m.ai_refine_no_span(), duration: 5000 });
 			return;
@@ -57,12 +61,10 @@ export class SelectionRefiner {
 		const dialect = dialectOfPath(file ?? '');
 		const passage = text.slice(span.from, span.to);
 		const anchor = buildAnchor(text, span.from, span.to);
-		const { system, request } = refinePrompt({
-			ask: action.ask,
-			path: file ?? '',
-			passage,
-			...contextAround(text, span.from, span.to, action.context)
-		});
+		const around = contextAround(text, span.from, span.to, action.context);
+		const { system, request } = action.write
+			? writePrompt({ ask: action.ask, path: file ?? '', ...around })
+			: refinePrompt({ ask: action.ask, path: file ?? '', passage, ...around, handoff: action.handoff && !!file });
 		const id = crypto.randomUUID();
 		this.running = id;
 		const toast = toaster.create({
@@ -78,7 +80,10 @@ export class SelectionRefiner {
 				if (!answer.cancelled) toaster.error({ title: m.ai_refine_failed({ agent }), description: answer.error });
 				return;
 			}
-			const replacement = refinedText(answer.text, passage);
+			if (action.handoff && file && isHandoff(answer.text)) return void this.deps.handOff(action.label(), file, text, span);
+			const replacement = action.write
+				? writtenText(answer.text, text.slice(0, span.from), text.slice(span.to))
+				: refinedText(answer.text, passage);
 			if (replacement === passage) return void toaster.info({ title: m.ai_refine_unchanged({ agent }), duration: 5000 });
 			const now = this.deps.activeText();
 			// the reader may have typed on or switched files while the agent worked; its answer only fits the words it was given
@@ -101,7 +106,7 @@ export class SelectionRefiner {
 				return void toaster.error({ title: m.ai_refine_refused({ agent }), description });
 			}
 			const made = await this.deps.suggestAs(agent, { from: at.from, to: at.to, insert: replacement }, action.label());
-			if (made) this.deps.reveal(made);
+			if (made) this.deps.present(made, agent);
 			else toaster.error({ title: m.ai_refine_not_made() });
 		} finally {
 			toaster.dismiss(toast);

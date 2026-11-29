@@ -101,7 +101,7 @@
 		fileHistory: () => session.collabFor(doc.path)?.undo ?? null
 	});
 	const commentsCtl = commentsW.ctl;
-	wireRefiner({ comments: commentsW, doc, modes, kind: () => kind, guest: () => guest });
+	wireRefiner({ comments: commentsW, doc, modes, kind: () => kind, guest: () => guest, showAgent: () => actions.revealAgent() });
 	unsaved.onDiscard = (path) => commentsW.discarded(path);
 	editFlow.installWriteHooks(
 		{

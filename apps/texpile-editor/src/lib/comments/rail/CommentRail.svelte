@@ -5,6 +5,7 @@
 	import type { CommentThread } from '$lib/comments/log';
 	import { sourceEditorIn, visualEditorIn } from '$lib/editor/editorsOnScreen.svelte';
 	import { editorViewStore, sourceCmView } from '$lib/stores/editorStore';
+	import { refinePreview } from '$lib/ai/refine/refinePreview.svelte';
 	import { liveCommentRanges } from '$lib/editor/visual/extensions/comments';
 	import { liveSuggestionRanges } from '$lib/editor/source/cmSuggestions';
 	import { activeSuggestions } from '$lib/comments/activeSuggestions.svelte';
@@ -109,7 +110,12 @@
 		return () => el.remove();
 	});
 
-	const placed = $derived(threads.filter((t) => !t.resolved && anchors.has(t.id)).sort((a, b) => anchors.get(a.id)! - anchors.get(b.id)!));
+	// a Refine result waiting on its keep or discard bar shows no card: the bar is its card until the reader types on
+	const placed = $derived(
+		threads
+			.filter((t) => !t.resolved && t.id !== refinePreview.current?.id && anchors.has(t.id))
+			.sort((a, b) => anchors.get(a.id)! - anchors.get(b.id)!)
+	);
 	const composing = $derived(!!pending && anchors.has(PENDING_ANCHOR));
 	const glide: RailGlide = new RailGlide(() => ({
 		rail,

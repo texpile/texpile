@@ -11,6 +11,10 @@ export type RefineAction = {
 	ask: string;
 	/** how much of the text around the passage the agent sees, in characters before and after */
 	context: [number, number];
+	/** the agent may answer that the task needs the Agent tab, which then gets it */
+	handoff?: boolean;
+	/** new text at the caret, with no passage to rewrite */
+	write?: boolean;
 };
 
 const NEAR: [number, number] = [1500, 600];
@@ -69,6 +73,20 @@ export function customRefineAction(instruction: string): RefineAction {
 		label: () => instruction,
 		icon: Sparkles,
 		ask: `Change the passage as the author asks: ${instruction}`,
-		context: NEAR
+		context: NEAR,
+		handoff: true
+	};
+}
+
+/** the reader's instruction for new text at the caret */
+export function writeRefineAction(instruction: string): RefineAction {
+	return {
+		id: 'write',
+		label: () => instruction,
+		icon: Sparkles,
+		ask: `Write what the author asks for: ${instruction}`,
+		context: NEAR,
+		handoff: true,
+		write: true
 	};
 }

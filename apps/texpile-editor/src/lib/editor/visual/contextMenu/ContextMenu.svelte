@@ -12,7 +12,7 @@
 	import { buildMenuItems, buildTableMenuItems, type ContextMenuEntry } from './contextMenuItems';
 	import { showContextMenu, type ContextMenuItem } from '$lib/menus/contextMenu.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { refineMenuItems } from '$lib/ai/refineMenu';
+	import { refineMenuItems } from '$lib/ai/refine/refineMenu';
 	import { visualImageItems } from '$lib/ai/imageToLatex/imageToLatexMenu';
 	import type { ShowInOutput } from './showInOutput';
 	import { selectionBox } from './selectionBox';

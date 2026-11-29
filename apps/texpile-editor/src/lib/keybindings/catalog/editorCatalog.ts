@@ -7,6 +7,7 @@ import {
 	Braces,
 	ClipboardPaste,
 	SpellCheck,
+	Sparkles,
 	Keyboard,
 	Omega,
 	TextCursorInput,
@@ -36,6 +37,12 @@ export const EDITOR_COMMANDS: CommandInfo[] = [
 		title: () => m.problems_proofread_project_with_ai(),
 		category,
 		palette: { keywords: 'ai proofread grammar spelling wording check project main document problems', icon: SpellCheck }
+	},
+	{
+		id: 'editor.refine',
+		title: () => m.ai_refine(),
+		category,
+		palette: { keywords: 'ai agent rewrite rephrase shorten instruction', icon: Sparkles }
 	},
 	{
 		id: 'editor.zoteroCitation',
