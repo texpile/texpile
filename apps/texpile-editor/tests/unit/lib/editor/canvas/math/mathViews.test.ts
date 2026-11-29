@@ -6,6 +6,9 @@ import type { MathLayout } from 'mathlive';
 import type { ComputedStyle, FaceInputKey } from '$lib/editor/canvas';
 import { formulaContent, formulaLaidOut } from '$lib/editor/canvas/math/mathReplaced';
 import { FormulaLayoutCache } from '$lib/editor/canvas/math/mathLayoutCache';
+import { PICKED_DISPLAY_OUTLINE } from '$lib/editor/canvas/math/mathLooks';
+import type { MathHolder } from '$lib/editor/canvas/math/session/mathEditing';
+import type { CanvasMathSession } from '$lib/editor/canvas/math/session/mathSession';
 import { windowInvalidation } from '$lib/editor/canvas';
 import { retypesetStaticMath } from '$lib/editor/visual/extensions/mathlivebridge/mathStatic';
 import { CanvasStyleResolver } from '$lib/editor/canvas/style/canvasStyles';
@@ -114,11 +117,16 @@ describe('the math views', () => {
 		expect(formulaIn(filled.el).style.outline).toBe('');
 	});
 
-	it('frames a selected display on its field, and no selected formula in a read-only view', () => {
+	it('outlines a picked display as a block, frames an open one on its field, and no selected formula in a read-only view', () => {
 		const schema = schemaFor({});
 		const display = viewOf(schema.nodes.block_math.create(null, schema.text('x')), 'latex');
+		const field = display.el.querySelector('.math-static-placeholder')!;
 		display.spec.selectNode!();
-		expect(display.el.querySelector('.math-static-placeholder')!.style.outline).toBe('1px solid var(--mathfield-focus-border)');
+		expect(display.el.style.outline).toBe(PICKED_DISPLAY_OUTLINE);
+		expect(field.style.outline).toBe('');
+		(display.spec as unknown as MathHolder).hold({} as CanvasMathSession);
+		expect(display.el.style.outline).toBe('');
+		expect(field.style.outline).toBe('1px solid var(--mathfield-focus-border)');
 		expect(formulaIn(display.el).style.outline).toBe('');
 		const readOnly = viewOf(schema.nodes.inline_math.create(null, schema.text('x')), 'latex', { editable: false });
 		readOnly.spec.selectNode!();
