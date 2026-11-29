@@ -253,7 +253,7 @@ class BlockHandleView {
 		if (this.hoveredPos == null) return;
 		const { view } = this;
 		const sel = NodeSelection.create(view.state.doc, this.hoveredPos);
-		view.dispatch(view.state.tr.setSelection(sel).setMeta(blockHandlePluginKey, { active: true }));
+		view.dispatch(view.state.tr.setSelection(sel).setMeta(blockHandlePluginKey, { active: true, from: this.hoveredPos }));
 		(view as unknown as { dragging: unknown }).dragging = { slice: sel.content(), move: true };
 		event.dataTransfer?.setData('text/plain', '');
 		// eslint-disable-next-line no-param-reassign -- the DnD API works by mutating the event's dataTransfer

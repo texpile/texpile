@@ -6,22 +6,12 @@ import { typstCopyPlugin } from './clipboard';
 import { parseCarryPlugin } from '$lib/editor/visual/parseCarry';
 import { labelRenameUndo } from '$lib/editor/visual/repointRefs';
 import { createSuggestPlugin } from '$lib/editor/visual/extensions/suggest/suggestPlugin';
-import { selectAllScoped } from '$lib/editor/visual/selectAllScoped';
-import {
-	extendToDocEnd,
-	extendToDocStart,
-	holdAtDocEnd,
-	holdAtDocStart,
-	selectDocEnd,
-	selectDocStart
-} from '$lib/editor/visual/selectDocBoundary';
-import { lineEdgeKeys } from '$lib/editor/visual/lineEdgeArrows';
+import { documentKeys } from '$lib/editor/visual/documentKeys';
 import { keymap } from 'prosemirror-keymap';
 import { pmCommandKeys } from '$lib/keybindings/editors/pmCommandKeys';
 import { pmEditorScope } from '$lib/keybindings/editors/editorScopes';
 import { baseKeymap, toggleMark } from 'prosemirror-commands';
 import { history } from 'prosemirror-history';
-import { undoVisual, redoVisual } from '$lib/editor/visual/visualUndo';
 import { heldGapCursor } from '$lib/editor/visual/gapArrows';
 import { oldWordsArrowsPlugin } from '$lib/editor/visual/extensions/pmOldWordsCaret';
 import { caretArrowsPlugin } from '$lib/editor/canvas';
@@ -34,7 +24,7 @@ import { columnResize } from '$lib/editor/visual/extensions/table/canvas/columnR
 import { captureColumnWidths } from '$lib/editor/visual/extensions/table/captureColumnWidths';
 import { createListEventPlugin, wrappingListInputRule, type ListAttributes } from 'prosemirror-flat-list';
 import { dedentListItem, indentListItem, listKeymapNestingUnderItem } from '$lib/editor/visual/extensions/listIndent/listIndent';
-import { inputRules, textblockTypeInputRule, InputRule, undoInputRule, smartQuotes, ellipsis } from 'prosemirror-inputrules';
+import { inputRules, textblockTypeInputRule, InputRule, smartQuotes, ellipsis } from 'prosemirror-inputrules';
 import { selectFigureBackward, selectFigureForward } from '$lib/editor/visual/figureDeleteGuard';
 import { deleteEmptyBlockBackward, deleteEmptyBlockForward } from '$lib/editor/visual/emptyBlockDelete';
 import { deleteSelectedBlock } from '$lib/editor/visual/selectedBlockDelete';
@@ -229,20 +219,7 @@ export function typstEditorPlugins(setup: TypstEditorSetup): Plugin[] {
 		}),
 		pmEditorScope('typst'),
 		keymap({
-			'Mod-z': undoVisual,
-			'Mod-y': redoVisual,
-			'Mod-Shift-z': redoVisual,
-			Backspace: undoInputRule,
-			'Mod-a': selectAllScoped,
-			'Mod-Home': selectDocStart,
-			ArrowUp: holdAtDocStart,
-			ArrowLeft: holdAtDocStart,
-			ArrowDown: holdAtDocEnd,
-			ArrowRight: holdAtDocEnd,
-			...lineEdgeKeys,
-			'Mod-End': selectDocEnd,
-			'Shift-Mod-Home': extendToDocStart,
-			'Shift-Mod-End': extendToDocEnd,
+			...documentKeys,
 			Enter: (state, dispatch, view) => enterInTable(state, dispatch, view) || splitBlockWithoutDuplicates(state, dispatch),
 			// table cell first, then list indent; always consume so focus stays in the editor
 			Tab: (state, dispatch, view) => tabThroughCells(state, dispatch, view) || indentListItem()(state, dispatch) || true,

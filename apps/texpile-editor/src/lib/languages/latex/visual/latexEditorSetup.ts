@@ -8,18 +8,8 @@ import { pmCommandKeys } from '$lib/keybindings/editors/pmCommandKeys';
 import { pmEditorScope } from '$lib/keybindings/editors/editorScopes';
 import { baseKeymap, toggleMark } from 'prosemirror-commands';
 import { history } from 'prosemirror-history';
-import { undoVisual, redoVisual } from '$lib/editor/visual/visualUndo';
 import { toggleBlockQuote, toggleHeading, cycleParagraphIndent, splitBlockWithoutDuplicates } from '$lib/editor/visual/helperCommands';
-import { selectAllScoped } from '$lib/editor/visual/selectAllScoped';
-import {
-	extendToDocEnd,
-	extendToDocStart,
-	holdAtDocEnd,
-	holdAtDocStart,
-	selectDocEnd,
-	selectDocStart
-} from '$lib/editor/visual/selectDocBoundary';
-import { lineEdgeKeys } from '$lib/editor/visual/lineEdgeArrows';
+import { documentKeys } from '$lib/editor/visual/documentKeys';
 import { heldGapCursor } from '$lib/editor/visual/gapArrows';
 import { oldWordsArrowsPlugin } from '$lib/editor/visual/extensions/pmOldWordsCaret';
 import { caretArrowsPlugin } from '$lib/editor/canvas';
@@ -40,7 +30,7 @@ import { latexClipboardPlugin, pasteLatexText } from '$lib/editor/visual/extensi
 import { visualSmartPaste } from '$lib/editor/paste/visualSmartPaste';
 import { createListEventPlugin, bulletListInputRule, orderedListInputRule, wrappingListInputRule } from 'prosemirror-flat-list';
 import { dedentListItem, indentListItem, listKeymapNestingUnderItem } from '$lib/editor/visual/extensions/listIndent/listIndent';
-import { inputRules, InputRule, smartQuotes, ellipsis, undoInputRule } from 'prosemirror-inputrules';
+import { inputRules, InputRule, smartQuotes, ellipsis } from 'prosemirror-inputrules';
 import { selectFigureBackward, selectFigureForward } from '$lib/editor/visual/figureDeleteGuard';
 import { deleteEmptyBlockBackward, deleteEmptyBlockForward } from '$lib/editor/visual/emptyBlockDelete';
 import { deleteSelectedBlock } from '$lib/editor/visual/selectedBlockDelete';
@@ -185,20 +175,7 @@ export function latexEditorPlugins(setup: LatexEditorSetup): Plugin[] {
 		}),
 		pmEditorScope('latex'),
 		keymap({
-			'Mod-z': undoVisual,
-			'Mod-y': redoVisual,
-			'Mod-Shift-z': redoVisual,
-			Backspace: undoInputRule,
-			'Mod-a': selectAllScoped,
-			'Mod-Home': selectDocStart,
-			ArrowUp: holdAtDocStart,
-			ArrowLeft: holdAtDocStart,
-			ArrowDown: holdAtDocEnd,
-			ArrowRight: holdAtDocEnd,
-			...lineEdgeKeys,
-			'Mod-End': selectDocEnd,
-			'Shift-Mod-Home': extendToDocStart,
-			'Shift-Mod-End': extendToDocEnd,
+			...documentKeys,
 			Enter: (state: EditorState, dispatch?: (tr: Transaction) => void, view?: EditorView) =>
 				enterInTable(state, dispatch, view) || splitBlockWithoutDuplicates(state, dispatch),
 			// table cell, then list nesting (as markdown and typst do), and only outside both does Tab

@@ -150,7 +150,7 @@ function showLinkTooltip(
 export type LinkPluginOptions = {
 	/** intercept the tooltip's "open" action: return true when handled (a workspace-relative
 	 * markdown link opening in the editor), false to fall through to the browser. */
-	onOpen?: (href: string) => boolean;
+	onOpen?: (href: string, view: EditorView) => boolean;
 };
 
 export function createLinkPlugin(opts: LinkPluginOptions = {}) {
@@ -345,7 +345,7 @@ export function createLinkPlugin(opts: LinkPluginOptions = {}) {
 						hide();
 					},
 					hide,
-					opts.onOpen
+					opts.onOpen && ((href) => opts.onOpen!(href, editorView))
 				);
 				shown = true;
 			}
