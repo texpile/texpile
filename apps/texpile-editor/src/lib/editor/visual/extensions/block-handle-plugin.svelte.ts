@@ -5,6 +5,7 @@ import type { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';
 import BlockHandle from './BlockHandle.svelte';
 import { scrollParent } from '$lib/editor/visual/scrollParent';
+import { markPickedSelection, type VisualView } from '$lib/editor/canvas';
 import type { BlockInsertItem, InsertItem } from '$lib/editor/visual/insert/insertItem';
 import { insertItems } from '$lib/editor/visual/insert/insertItems.svelte';
 import { insertBlockAfter, openEmptyChip } from '$lib/editor/visual/insert/insertRun';
@@ -281,7 +282,9 @@ class BlockHandleView {
 	private selectBlock = () => {
 		if (this.hoveredPos == null) return;
 		const { view } = this;
-		view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, this.hoveredPos)));
+		const selection = NodeSelection.create(view.state.doc, this.hoveredPos);
+		markPickedSelection(view as unknown as VisualView, selection);
+		view.dispatch(view.state.tr.setSelection(selection));
 		view.focus();
 	};
 

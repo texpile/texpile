@@ -19,7 +19,8 @@ import {
 	selectionForTripleClick,
 	updateSelection
 } from './clickRules';
-import { contextClickPlan, markContextSelection } from './contextClick';
+import { contextClickPlan } from './contextClick';
+import { markPickedSelection } from './pickedSelection';
 import { runFaceHandlers, viewsStopEvent } from './faceHandlers';
 import { beforeCellStart, dragHead, textHeadToward } from './dragHeads';
 
@@ -197,7 +198,7 @@ export class PointerMachine {
 			updateSelection(view, TextSelection.create(view.state.doc, word.from, word.to));
 		} else if (plan.kind === 'node') {
 			const selection = NodeSelection.create(view.state.doc, plan.pos);
-			markContextSelection(view, selection);
+			markPickedSelection(view, selection);
 			if (!view.state.selection.eq(selection)) view.dispatch(caretTr(view, selection, hit.caret));
 		}
 	}

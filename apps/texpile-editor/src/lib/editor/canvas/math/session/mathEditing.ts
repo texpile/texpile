@@ -9,7 +9,7 @@ import { installSuggestionPopoverFlashFix } from '$lib/editor/visual/extensions/
 import { activeMath, keepsMathFocus } from '$lib/editor/visual/toolbar/activeMath.svelte';
 import type { VisualView } from '../../contracts/viewTypes';
 import { VERTICAL_GOAL_META, type VerticalGoal } from '../../interaction/motion/extendSelection';
-import { isContextSelection } from '../../interaction/pointer/contextClick';
+import { isPickedSelection } from '../../interaction/pointer/pickedSelection';
 import type { FaceElement } from '../../tree/faceElement';
 import { selectionUpdate } from '../../views/nestedEditors';
 import { anchorsOf } from './mathAnchors';
@@ -83,11 +83,11 @@ class MathEditing {
 		this.doc = this.view.state.doc;
 	}
 
-	/** a focused editor, editable or pressed with the pointer, while find is not stepping onto the formula and a right press only selected it */
+	/** a focused editor, editable or pressed with the pointer, while find is not stepping onto the formula and it was only picked */
 	private mayStart(tr: Transaction | null): boolean {
 		const { view } = this;
 		const pressed = !!tr?.getMeta('pointer');
-		if (visualFind.movingSelection || isContextSelection(view)) return false;
+		if (visualFind.movingSelection || isPickedSelection(view)) return false;
 		if (!view.editable && !pressed) return false;
 		return view.hasFocus() || pressed;
 	}

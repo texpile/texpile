@@ -29,6 +29,7 @@ export { hitOf } from './view/domEvents';
 export { CanvasContractError } from './view/devContract';
 export { START_CROP_EVENT } from './view/canvasExtras';
 export { caretPolicyAt, drawnWithoutContent, takesCaret } from './geometry/caretPolicy';
+export { markPickedSelection } from './interaction/pointer/pickedSelection';
 export { goalColumnOf } from './interaction/motion/goalColumn';
 export { blockRoleOf, blockStopFrom, documentStop, selectionOfStop, stopBeyond, type BlockRole, type BlockStop } from './caret/blockStops';
 export { caretArrowsPlugin } from './caret/caretArrows';

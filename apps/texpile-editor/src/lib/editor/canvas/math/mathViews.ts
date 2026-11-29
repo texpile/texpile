@@ -19,7 +19,7 @@ import type { EditorLanguage, VisualView } from '../contracts/viewTypes';
 import { countOf } from '../document/documentCounters';
 import type { FaceElement } from '../tree/faceElement';
 import { setLook } from '../tree/faceStyle';
-import { DISPLAY_CONTAINER, DISPLAY_FIELD, equationNumber, frameFormula } from './mathLooks';
+import { DISPLAY_CONTAINER, DISPLAY_FIELD, PICKED_DISPLAY_OUTLINE, equationNumber, frameFormula } from './mathLooks';
 import { rowNumbersElement } from './rowNumbers';
 import { configureMathLive, mathEditingOf, type MathHolder } from './session/mathEditing';
 import { pressFormula } from './session/mathPointer';
@@ -145,8 +145,11 @@ class MathNodeView implements CanvasNodeView, MathHolder {
 	}
 
 	private frameSelected(): void {
+		const shown = this.selected && this.view.editable;
+		const picked = shown && this.node.isBlock && !this.session;
 		this.dom.classList.toggle(SELECTED, this.selected);
-		frameFormula(this.field ?? this.formula, { selected: this.selected && this.view.editable });
+		if (this.node.isBlock) setLook(this.dom, { outline: picked ? PICKED_DISPLAY_OUTLINE : '' });
+		frameFormula(this.field ?? this.formula, { selected: shown && !picked });
 	}
 
 	setSelection(): void {
@@ -161,6 +164,7 @@ class MathNodeView implements CanvasNodeView, MathHolder {
 
 	hold(session: CanvasMathSession | null): void {
 		this.session = session;
+		this.frameSelected();
 	}
 
 	destroy(): void {
