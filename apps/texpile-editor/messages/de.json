@@ -1349,8 +1349,6 @@
 	"mathsearch_words_failed": "Der Agent hat keine Formel geliefert",
 	"mathpanel_close_aria": "Symbolpalette schließen",
 	"mathtoolbar_virtual_keyboard_title": "Virtuelle Tastatur",
-	"mathtoolbar_select_block_aria": "Block auswählen",
-	"mathtoolbar_select_equation_block_title": "Formelblock auswählen",
 	"draft_status_updated": "In {ms} ms aktualisiert",
 	"draft_status_compiling": "Projekt wird kompiliert…",
 	"draft_status_compiling_export": "Dokument wird für den Export kompiliert…",

@@ -1229,8 +1229,6 @@
 	"mathsearch_matches": "Resultados",
 	"mathpanel_close_aria": "Fechar painel de símbolos",
 	"mathtoolbar_virtual_keyboard_title": "Teclado virtual",
-	"mathtoolbar_select_block_aria": "Selecionar bloco",
-	"mathtoolbar_select_equation_block_title": "Selecionar bloco de equação",
 	"draft_status_updated": "Atualizado em {ms} ms",
 	"draft_status_compiling": "Compilando projeto…",
 	"draft_status_compiling_export": "Compilando documento para exportação…",

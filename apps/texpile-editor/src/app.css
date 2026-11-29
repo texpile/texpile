@@ -1684,10 +1684,7 @@ math-field[data-macro-selected] {
    duration tracks FLASH_MS in synctexFlash.ts. */
 @keyframes synctex-flash {
 	from {
-		background-color: light-dark(
-			color-mix(in srgb, var(--jump-flash) 50%, transparent),
-			color-mix(in srgb, var(--jump-flash) 30%, transparent)
-		);
+		background-color: var(--jump-flash-fill);
 	}
 	to {
 		background-color: transparent;
@@ -1695,11 +1692,6 @@ math-field[data-macro-selected] {
 }
 .cm-synctex-flash {
 	animation: synctex-flash 1.4s ease-out;
-}
-/* mode-switch scroll-sync flash, same amber so both flashes read as one feature */
-.mode-sync-flash {
-	animation: synctex-flash 1.4s ease-out;
-	border-radius: var(--radius-base);
 }
 
 /* Visual diff: what changed since a saved version, drawn on the rendered document. Added text is

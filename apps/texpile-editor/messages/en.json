@@ -1349,8 +1349,6 @@
 	"mathsearch_words_failed": "The agent gave no math",
 	"mathpanel_close_aria": "Close symbol panel",
 	"mathtoolbar_virtual_keyboard_title": "Virtual Keyboard",
-	"mathtoolbar_select_block_aria": "Select block",
-	"mathtoolbar_select_equation_block_title": "Select equation block",
 	"draft_status_updated": "Updated in {ms} ms",
 	"draft_status_compiling": "Compiling project…",
 	"draft_status_compiling_export": "Compiling document for export…",
