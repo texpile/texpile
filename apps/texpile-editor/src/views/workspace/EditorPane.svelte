@@ -352,7 +352,7 @@
 						</div>
 					{:else if structured && held.current}
 						<div class="flex min-h-full items-stretch">
-							<div class="isolate min-w-0 flex-1">
+							<div class="isolate min-w-0 flex-1 overflow-x-clip">
 								<!-- deliberately NOT keyed on the file: it takes the next document via docSwap -->
 								<VisualEditorHost
 									{...held.current}
