@@ -29,8 +29,8 @@
 		"electron:build:prod": "tsc -p electron --noEmit && node scripts/build-electron.mjs"
 	},
 	"devDependencies": {
-		"@agentclientprotocol/claude-agent-acp": "^0.106.0",
-		"@agentclientprotocol/codex-acp": "^2.5.0",
+		"@agentclientprotocol/claude-agent-acp": "^0.110.0",
+		"@agentclientprotocol/codex-acp": "^2.10.0",
 		"@agentclientprotocol/sdk": "^1.9.0",
 		"@eslint/js": "^10.0.1",
 		"@modelcontextprotocol/sdk": "^1.32.2",
@@ -45,12 +45,12 @@
 		"eslint": "^10.14.0",
 		"eslint-config-prettier": "^10.1.8",
 		"globals": "^17.14.0",
-		"prettier": "^3.10.0",
-		"prettier-plugin-svelte": "^4.1.1",
+		"prettier": "^3.10.1",
+		"prettier-plugin-svelte": "^4.2.0",
 		"prettier-plugin-tailwindcss": "^0.8.1",
-		"simple-git": "^4.0.2",
+		"simple-git": "^4.1.0",
 		"typescript": "^6.0.3",
-		"typescript-eslint": "^8.72.1",
+		"typescript-eslint": "^8.74.0",
 		"wait-on": "^9.1.0",
 		"zod": "3.25.76"
 	},
