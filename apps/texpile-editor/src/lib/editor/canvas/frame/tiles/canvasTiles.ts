@@ -147,9 +147,8 @@ export class CanvasTiles {
 	private columns(): { x: number; width: number } {
 		const { left, width, dpr, snap } = this.grid;
 		const x = Math.floor(left * dpr - snap.x);
-		// 2 css px short of the pane: clientWidth is off by up to 1 px and css sizes snap to 1/64 px, and a hair past the
-		// edge drew a sideways scrollbar with nothing to scroll
-		return { x, width: Math.max(0, Math.floor((left + width - 2) * dpr - snap.x) - x) };
+		// the right edge rounds in: a fraction of a pixel past the pane gave it a sideways scrollbar at 125 percent
+		return { x, width: Math.floor((left + width) * dpr - snap.x) - x };
 	}
 
 	private fit(tile: CanvasTile): void {
