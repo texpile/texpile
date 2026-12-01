@@ -221,33 +221,21 @@ export const AMSMATH_MACROS: MacroDictionary = {
   },
 };
 
-// From `braket.sty`, Dirac notation
-export const BRAKET_MACROS: MacroDictionary = {
-  bra: { def: '\\mathinner{\\langle{#1}|}', args: 1, captureSelection: false },
-  ket: { def: '\\mathinner{|{#1}\\rangle}', args: 1, captureSelection: false },
-  braket: {
-    def: '\\mathinner{\\langle{#1}\\rangle}',
-    args: 1,
-    captureSelection: false,
-  },
-  set: {
-    def: '\\mathinner{\\lbrace #1 \\rbrace}',
-    args: 1,
-    captureSelection: false,
-  },
-  Bra: { def: '\\left\\langle #1\\right|', args: 1, captureSelection: false },
-  Ket: { def: '\\left|#1\\right\\rangle', args: 1, captureSelection: false },
-  Braket: {
-    def: '\\left\\langle{#1}\\right\\rangle',
-    args: 1,
-    captureSelection: false,
-  },
-  Set: {
-    def: '\\left\\lbrace #1 \\right\\rbrace',
-    args: 1,
-    captureSelection: false,
-  },
+// `braket.sty`'s commands by lowercase name, and the delimiters they draw; the capitalized ones stretch
+export const BRAKET_DELIMITERS: Readonly<Record<string, [string, string]>> = {
+  bra: ['\\langle', '|'],
+  ket: ['|', '\\rangle'],
+  braket: ['\\langle', '\\rangle'],
+  set: ['\\lbrace', '\\rbrace'],
 };
+
+export const BRAKET_COMMANDS = Object.keys(BRAKET_DELIMITERS).flatMap(
+  (name) => [`\\${name}`, `\\${name[0].toUpperCase()}${name.slice(1)}`]
+);
+
+export function isBraket(command: string | undefined): boolean {
+  return BRAKET_COMMANDS.includes(command ?? '');
+}
 
 const DEFAULT_MACROS: MacroDictionary = {
   'strut': {
@@ -411,7 +399,6 @@ const DEFAULT_MACROS: MacroDictionary = {
     def: '\\vphantom{-}\\raise{4mu}{\\mkern1.5mu\\rule{2mu}{1.5mu}\\mkern{2.25mu}\\rule{2mu}{1.5mu}\\mkern{2.25mu}\\rule{2mu}{1.5mu}\\mkern{2mu}}',
     expand: true,
   },
-  'braket.sty': { package: BRAKET_MACROS } as MacroPackageDefinition,
   'amsmath.sty': {
     package: AMSMATH_MACROS,
     primitive: true,

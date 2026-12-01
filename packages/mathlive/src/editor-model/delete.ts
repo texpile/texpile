@@ -8,6 +8,7 @@ import { MathfieldElement } from 'public/mathfield-element';
 import type { Branch } from 'core/types';
 import type { Range } from 'public/core-types';
 import { ArrayAtom } from 'atoms/array';
+import { isBraket } from '../latex-commands/definitions-utils';
 
 // import {
 //     arrayFirstCellByRow,
@@ -158,9 +159,9 @@ function onDelete(
   }
 
   //
-  // 'surd': square root
+  // 'surd': square root, and the braket commands
   //
-  if (parent && atom.type === 'surd') {
+  if (parent && (atom.type === 'surd' || isBraket(atom.command))) {
     if (
       (direction === 'forward' && !branch) ||
       (direction === 'backward' && branch === 'body')
