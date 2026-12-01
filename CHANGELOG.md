@@ -6,6 +6,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 ## [Unreleased]
 
 - fix: visual editor showing a sideways scrollbar with nothing to scroll (by @louisqli)
+- fix: AI proofreading replacing curly apostrophes with straight ones (by @louisqli)
 
 ## [2.1.0] - 2026-11-29
 
