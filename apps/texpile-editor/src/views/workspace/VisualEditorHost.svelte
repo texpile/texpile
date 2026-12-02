@@ -19,7 +19,7 @@
 	import { caretFromMargin } from '$lib/editor/visual/marginClick';
 	import { showInOutputAt } from '$lib/editor/visual/contextMenu/showInOutput';
 	import { documentTable } from '$lib/languages/latex/visual/core/title/documentTable.svelte';
-	import { classTextPt, documentTextPt } from '$lib/draw/host/card/pictureTextSize.svelte';
+	import { classTextPt, mainFileTextPt, setDocumentTextPt } from '$lib/draw/host/card/pictureTextSize.svelte';
 	import { followTypstImports } from '$lib/languages/typst/visual/core/scope/fileScopeNow.svelte';
 	import { typstPackageCache, typstProjectOf } from '$lib/languages/typst/visual/core/scope/typstProject';
 	import { mainFile, workspaceRoot } from '$lib/workspace/workspaceStore';
@@ -91,7 +91,9 @@
 		const table = docMeta?.table;
 		if (live !== false && kind === 'tex' && table && documentTable.current !== table) documentTable.current = table;
 		// Typst sets text at 11pt
-		if (live !== false) documentTextPt.current = kind === 'tex' && docMeta ? classTextPt(docMeta.preamble) : 11;
+		if (live !== false && kind === 'typ') setDocumentTextPt(11);
+		if (live !== false && kind === 'tex' && docMeta)
+			setDocumentTextPt(docMeta.hadDocumentEnv ? classTextPt(docMeta.preamble) : mainFileTextPt.current);
 		if (live !== false && kind === 'typ')
 			followTypstImports(texSource, typstPackageCache, typstProjectOf(workspaceRoot.current, loadedPath, mainFile.current));
 	});

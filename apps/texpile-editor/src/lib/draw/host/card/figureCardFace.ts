@@ -10,7 +10,7 @@ import { workspaceRoot } from '$lib/workspace/workspaceStore';
 import { cachedDrawing, loadSavedDrawing, onDrawingsChange } from '../drawingCache';
 import { onCompiledChange, resolveCardPicture } from './compiled/compiledPictures.svelte';
 import { figurePlaceholderFace } from './figurePlaceholderFace';
-import { pictureScale } from './pictureTextSize.svelte';
+import { onDocumentTextPtChange, pictureScale } from './pictureTextSize.svelte';
 
 export type FigureCardParts = {
 	/** the drawing cache's key and the picture's source, with its place among the file's pictures for the compiled crop */
@@ -36,6 +36,7 @@ function watchPictures(): void {
 	}
 	onDrawingsChange(again);
 	onCompiledChange(again);
+	onDocumentTextPtChange(again);
 }
 
 function svgUrl(svg: string | null): string {

@@ -5,8 +5,10 @@ import { callsIn, rolesOf } from '$lib/languages/latex/knowledge/calls/commandCa
 
 const CSS_PER_PT = 96 / 72;
 
-/** the body text size of the open document, in pt */
-export const documentTextPt = box(10);
+let textPt = 10;
+const listeners = new Set<() => void>();
+/** a file with no class of its own takes the main file's */
+export const mainFileTextPt = box(10);
 
 /** the size option of the document's class, else the 10pt LaTeX classes start at */
 export function classTextPt(preamble: string): number {
@@ -17,7 +19,26 @@ export function classTextPt(preamble: string): number {
 	return size ? Number(size) : 10;
 }
 
+let mainRead = 0;
+
+export async function refreshMainFileTextPt(main: string | null, read: (path: string) => Promise<string>): Promise<void> {
+	const token = ++mainRead;
+	const pt = main && /\.tex$/i.test(main) ? await read(main).then(classTextPt, () => 10) : 10;
+	if (token === mainRead) mainFileTextPt.current = pt;
+}
+
+/** the body text size of the open document, in pt */
+export function setDocumentTextPt(pt: number): void {
+	if (pt === textPt) return;
+	textPt = pt;
+	for (const run of listeners) run();
+}
+
+export function onDocumentTextPtChange(run: () => void): void {
+	listeners.add(run);
+}
+
 /** how much larger than on paper a picture shows, for its text to match the editor's text at `textPx` */
 export function pictureScale(textPx: number): number {
-	return textPx > 0 ? textPx / (documentTextPt.current * CSS_PER_PT) : 1;
+	return textPx > 0 ? textPx / (textPt * CSS_PER_PT) : 1;
 }
