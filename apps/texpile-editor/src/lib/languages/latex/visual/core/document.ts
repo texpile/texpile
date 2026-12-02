@@ -46,6 +46,7 @@ export { bareUrlOf, esc, xcolorOf } from '$lib/languages/latex/serializer/textEs
 export { PieceCursor } from '$lib/languages/latex/parser/tree/walk/pieceCursor';
 export { imageOf } from '$lib/languages/latex/parser/tree/importCore/graphicCall';
 export { FIG_CAP_SLOT, FIG_IMG_SLOT, FIG_LAB_SLOT } from '$lib/languages/latex/parser/tree/importCore/figureSlots';
+export { PICTURE_ENVIRONMENTS } from '$lib/languages/latex/parser/tree/importCore/pictureEnvironments';
 export type { TreeArg } from '$lib/languages/latex/parser/tree/walk/treeArgs';
 export { isBlankStretch } from '$lib/languages/latex/parser/tree/walk/stretch';
 export { DEFAULT_FIGURE_FRACTION } from '$lib/editor/visual/extensions/image/figureDefaults';

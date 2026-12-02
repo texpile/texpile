@@ -10,6 +10,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: AI proofreading replacing curly apostrophes with straight ones (by @louisqli)
 - fix: cursor landing outside a new `\ket` in math (by @louisqli)
 - fix: editing math with `\ket` or `\bra` writing `\mathinner` into the file (by @louisqli)
+- fix: LaTeX popup staying open after opening a figure (by @louisqli)
+- fix: TikZ figure caption not editable in the visual editor (by @louisqli)
 
 ## [2.1.0] - 2026-11-29
 

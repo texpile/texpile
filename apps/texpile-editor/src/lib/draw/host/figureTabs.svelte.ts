@@ -5,6 +5,7 @@ import { editorGroups } from '$lib/workspace/groups/editorGroups.svelte';
 import { splitTarget } from '$lib/workspace/groups/splitDrop';
 import { dropToSplit } from '$lib/workspace/groups/tabMoves';
 import { samePath } from '$lib/workspace/fileSystem';
+import { closeChipPanel } from '$lib/editor/visual/extensions/drawnChips/chipPanel/chipPanel.svelte';
 import type { Tab } from '$lib/workspace/tabs.svelte';
 import {
 	CLOSE_FIGURE,
@@ -58,6 +59,7 @@ function showSource(host: FigureTabsHost, path: string, line: number): void {
 export function followFigureTabs(host: FigureTabsHost): void {
 	$effect(() => {
 		function open(e: Event) {
+			closeChipPanel('away');
 			const path = activeFilePath.current;
 			const ytext = path && collabHost.collabFor(path)?.ytext;
 			if (!path || !ytext) return;
@@ -66,6 +68,7 @@ export function followFigureTabs(host: FigureTabsHost): void {
 			if (picture) host.openTab(path, figureFor(path, ytext, text, picture.from));
 		}
 		function openAt(e: Event) {
+			closeChipPanel('away');
 			const { path, from } = (e as CustomEvent<OpenFigureAtDetail>).detail;
 			const ytext = collabHost.collabFor(path)?.ytext;
 			if (ytext) host.openTab(path, figureFor(path, ytext, ytext.toString(), from));
