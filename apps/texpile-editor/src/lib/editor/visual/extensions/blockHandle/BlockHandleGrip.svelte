@@ -5,19 +5,18 @@
 
 	type BlockHandleGripProps = {
 		onSelect: () => void;
-		onDragStart: (event: DragEvent) => void;
+		onGrab: (event: PointerEvent) => void;
 	};
 	const props: BlockHandleGripProps = $props();
 </script>
 
 <button
 	type="button"
-	class="block-handle-btn cursor-grab"
+	class="block-handle-btn cursor-grab touch-none"
 	aria-label={m.blockhandle_drag_move()}
 	use:tip={m.blockhandle_drag_move()}
-	draggable="true"
 	onclick={props.onSelect}
-	ondragstart={props.onDragStart}
+	onpointerdown={props.onGrab}
 >
 	<GripVertical class="size-4" />
 </button>

@@ -17,7 +17,8 @@ import { blockSettingsAt } from './blockHandle/blockSettings';
 import { dividerDragging, onDividerGrab } from '$lib/resizing/edgeDrag';
 import { handleLineMiddle } from './blockHandle/handleLine';
 import { handleTop, pointerStaysWithBlock } from './blockHandle/handleReach';
-import { blockHandlePluginKey, handleDropEvents, handleDropState, setHandleDragActive } from './blockHandle/handleDrop';
+import { blockHandlePluginKey, handleDropState } from './blockHandle/handleDrop';
+import { HandleDrag } from './blockHandle/handleDrag';
 
 type ItemsOf = () => readonly InsertItem[];
 
@@ -72,6 +73,7 @@ class BlockHandleView {
 	});
 	private hoveredPos: number | null = null;
 	private hoveredNode: PMNode | null = null;
+	private drag: HandleDrag | null = null;
 	// where the text stood when the handle was placed: a glide or a shift under a resting pointer leaves it behind
 	private placedAt: { sheetLeft: number; blockTop: number } | null = null;
 	private hideTimer: number | null = null;
@@ -101,7 +103,7 @@ class BlockHandleView {
 			props: {
 				state: this.state,
 				onInsert: (item: BlockInsertItem) => this.runInsert(item),
-				onDragStart: this.onDragStart,
+				onGrab: this.onGrab,
 				onSelect: this.selectBlock,
 				onSettings: this.openSettings,
 				focusEditor: () => returnFocusToText(view),
@@ -118,7 +120,6 @@ class BlockHandleView {
 		this.host.addEventListener('wheel', this.onWheel, { passive: true });
 		// capture, because scroll does not bubble: this has to catch the editor's scroller and any
 		// nested one (a wide table's wrapper) without knowing which exists
-		view.dom.ownerDocument.addEventListener('dragend', this.onDragEnd, true);
 		view.dom.ownerDocument.addEventListener('scroll', this.onScroll, { capture: true, passive: true });
 	}
 
@@ -129,7 +130,7 @@ class BlockHandleView {
 	private onMouseMove = (event: MouseEvent) => {
 		this.pointerInside = true;
 		this.lastPointerY = event.clientY;
-		if (this.menuShown) return; // frozen while a menu is open
+		if (this.menuShown || this.drag) return; // frozen while a menu is open or a block is dragged
 		if (this.staysWithBlock(event.clientX, event.clientY)) this.cancelHide();
 		else this.queueUpdate(event.clientY);
 	};
@@ -162,7 +163,7 @@ class BlockHandleView {
 	 * a fixed-positioned gutter on document.body is clipped by nothing, so it lands on the toolbar.
 	 */
 	private onScroll = () => {
-		if (this.menuShown || !this.state.visible) return;
+		if (this.menuShown || this.drag || !this.state.visible) return;
 		// no pointer to re-anchor to (scrolling with the gutter itself hovered, say): hide rather
 		// than leave it pointing at a block that has moved
 		if (!this.pointerInside || this.lastPointerY == null) {
@@ -249,18 +250,15 @@ class BlockHandleView {
 		}, 120);
 	};
 
-	private onDragStart = (event: DragEvent) => {
-		if (this.hoveredPos == null) return;
-		const { view } = this;
-		const sel = NodeSelection.create(view.state.doc, this.hoveredPos);
-		view.dispatch(view.state.tr.setSelection(sel).setMeta(blockHandlePluginKey, { active: true, from: this.hoveredPos }));
-		(view as unknown as { dragging: unknown }).dragging = { slice: sel.content(), move: true };
-		event.dataTransfer?.setData('text/plain', '');
-		// eslint-disable-next-line no-param-reassign -- the DnD API works by mutating the event's dataTransfer
-		if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
-		const dom = view.nodeDOM(this.hoveredPos);
-		if (dom instanceof HTMLElement) event.dataTransfer?.setDragImage(dom, 0, 0);
-		this.scheduleHide();
+	private onGrab = (event: PointerEvent) => {
+		if (event.button !== 0 || this.hoveredPos == null) return;
+		// no focus on the grip and no text selection under the pointer; the click that selects the block still comes
+		event.preventDefault();
+		this.drag?.cancel();
+		this.drag = new HandleDrag(this.view, this.hoveredPos, event, {
+			onStart: () => (this.state.visible = false),
+			onEnd: () => (this.drag = null)
+		});
 	};
 
 	private runInsert(item: BlockInsertItem) {
@@ -292,8 +290,6 @@ class BlockHandleView {
 		if (this.hoveredPos != null) blockSettingsAt(this.view, this.hoveredPos)?.open(gear);
 	};
 
-	private onDragEnd = () => setHandleDragActive(this.view, false);
-
 	update(view: EditorView, prevState: EditorState) {
 		view.dom.ownerDocument.documentElement.classList.toggle('pm-handle-drag', blockHandlePluginKey.getState(view.state)?.active === true);
 		if (view.state.doc === prevState.doc) return;
@@ -315,7 +311,7 @@ class BlockHandleView {
 		this.host.removeEventListener('mouseenter', this.cancelHide);
 		this.host.removeEventListener('mouseleave', this.scheduleHide);
 		this.host.removeEventListener('wheel', this.onWheel);
-		this.view.dom.ownerDocument.removeEventListener('dragend', this.onDragEnd, true);
+		this.drag?.cancel();
 		this.view.dom.ownerDocument.documentElement.classList.remove('pm-handle-drag');
 		this.view.dom.ownerDocument.removeEventListener('scroll', this.onScroll, { capture: true });
 		this.cancelHide();
@@ -330,7 +326,6 @@ export function createBlockHandlePlugin(opts: { items?: ItemsOf } = {}) {
 		key: blockHandlePluginKey,
 		state: handleDropState,
 		props: {
-			handleDOMEvents: handleDropEvents,
 			// a block directly in an editor with a handle leaves its gear to the handle (app.css)
 			attributes: { 'data-block-handle': 'true' }
 		},

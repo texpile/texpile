@@ -497,6 +497,10 @@ select.input {
 	background: light-dark(var(--color-surface-200), var(--color-surface-700));
 	color: var(--color-surface-950-50);
 }
+html.pm-handle-drag,
+html.pm-handle-drag * {
+	cursor: grabbing !important;
+}
 
 /* a preview or a visual editor is covered while its width moves and names itself, so split panes stay told apart
    (resizeCover). The solid ground: a see-through window clears the usual one */
