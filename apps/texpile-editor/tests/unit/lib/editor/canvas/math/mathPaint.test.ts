@@ -46,5 +46,5 @@ it('dots the bottom of an unknown command as the DOM field did', () => {
 	} as unknown as MathLayout;
 	const { context, draws } = recordingContext();
 	paintMathLayout(context, layout, 0, 0, { size: 10, color: 'black', family: 'serif', role: () => 'pink' });
-	expect(draws.map((draw) => `${draw.call} ${draw.fillStyle}`)).toEqual(['fill pink', 'fill hsl(341, 100%, 40%)']);
+	expect(draws.map((draw) => `${draw.call} ${draw.fillStyle}`)).toEqual(['rect pink', 'fill pink', 'fill hsl(341, 100%, 40%)']);
 });

@@ -64,6 +64,29 @@ export function getAtomBounds(mathfield: _Mathfield, atom: Atom): Rect | null {
   return result;
 }
 
+/** an atom's box, or for a subsup, which draws no box of its own, the union of its children's */
+export function getAtomOrChildrenBounds(
+  mathfield: _Mathfield,
+  atom: Atom
+): Rect | null {
+  const own = getAtomBounds(mathfield, atom);
+  if (own || atom.type !== 'subsup') return own;
+  let result: Rect | null = null;
+  for (const child of atom.children) {
+    const r = getAtomBounds(mathfield, child);
+    if (!r) continue;
+    result = result
+      ? {
+          left: Math.min(result.left, r.left),
+          right: Math.max(result.right, r.right),
+          top: Math.min(result.top, r.top),
+          bottom: Math.max(result.bottom, r.bottom),
+        }
+      : r;
+  }
+  return result;
+}
+
 export function getRangeBoundingRect(mf: _Mathfield, range: Range): Rect {
   const [start, end] = range;
 

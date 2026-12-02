@@ -92,7 +92,7 @@ describe('painter (6)', () => {
 		const state = EditorState.create({ doc, selection: TextSelection.create(doc, 1, 6) });
 		const { context, draws } = recordingContext();
 		painterOf(test, styles).paintBlock(context, { index: 0, pos: 0, top: 0, layout: test.layouts[0] }, frameOf(state, test));
-		const shade = draws.findIndex((d) => d.call === 'fillRect' && d.fillStyle === canvasFill(selection));
+		const shade = draws.findIndex((d) => d.call === 'rect' && d.fillStyle === canvasFill(selection));
 		const text = draws.findIndex((d) => d.call === 'fillText');
 		expect(shade).toBeGreaterThanOrEqual(0);
 		expect(shade).toBeLessThan(text);
