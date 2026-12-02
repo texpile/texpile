@@ -18,6 +18,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: Delete at the end of a multi-line equation erasing its last line (by @louisqli)
 - fix: live preview failing with EPERM in OneDrive folders (by @louisqli)
 - fix: selected math in the Agent panel not highlighted (by @louisqli)
+- fix: accepted AI suggestions writing math as literal `$` text (by @louisqli)
 
 ## [2.1.0] - 2026-11-29
 
