@@ -16,6 +16,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: verbatim code highlighted like Markdown in the visual editor (by @louisqli)
 - fix: deleting a selected line of a multi-line equation doing nothing (by @louisqli)
 - fix: Delete at the end of a multi-line equation erasing its last line (by @louisqli)
+- fix: Backspace after the first symbol of a formula doing nothing (by @louisqli)
 - fix: live preview failing with EPERM in OneDrive folders (by @louisqli)
 - fix: selected math in the Agent panel not highlighted (by @louisqli)
 - fix: accepted AI suggestions writing math as literal `$` text (by @louisqli)
