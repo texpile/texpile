@@ -33,7 +33,7 @@ import { dedentListItem, indentListItem, listKeymapNestingUnderItem } from '$lib
 import { inputRules, InputRule, smartQuotes, ellipsis } from 'prosemirror-inputrules';
 import { selectFigureBackward, selectFigureForward } from '$lib/editor/visual/figureDeleteGuard';
 import { deleteEmptyBlockBackward, deleteEmptyBlockForward } from '$lib/editor/visual/emptyBlockDelete';
-import { deleteSelectedBlock } from '$lib/editor/visual/selectedBlockDelete';
+import { deleteSelectedBlock, deleteSelectedTable } from '$lib/editor/visual/selectedBlockDelete';
 import { liftFromStyleEnvironment } from '$lib/editor/visual/liftFromStyleEnvironment';
 import { placeholderPlugin } from '$lib/editor/visual/extensions/placeholderplugin';
 import { tablePlaceholderPlugin } from '$lib/editor/visual/extensions/table/tablePlaceholderPlugin';
@@ -122,6 +122,8 @@ export function latexEditorPlugins(setup: LatexEditorSetup): Plugin[] {
 		oldWordsArrowsPlugin(),
 		caretArrowsPlugin(),
 		heldGapCursor(),
+		// before tableEditing, which only empties the cells
+		keymap({ Backspace: deleteSelectedTable, Delete: deleteSelectedTable }),
 		tableEditing(),
 		wholeTableEdits,
 		crossBlockEdits,

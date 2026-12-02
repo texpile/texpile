@@ -23,6 +23,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: math selection drawn as overlapping blocks (by @louisqli)
 - fix: dragging over a subscript selecting more than the subscript (by @louisqli)
 - fix: page not scrolling while dragging a block by its handle (by @louisqli)
+- fix: Backspace not deleting a fully selected table (by @louisqli)
 
 ## [2.1.0] - 2026-11-29
 
