@@ -24,6 +24,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: dragging over a subscript selecting more than the subscript (by @louisqli)
 - fix: page not scrolling while dragging a block by its handle (by @louisqli)
 - fix: Backspace not deleting a fully selected table (by @louisqli)
+- fix: bottom of tall equations cut off in the visual editor (by @louisqli)
+- fix: equation lines with fractions drawn too close together (by @louisqli)
 
 ## [2.1.0] - 2026-11-29
 

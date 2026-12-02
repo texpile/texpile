@@ -4,9 +4,25 @@ import { faceElement, type FaceElement } from '../tree/faceElement';
 import { setLook } from '../tree/faceStyle';
 
 export const DISPLAY_CONTAINER: StyleLook = { display: 'flex', justifyContent: 'safe center', position: 'relative', alignItems: 'center' };
+/** what follows starts a new paragraph, so it sits a paragraph's gap below */
+const DISPLAY_ENDS_PARAGRAPH: StyleLook = { marginBottom: 'calc(var(--spacing) * 3)' };
+const DISPLAY_CONTINUES: StyleLook = { marginBottom: '' };
+
+export function displayEndingLook(endsParagraph: boolean): StyleLook {
+	return endsParagraph ? DISPLAY_ENDS_PARAGRAPH : DISPLAY_CONTINUES;
+}
 /** a display picked without its formula open: the outline every selected block takes */
 export const PICKED_DISPLAY_OUTLINE = '2px solid var(--selected-node-outline)';
-export const DISPLAY_FIELD: StyleLook = { maxWidth: '100%', overflowX: 'auto', overflowY: 'hidden' };
+// ink past TeX's box (glyphs on the last baseline, overshoot) is inside the clip, the layout unchanged
+export const DISPLAY_FIELD: StyleLook = {
+	maxWidth: '100%',
+	overflowX: 'auto',
+	overflowY: 'hidden',
+	paddingTop: '0.25em',
+	paddingBottom: '0.25em',
+	marginTop: '-0.25em',
+	marginBottom: '-0.25em'
+};
 
 const NUMBER_PLACE: StyleLook = {
 	position: 'absolute',

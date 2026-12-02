@@ -18,6 +18,9 @@ import { PlaceholderAtom } from './placeholder';
 import { isMatrixEnvironment } from '../latex-commands/environment-types';
 import type { AtomJson, Branch, ToLatexOptions } from 'core/types';
 
+/** \lineskip, 1pt */
+const LINESKIP = 0.1;
+
 export type ColumnFormat =
   | {
       // A regular content column, with the specified alignment.
@@ -474,6 +477,7 @@ export class ArrayAtom extends Atom {
     const body: ArrayRow[] = [];
     let nc = 0;
     const nr = this._rows.length;
+    let contentDepth = 0;
     for (let r = 0; r < nr; ++r) {
       const inrow = this._rows[r];
       nc = Math.max(nc, inrow.length);
@@ -484,6 +488,8 @@ export class ArrayAtom extends Atom {
         { parent: innerContext, mathstyle: this.mathstyleName },
         this.style
       );
+      const strutTotal =
+        (arstrutHeight + arstrutDepth) / cellContext.scalingFactor + 1e-6;
       let height = arstrutHeight / cellContext.scalingFactor; // \@array adds an \@arstrut
       let depth = arstrutDepth / cellContext.scalingFactor; // To each row (via the template)
       const outrow: ArrayRow = { cells: [], height: 0, depth: 0, pos: 0 };
@@ -501,8 +507,17 @@ export class ArrayAtom extends Atom {
         outrow.cells.push(elt);
       }
 
+      // amsmath's displays keep their rows apart by \lineskip where the struts no longer do
+      if (this.isMultiline && r > 0 && contentDepth + height > strutTotal)
+        totalHeight += LINESKIP;
+      contentDepth = depth;
+
       let gap: number = convertDimensionToEm(this.rowGaps[r]) ?? 0;
-      if (gap > 0) {
+      if (this.isMultiline) {
+        // amsmath's \\[len] adds the space below the row
+        depth += gap;
+        gap = 0;
+      } else if (gap > 0) {
         // \@argarraycr
         gap += arstrutDepth;
         depth = Math.max(depth, gap); // \@xargarraycr
