@@ -13,6 +13,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: LaTeX popup staying open after opening a figure (by @louisqli)
 - fix: TikZ figure caption not editable in the visual editor (by @louisqli)
 - fix: TikZ figures drawn smaller than the text in the visual editor (by @louisqli)
+- fix: verbatim code highlighted like Markdown in the visual editor (by @louisqli)
 
 ## [2.1.0] - 2026-11-29
 

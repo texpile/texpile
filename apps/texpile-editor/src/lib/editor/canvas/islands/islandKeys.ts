@@ -58,11 +58,9 @@ const LINE_KEYS: Record<string, CodeCommand> = {
 	'Mod-/': toggleComment as unknown as CodeCommand
 };
 
-/** a code block that names no language is plain text here: as Markdown, Mod+/ wrapped its lines in <!-- --> */
 function languageOf(island: PMNode) {
 	if (island.type.name !== 'code_block') return languageNow(rawLanguageName(island.attrs.lang, island.textContent));
-	const name = codeBlockLanguageName(island.attrs.lang);
-	return name === 'Markdown' && !/^(md|markdown)$/i.test(String(island.attrs.lang ?? '')) ? null : languageNow(name);
+	return languageNow(codeBlockLanguageName(island.attrs.lang));
 }
 
 export function runIslandCommand(view: EditorView, command: CodeCommand, lines: boolean): boolean {
