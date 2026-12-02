@@ -208,7 +208,6 @@ export class FrameLoop {
 				this.request = 0;
 				this.frame();
 			}
-			if (fired) this.shownMark.show();
 		} finally {
 			this.running = false;
 		}
