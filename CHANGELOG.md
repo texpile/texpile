@@ -22,6 +22,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: accepted AI suggestions writing math as literal `$` text (by @louisqli)
 - fix: math selection drawn as overlapping blocks (by @louisqli)
 - fix: dragging over a subscript selecting more than the subscript (by @louisqli)
+- fix: bottom of tall equations cut off in the visual editor (by @louisqli)
 
 ## [2.1.0] - 2026-11-29
 
