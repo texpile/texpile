@@ -118,6 +118,11 @@ describe('the ready gate', () => {
 		expect(pane.hasAttribute('data-canvas-shown')).toBe(false);
 		await settleTestView(view).then(() => Promise.resolve());
 		expect(pane.hasAttribute('data-canvas-shown')).toBe(true);
+		// a mode switch's place taken on a view already shown: the comment cards came back hidden for good
+		view.canvas.holdWhilePlacing(Promise.resolve());
+		expect(pane.hasAttribute('data-canvas-shown')).toBe(false);
+		await settleTestView(view).then(() => Promise.resolve());
+		expect(pane.hasAttribute('data-canvas-shown')).toBe(true);
 		view.destroy();
 		expect(pane.hasAttribute('data-canvas-shown')).toBe(false);
 		Reflect.deleteProperty(document, 'fonts');

@@ -134,7 +134,7 @@ export class ReadyGate {
 	}
 }
 
-/** the gate over a frame loop's view: it holds the rows and carets, and takes the pane's shown mark off while it holds */
+/** the gate over a frame loop's view: it holds the rows and carets, and the pane's shown mark with them */
 export function viewReadyGate(
 	view: {
 		readonly surface: CanvasSurface;
@@ -153,6 +153,7 @@ export function viewReadyGate(
 		hold(held) {
 			view.surface.setHeld(held);
 			if (held) mark.hide();
+			else mark.show();
 		},
 		requestFrame
 	};
