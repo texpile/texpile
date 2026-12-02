@@ -14,6 +14,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: TikZ figure caption not editable in the visual editor (by @louisqli)
 - fix: TikZ figures drawn smaller than the text in the visual editor (by @louisqli)
 - fix: verbatim code highlighted like Markdown in the visual editor (by @louisqli)
+- fix: deleting a selected line of a multi-line equation doing nothing (by @louisqli)
+- fix: Delete at the end of a multi-line equation erasing its last line (by @louisqli)
 
 ## [2.1.0] - 2026-11-29
 
