@@ -45,10 +45,13 @@ type CachedList = { readonly epoch: number; readonly node: PMNode; readonly list
 function fillRects(ctx: CanvasRenderingContext2D, rects: readonly DocRect[], color: string, px: DevicePixels): void {
 	if (!rects.length) return;
 	Object.assign(ctx, { fillStyle: color });
+	// one path, so a translucent fill where rects overlap is not darker
+	ctx.beginPath();
 	for (const rect of rects) {
 		const { x, y, width, height } = snapRect(rect, px);
-		ctx.fillRect(x, y, width, height);
+		ctx.rect(x, y, width, height);
 	}
+	ctx.fill();
 }
 
 /** one px frames drawn inside the rects, as an outline with a -1 px offset */
