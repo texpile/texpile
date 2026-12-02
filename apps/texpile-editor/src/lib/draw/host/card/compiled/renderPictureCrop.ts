@@ -69,7 +69,8 @@ async function draw(pdfUrl: string, region: PageRegion, scale: number): Promise<
 }
 
 export function renderPictureCrop(pdfPath: string, pdfUrl: string, mtimeMs: number, region: PageRegion): Promise<PictureCrop | null> {
-	const scale = CSS_PER_BP * (window.devicePixelRatio || 1);
+	// twice the paper's size: the card shows a picture larger than on paper (pictureTextSize.svelte.ts)
+	const scale = 2 * CSS_PER_BP * (window.devicePixelRatio || 1);
 	const key = compiledPictureKey(pdfPath, mtimeMs, region, scale);
 	let hit = crops.get(key);
 	if (!hit) {
