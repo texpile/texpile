@@ -8,6 +8,7 @@ import { proofreadIn } from '$lib/editor/spellcheck/languages/proofreadIn';
 import type { SpellLanguage } from '$lib/editor/spellcheck/languages/spellLanguages';
 import { blockSpellText, chipLetters, harperReading } from '$lib/editor/spellcheck/blockSpellText';
 import { createHarperSuggestionBox } from '$lib/editor/spellcheck/suggestionBoxFactory';
+import { replaceWithSuggestion } from './suggestionContent';
 import { nextProblem } from './problemNav';
 import { reviewedMatches } from './review/reviewStore';
 import { registerReviewSource, reviewSoon } from './review/reviewQueue';
@@ -153,12 +154,11 @@ export function proofreadPlugin(language: () => SpellLanguage | null): Plugin {
 		(options) =>
 			createHarperSuggestionBox({
 				...options,
-				// the library makes a text node of the replacement, and an empty one throws
+				// the library makes one unmarked text node of the replacement, and an empty one throws
 				onReplace: (value) => {
-					if (value || !clicked) return options.onReplace(value);
+					if (!clicked) return options.onReplace(value);
 					const { view, from, to } = clicked;
-					const tr = view.state.tr.delete(from, to);
-					view.dispatch(tr.setSelection(TextSelection.create(tr.doc, from)));
+					view.dispatch(replaceWithSuggestion(view.state, from, to, value));
 				},
 				position: { x: word.left, y: word.bottom, top: word.top }
 			}),

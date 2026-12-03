@@ -2,9 +2,9 @@ import { Box, makeStruts } from '../core/box';
 
 import {
   Rect,
-  getSelectionBounds,
   isValidMathfield,
   getAtomBounds,
+  getAtomOrChildrenBounds,
   adjustForScrolling,
 } from './utils';
 import type { _Mathfield } from './mathfield-private';
@@ -76,10 +76,7 @@ function makeBox(
         groupNumbers: renderOptions.forHighlighting ?? false,
       },
       letterShapeStyle: mathfield.options.letterShapeStyle as
-        | 'tex'
-        | 'french'
-        | 'iso'
-        | 'upright',
+        'tex' | 'french' | 'iso' | 'upright',
     },
     mathstyle:
       mathfield.options.defaultMode === 'inline-math'
@@ -117,34 +114,34 @@ function editingBox(
   // 1. Update selection state and blinking cursor (caret)
   //
   const { model } = mathfield;
-    model.root.caret = undefined;
-    model.root.isSelected = false;
-    model.root.containsCaret = true;
-    for (const atom of model.atoms) {
-      atom.caret = undefined;
-      atom.isSelected = false;
-      atom.containsCaret = false;
+  model.root.caret = undefined;
+  model.root.isSelected = false;
+  model.root.containsCaret = true;
+  for (const atom of model.atoms) {
+    atom.caret = undefined;
+    atom.isSelected = false;
+    atom.containsCaret = false;
+  }
+  if (model.selectionIsCollapsed) {
+    const atom = model.at(model.position);
+    atom.caret = mathfield.model.mode;
+    let ancestor = atom.parent;
+    while (ancestor) {
+      ancestor.containsCaret = true;
+      ancestor = ancestor.parent;
     }
-    if (model.selectionIsCollapsed) {
-      const atom = model.at(model.position);
-      atom.caret = mathfield.model.mode;
-      let ancestor = atom.parent;
-      while (ancestor) {
-        ancestor.containsCaret = true;
-        ancestor = ancestor.parent;
-      }
-    } else {
-      const atoms = model.getAtoms(model.selection, {
-        includeChildren: true,
-        includeFirstAtoms: true,
-      });
-      for (const atom of atoms) atom.isSelected = true;
-    }
+  } else {
+    const atoms = model.getAtoms(model.selection, {
+      includeChildren: true,
+      includeFirstAtoms: true,
+    });
+    for (const atom of atoms) atom.isSelected = true;
+  }
 
-    //
-    // 2. Render a box representation of the mathfield content
-    //
-    return makeBox(mathfield, renderOptions);
+  //
+  // 2. Render a box representation of the mathfield content
+  //
+  return makeBox(mathfield, renderOptions);
 }
 
 export function contentMarkup(
@@ -273,9 +270,7 @@ function renderHeadless(mathfield: _Mathfield, host: HeadlessHost): void {
 export function selectionRectsOf(mathfield: _Mathfield): Rect[] {
   if (mathfield.model.selectionIsCollapsed) return [];
   const s = mathfield.geometry.scale;
-  return unionRects(
-    getSelectionBounds(mathfield, { excludeAtomsWithBackground: true })
-  ).map((x) => {
+  return selectionBands(mathfield).map((x) => {
     const left = x.left / s;
     const top = x.top / s;
     return {
@@ -285,6 +280,43 @@ export function selectionRectsOf(mathfield: _Mathfield): Rect[] {
       bottom: top + Math.max(1, Math.ceil((x.bottom - x.top) / s - 1)),
     };
   });
+}
+
+/** one band per line the selection crosses, as wide as the selected atoms and as tall as the whole line */
+function selectionBands(mathfield: _Mathfield): Rect[] {
+  const { model } = mathfield;
+  const bounds = (atom: Atom) =>
+    atom.type === 'first'
+      ? null
+      : adjustForScrolling(
+          mathfield,
+          getAtomOrChildrenBounds(mathfield, atom),
+          mathfield.geometry.scale
+        );
+  const bands = new Map<readonly Atom[], Rect>();
+  for (const range of model.selection.ranges) {
+    for (const atom of model.getAtoms(range)) {
+      if (atom.style.backgroundColor) continue;
+      const rect = bounds(atom);
+      const line = atom.siblings;
+      if (!rect) continue;
+      const band = bands.get(line);
+      if (band) {
+        band.left = Math.min(band.left, rect.left);
+        band.right = Math.max(band.right, rect.right);
+        continue;
+      }
+      let { top, bottom } = rect;
+      for (const sibling of line) {
+        const box = bounds(sibling);
+        if (!box) continue;
+        top = Math.min(top, box.top);
+        bottom = Math.max(bottom, box.bottom);
+      }
+      bands.set(line, { left: rect.left, right: rect.right, top, bottom });
+    }
+  }
+  return [...bands.values()];
 }
 
 /** the zone around the caret that wears the contains highlight, field-relative */
@@ -395,48 +427,6 @@ export function renderSelection(
     selectionElement.style.height = `${x.bottom - x.top}px`;
     field.insertBefore(selectionElement, field.childNodes[0]);
   }
-}
-
-/**
- * Return the rects that are not entirely contained by other rects.
- */
-function unionRects(rects: Rect[]): Rect[] {
-  let result: Rect[] = [];
-
-  // Remove duplicate rects
-  for (const rect of rects) {
-    let found = false;
-    for (const rect2 of result) {
-      if (
-        rect.left === rect2.left &&
-        rect.right === rect2.right &&
-        rect.top === rect2.top &&
-        rect.bottom === rect2.bottom
-      ) {
-        found = true;
-        break;
-      }
-    }
-    if (!found) result.push(rect);
-  }
-  rects = result;
-  result = [];
-  for (const rect of rects) {
-    let count = 0;
-    for (const rect2 of rects) {
-      if (
-        rect.left >= rect2.left &&
-        rect.right <= rect2.right &&
-        rect.top >= rect2.top &&
-        rect.bottom <= rect2.bottom
-      ) {
-        count += 1;
-        if (count > 1) break;
-      }
-    }
-    if (count === 1) result.push(rect);
-  }
-  return result;
 }
 
 /**

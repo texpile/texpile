@@ -22,7 +22,7 @@
 	let {
 		state,
 		onInsert,
-		onDragStart,
+		onGrab,
 		onSelect,
 		onSettings,
 		focusEditor,
@@ -30,7 +30,7 @@
 	}: {
 		state: State;
 		onInsert: (item: BlockInsertItem) => void;
-		onDragStart: (event: DragEvent) => void;
+		onGrab: (event: PointerEvent) => void;
 		onSelect: () => void;
 		onSettings: (gear: HTMLElement) => void;
 		focusEditor: () => void;
@@ -71,7 +71,7 @@
 		</Portal>
 	</Popover>
 
-	<BlockHandleGrip {onSelect} {onDragStart} />
+	<BlockHandleGrip {onSelect} {onGrab} />
 	{#if state.stacked}{@render settingsButton()}{/if}
 </div>
 

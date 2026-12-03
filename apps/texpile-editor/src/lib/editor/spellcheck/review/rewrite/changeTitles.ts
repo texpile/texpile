@@ -1,5 +1,6 @@
 // The title a suggestion takes from the kind of change the model made
 import { m } from '$lib/paraglide/messages';
+import { INLINE_MATH } from '$lib/editor/paste/pastedDollarMath';
 
 export type ChangeKind =
 	| 'spelling'
@@ -13,7 +14,8 @@ export type ChangeKind =
 	| 'removeWord'
 	| 'word'
 	| 'order'
-	| 'rephrase';
+	| 'rephrase'
+	| 'math';
 
 const COMMA = /[,，、]/g;
 const NOT_LETTER = /[^\p{L}\p{N}]+/gu;
@@ -33,6 +35,15 @@ function letters(text: string): string {
 	return text.replace(NOT_LETTER, '');
 }
 
+function formulas(text: string): number {
+	return [...text.matchAll(INLINE_MATH)].length;
+}
+
+// a formula read by its letters, so $\mathbf{M}$ reads as M
+function lettersAsRead(text: string): string {
+	return letters(text.replace(INLINE_MATH, (_, dollar?: string, paren?: string) => (dollar ?? paren ?? '').replace(/\\[a-zA-Z]+/g, '')));
+}
+
 function sharedStart(a: string, b: string): number {
 	let i = 0;
 	while (i < a.length && i < b.length && a[i] === b[i]) i++;
@@ -42,6 +53,7 @@ function sharedStart(a: string, b: string): number {
 /** `whole` is a sentence rephrased as one change */
 export function changeKind(quote: string, replacement: string, whole: boolean): ChangeKind {
 	if (whole) return 'rephrase';
+	if (formulas(replacement) > formulas(quote) && lettersAsRead(replacement).toLowerCase() === letters(quote).toLowerCase()) return 'math';
 	if (letters(quote) === letters(replacement)) {
 		if (replacement.includes('-') && !quote.includes('-')) return 'hyphen';
 		const added = commas(replacement) - commas(quote);
@@ -97,5 +109,7 @@ export function changeTitle(kind: ChangeKind): string {
 			return m.proofread_change_order();
 		case 'rephrase':
 			return m.proofread_change_rephrase();
+		case 'math':
+			return m.proofread_change_math();
 	}
 }

@@ -2,9 +2,10 @@ import type { NodeSpec } from 'prosemirror-model';
 
 export const figureGroupNodeSpecs: Record<string, NodeSpec> = {
 	figure_group: {
-		content: 'image+ figure_caption',
+		content: '(image+ | raw_latex) figure_caption',
 		group: 'block',
 		createGapCursor: true,
+		allowGapCursor: false,
 		attrs: {
 			figureTemplate: { default: null },
 			label: { default: null }

@@ -1,6 +1,7 @@
 // Backspace or Delete beside a figure, a caption or a code block goes into it, where ProseMirror would join the text
-import { Selection, type EditorState, type Transaction } from 'prosemirror-state';
+import { NodeSelection, Selection, type EditorState, type Transaction } from 'prosemirror-state';
 import type { Node, ResolvedPos } from 'prosemirror-model';
+import { chipDrawingOf, chipShows } from './extensions/drawnChips/chipShows';
 
 const GUARDED = new Set(['image']);
 const CAPTIONS = new Set(['float_caption', 'figure_caption', 'table_caption', 'typ_figure_caption']);
@@ -49,7 +50,11 @@ function selectBeside(state: EditorState, $cursor: ResolvedPos, $cut: ResolvedPo
 	const emptyLine = $cursor.parent.content.size === 0 && $cursor.parent.type === state.schema.nodes.paragraph;
 	if (emptyLine && $cut.depth === $cursor.depth - 1) tr.delete($cursor.before(), $cursor.after());
 	const landing = Selection.findFrom(tr.doc.resolve(tr.mapping.map($cut.pos, dir)), dir);
-	if (landing) dispatch(tr.setSelection(landing).scrollIntoView());
+	if (!landing) return;
+	// a chip drawn as a picture is selected whole, as its text is not on screen
+	const chip = landing.$head.parent;
+	const drawn = chipDrawingOf(chip) && chipShows(chip) !== 'island';
+	dispatch(tr.setSelection(drawn ? NodeSelection.create(tr.doc, landing.$head.before()) : landing).scrollIntoView());
 }
 
 export function selectFigureBackward(state: EditorState, dispatch?: (tr: Transaction) => void): boolean {

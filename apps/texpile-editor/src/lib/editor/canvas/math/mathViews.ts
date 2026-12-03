@@ -19,7 +19,7 @@ import type { EditorLanguage, VisualView } from '../contracts/viewTypes';
 import { countOf } from '../document/documentCounters';
 import type { FaceElement } from '../tree/faceElement';
 import { setLook } from '../tree/faceStyle';
-import { DISPLAY_CONTAINER, DISPLAY_FIELD, PICKED_DISPLAY_OUTLINE, equationNumber, frameFormula } from './mathLooks';
+import { DISPLAY_CONTAINER, DISPLAY_FIELD, PICKED_DISPLAY_OUTLINE, displayEndingLook, equationNumber, frameFormula } from './mathLooks';
 import { rowNumbersElement } from './rowNumbers';
 import { configureMathLive, mathEditingOf, type MathHolder } from './session/mathEditing';
 import { pressFormula } from './session/mathPointer';
@@ -49,7 +49,9 @@ function writeDisplayData(el: FaceElement, node: PMNode, language: EditorLanguag
 	el.setAttribute('data-numbering', environmentNumbering(environment));
 	el.setAttribute('data-line-count', String((node.attrs.lineLabels as string[] | null)?.length || 1));
 	// Typst and Markdown start a new paragraph after every display
-	if (language === 'latex' && !node.type.spec.plainDisplay) el.setAttribute('data-continues', String(node.attrs.continuesAfter !== false));
+	if (language !== 'latex' || node.type.spec.plainDisplay) return;
+	el.setAttribute('data-continues', String(node.attrs.continuesAfter !== false));
+	setLook(el, displayEndingLook(node.attrs.continuesAfter === false));
 }
 
 function countedNumbers(node: PMNode, build: CanvasBuildHelpers, pos: number, single: boolean): string[] {

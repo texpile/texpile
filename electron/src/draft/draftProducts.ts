@@ -43,15 +43,14 @@ export function collectSeeds(root: string, outAbs: string, readBack: ReadBackFil
 			.update(fs.readFileSync(path.join(outAbs, f)))
 			.update('\0');
 	const dir = path.join(outAbs, 'seeds', hash.digest('hex').slice(0, 16));
-	if (!fs.existsSync(dir)) {
-		const staging = `${dir}.part`;
-		fs.rmSync(staging, { recursive: true, force: true });
+	const whole = path.join(dir, '.whole');
+	if (!fs.existsSync(whole)) {
 		for (const f of files) {
-			fs.mkdirSync(path.dirname(path.join(staging, f)), { recursive: true });
-			fs.copyFileSync(path.join(outAbs, f), path.join(staging, f));
+			fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+			fs.copyFileSync(path.join(outAbs, f), path.join(dir, f));
 		}
-		fs.mkdirSync(staging, { recursive: true });
-		fs.renameSync(staging, dir);
+		fs.mkdirSync(dir, { recursive: true });
+		fs.writeFileSync(whole, '');
 	}
 	return dir;
 }
@@ -60,27 +59,39 @@ export function collectSeeds(root: string, outAbs: string, readBack: ReadBackFil
 const VIEW_FILES = ['draft.pdf', 'draft.synctex.gz'];
 const LAST_PASS = 'last-pass';
 
+// OneDrive and virus scanners hold a fresh file open for a moment: a locked file costs that one product, not the compile
+function copyQuietly(from: string, to: string): void {
+	try {
+		fs.copyFileSync(from, to);
+	} catch {
+		/* locked */
+	}
+}
+
+function removeQuietly(file: string): void {
+	try {
+		fs.rmSync(file, { force: true });
+	} catch {
+		/* locked */
+	}
+}
+
 /** a finished pass's products become _draft's: the log, aux files and the page records; the PDF and synctex wait in LAST_PASS */
 export function promote(engineAbs: string, outAbs: string, root: string, readBack: ReadBackFiles): void {
-	for (const f of fs.readdirSync(outAbs))
-		if (/^page-\d+\.jsonl$/.test(f) || f === 'pages.json') fs.rmSync(path.join(outAbs, f), { force: true });
+	for (const f of fs.readdirSync(outAbs)) if (/^page-\d+\.jsonl$/.test(f) || f === 'pages.json') removeQuietly(path.join(outAbs, f));
 	const held = path.join(outAbs, LAST_PASS);
-	fs.rmSync(held, { recursive: true, force: true });
-	fs.mkdirSync(held);
+	fs.mkdirSync(held, { recursive: true });
+	const made = fs.readdirSync(engineAbs);
+	for (const f of VIEW_FILES) if (!made.includes(f)) removeQuietly(path.join(held, f));
 	const appOwned = new Set(readBack.byTools.map((ext) => `draft.${ext}`));
-	for (const f of fs.readdirSync(engineAbs)) {
+	for (const f of made) {
 		if (appOwned.has(f)) continue;
-		if (f.startsWith('draft.') || /^page-\d+\.jsonl$/.test(f) || f === 'pages.json') {
-			try {
-				fs.copyFileSync(path.join(engineAbs, f), path.join(VIEW_FILES.includes(f) ? held : outAbs, f));
-			} catch {
-				/* a locked file costs that one product, not the compile */
-			}
-		}
+		if (f.startsWith('draft.') || /^page-\d+\.jsonl$/.test(f) || f === 'pages.json')
+			copyQuietly(path.join(engineAbs, f), path.join(VIEW_FILES.includes(f) ? held : outAbs, f));
 	}
 	for (const r of auxUnder(engineAbs, root)) {
 		fs.mkdirSync(path.dirname(path.join(outAbs, r)), { recursive: true });
-		fs.copyFileSync(path.join(engineAbs, r), path.join(outAbs, r));
+		copyQuietly(path.join(engineAbs, r), path.join(outAbs, r));
 	}
 }
 
@@ -106,8 +117,8 @@ export function promoteLog(engineAbs: string, outAbs: string): void {
 export function publishView(outAbs: string): void {
 	for (const f of VIEW_FILES) {
 		const from = path.join(outAbs, LAST_PASS, f);
-		if (fs.existsSync(from)) fs.copyFileSync(from, path.join(outAbs, f));
-		else fs.rmSync(path.join(outAbs, f), { force: true });
+		if (fs.existsSync(from)) copyQuietly(from, path.join(outAbs, f));
+		else removeQuietly(path.join(outAbs, f));
 	}
 }
 

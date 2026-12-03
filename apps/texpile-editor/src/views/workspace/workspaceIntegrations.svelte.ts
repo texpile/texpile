@@ -2,6 +2,7 @@
 // shared-session handlers, cross-file project intel, the label/bibitem registries, editor
 // file access + graphics resolution, Zotero citations, and source-control actions.
 import { refreshMainFileLanguage } from '$lib/editor/spellcheck/languages/spellingLanguage.svelte';
+import { refreshMainFileTextPt } from '$lib/draw/host/card/pictureTextSize.svelte';
 import { editorGroups } from '$lib/workspace/groups/editorGroups.svelte';
 import { toaster } from '$lib/modals/toaster-svelte';
 import { m } from '$lib/paraglide/messages';
@@ -367,6 +368,7 @@ export class WorkspaceIntegrations {
 			const sharedAux = sharedAuxOf(session, guest);
 			if (!capsOf(d.provider).project) return;
 			void refreshMainFileLanguage(main, (p) => fileService.readText(p));
+			void refreshMainFileTextPt(main, (p) => fileService.readText(p));
 			void refreshProjectIntel(texList, bibs, guest ? null : aux, active ?? null, (p) => fileService.readText(p), sharedAux, main).then(
 				() => {
 					if (live && !guest) d.cc().share();

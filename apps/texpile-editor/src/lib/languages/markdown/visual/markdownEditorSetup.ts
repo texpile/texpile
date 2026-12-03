@@ -26,7 +26,7 @@ import { inputRules, textblockTypeInputRule, wrappingInputRule, InputRule } from
 import { selectFigureBackward, selectFigureForward } from '$lib/editor/visual/figureDeleteGuard';
 import { liftFromStyleEnvironment } from '$lib/editor/visual/liftFromStyleEnvironment';
 import { deleteEmptyBlockBackward, deleteEmptyBlockForward } from '$lib/editor/visual/emptyBlockDelete';
-import { deleteSelectedBlock } from '$lib/editor/visual/selectedBlockDelete';
+import { deleteSelectedBlock, deleteSelectedTable } from '$lib/editor/visual/selectedBlockDelete';
 import { visualFindPlugin } from '$lib/editor/visual/find/visualFindPlugin';
 import { parseCarryPlugin } from '$lib/editor/visual/parseCarry';
 import { toggleHeading, toggleBlockQuote, insertHardBreak } from '$lib/editor/visual/helperCommands';
@@ -124,6 +124,8 @@ export function markdownEditorPlugins(setup: MarkdownEditorSetup): Plugin[] {
 		oldWordsArrowsPlugin(),
 		caretArrowsPlugin(),
 		heldGapCursor(),
+		// before tableEditing, which only empties the cells
+		keymap({ Backspace: deleteSelectedTable, Delete: deleteSelectedTable }),
 		tableEditing(),
 		wholeTableEdits,
 		crossBlockEdits,

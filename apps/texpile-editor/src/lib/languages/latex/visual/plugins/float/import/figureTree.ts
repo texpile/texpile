@@ -19,6 +19,7 @@ import {
 import type { SyntaxNode } from '@lezer/common';
 import { figureGroupBlocks } from './figureGroupTree';
 import { otherFloatBlocks } from './floatTree';
+import { pictureFloatBlocks } from './pictureFloatTree';
 
 function callsNamed(im: TreeImport, env: SyntaxNode, name: string): ImportCall[] {
 	const out: ImportCall[] = [];
@@ -64,6 +65,7 @@ export function figureBlocks(im: TreeImport, env: TreeEnvironment, ctx: Conversi
 	const labels = callsNamed(im, env.node, 'label');
 	// the image holds one caption; a float with more (subfigures) is a group of panels. A second label stays where it is written
 	if (graphics.length > 1) return figureGroupBlocks(im, env, ctx, graphics) ?? [im.core.raw(env)];
+	if (!graphics.length) return pictureFloatBlocks(im, env, ctx) ?? [im.core.raw(env)];
 	if (graphics.length !== 1 || captions.length > 1) return [im.core.raw(env)];
 	const image = imageOf(im, graphics[0]);
 	if (!image?.length) return [im.core.raw(env)];

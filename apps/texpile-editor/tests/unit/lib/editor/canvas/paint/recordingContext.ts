@@ -1,6 +1,6 @@
 // a 2d context that records each draw call with the state it drew in (no transform: the painter draws in block space)
 export type RecordedDraw = {
-	readonly call: 'fillRect' | 'fillText' | 'clearRect' | 'stroke' | 'fill';
+	readonly call: 'fillRect' | 'fillText' | 'clearRect' | 'stroke' | 'fill' | 'rect';
 	readonly args: readonly unknown[];
 	readonly fillStyle: string;
 	readonly font: string;
@@ -10,7 +10,7 @@ export function recordingContext(): { context: CanvasRenderingContext2D; draws: 
 	const draws: RecordedDraw[] = [];
 	const state: Record<string, unknown> = { fillStyle: '#000000', font: '10px sans-serif', globalAlpha: 1 };
 	const stack: Record<string, unknown>[] = [];
-	const recorded = new Set(['fillRect', 'fillText', 'clearRect', 'stroke', 'fill']);
+	const recorded = new Set(['fillRect', 'fillText', 'clearRect', 'stroke', 'fill', 'rect']);
 	const context = new Proxy({} as CanvasRenderingContext2D, {
 		get(_target, key) {
 			if (typeof key !== 'string') return undefined;

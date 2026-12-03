@@ -27,7 +27,7 @@ import { dedentListItem, indentListItem, listKeymapNestingUnderItem } from '$lib
 import { inputRules, textblockTypeInputRule, InputRule, smartQuotes, ellipsis } from 'prosemirror-inputrules';
 import { selectFigureBackward, selectFigureForward } from '$lib/editor/visual/figureDeleteGuard';
 import { deleteEmptyBlockBackward, deleteEmptyBlockForward } from '$lib/editor/visual/emptyBlockDelete';
-import { deleteSelectedBlock } from '$lib/editor/visual/selectedBlockDelete';
+import { deleteSelectedBlock, deleteSelectedTable } from '$lib/editor/visual/selectedBlockDelete';
 import { liftFromStyleEnvironment } from '$lib/editor/visual/liftFromStyleEnvironment';
 import { emDashRule, enDashRule, emDashUpgradeRule } from '$lib/editor/visual/extensions/inputrules/dashRules';
 import { visualFindPlugin } from '$lib/editor/visual/find/visualFindPlugin';
@@ -180,6 +180,8 @@ export function typstEditorPlugins(setup: TypstEditorSetup): Plugin[] {
 		// captureColumnWidths fills in the columns a drag leaves unsized, so the serializer writes proportions
 		columnResize(),
 		captureColumnWidths,
+		// before tableEditing, which only empties the cells
+		keymap({ Backspace: deleteSelectedTable, Delete: deleteSelectedTable }),
 		tableEditing(),
 		...pluginEditorPlugins('afterTableEditing'),
 		wholeTableEdits,

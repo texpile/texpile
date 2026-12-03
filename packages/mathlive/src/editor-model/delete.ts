@@ -8,6 +8,7 @@ import { MathfieldElement } from 'public/mathfield-element';
 import type { Branch } from 'core/types';
 import type { Range } from 'public/core-types';
 import { ArrayAtom } from 'atoms/array';
+import { isBraket } from '../latex-commands/definitions-utils';
 
 // import {
 //     arrayFirstCellByRow,
@@ -158,9 +159,9 @@ function onDelete(
   }
 
   //
-  // 'surd': square root
+  // 'surd': square root, and the braket commands
   //
-  if (parent && atom.type === 'surd') {
+  if (parent && (atom.type === 'surd' || isBraket(atom.command))) {
     if (
       (direction === 'forward' && !branch) ||
       (direction === 'backward' && branch === 'body')
@@ -867,49 +868,32 @@ function deleteRow(
   // but in some cases (e.g. `align`) there could be more than one column
   if (atom.rows[row].length > 1) return false;
 
-  // Capture the content of the current cell
   const content = atom.getCell(row, 0);
   if (!content) return false;
+  const into = direction === 'backward' ? row - 1 : row + 1;
+  const neighbor = atom.getCell(into, 0);
 
-  atom.removeRow(row);
-
-  // If going backward, move to the end of the previous line
-  if (direction === 'backward') {
-    const prevLine = atom.getCell(row - 1, 0);
-    if (!prevLine) {
-      // If we can't get the previous line, just position at the array
-      model.position = model.offsetOf(atom);
-      return true;
-    }
-
-    // Handle empty prevLine - position at the array itself instead of trying to access prevLine[length-1]
-    if (prevLine.length > 0)
-      model.position = model.offsetOf(prevLine[prevLine.length - 1]);
-    else {
-      // prevLine is empty - position at the array atom itself
-      model.position = model.offsetOf(atom);
-    }
-    // Add content from the deleted cell to the end of the previous line
-    atom.setCell(row - 1, 0, [...prevLine, ...content]);
-  } else {
-    // If going forward, move to the beginning of the next line
-    const nextLine = atom.getCell(row, 0);
-    if (!nextLine) {
-      // If we can't get the next line, just position at the array
-      model.position = model.offsetOf(atom);
-      return true;
-    }
-
-    // Handle empty nextLine - position at the array itself instead of trying to access nextLine[0]
-    if (nextLine.length > 0) model.position = model.offsetOf(nextLine[0]);
-    else {
-      // nextLine is empty - position at the array atom itself
-      model.position = model.offsetOf(atom);
-    }
-    // Add content from the deleted cell to the beginning of the next line
-    atom.setCell(row, 0, [...content, ...nextLine]);
+  // The first row has none above it, the last none below: only an empty one goes
+  if (!neighbor) {
+    if (content.some((x) => x.type !== 'first')) return false;
+    atom.removeRow(row);
+    const next = atom.getCell(direction === 'backward' ? row : row - 1, 0)!;
+    model.position = model.offsetOf(
+      direction === 'backward' ? next[0] : next[next.length - 1]
+    );
+    return true;
   }
 
+  // Join the two lines and put the caret where they meet
+  const [above, below] =
+    direction === 'backward' ? [neighbor, content] : [content, neighbor];
+  const at = Math.min(row, into);
+  atom.removeRow(row);
+  atom.setCell(at, 0, [...above, ...below]);
+  const joined = atom.getCell(at, 0)!;
+  model.position = model.offsetOf(
+    joined[above.filter((x) => x.type !== 'first').length]
+  );
   return true;
 }
 

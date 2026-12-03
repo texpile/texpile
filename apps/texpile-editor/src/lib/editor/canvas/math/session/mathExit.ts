@@ -51,12 +51,15 @@ export class MathExit {
 	}
 
 	/** Backspace at offset 0 with nothing selected, after MathLive: an empty formula arms then goes, else the caret goes before it */
-	backspaceAtStart(): boolean {
+	backspaceAtStart(deleted: boolean): boolean {
 		const { field, view } = this.session;
 		if (!view.editable) return false;
 		const [from, to] = field.selection.ranges[0];
 		if (from !== to || to !== 0) return false;
-		if (!this.maybeDelete(-1)) this.land(this.session.pos, -1);
+		if (this.maybeDelete(-1)) return true;
+		// MathLive sends the input after the key, so leaving now would drop what this Backspace deleted
+		if (deleted) return false;
+		this.land(this.session.pos, -1);
 		return true;
 	}
 

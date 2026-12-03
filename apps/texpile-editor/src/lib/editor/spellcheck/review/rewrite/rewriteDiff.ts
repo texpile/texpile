@@ -146,7 +146,26 @@ function formulas(tokens: Token[]): number {
 	return tokens.filter((t) => t.formula).length;
 }
 
-export function sentenceChanges(source: string, rewritten: string, language: string): RewriteChange[] {
+const QUOTES = [
+	{ straight: "'", open: '‘', close: '’' },
+	{ straight: '"', open: '“', close: '”' }
+];
+
+/** the rewrite's quotes and apostrophes in the style the sentence writes them, which the model tends to straighten */
+function inSourceQuotes(source: string, rewritten: string): string {
+	let out = rewritten;
+	for (const q of QUOTES) {
+		const curly = source.includes(q.open) || source.includes(q.close);
+		const straight = source.includes(q.straight);
+		if (curly && !straight)
+			out = out.replace(new RegExp(q.straight, 'g'), (_, at: number) => (at === 0 || /[\s([{]/.test(out[at - 1]) ? q.open : q.close));
+		else if (straight && !curly) out = out.replace(new RegExp(`[${q.open}${q.close}]`, 'g'), q.straight);
+	}
+	return out;
+}
+
+export function sentenceChanges(source: string, answer: string, language: string): RewriteChange[] {
+	const rewritten = inSourceQuotes(source, answer);
 	if (source === rewritten) return [];
 	const segmenter = new Intl.Segmenter(language, { granularity: 'word' });
 	const was = tokensOf(source, segmenter);

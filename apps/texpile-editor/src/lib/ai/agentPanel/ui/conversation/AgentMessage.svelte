@@ -77,6 +77,22 @@
 		padding: 0;
 		background: none;
 	}
+	/* mathlive's sheet makes formulas unselectable, for the editor's own field */
+	.agent-markdown :global(.ML__latex) {
+		-webkit-user-select: text;
+		user-select: text;
+	}
+	.agent-markdown :global(.ML__latex *::selection) {
+		background-color: transparent;
+	}
+	/* an inline formula as tall as its line, so its tint lines up with the selected words beside it */
+	.agent-markdown :global(.agent-math) {
+		display: inline-block;
+	}
+	/* skeleton's ::selection color */
+	.agent-markdown :global(:is(.agent-math.agent-math-selected, .agent-math-block.agent-math-selected .ML__latex)) {
+		background-color: color-mix(in oklab, light-dark(var(--color-brand-light), var(--color-brand-dark)) 50%, transparent);
+	}
 	.agent-markdown :global(.agent-math-block) {
 		margin: 0.25rem 0 0.5rem;
 		overflow-x: auto;

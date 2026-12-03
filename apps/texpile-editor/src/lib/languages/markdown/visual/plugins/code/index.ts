@@ -1,6 +1,7 @@
 import type { SyntaxNode } from '@lezer/common';
 import {
 	bytesSpan,
+	cellPipeSpans,
 	charsOfRanges,
 	childNamed,
 	childrenOf,
@@ -61,7 +62,13 @@ function readCodeSpan(r: Reader, node: SyntaxNode, marks: PmMark[]): PmNode[] {
 	const content = innerText(r, node, open.to, close.from).replace(/\n/g, ' ');
 	const padded = content.startsWith(' ') && content.endsWith(' ') && /[^ ]/.test(content);
 	const text = padded ? content.slice(1, -1) : content;
-	const spans = content !== raw ? stands(r, node, text.length) : bytesSpan(text.length, r.src.at(open.to + (padded ? 1 : 0)));
+	const pipesOnly = r.inCell && !padded && content === raw.replace(/\\\|/g, '|');
+	const spans =
+		content === raw
+			? bytesSpan(text.length, r.src.at(open.to + (padded ? 1 : 0)))
+			: pipesOnly
+				? cellPipeSpans(r, open.to, raw)
+				: stands(r, node, text.length);
 	return r.texts(text, [...marks, { type: 'code' }], spans);
 }
 
