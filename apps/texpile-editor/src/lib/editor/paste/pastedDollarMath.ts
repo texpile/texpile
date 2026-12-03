@@ -7,7 +7,7 @@ const OPAQUE = 'code, pre, kbd, samp, script, style, img, .inline-math, .block-m
 const INLINE = /^(A|ABBR|B|BDI|BDO|CITE|DEL|EM|FONT|I|INS|MARK|S|SMALL|SPAN|STRIKE|STRONG|SUB|SUP|U)$/;
 const OBJECT = '￼';
 // Pandoc's rule: no space inside either dollar, and none followed by a digit, so "$5 and $10" stays prices
-const INLINE_MATH = /(?<![\\$])\$(?![\s$])((?:\\.|[^$\\\n￼])+?)(?<![\s\\])\$(?![\d$])|\\\(([^\n￼]+?)\\\)/g;
+export const INLINE_MATH = /(?<![\\$])\$(?![\s$])((?:\\.|[^$\\\n￼])+?)(?<![\s\\])\$(?![\d$])|\\\(([^\n￼]+?)\\\)/g;
 const DISPLAY_DELIMITERS = [
 	['$$', '$$'],
 	['\\[', '\\]']

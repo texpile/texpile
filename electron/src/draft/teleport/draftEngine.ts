@@ -298,6 +298,7 @@ export class DraftEngine {
 	/** the folder goes once nothing reads from it */
 	remove(): void {
 		this.kill();
-		void this.exited.then(() => fs.rmSync(this.abs, { recursive: true, force: true }));
+		// Windows may still hold a file open: the live preview's sweep takes what is left
+		void this.exited.then(() => fs.rm(this.abs, { recursive: true, force: true }, () => undefined));
 	}
 }

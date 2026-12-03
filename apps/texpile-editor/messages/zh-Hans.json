@@ -80,6 +80,7 @@
 	"proofread_change_word": "换一个词",
 	"proofread_change_order": "调整词序",
 	"proofread_change_rephrase": "改写",
+	"proofread_change_math": "写成公式",
 	"prefs_proofread_failed": "上次请求失败：{error}",
 	"prefs_proofread_needs_agent": "需要一个代理。",
 	"prefs_proofread_open_agent": "选择代理",

@@ -39,6 +39,8 @@ export { countOf } from './document/documentCounters';
 export { windowEngine } from './engine/windowEngine';
 export { SELECTION_EVENT } from './interaction/focus/selectionSignal';
 export { DropIndicator, dropBarAt } from './interaction/dragDrop/dropIndicator';
+export { Autoscroll } from './interaction/pointer/autoscroll';
+export { pageScrollTarget } from './interaction/pointer/pageScrollTarget';
 export { decorationAttrsOf } from './decorations/decorationAttrs';
 export { registerDecorationLook, registerDecorationLookPrefix } from './decorations/decorationLooks';
 export { formulaElement, formulaSourceOf } from './math/mathReplaced';

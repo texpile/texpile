@@ -80,6 +80,7 @@
 	"proofread_change_word": "Choose a different word",
 	"proofread_change_order": "Change the word order",
 	"proofread_change_rephrase": "Rephrase",
+	"proofread_change_math": "Write as math",
 	"prefs_proofread_failed": "The last request failed: {error}",
 	"prefs_proofread_needs_agent": "Needs an agent.",
 	"prefs_proofread_open_agent": "Pick one",

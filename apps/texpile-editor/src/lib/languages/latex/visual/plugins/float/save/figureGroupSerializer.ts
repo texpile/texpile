@@ -3,6 +3,7 @@ import type { Node } from 'prosemirror-model';
 import { buildIncludegraphics } from './includegraphics';
 import { floatCaptionOf, type Render } from './floatCaption';
 import { PANEL_SLOTS, panelBox } from '../import/figureGroupTree';
+import { PICTURE_SLOT } from '../import/pictureFloatTree';
 
 function panelCaptionOf(image: Node, inBrackets: boolean, render: Render): string {
 	const words = image.attrs.showCaption === false ? '' : render(image, false);
@@ -12,11 +13,15 @@ function panelCaptionOf(image: Node, inBrackets: boolean, render: Render): strin
 export function serializeFigureGroup(node: Node, render: Render): string {
 	const images: Node[] = [];
 	let caption: Node | null = null;
+	let picture = '';
 	node.forEach((child) => {
 		if (child.type.name === 'image') images.push(child);
+		else if (child.type.name === 'raw_latex') picture = child.textContent;
 		else caption = child;
 	});
-	let template = String(node.attrs.figureTemplate ?? '');
+	let template = String(node.attrs.figureTemplate ?? '')
+		.split(PICTURE_SLOT)
+		.join(picture);
 	for (let i = 0; template.includes(panelBox(i)[0]); i++) {
 		const [open, close] = panelBox(i);
 		const from = template.indexOf(open);

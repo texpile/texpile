@@ -80,6 +80,7 @@
 	"proofread_change_word": "Anderes Wort wählen",
 	"proofread_change_order": "Wortstellung ändern",
 	"proofread_change_rephrase": "Umformulieren",
+	"proofread_change_math": "Als Formel schreiben",
 	"prefs_proofread_failed": "Die letzte Anfrage ist fehlgeschlagen: {error}",
 	"prefs_proofread_needs_agent": "Braucht einen Agenten.",
 	"prefs_proofread_open_agent": "Agent wählen",

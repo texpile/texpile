@@ -6,12 +6,18 @@ import { SurdAtom } from '../atoms/surd';
 import { GenfracAtom, GenfracOptions } from '../atoms/genfrac';
 import { MiddleDelimAtom } from '../atoms/delim';
 
-import { argAtoms, defineFunction } from './definitions-utils';
+import {
+  argAtoms,
+  BRAKET_COMMANDS,
+  BRAKET_DELIMITERS,
+  defineFunction,
+} from './definitions-utils';
 import { PlaceholderAtom } from '../atoms/placeholder';
 import { serializeLatexValue } from '../core/registers-utils';
 import type { LatexValue } from '../public/core-types';
 import { Context } from '../core/context';
 import { Box } from '../core/box';
+import { makeCustomSizedDelim, makeLeftRightDelim } from '../core/delimiters';
 import { OperatorAtom } from '../atoms/operator';
 import type { CreateAtomOptions } from 'core/types';
 import type { Argument } from './types';
@@ -136,6 +142,55 @@ defineFunction('ang', '{:math}', {
     );
   },
 });
+
+// From `braket.sty`, edited inside and written back as typed
+defineFunction(
+  BRAKET_COMMANDS.map((command) => command.slice(1)),
+  '{:math}',
+  {
+    ifMode: 'math',
+    createAtom: (options) =>
+      new Atom({ ...options, body: argAtoms(options.args![0]) }),
+    serialize: (atom, options) =>
+      `${atom.command}{${atom.bodyToLatex(options)}}`,
+    render: (atom, context) => {
+      const name = atom.command.slice(1);
+      const [open, close] = BRAKET_DELIMITERS[name.toLowerCase()];
+      const box = atom.createBox(context);
+      const caret = box.caret;
+      box.caret = undefined;
+      const delimContext = new Context(
+        { parent: context, mathstyle: 'textstyle' },
+        atom.style
+      );
+      const delimiter = (type: 'open' | 'close', delim: string) => {
+        const options = {
+          isSelected: atom.isSelected,
+          mode: atom.mode,
+          style: atom.style,
+        };
+        if (name === name.toLowerCase())
+          return makeCustomSizedDelim(type, delim, 0, false, context, options);
+        return makeLeftRightDelim(
+          type,
+          delim,
+          box.height / delimContext.scalingFactor,
+          box.depth / delimContext.scalingFactor,
+          delimContext,
+          options
+        );
+      };
+      return atom.bind(
+        context,
+        new Box([delimiter('open', open), box, delimiter('close', close)], {
+          type: 'inner',
+          isSelected: atom.isSelected,
+          caret,
+        })
+      );
+    },
+  }
+);
 
 // Root
 defineFunction('sqrt', '[index:auto]{radicand:expression}', {

@@ -8,7 +8,11 @@ import { isCodeChip } from '$lib/languages/typst/syntax/codeChip';
 export type CodeLanguageName = string;
 
 const RAW_LANGUAGES: Record<string, CodeLanguageName> = { html: 'HTML', markdown: 'Markdown' };
-const loaded = new Map<CodeLanguageName, Language | null>([['latex', latexLanguage]]);
+const PLAIN: CodeLanguageName = '';
+const loaded = new Map<CodeLanguageName, Language | null>([
+	['latex', latexLanguage],
+	[PLAIN, null]
+]);
 const loading = new Map<CodeLanguageName, Promise<Language | null>>();
 
 /** a raw node's `lang` attr; Typst source that is code without its hash reads with the code grammar */
@@ -17,11 +21,12 @@ export function rawLanguageName(lang: unknown, text: string): CodeLanguageName {
 	return RAW_LANGUAGES[String(lang)] ?? 'latex';
 }
 
-/** a code block's `lang` read as its CodeMirror read it: a language-data name, else Markdown */
+/** a code block's `lang` as a language-data name; plain text when none matches (verbatim's `text`) */
 export function codeBlockLanguageName(lang: unknown): CodeLanguageName {
 	const name = String(lang ?? '');
 	if (/^(latex|tex|stex)$/i.test(name)) return 'latex';
-	return languages.find((each) => each.name.toLowerCase() === name.toLowerCase())?.name ?? 'Markdown';
+	if (/^(md|markdown)$/i.test(name)) return 'Markdown';
+	return languages.find((each) => each.name.toLowerCase() === name.toLowerCase())?.name ?? PLAIN;
 }
 
 async function fetchLanguage(name: CodeLanguageName): Promise<Language | null> {

@@ -386,7 +386,7 @@ export class _Model implements Model {
     const last = maxPos;
 
     // If this is the entire selection, return the root
-    if (!options.includeChildren && first === 1 && last === this.lastOffset)
+    if (!options.includeChildren && minPos === 0 && maxPos === this.lastOffset)
       return [this.root];
 
     let result: Atom[] = [];

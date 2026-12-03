@@ -1,4 +1,9 @@
-import { getAtomBounds, getRangeBoundingRect, Rect } from './utils';
+import {
+  getAtomBounds,
+  getAtomOrChildrenBounds,
+  getRangeBoundingRect,
+  Rect,
+} from './utils';
 import type { _Mathfield } from './mathfield-private';
 import { requestUpdate } from './render';
 import { Atom } from '../core/atom-class';
@@ -361,10 +366,9 @@ function nearestAtomFromPointRecursive(
   x: number,
   y: number
 ): [distance: number, atom: Atom | null] {
-  if (!atom.id) return [Infinity, null];
-  if (cache.has(atom.id)) return cache.get(atom.id)!;
+  if (atom.id && cache.has(atom.id)) return cache.get(atom.id)!;
 
-  const bounds = getAtomBounds(mathfield, atom);
+  const bounds = getAtomOrChildrenBounds(mathfield, atom);
   if (!bounds) return [Infinity, null];
 
   let result: ReturnType<typeof nearestAtomFromPointRecursive> = [
@@ -498,7 +502,7 @@ function nearestAtomFromPointRecursive(
   //
   if (!result[1]) result = [distance(x, y, bounds), atom];
 
-  cache.set(atom.id, result);
+  if (atom.id) cache.set(atom.id, result);
   return result;
 }
 
@@ -522,6 +526,44 @@ export function nearestAtomFromPoint(
  * is considered to return the sibling. If &lt;0, the left sibling is
  * favored, if >0, the right sibling
  */
+/** the cells of the row of a multiline formula nearest to y */
+function lineAt(mathfield: _Mathfield, y: number): (readonly Atom[])[] | null {
+  const { root } = mathfield.model;
+  const array = [root, ...(root.body ?? [])].find(
+    (atom): atom is ArrayAtom => atom instanceof ArrayAtom && atom.isMultiline
+  );
+  if (!array) return null;
+  let best: (readonly Atom[])[] | null = null;
+  let bestDistance = Infinity;
+  for (const row of array.rows) {
+    const cells = row.filter((cell): cell is readonly Atom[] => !!cell?.length);
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const atom of cells.flat()) {
+      const r = getAtomOrChildrenBounds(mathfield, atom);
+      if (!r) continue;
+      top = Math.min(top, r.top);
+      bottom = Math.max(bottom, r.bottom);
+    }
+    if (top === Infinity) continue;
+    const distance = y < top ? top - y : y > bottom ? y - bottom : 0;
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = cells;
+    }
+  }
+  return best;
+}
+
+/** Texpile: beside a formula, its start or end, or in a multiline one the start or end of the line at y */
+function lineEdge(mathfield: _Mathfield, y: number, end: boolean): Offset {
+  const { model } = mathfield;
+  const line = lineAt(mathfield, y);
+  if (!line) return end ? model.lastOffset : 0;
+  const cell = end ? line[line.length - 1] : line[0];
+  return model.offsetOf(end ? cell[cell.length - 1] : cell[0]);
+}
+
 export function offsetFromPoint(
   mathfield: _Mathfield,
   x: number,
@@ -532,10 +574,10 @@ export function offsetFromPoint(
   // 1/ Check if we're inside the mathfield bounding box
   //
   const bounds = mathfield.geometry.contentRect();
-  if (x > bounds.right || y > bounds.bottom + 8)
-    return mathfield.model.lastOffset;
-
-  if (x < bounds.left || y < bounds.top - 8) return 0;
+  if (y > bounds.bottom + 8) return mathfield.model.lastOffset;
+  if (y < bounds.top - 8) return 0;
+  if (x > bounds.right || x < bounds.left)
+    return lineEdge(mathfield, y, x > bounds.right);
 
   options = options ?? {};
   options.bias = options.bias ?? 0;
@@ -566,9 +608,7 @@ export function offsetFromPoint(
   // Texpile: the root's own box is one px narrower than the content: a point between them is past the end
   if (atom === mathfield.model.root) {
     const root = getAtomBounds(mathfield, atom);
-    return root && x < (root.left + root.right) / 2
-      ? 0
-      : mathfield.model.lastOffset;
+    return lineEdge(mathfield, y, !root || x >= (root.left + root.right) / 2);
   }
 
   let result = mathfield.model.offsetOf(atom);

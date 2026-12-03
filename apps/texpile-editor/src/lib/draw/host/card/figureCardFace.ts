@@ -10,6 +10,7 @@ import { workspaceRoot } from '$lib/workspace/workspaceStore';
 import { cachedDrawing, loadSavedDrawing, onDrawingsChange } from '../drawingCache';
 import { onCompiledChange, resolveCardPicture } from './compiled/compiledPictures.svelte';
 import { figurePlaceholderFace } from './figurePlaceholderFace';
+import { onDocumentTextPtChange, pictureScale } from './pictureTextSize.svelte';
 
 export type FigureCardParts = {
 	/** the drawing cache's key and the picture's source, with its place among the file's pictures for the compiled crop */
@@ -35,6 +36,7 @@ function watchPictures(): void {
 	}
 	onDrawingsChange(again);
 	onCompiledChange(again);
+	onDocumentTextPtChange(again);
 }
 
 function svgUrl(svg: string | null): string {
@@ -54,7 +56,12 @@ async function cardUrl(parts: FigureCardParts, key: string): Promise<string> {
 
 function pictureContent(picture: Picture, key: string): ReplacedContent {
 	return {
-		intrinsic: () => (picture.state === 'ready' ? (cropSizes.get(key) ?? { width: picture.width, height: picture.height }) : null),
+		intrinsic(style) {
+			if (picture.state !== 'ready') return null;
+			const { width, height } = cropSizes.get(key) ?? picture;
+			const scale = pictureScale(style.layout.font.sizePx);
+			return { width: width * scale, height: height * scale };
+		},
 		paint(ctx, box) {
 			if (picture.state === 'ready') ctx.drawImage(picture.image, box.x, box.y, box.width, box.height);
 		}
@@ -97,7 +104,7 @@ export function figureCardFace(parts: FigureCardParts): ChipFace {
 		image.setAttribute('alt', parts.title);
 		image.setAttribute('data-source', cropSizes.has(key) ? 'pdf' : 'drawing');
 		image.replaced = pictureContent(picture, key);
-		setLook(image, { maxWidth: '100%', height: 'auto' });
+		setLook(image, { maxWidth: '100%', height: 'auto', fontSize: 'var(--text-base)' });
 	} else frame.appendChild(figurePlaceholderFace(parts.title, m.figure_card_open()));
 	return { dom, line: true, reads: [{ kind: 'bitmap', source: key }], actions: () => cardActions(parts) };
 }

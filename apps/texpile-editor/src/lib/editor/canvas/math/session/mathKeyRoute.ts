@@ -83,10 +83,12 @@ export function routeMathKey(session: CanvasMathSession, event: KeyboardEvent): 
 		session.exit.newFormulaBelow();
 		return 'handled';
 	}
+	const backspace = event.key === 'Backspace' && plain(event);
+	const before = backspace ? field.getValue() : null;
 	const vertical = session.aimVertically(event);
 	const routing = session.exit.handleKey(event, () => field.onKeystroke(event)) ? 'pass' : 'handled';
 	if (vertical) session.keepGoalHere();
 	// after MathLive, as the DOM field's bubbling listener ran: a Backspace that left the caret at the start arms or leaves
-	if (event.key === 'Backspace' && plain(event) && !session.isOver && session.exit.backspaceAtStart()) return 'handled';
+	if (backspace && !session.isOver && session.exit.backspaceAtStart(field.getValue() !== before)) return 'handled';
 	return routing;
 }

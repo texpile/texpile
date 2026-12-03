@@ -165,6 +165,30 @@ export function spansOfChars(r: Reader, chars: SourceChars): LeafSpan[] {
 	return out;
 }
 
+// a table cell's `\|` reads as `|`: each pipe stands for its two bytes and the words between stay bytes
+export function cellPipeSpans(r: Reader, from: number, raw: string): LeafSpan[] {
+	const out: LeafSpan[] = [];
+	let pm = 0;
+	let at = 0;
+	for (const m of raw.matchAll(/\\\|/g)) {
+		const run = m.index - at;
+		if (run > 0) out.push({ from: pm, to: pm + run, srcFrom: r.src.at(from + at), srcTo: r.src.at(from + at) + run, kind: 'text' });
+		pm += run;
+		out.push({ from: pm, to: pm + 1, srcFrom: r.src.at(from + m.index), srcTo: r.src.at(from + m.index + 2), kind: 'sub' });
+		pm++;
+		at = m.index + 2;
+	}
+	if (at < raw.length)
+		out.push({
+			from: pm,
+			to: pm + raw.length - at,
+			srcFrom: r.src.at(from + at),
+			srcTo: r.src.at(from + at) + raw.length - at,
+			kind: 'text'
+		});
+	return out;
+}
+
 export function stands(r: Reader, node: SyntaxNode, len: number): LeafSpan[] {
 	return standsFor(len, r.src.at(node.from), r.src.at(node.to));
 }

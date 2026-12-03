@@ -1,6 +1,10 @@
 import type { Atom } from '../core/atom-class';
 import { parseLatex } from '../core/parser';
-import { argAtoms } from '../latex-commands/definitions-utils';
+import {
+  argAtoms,
+  BRAKET_DELIMITERS,
+  isBraket,
+} from '../latex-commands/definitions-utils';
 import type { PrivateStyle } from '../core/types';
 import type { LatexValue } from '../public/core-types';
 import type { ArrayAtom } from '../atoms/array';
@@ -578,6 +582,13 @@ function writeCore(
   // `\ang{30}` is 30°
   if (command === '\\ang')
     return `${writeBranch(atom.body ?? [], style)} degree`;
+  if (isBraket(command) && atom.body) {
+    const braket = BRAKET_DELIMITERS[command.slice(1).toLowerCase()];
+    const [open, close] = braket.map((delim) => parseLatex(delim));
+    return command === command.toLowerCase()
+      ? writeBranch([...open, ...atom.body, ...close], style)
+      : writeFence(braket[0], braket[1], atom.body, style, {});
+  }
   // a decoration Typst has no word for keeps what it decorates: `\boxed{x}` is `x`
   if (atom.value === undefined && atom.body)
     return writePlain(atom, atom.body, style);
@@ -979,21 +990,30 @@ function writeDelimited(
   style: PrivateStyle,
   spelling: TypstSpelling
 ): string {
-  const left = atom.leftDelim ?? '.';
-  const right = atom.matchingRightDelim();
+  return writeFence(
+    atom.leftDelim ?? '.',
+    atom.matchingRightDelim(),
+    atom.body ?? [],
+    style,
+    spelling
+  );
+}
+
+function writeFence(
+  left: string,
+  right: string,
+  inside: readonly Atom[],
+  style: PrivateStyle,
+  spelling: TypstSpelling
+): string {
   // bars are characters to Typst's parser, so what is between them is where they are
   const bars = /^[|‖]$/;
   const barred =
     bars.test(delimiterText(left)) && bars.test(delimiterText(right));
-  const body = writeBranch(
-    atom.body ?? [],
-    style,
-    true,
-    barred ? undefined : false
-  );
+  const body = writeBranch(inside, style, true, barred ? undefined : false);
   const delims = `${left} ${right}`;
   const fence = FENCE_CALLS[delims];
-  const argument = () => writeBranch(atom.body ?? [], style, true, true);
+  const argument = () => writeBranch(inside, style, true, true);
   if (spelling.name !== undefined && fence === spelling.name)
     return writeCall(fence, [argument()], spelling);
   if (

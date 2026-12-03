@@ -51,43 +51,29 @@ function draggedUnit(view: EditorView): { node: PMNode; from: number; to: number
 	return node && state?.from !== undefined ? { node, from: state.from, to: state.from + node.nodeSize } : null;
 }
 
-function showLine(view: EditorView, line: number | null) {
+export function showHandleDropLine(view: EditorView, point: { x: number; y: number }) {
+	const dragged = draggedUnit(view);
+	const line = dragged ? dropSpotAt(view, dragged.node, dragged, point.x, point.y) : null;
 	dropLine ??= new DropIndicator(view.dom.ownerDocument);
 	dropLine.show(line === null ? null : dropBarAt(view, line, null));
 }
 
-export const handleDropEvents = {
-	dragover(view: EditorView, event: DragEvent) {
-		const dragged = draggedUnit(view);
-		if (dragged) showLine(view, dropSpotAt(view, dragged.node, dragged, event.clientX, event.clientY));
-		return false;
-	},
-	dragleave(view: EditorView, event: DragEvent) {
-		if (draggedUnit(view) && !view.dom.contains(event.relatedTarget as Node | null)) showLine(view, null);
-		return false;
-	},
-	drop(view: EditorView, event: DragEvent) {
-		const dragged = draggedUnit(view);
-		if (!dragged) return false;
-		event.preventDefault();
-		dropLine?.hide();
-		// eslint-disable-next-line no-param-reassign -- ProseMirror reads view.dragging to know its own drag is running
-		(view as unknown as { dragging: unknown }).dragging = null;
-		const at = dropSpotAt(view, dragged.node, dragged, event.clientX, event.clientY);
-		const tr = view.state.tr.setMeta(blockHandlePluginKey, { active: false }).setMeta('uiEvent', 'drop');
-		if (at === null) {
-			view.dispatch(tr);
-			return true;
-		}
-		let landed = at;
-		if (at > dragged.to) {
-			tr.insert(at, dragged.node).delete(dragged.from, dragged.to);
-			landed = at - (dragged.to - dragged.from);
-		} else {
-			tr.delete(dragged.from, dragged.to).insert(at, dragged.node);
-		}
-		view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, landed)).scrollIntoView());
-		view.focus();
-		return true;
+export function dropHandleDrag(view: EditorView, point: { x: number; y: number }) {
+	const dragged = draggedUnit(view);
+	dropLine?.hide();
+	const at = dragged && dropSpotAt(view, dragged.node, dragged, point.x, point.y);
+	const tr = view.state.tr.setMeta(blockHandlePluginKey, { active: false }).setMeta('uiEvent', 'drop');
+	if (!dragged || at === null) {
+		view.dispatch(tr);
+		return;
 	}
-};
+	let landed = at;
+	if (at > dragged.to) {
+		tr.insert(at, dragged.node).delete(dragged.from, dragged.to);
+		landed = at - (dragged.to - dragged.from);
+	} else {
+		tr.delete(dragged.from, dragged.to).insert(at, dragged.node);
+	}
+	view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, landed)).scrollIntoView());
+	view.focus();
+}
