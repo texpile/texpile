@@ -118,4 +118,12 @@ describe('the Markdown serializer source map', () => {
 		expect(pmToSource(map.leaves, star, 1)).toBe(text.indexOf('\\*b'));
 		expect(pmToSource(map.leaves, star + 1, -1)).toBe(text.indexOf('\\*b') + 2);
 	});
+
+	it('maps a code span in a table cell around its escaped pipe', () => {
+		const text = '| A | B |\n| - | - |\n| `a\\|bc` | x |\n';
+		const parsed = parseMarkdownFile(text);
+		const c = posOf(parsed.doc, 'bc');
+		expect(pmToSource(parsed.map.leaves, c)).toBe(text.indexOf('bc'));
+		expect(sourceToPm(parsed.map.leaves, text.indexOf('bc'))).toBe(c);
+	});
 });

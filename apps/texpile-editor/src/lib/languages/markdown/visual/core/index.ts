@@ -18,6 +18,7 @@ export { unescapeAll } from '../convert/destinations';
 export {
 	blockStands,
 	bytes,
+	cellPipeSpans,
 	charsOfRanges,
 	contentEnd,
 	dedent,
