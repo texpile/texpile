@@ -5,6 +5,7 @@ import { navigate } from '$lib/router.svelte';
 import { tabs } from '$lib/workspace/tabs.svelte';
 import { docPositions } from '$lib/workspace/docPositions';
 import { initSpellcheckConfig } from '$lib/editor/spellcheck/config/spellcheckConfig';
+import { hasUnconfirmedEdits } from '$lib/mirror/mirrorLeave';
 import { attachWindowListeners, attachCloseGuard } from '$lib/workspace/workspaceMount';
 import { projectConfigSync as projectConfig } from '$lib/workspace/projectConfigSync.svelte';
 import { activeFilePath, workspaceRoot } from '$lib/workspace/workspaceStore';
@@ -122,7 +123,7 @@ export function startWorkspace(d: StartupDeps): (() => void) | undefined {
 	});
 	const offBeforeClose = attachCloseGuard({
 		flushSaves: () => saver.flushAndWait(),
-		hasStranded: () => saver.stranded().length > 0,
+		hasStranded: () => saver.stranded().length > 0 || hasUnconfirmedEdits(),
 		confirmLeaveUnsaved: () => editFlow.confirmLeaveUnsaved(),
 		endSession: () => collabHost.end()
 	});

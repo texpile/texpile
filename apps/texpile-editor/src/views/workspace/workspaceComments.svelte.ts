@@ -32,6 +32,8 @@ import { carryClosedEdit } from '$lib/workspace/edits/closedFileEdit';
 import { carriedAnchors } from '$lib/workspace/threadPlacement';
 import type { TextEdit } from '$lib/workspace/edits/textEdits';
 import { ensureName } from '$lib/identity/ownName.svelte';
+import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
+import { newHexCommentId } from '$lib/comments/commentIds';
 
 type CommentsDeps = {
 	doc: DocumentBuffer;
@@ -51,6 +53,8 @@ export class WorkspaceComments {
 
 	constructor(private d: CommentsDeps) {
 		function mode(): EditMode {
+			// a mirrored folder sends typing tracked and takes the suggestion back from the remote
+			if (mirrorStatus.kind) return 'editing';
 			// a guest suggests only through a host that records it; an older host would take it as editing
 			return suggesting.current && !fileMode.current && (!d.guest() || collabGuest.hostRecords) ? 'suggesting' : 'editing';
 		}
@@ -64,6 +68,7 @@ export class WorkspaceComments {
 			root: () => workspaceRoot.current,
 			preferredAuthor,
 			// a guest has the name it joined with
+			newId: () => (mirrorStatus.kind ? newHexCommentId() : crypto.randomUUID()),
 			ensureName: () => (d.guest() ? Promise.resolve(true) : ensureName(workspaceRoot.current)),
 			// new anchors and event resolution read the LIVE buffer; the reanchor snapshot goes stale
 			// under remote edits in a shared session (see the controller's activeText comment)

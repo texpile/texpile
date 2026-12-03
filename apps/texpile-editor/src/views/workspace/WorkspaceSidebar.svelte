@@ -2,6 +2,7 @@
 	import { withKeyLabel } from '$lib/keybindings/keybindings.svelte';
 	// The left sidebar: folder header + explorer / source-control / find-in-files, with the file
 	// tree and (in explorer) a resizable table-of-contents. Presentational — logic stays in the view.
+	import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
 	import { parentRepoToConfirm } from '$lib/workspace/parentRepo.svelte';
 	import { untrack } from 'svelte';
 	import { tip } from '$lib/components/tooltip.svelte';
@@ -12,6 +13,7 @@
 	import TableOfContents from './TableOfContents.svelte';
 	import SidebarIconButton from './SidebarIconButton.svelte';
 	import { isBuildArtifact } from '$lib/workspace/buildArtifacts';
+	import { collabHost } from '$lib/collab/hostStore.svelte';
 	import { workspaceRoot, fileTree, activeFilePath, mainFile } from '$lib/workspace/workspaceStore';
 	import {
 		isGitRepo,
@@ -181,12 +183,18 @@
 	 * while the tree refresh sat directly above the History panel's own refresh looking like a
 	 * duplicate of it. The view toggles below stay put, since those are navigation.
 	 */
+	// a folder mirroring a project this account may only read
+	const treeReadOnly = $derived(collabHost.readOnly);
 	const collapsible = $derived<SidebarAction[]>(
 		view !== 'explorer'
 			? []
 			: [
-					{ key: 'new-file', icon: FilePlus, label: m.wsview_new_file_title(), run: () => fileTreeRef?.newAtRoot('file') },
-					{ key: 'new-folder', icon: FolderPlus, label: m.wsview_new_folder_title(), run: () => fileTreeRef?.newAtRoot('dir') },
+					...(treeReadOnly
+						? []
+						: [
+								{ key: 'new-file', icon: FilePlus, label: m.wsview_new_file_title(), run: () => fileTreeRef?.newAtRoot('file') },
+								{ key: 'new-folder', icon: FolderPlus, label: m.wsview_new_folder_title(), run: () => fileTreeRef?.newAtRoot('dir') }
+							]),
 					{ key: 'refresh', icon: RefreshCw, label: m.wsview_refresh_tree_title(), run: onRefreshTree }
 				]
 	);
@@ -214,7 +222,7 @@
 						active: view === 'search',
 						run: () => (view === 'search' ? (view = 'explorer') : onOpenGlobalSearch())
 					}
-				]
+				].filter((a) => a.key !== 'scm' || !mirrorStatus.kind)
 	);
 
 	/** one btn-icon-xs plus its gap */
@@ -409,6 +417,7 @@
 					onReveal={guest ? undefined : onReveal}
 					localHistory={!guest && canKeepLocalHistory()}
 					history={guest ? null : fileHistory}
+					readOnly={treeReadOnly}
 				/>
 			</div>
 			<!-- arrow keys resize when focused: the WAI-ARIA window-splitter pattern (role=separator + tabindex) -->

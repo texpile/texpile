@@ -3,6 +3,7 @@
 import { BrowserWindow } from 'electron';
 import { normRoot } from './normRoot';
 import { writeSettings } from '../appSettings';
+import { isTempFolder } from '../mirror/tempFolders';
 
 /** `file`: a single file open on its own, which is no project: nothing else opens into its window, and it is not remembered */
 export type WindowRoot = { raw: string; norm: string; file?: boolean };
@@ -64,6 +65,6 @@ export function focusWindow(w: BrowserWindow): void {
 export function persistOpenFolders(): void {
 	if (quitting) return;
 	const roots: string[] = [];
-	for (const r of windowRoots.values()) if (r && !r.file) roots.push(r.raw);
+	for (const r of windowRoots.values()) if (r && !r.file && !isTempFolder(r.raw)) roots.push(r.raw);
 	writeSettings({ openFolders: roots });
 }

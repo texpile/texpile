@@ -2,6 +2,7 @@
 // relay connection while it is shared, and exposes the reactive bits WorkspaceView needs. One shared
 // session per window, host role.
 
+import { viewing } from '$lib/comments/activeSuggestions.svelte';
 import type * as Y from 'yjs';
 import { generateShareCode } from './e2e/shareCode';
 import { deriveSessionKeys, sha256Hex } from './e2e/keys';
@@ -13,14 +14,16 @@ import type { RemoteEdit } from '$lib/workspace/suggestions/suggestionStates';
 import { commentLogOf } from './sharedComments';
 import { TextBuffers, type WriteHooks } from '$lib/buffers/textBuffers';
 import { RelayTransport, createRelaySession } from './transport';
-import { relativeInside, joinPath } from '$lib/workspace/fileSystem';
+import { basename, relativeInside, joinPath } from '$lib/workspace/fileSystem';
 import { workspaceRoot } from '$lib/workspace/workspaceStore';
 import { settings } from '$lib/settings';
 import { presenceIdentity } from './identity';
 import { folderGitName } from '$lib/comments/author';
 import { typedName } from '$lib/identity/ownName.svelte';
 import { flattenShareManifest } from './shareManifest';
+import { renameForGuest, trashForGuest } from './guestFileOps';
 import { resolveSharedTarget } from './sharedPathGuard';
+import { SEED_ORIGIN } from './sharedFiles';
 import { fileService } from '$lib/files/service/fileService';
 
 function realRelative(root: string, rel: string): Promise<string | null> {
@@ -40,6 +43,17 @@ class HostCollabController {
 	manifestRev = $state(0);
 	/** bumped when a folder's buffers open or close */
 	buffersRev = $state(0);
+	/** the folder mirrors a project this account may only read: the editors take no edits */
+	remoteLock = $state(false);
+
+	/** the editors take no edits: the folder mirrors a remote that cannot take them now, or this window is in Viewing */
+	get readOnly(): boolean {
+		return this.remoteLock || viewing.current;
+	}
+
+	set readOnly(on: boolean) {
+		this.remoteLock = on;
+	}
 	// EditSession: the host is never a guest and shows the compiled PDF from disk, not pushed bytes
 	readonly isGuest = false;
 	readonly guestPdf = null;
@@ -239,6 +253,11 @@ class HostCollabController {
 				throw e;
 			}
 
+			// the folder a mirrored guest keeps the session in is named after this one; hashes mark a host that fills in binaries' hashes
+			doc.transact(() => {
+				metaOf(doc).set('folderName', basename(root));
+				metaOf(doc).set('hashes', 1);
+			}, SEED_ORIGIN);
 			this.session = session;
 			this.transport = transport;
 			this.shareCode = code;
@@ -328,7 +347,7 @@ class HostCollabController {
 		function lf(s: string) {
 			return s.replace(/\r\n?/g, '\n');
 		}
-		if (rel) this.buffers?.fold(rel, lf(content), before === undefined ? undefined : lf(before));
+		if (rel && !this.remoteLock) this.buffers?.fold(rel, lf(content), before === undefined ? undefined : lf(before));
 	}
 
 	/** the file is about to open: its text comes into the buffers, or catches up with its disk */
@@ -407,11 +426,11 @@ class HostCollabController {
 		if (!buffers.sharing.sharesFile(p.from) && !buffers.sharing.sharesFolder(p.from)) return;
 		if (!(await resolveSharedTarget(root, p.from, realRelative))) return;
 		try {
-			if (p.op === 'delete') await fileService.trash(joinPath(root, p.from), root);
+			if (p.op === 'delete') await trashForGuest(root, p.from);
 			else if (p.op === 'rename') {
 				// the spelling a guest gave is kept: a case-only rename resolves to the file it renames
 				if (!p.to || !(await resolveSharedTarget(root, p.to, realRelative))) return;
-				await fileService.rename(joinPath(root, p.from), joinPath(root, p.to));
+				await renameForGuest(root, p.from, p.to);
 				this.onGuestMove?.(joinPath(root, p.from), joinPath(root, p.to));
 			}
 			await this.syncTree();
@@ -501,7 +520,7 @@ class HostCollabController {
 		const rel = buffers && absPath ? this.keyOf(absPath) : null;
 		const ytext = rel ? buffers!.text(rel) : null;
 		if (!rel || !ytext) return null;
-		return { ytext, awareness: buffers!.awarenessOf(rel)!, undo: buffers!.undoOf(rel)! };
+		return { ytext, awareness: buffers!.awarenessOf(rel)!, readOnly: this.readOnly, undo: buffers!.undoOf(rel)! };
 	}
 
 	/** guests currently holding a cursor in the given file (for a future indicator). */

@@ -5,8 +5,15 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 ## [Unreleased]
 
+- feat: open an Overleaf project and edit it live with people on Overleaf (by @louisqli)
+- feat: Overleaf comments and tracked changes in both directions (by @louisqli)
+- feat: compile an Overleaf project on Overleaf (by @louisqli)
+- feat: joining a session opens the shared folder on this computer (by @louisqli)
+- feat: Viewing mode in the edit mode menu (by @louisqli)
 - fix: visual editor showing a sideways scrollbar with nothing to scroll (by @louisqli)
 - fix: comment cards missing in the visual editor after editing in source (by @louisqli)
+- fix: guests seeing missing image and bibliography errors for files the project has (by @louisqli)
+- fix: a long file in the folder freezing the window for a moment (by @louisqli)
 
 ## [2.1.0] - 2026-11-29
 

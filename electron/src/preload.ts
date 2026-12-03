@@ -522,6 +522,31 @@ contextBridge.exposeInMainWorld('texpileDoi', {
 	pmid: (pmid: string) => invokeReady('doi:pmid', { pmid })
 });
 
+// Overleaf account, REST and live sockets (see electron/src/overleaf)
+contextBridge.exposeInMainWorld('texpileOverleaf', {
+	account: () => invokeFs('overleaf:account'),
+	signIn: (server: string) => invokeFs('overleaf:signIn', server),
+	signOut: () => invokeFs('overleaf:signOut'),
+	projects: () => invokeFs('overleaf:projects'),
+	request: (req: Record<string, unknown>) => invokeFs('overleaf:request', req),
+	connect: (projectId: string) => invokeFs('overleaf:connect', projectId),
+	emit: (connectionId: string, name: string, args: unknown[]) => invokeFs('overleaf:emit', connectionId, name, args),
+	disconnect: (connectionId: string) => invokeFs('overleaf:disconnect', connectionId),
+	mirrorFolder: (projectId: string, name: string) => invokeFs('overleaf:mirrorFolder', projectId, name),
+	onEvent: (handler: (event: unknown) => void) => {
+		const listener = (_e: unknown, event: unknown) => handler(event);
+		ipcRenderer.on('overleaf:event', listener);
+		return () => ipcRenderer.removeListener('overleaf:event', listener);
+	}
+});
+
+// the folder a joined session is mirrored into (see electron/src/mirror)
+contextBridge.exposeInMainWorld('texpileMirror', {
+	sessionFolder: (name: string) => invokeFs('mirror:sessionFolder', name),
+	disposeFolder: (folder: string) => invokeFs('mirror:disposeFolder', folder),
+	sweep: () => invokeFs('mirror:sweep')
+});
+
 // templates: the user's own, saved under userData, and the Typst Universe gallery (see templatesIpc.ts)
 contextBridge.exposeInMainWorld('texpileTemplates', {
 	list: () => invokeFs('templates:list'),

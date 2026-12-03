@@ -7,10 +7,11 @@ import { buildTypstCommand, shellWord } from './typstCommand';
 
 // a root-relative, forward-slashed path (the form file references take in LaTeX)
 export function relFromRoot(p: string, root: string) {
-	return p
-		.slice(root.length)
-		.replace(/^[\\/]+/, '')
-		.replace(/\\/g, '/');
+	// a guest's tree paths are relative already
+	const inside =
+		p.slice(0, root.length).toLowerCase() === root.toLowerCase() &&
+		(p.length === root.length || /[\\/]$/.test(root) || /[\\/]/.test(p[root.length]));
+	return (inside ? p.slice(root.length) : p).replace(/^[\\/]+/, '').replace(/\\/g, '/');
 }
 
 /**

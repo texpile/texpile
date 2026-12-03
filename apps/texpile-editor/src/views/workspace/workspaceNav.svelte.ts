@@ -1,5 +1,6 @@
 // Every "jump somewhere" route in the workspace: SyncTeX forward/inverse, the visual-caret
 // source position, include targets, and the PDF pane scroll plumbing.
+import { mirrorShowsHostPdf } from '$lib/collab/mirror/hostPreview.svelte';
 import { editorGroups } from '$lib/workspace/groups/editorGroups.svelte';
 import { previewViewOf } from '$lib/workspace/groups/layouts';
 import { editorViewStore } from '$lib/stores/editorStore';
@@ -49,6 +50,7 @@ export class WorkspaceNav {
 	constructor(private d: NavDeps) {
 		this.syncTex = new SyncTexNav({
 			isGuest: d.guest,
+			hostPdf: mirrorShowsHostPdf,
 			getLoadedPath: () => d.doc.path,
 			isTex: () => d.kind() === 'tex',
 			getDraftRoot: d.getDraftRoot,

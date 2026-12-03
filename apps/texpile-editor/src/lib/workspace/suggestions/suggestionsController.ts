@@ -10,7 +10,7 @@ import {
 import { isOpenSuggestion } from '$lib/comments/suggest';
 import { carryGestures, carryGesturesThrough, type TextSpan } from '$lib/comments/editGestures';
 import { commonEnds, dialectWhitespace } from '$lib/comments/suggestHunks';
-import { activeSuggestions, takeEditedPlaces, takeTypedSides, type EditedPlaces } from '$lib/comments/activeSuggestions.svelte';
+import { activeSuggestions, takeEditedPlaces, takeTypedSides, viewing, type EditedPlaces } from '$lib/comments/activeSuggestions.svelte';
 import type { CommentStore } from '$lib/comments/store.svelte';
 import { changeEvents, movedAnchorEvents } from './suggestionEvents';
 import { fitSuggestions, type Carried } from './suggestionFit';
@@ -251,7 +251,7 @@ export class SuggestionsController {
 
 	/** `by` names an agent deciding through MCP; the reader otherwise */
 	async accept(t: CommentThread, by?: string): Promise<void> {
-		if (!isOpenSuggestion(t)) return;
+		if (!isOpenSuggestion(t) || this.deps.store.locked || viewing.current) return;
 		await this.settle();
 		const at = this.states.get(t.file)?.placed.find((s) => s.id === t.id);
 		await this.deps.commit(...(await this.anchorNow(t.file, t.id)), await this.decision(t, 'accepted', by));
@@ -276,7 +276,7 @@ export class SuggestionsController {
 
 	async reject(t: CommentThread, by?: string): Promise<boolean> {
 		const file = this.deps.activeFile();
-		if (!isOpenSuggestion(t) || t.file !== file) return false;
+		if (!isOpenSuggestion(t) || t.file !== file || this.deps.store.locked || viewing.current) return false;
 		await this.settle();
 		const text = this.deps.activeText();
 		const state = this.states.get(file);

@@ -55,6 +55,8 @@
 		history?: FileHistory | null;
 		/** allow adding new files by drop-from-OS / paste. */
 		allowImport?: boolean;
+		/** the files can be opened and copied, nothing more */
+		readOnly?: boolean;
 	};
 	let {
 		tree,
@@ -74,7 +76,8 @@
 		onReveal,
 		localHistory = false,
 		history = null,
-		allowImport = true
+		allowImport = true,
+		readOnly = false
 	}: Props = $props();
 
 	// samePath, not ===: a restored activePath can arrive mixed-separator on Windows and match no row
@@ -107,7 +110,8 @@
 		ensureSelected: (e) => sel.ensureSelected(e),
 		onMove: (entries, dir) => onMove(entries, dir),
 		onImport: (items, dir) => onImport?.(items, dir),
-		onCopyIn: (paths, dir) => onCopyIn?.(paths, dir)
+		onCopyIn: (paths, dir) => onCopyIn?.(paths, dir),
+		readOnly: () => readOnly
 	});
 
 	// keep the selection only when it holds the file being opened; a row click selects and opens at once.
@@ -148,7 +152,7 @@
 	}
 
 	function onPaste(e: ClipboardEvent) {
-		if (!allowImport || !onImport) return;
+		if (!allowImport || !onImport || readOnly) return;
 		const el = e.target as HTMLElement | null;
 		if (el?.closest('input, textarea, [contenteditable="true"], [contenteditable=""]')) return;
 		const files = [...(e.clipboardData?.files ?? [])];
@@ -160,7 +164,7 @@
 	// our own path clipboard: a renderer cannot read file paths back out of the OS one, and putting
 	// the bytes there would mean loading every selected file into memory to copy a folder
 	let clipboard = $state<string[]>([]);
-	const canPaste = $derived(clipboard.length > 0 && !!onCopyIn);
+	const canPaste = $derived(clipboard.length > 0 && !!onCopyIn && !readOnly);
 
 	function copySelection() {
 		const paths = sel.selectedEntries().map((e) => e.path);
@@ -229,11 +233,13 @@
 			onReveal,
 			onLocalHistory: localHistory ? (e) => openLocalHistory(e.path) : undefined,
 			onRestoreDeleted: localHistory ? (dir) => openRestoreDeleted(dir) : undefined,
-			onCreate: (dir, type) => editor.startCreate(dir, type),
 			onCopy: copySelection,
-			onPaste: pasteClipboard,
-			onRename: (entry) => editor.startRename(entry),
-			onDelete: confirmDelete,
+			...(!readOnly && {
+				onCreate: (dir: string, type: 'file' | 'dir' | 'include') => editor.startCreate(dir, type),
+				onPaste: pasteClipboard,
+				onRename: (entry: TreeEntry) => editor.startRename(entry),
+				onDelete: confirmDelete
+			}),
 			onClose: refocusTree
 		});
 	}

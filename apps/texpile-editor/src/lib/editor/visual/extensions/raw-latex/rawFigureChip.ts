@@ -1,10 +1,10 @@
 // a raw block holding pictures the editor cannot model as one figure (subfigures, several \includegraphics): its source
 // stays editable, under a strip of the pictures it shows
+import { missingNote } from '$lib/editor/visual/missingNote';
 import { faceElement, setLook, type CanvasNodeViewConstructor, type FaceElement, type ReplacedContent } from '$lib/editor/canvas';
 import { editorFileUrl, firstExistingUrl } from '$lib/editor/visual/fileAccess';
 import { pictureAt, type Picture } from '$lib/editor/visual/extensions/image/canvas/imagePicture';
 import { isRemoteSrc, joinPath } from '$lib/workspace/fileSystem';
-import { m } from '$lib/paraglide/messages';
 import { graphicPreviews } from './rawFigureGraphics';
 
 function pictureContent(picture: Picture): ReplacedContent {
@@ -36,7 +36,7 @@ function stripOf(text: string, imageDir: () => string, read: (key: string) => vo
 		read(key);
 		const picture = pictureAt(window, key, async () => (await firstExistingUrl(names.map(resolve))) ?? '');
 		if (picture.state === 'missing') {
-			const note = strip.appendChild(faceElement('span', 'image-missing', m.image_missing_note({ path })));
+			const note = strip.appendChild(faceElement('span', 'image-missing', missingNote(path)));
 			setLook(note, { color: 'var(--muted-text)' });
 			continue;
 		}

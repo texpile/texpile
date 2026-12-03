@@ -4,6 +4,7 @@
 //
 // SyncTeX needs the document compiled with -synctex=1; the default compile command does it.
 import { synctexForward, synctexInverse } from '$lib/workspace/synctex';
+import { remoteBuild } from '$lib/mirror/remoteBuild.svelte';
 import { collabGuest } from '$lib/collab/guestStore.svelte';
 import type { ControlPayload } from '$lib/collab/protocol';
 import { workspaceRoot, activeFilePath, activeFigure } from '$lib/workspace/workspaceStore';
@@ -17,6 +18,8 @@ import { askForProgram } from '$lib/modals/window/missingProgram/missingProgram.
 
 export type SyncTexDeps = {
 	isGuest(): boolean;
+	/** a session mirror folder showing the host's PDF, whose SyncTeX data only the host has */
+	hostPdf(): boolean;
 	getLoadedPath(): string | null;
 	/** only .tex files carry SyncTeX positions */
 	isTex(): boolean;
@@ -44,13 +47,29 @@ export class SyncTexNav {
 	/** forward: a source line -> the matching place in the PDF (scroll + flash a highlight) */
 	async forwardToLine(line: number): Promise<void> {
 		const d = this.deps;
-		if (d.isGuest()) {
-			const path = d.getLoadedPath();
+		if (d.isGuest() || d.hostPdf()) {
+			const root = workspaceRoot.current;
+			const loaded = d.getLoadedPath();
+			const path = loaded && d.hostPdf() && root ? relativeTo(root, loaded).replace(/\\/g, '/') : loaded;
 			if (!path) return;
 			const res = await collabGuest.syncForward(path, line);
 			if (!res) return;
 			d.setPdfPaneOpen(true);
 			d.scrollPdfTo(res.page, res.x, res.y, res.w ?? 0, res.h ?? 0);
+			return;
+		}
+		const remote = remoteBuild.current;
+		if (remote) {
+			const root = workspaceRoot.current;
+			const path = d.getLoadedPath();
+			if (!root || !path || !d.isTex()) return;
+			const box = await remote.syncForward(relativeTo(root, path).replace(/\\/g, '/'), line);
+			if (!box) {
+				toaster.error({ title: 'SyncTeX', description: m.wsview_toast_synctex_no_match() });
+				return;
+			}
+			d.setPdfPaneOpen(true);
+			d.scrollPdfTo(box.page, box.x, box.y, box.w, box.h);
 			return;
 		}
 		const live = compileConfig.current.latex.liveMode;
@@ -83,9 +102,18 @@ export class SyncTexNav {
 	 * the editor snap to the real text even if the line drifted since the compile. */
 	async inverseFromClick(page: number, x: number, y: number, selectText?: string): Promise<void> {
 		const d = this.deps;
-		if (d.isGuest()) {
+		if (d.isGuest() || d.hostPdf()) {
 			const res = await collabGuest.syncInverse(page, x, y);
-			if (res && res.line >= 1) d.openFileAtLine(res.file, res.line, res.selectText ?? selectText);
+			const root = workspaceRoot.current;
+			if (res && res.line >= 1)
+				d.openFileAtLine(d.hostPdf() && root ? joinPath(root, res.file) : res.file, res.line, res.selectText ?? selectText);
+			return;
+		}
+		const remote = remoteBuild.current;
+		if (remote) {
+			const root = workspaceRoot.current;
+			const source = await remote.syncInverse(page, x, y);
+			if (root && source) d.openFileAtLine(joinPath(root, source.file), source.line, selectText);
 			return;
 		}
 		const pdf = d.expectedPdfPath();
@@ -99,6 +127,15 @@ export class SyncTexNav {
 /** host side of a guest's SyncTeX request: only the host has the .synctex data, so it resolves
  * against its own PDF and replies with a workspace-relative file (guests key on relative paths). */
 export async function resolveGuestSyncRequest(payload: ControlPayload, root: string, pdf: string): Promise<ControlPayload | null> {
+	const remote = remoteBuild.current;
+	if (remote && payload.kind === 'synctex-inverse') {
+		const source = await remote.syncInverse(payload.page, payload.x, payload.y);
+		return source && { kind: 'synctex-inverse-result', reqId: payload.reqId, file: source.file, line: source.line };
+	}
+	if (remote && payload.kind === 'synctex-forward') {
+		const box = await remote.syncForward(payload.file, payload.line);
+		return box && { kind: 'synctex-forward-result', reqId: payload.reqId, page: box.page, x: box.x, y: box.y, w: box.w, h: box.h };
+	}
 	if (payload.kind === 'synctex-inverse') {
 		const res = await synctexInverse(pdf, payload.page, payload.x, payload.y);
 		if (!res.ok || !res.input || res.line < 1) return null;

@@ -330,6 +330,8 @@ const COMPILE_NOTES = {
 	live: 'Live mode: no terminal and no compile command. The live engine recompiles on its own as files change, and this asked it for a full pass. Its diagnostics reach get_diagnostics as each pass ends, and compiling stays false; the PDF is the pdfPath get_compile_config reports.',
 	'typst-preview':
 		'Typst preview: this opened the Preview pane, which renders on every change through tinymist. Nothing runs to an end and no PDF is written; get_diagnostics holds the current problems.',
+	remote:
+		'Remote mode: this folder mirrors an online project, which compiles it there. Poll get_diagnostics until compiling is false; the PDF and log land in the folder as a local compile leaves them.',
 	terminal:
 		'Terminal mode: runs the configured compile command in the Compile shell. Poll get_diagnostics until compiling is false; that same reply already contains the results of this run (even when latexmk found the build up to date and re-ran nothing).'
 } as const;

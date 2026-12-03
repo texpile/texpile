@@ -6,25 +6,34 @@ import { announceFilesArrived } from '$lib/editor/visual/fileAccess';
 import * as Y from 'yjs';
 import { deriveSessionKeys } from './e2e/keys';
 import { isValidShareCode } from './e2e/shareCode';
-import { CollabSession, manifestOf, locksOf, metaOf, textOf, type PeerInfo, type ManifestEntry } from './session';
+import { CollabSession, manifestOf, locksOf, metaOf, textName, textOf, type PeerInfo, type ManifestEntry } from './session';
 import { GhostDirs } from './guestGhostDirs';
 import { GuestFileCache } from './guestFileCache';
+import { GuestControlRequests } from './guestControlRequests';
+import { GuestFileFetches } from './guestFileFetches';
+import { liveManifestEntries, readHostMeta } from './guestHostMeta';
 import { presenceIdentity } from './identity';
 import { GuestSyncRequests } from './guestSyncRequests';
 import { manifestMoves } from './manifestMoves';
 import { LocalFork } from './localFork';
-import { RelayTransport } from './transport';
+import { RelayTransport, type Transport } from './transport';
 import { forgetJoinCode, rememberJoinCode } from './joinLink.svelte';
 import { commentLogOf } from './sharedComments';
 import type { SharedCompileIntel } from './editSession';
 import { decodeParseContext, type SharedParseContext } from './parse/parseContext';
-import { isSafeRel, type ControlPayload, type PreviewPayload } from './protocol';
+import { type PreviewPayload } from './protocol';
 import { settings } from '$lib/settings';
+import { isJoinRejection } from './session';
 
 export type GuestFile = {
 	rel: string;
 	kind: 'text' | 'binary';
 	locked: boolean;
+	size: number;
+	/** the name the file's text has in the session's doc, which a move keeps */
+	text: string;
+	rev: number;
+	hash?: string;
 };
 
 class GuestCollabController {
@@ -45,8 +54,24 @@ class GuestCollabController {
 	}
 
 	private noteHost(): void {
-		if (!this.hostSeen && this.session?.hostId != null) this.hostSeen = true;
+		if (!this.hostSeen && this.session?.hostId != null) {
+			this.hostSeen = true;
+			this.changed();
+		}
 	}
+
+	private stateChange = new Set<() => void>();
+
+	/** the connection or the host's description of the session moved; returns the unsubscribe */
+	onStateChange = (cb: () => void): (() => void) => (this.stateChange.add(cb), () => this.stateChange.delete(cb));
+
+	private changed = () => this.stateChange.forEach((cb) => cb());
+
+	/** the name of the host's folder */
+	folderName = $state('');
+	/** the host fills in the content hash of every binary it lists */
+	hashesOffered = $state(false);
+	private fileFetches = new GuestFileFetches();
 	/** why the session ended, for the goodbye screen. */
 	endedReason = $state<'host-ended' | 'relay-closed' | 'quota' | 'error' | ''>('');
 	joinError = $state('');
@@ -88,7 +113,7 @@ class GuestCollabController {
 		announceFilesArrived();
 	});
 	/** subscribers to host -> guest LSP traffic; a set because each open .typ editor has a transport */
-	private lspHandlers = new Set<(p: ControlPayload) => void>();
+	private control = new GuestControlRequests((p) => this.session?.sendControl(p));
 	// intact master; `pdf` is always a copy, because pdf.js detaches the ArrayBuffer it renders and
 	// a re-render (pane re-open) would otherwise get an emptied buffer
 	private pdfMaster: Uint8Array | null = null;
@@ -97,7 +122,7 @@ class GuestCollabController {
 	/** where the visual editor's changes are made before they join the shared doc */
 	fork: LocalFork | null = null;
 	private session: CollabSession | null = null;
-	private transport: RelayTransport | null = null;
+	private transport: Transport | null = null;
 	private seenPdfRev = 0;
 	private requestedPdfRev = 0;
 	private joinTimer: ReturnType<typeof setTimeout> | null = null;
@@ -121,97 +146,19 @@ class GuestCollabController {
 	async join(code: string, name: string): Promise<void> {
 		// also bail while reconnecting: a second join would build a fresh transport and orphan the old
 		// one (its backoff loop keeps running), leaking a socket
-		if (this.status === 'joining' || this.status === 'online' || this.status === 'reconnecting') return;
+		if (this.busy) return;
 		this.joinError = '';
 		if (!isValidShareCode(code)) {
 			this.joinError = 'invalid-code';
 			return;
 		}
 		this.status = 'joining';
+		this.changed();
 		rememberJoinCode(code);
-		this.selfName = presenceIdentity('guest', 0, name).name;
 		try {
 			const keys = await deriveSessionKeys(code);
-			const relayUrl = settings.current.collabRelayUrl.trim();
-			const doc = new Y.Doc();
-			const fork = new LocalFork(doc);
-			const transport = new RelayTransport(relayUrl, keys.roomId, keys.joinProof);
-			const session = new CollabSession({
-				doc,
-				transport,
-				key: keys.contentKey,
-				role: 'guest',
-				user: presenceIdentity('guest', doc.clientID, name),
-				events: {
-					onPeersChange: (peers) => {
-						this.peers = [...peers.values()];
-						this.noteHost();
-					},
-					onBlob: (blobName, rev, bytes) => {
-						if (blobName === 'typst-page') {
-							this.previewPage = new TextDecoder().decode(bytes);
-						} else if (blobName === 'pdf') {
-							this.seenPdfRev = Math.max(this.seenPdfRev, rev);
-							this.pdfMaster = bytes.slice();
-							this.pdf = this.pdfMaster.slice().buffer; // a copy for the viewer to consume/detach
-						} else if (blobName.startsWith('f:')) {
-							this.fileCache.receive(blobName.slice(2), rev, bytes);
-						}
-					},
-					onPreview: (p) => this.onPreviewFrame?.(p),
-					onControl: (payload) => {
-						if (payload.kind === 'synctex-inverse-result' || payload.kind === 'synctex-forward-result') {
-							this.syncRequests.resolve(payload);
-						} else if (payload.kind === 'typst-jump') this.onTypstJump?.(payload);
-						else if (payload.kind === 'lsp-result' || payload.kind === 'lsp-notify') {
-							for (const h of this.lspHandlers) h(payload);
-						}
-					},
-					onStatus: (s) => {
-						if (s === 'connected') {
-							this.clearJoinTimer();
-							this.status = 'online';
-							this.hostOnline = true;
-						} else if (s === 'disconnected') {
-							if (this.status === 'online') this.status = 'reconnecting';
-						} else if (s === 'host-gone') this.hostOnline = false;
-						else if (s === 'host-back') this.hostOnline = true;
-					},
-					onSessionEnd: (reason, detail) => {
-						this.clearJoinTimer();
-						// a join-time rejection (unknown code, full room) is a join failure, not a
-						// mid-session end — surface it on the join form instead of the goodbye screen
-						if (
-							reason === 'no-session' ||
-							reason === 'full' ||
-							reason === 'host-outdated' ||
-							reason === 'guest-outdated' ||
-							reason === 'app-outdated'
-						) {
-							this.joinError = reason === 'full' ? 'session-full' : reason;
-							this.joinErrorVersion = detail ?? '';
-							this.teardown(false);
-							this.status = 'idle';
-						} else {
-							this.endedReason = reason;
-							this.status = 'ended';
-							this.teardown(false);
-						}
-					}
-				}
-			});
-
-			const refresh = () => this.refreshFromDoc();
-			manifestOf(doc).observe(refresh);
-			locksOf(doc).observe(refresh);
-			metaOf(doc).observe(() => this.onMeta());
-
-			this.doc = doc;
-			this.fork = fork;
-			this.session = session;
-			this.transport = transport;
-			session.setSuggesting(this.suggesting);
-			session.setAuthor(this.author);
+			const transport = new RelayTransport(settings.current.collabRelayUrl.trim(), keys.roomId, keys.joinProof);
+			this.begin(transport, keys.contentKey, name);
 			transport.connect();
 
 			// belt-and-braces: the relay now closes with a specific code for a bad join, but if it's
@@ -229,6 +176,89 @@ class GuestCollabController {
 		}
 	}
 
+	private get busy(): boolean {
+		return this.status === 'joining' || this.status === 'online' || this.status === 'reconnecting';
+	}
+
+	private begin(transport: Transport, key: CryptoKey, name: string): void {
+		this.selfName = presenceIdentity('guest', 0, name).name;
+		const doc = new Y.Doc();
+		const fork = new LocalFork(doc);
+		const session = new CollabSession({
+			doc,
+			transport,
+			key,
+			role: 'guest',
+			user: presenceIdentity('guest', doc.clientID, name),
+			events: {
+				onPeersChange: (peers) => {
+					this.peers = [...peers.values()];
+					this.noteHost();
+					this.changed();
+				},
+				onBlob: (blobName, rev, bytes) => {
+					if (blobName === 'typst-page') {
+						this.previewPage = new TextDecoder().decode(bytes);
+					} else if (blobName === 'pdf') {
+						this.seenPdfRev = Math.max(this.seenPdfRev, rev);
+						this.pdfMaster = bytes.slice();
+						this.pdf = this.pdfMaster.slice().buffer; // a copy for the viewer to consume/detach
+					} else if (blobName.startsWith('f:')) {
+						if (!this.fileFetches.settle(blobName, bytes)) this.fileCache.receive(blobName.slice(2), rev, bytes);
+					}
+				},
+				onPreview: (p) => this.onPreviewFrame?.(p),
+				onControl: (payload) => {
+					if (payload.kind === 'synctex-inverse-result' || payload.kind === 'synctex-forward-result') {
+						this.syncRequests.resolve(payload);
+					} else if (payload.kind === 'typst-jump') this.onTypstJump?.(payload);
+					else if (payload.kind === 'lsp-result' || payload.kind === 'lsp-notify') {
+						for (const h of this.control.handlers) h(payload);
+					}
+				},
+				onStatus: (s) => {
+					if (s === 'connected') {
+						this.clearJoinTimer();
+						this.status = 'online';
+						this.hostOnline = true;
+					} else if (s === 'disconnected') {
+						if (this.status === 'online') this.status = 'reconnecting';
+					} else if (s === 'host-gone') this.hostOnline = false;
+					else if (s === 'host-back') this.hostOnline = true;
+					this.changed();
+				},
+				onSessionEnd: (reason, detail) => {
+					this.clearJoinTimer();
+					// a join-time rejection (unknown code, full room) is a join failure, not a
+					// mid-session end — surface it on the join form instead of the goodbye screen
+					if (isJoinRejection(reason)) {
+						this.joinError = reason === 'full' ? 'session-full' : reason;
+						this.joinErrorVersion = detail ?? '';
+						this.teardown(false);
+						this.status = 'idle';
+					} else {
+						this.endedReason = reason;
+						this.status = 'ended';
+						this.teardown(false);
+					}
+					this.changed();
+				}
+			}
+		});
+
+		const refresh = () => this.refreshFromDoc();
+		manifestOf(doc).observe(refresh);
+		locksOf(doc).observe(refresh);
+		metaOf(doc).observe(() => this.onMeta());
+
+		this.doc = doc;
+		this.fork = fork;
+		this.session = session;
+		this.transport = transport;
+		session.setSuggesting(this.suggesting);
+		session.setAuthor(this.author);
+	}
+
 	private refreshFromDoc(): void {
 		if (!this.doc) return;
 		this.noteHost();
@@ -237,12 +267,15 @@ class GuestCollabController {
 			manifestOf(this.doc)
 		);
 		const locks = locksOf(this.doc);
-		const out: GuestFile[] = [];
-		for (const [rel, entry] of manifestOf(this.doc).entries()) {
-			const e = entry as ManifestEntry;
-			if (e.gone) continue;
-			out.push({ rel, kind: e.kind, locked: locks.has(rel) });
-		}
+		const out = liveManifestEntries(this.doc).map(([rel, e]) => ({
+			rel,
+			kind: e.kind,
+			locked: locks.has(rel),
+			size: e.size,
+			text: e.text ?? textName(rel),
+			rev: e.rev ?? 0,
+			hash: e.hash
+		}));
 		out.sort((a, b) => a.rel.localeCompare(b.rel));
 		this.ghostState.prune(out);
 		this.files = out;
@@ -257,6 +290,7 @@ class GuestCollabController {
 		// before the watchers: the tree refresh they start closes an open file it no longer lists
 		for (const [from, to] of moves) this.onMove?.(from, to);
 		for (const cb of this.fileWatchers) cb();
+		this.changed();
 	}
 	private lastManifestSig = '';
 
@@ -272,32 +306,20 @@ class GuestCollabController {
 	/** the shared files and the guest's own empty folders, each with the host's revision of its bytes */
 	manifestRevisions(): Map<string, number> {
 		const revisions = new Map<string, number>(this.ghostState.list().map((dir) => [dir, -1]));
-		if (!this.doc) return revisions;
-		for (const [rel, entry] of manifestOf(this.doc).entries()) {
-			const e = entry as ManifestEntry;
-			if (!e.gone) revisions.set(rel, e.rev ?? 0);
-		}
+		if (this.doc) for (const [rel, e] of liveManifestEntries(this.doc)) revisions.set(rel, e.rev ?? 0);
 		return revisions;
 	}
 
-	addGhostDir(rel: string): void {
-		this.ghostState.add(rel);
-	}
+	addGhostDir = (rel: string): void => this.ghostState.add(rel);
 
 	/** true when rel was a ghost (handled locally); false means it's a real, host-side entry. */
-	dropGhostDir(rel: string): boolean {
-		return this.ghostState.drop(rel);
-	}
+	dropGhostDir = (rel: string): boolean => this.ghostState.drop(rel);
 
 	/** true when rel was a ghost and got renamed locally. */
-	renameGhostDir(from: string, to: string): boolean {
-		return this.ghostState.rename(from, to);
-	}
+	renameGhostDir = (from: string, to: string): boolean => this.ghostState.rename(from, to);
 
 	/** ask the host (the only disk-writer) to rename/delete; the manifest brings the result back. */
-	requestFileOp(op: 'rename' | 'delete', from: string, to?: string): void {
-		this.session?.sendControl({ kind: 'file-op', op, from, to });
-	}
+	requestFileOp = this.control.fileOp;
 
 	/** the session's comment log, which the host keeps on its disk */
 	get sharedComments(): Y.Array<string> | null {
@@ -316,34 +338,26 @@ class GuestCollabController {
 	}
 
 	/** one hop of the preview relay, up to the host. */
-	sendPreview(p: PreviewPayload): void {
-		this.session?.sendPreview(p);
-	}
+	sendPreview = (p: PreviewPayload): void => this.session?.sendPreview(p);
 
 	private onMeta(): void {
 		if (!this.doc || !this.session) return;
-		this.typstPreviewOffered = Number(metaOf(this.doc).get('typstPreview') ?? 0) === 1;
-		const main = metaOf(this.doc).get('mainFile');
-		this.hostMainFile = typeof main === 'string' && main && isSafeRel(main) ? main : null;
-		this.hostCompiling = Number(metaOf(this.doc).get('compiling') ?? 0) === 1;
-		const rev = Number(metaOf(this.doc).get('pdfRev') ?? 0);
-		this.pdfName = String(metaOf(this.doc).get('pdfName') ?? '');
+		const host = readHostMeta(this.doc);
+		this.typstPreviewOffered = host.typstPreviewOffered;
+		this.hostMainFile = host.mainFile;
+		this.hostCompiling = host.compiling;
+		this.pdfName = host.pdfName;
 		// a rev we haven't seen means we missed the broadcast (joined late / was offline): ask once.
 		// requestedPdfRev guards against a re-request storm if the meta map churns.
-		if (rev > this.seenPdfRev && rev > this.requestedPdfRev) {
-			this.requestedPdfRev = rev;
+		if (host.pdfRev > this.seenPdfRev && host.pdfRev > this.requestedPdfRev) {
+			this.requestedPdfRev = host.pdfRev;
 			this.session.requestBlob('pdf');
 		}
-		const intel = metaOf(this.doc).get('compileIntel');
-		if (typeof intel === 'string') {
-			try {
-				this.compileIntel = JSON.parse(intel) as SharedCompileIntel;
-			} catch {
-				/* a malformed payload just means no shared numbers */
-			}
-		}
-		const snippets = metaOf(this.doc).get('folderSnippets');
-		this.folderSnippets = typeof snippets === 'string' && snippets ? snippets : null;
+		if (host.compileIntel) this.compileIntel = host.compileIntel;
+		this.folderSnippets = host.folderSnippets;
+		this.folderName = host.folderName;
+		this.hashesOffered = host.hashesOffered;
+		this.changed();
 		const context = metaOf(this.doc).get('parseContext');
 		if (context !== this.parseContextRaw) {
 			this.parseContextRaw = context;
@@ -404,10 +418,19 @@ class GuestCollabController {
 		return this.fileCache.urlFor(rel, rev, this.session ? (name) => this.session?.requestBlob(name) : null);
 	}
 
-	/** send a new file to the host, which writes it to disk (drag-in / paste / upload). */
-	uploadFile(rel: string, bytes: Uint8Array): void {
-		this.session?.sendUpload(rel, bytes);
+	/** the host's bytes of a file it shares, asked for and waited on; the picture cache never sees them */
+	fetchFile(rel: string): Promise<Uint8Array> {
+		const session = this.session;
+		return session ? this.fileFetches.ask('f:' + rel, (name) => session.requestBlob(name)) : Promise.reject(new Error('offline'));
 	}
+
+	/** the session's doc, null when there is none */
+	get sessionDoc(): Y.Doc | null {
+		return this.doc;
+	}
+
+	/** send a new file to the host, which writes it to disk (drag-in / paste / upload). */
+	uploadFile = (rel: string, bytes: Uint8Array): void => this.session?.sendUpload(rel, bytes);
 
 	/** SyncTeX asks ride the control channel; see GuestSyncRequests */
 	private syncRequests = new GuestSyncRequests((p) => {
@@ -418,39 +441,18 @@ class GuestCollabController {
 	syncInverse = (page: number, x: number, y: number) => this.syncRequests.inverse(page, x, y);
 	syncForward = (file: string, line: number) => this.syncRequests.forward(file, line);
 
-	/**
-	 * The session as an LSP transport's back end: a guest's intellisense is the host's tinymist,
-	 * reached over these frames. Sends are dropped when there is no session rather than queued -
-	 * a completion nobody is waiting for any more is not worth delivering late.
-	 */
-	lspPort(): { send(p: ControlPayload): void; subscribe(h: (p: ControlPayload) => void): () => void } {
-		return {
-			send: (p) => this.session?.sendControl(p),
-			subscribe: (h) => {
-				this.lspHandlers.add(h);
-				return () => this.lspHandlers.delete(h);
-			}
-		};
-	}
+	/** the session as an LSP transport's back end: a guest's intellisense is the host's tinymist */
+	lspPort = () => this.control.port();
 
-	/** Typst src -> preview: ask the host to resolve this position; the jump comes back over the
-	 *  preview channel routed to only this guest. Fire-and-forget - an unresolvable position is a
-	 *  silent no-op server-side, so there is nothing to await. */
-	requestTypstScroll(rel: string, line: number, character: number): void {
-		this.session?.sendControl({ kind: 'typst-scroll', file: rel, line, character });
-	}
+	/** Typst src -> preview: the jump comes back over the preview channel routed to only this guest */
+	requestTypstScroll = this.control.typstScroll;
 
 	isLocked(rel: string): boolean {
 		return this.files.find((f) => f.rel === rel)?.locked ?? false;
 	}
 
-	requestCompile(): void {
-		this.session?.sendControl({ kind: 'compile-request' });
-	}
-
-	requestCompileStop(): void {
-		this.session?.sendControl({ kind: 'compile-stop' });
-	}
+	requestCompile = this.control.compile;
+	requestCompileStop = this.control.compileStop;
 
 	leave(): void {
 		// an ended session is torn down already; an effect teardown reads the status from before the end
@@ -458,6 +460,7 @@ class GuestCollabController {
 		this.teardown(true);
 		this.status = 'idle';
 		this.endedReason = '';
+		this.changed();
 	}
 
 	refreshIdentity(): void {
@@ -476,6 +479,9 @@ class GuestCollabController {
 	}
 
 	private teardown(destroySession: boolean): void {
+		this.fileFetches.rejectAll();
+		this.folderName = '';
+		this.hashesOffered = false;
 		forgetJoinCode();
 		this.clearJoinTimer();
 		this.hostSeen = false;

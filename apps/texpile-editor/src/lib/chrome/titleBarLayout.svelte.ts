@@ -57,6 +57,11 @@ class TitleBarLayout {
 		this.restart();
 	}
 
+	/** the status label changed width: every menu gets measured again */
+	refit(): void {
+		this.restart();
+	}
+
 	private restart(): void {
 		this.shown = this.units;
 		this.widthAt = [];

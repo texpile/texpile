@@ -280,6 +280,7 @@ const STATIC_ROWS = [
 
 	{ id: 'zotero', tab: 'integrations', label: () => m.prefs_zotero(), note: () => m.prefs_zotero_note() },
 	{ id: 'cite-doi', tab: 'integrations', label: () => m.prefs_cite_doi(), note: () => m.prefs_cite_doi_note() },
+	{ id: 'overleaf', tab: 'integrations', label: () => m.prefs_overleaf(), note: () => m.prefs_overleaf_note() },
 
 	{ id: 'reopen-last-folder', tab: 'startup', label: () => m.prefs_reopen_last_folder() },
 	{ id: 'check-updates', tab: 'startup', label: () => m.prefs_check_updates() },

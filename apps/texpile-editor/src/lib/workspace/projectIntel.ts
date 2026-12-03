@@ -34,6 +34,7 @@ import { loadedPackages } from '$lib/languages/latex/intellisense/packages/loade
 import { fileIdOf } from '$lib/languages/latex/knowledge/fileIds';
 import { includePaths, readFirst, texIncludesIn } from './document/texIncludes';
 import { exceedsTextLimit } from '$lib/files/service/textLimit';
+import { readSourceTrees } from './sourceTrees';
 import { FileIndex } from '$lib/files/index/fileIndex';
 import { indexedText } from '$lib/files/index/indexedTexts';
 import { fileService } from '$lib/files/service/fileService';
@@ -46,6 +47,12 @@ import { definesFootnoteIn } from '$lib/languages/latex/visual/extensions/number
 import { loadedRegistry } from '$lib/languages/latex/knowledge/registries/registries';
 
 const MAX_FILES = 300;
+// a file this long is parsed in slices before the facts read it, so the scan holds the thread for none of it
+const SLICED_CHARS = 50_000;
+
+async function readTreesOf(text: string): Promise<void> {
+	if (text.length >= SLICED_CHARS) await readSourceTrees(text);
+}
 
 const BIB_ENTRY_RE = /^\s*@[a-zA-Z]+\s*\{\s*([^\s,{}]+)\s*,/gm;
 
@@ -263,6 +270,7 @@ async function documentPackageUses(
 	async function walk(path: string, text: string, depth: number, inPreamble: boolean): Promise<void> {
 		if (seen.has(pathKey(path)) || exceedsTextLimit(text)) return;
 		seen.add(pathKey(path));
+		await readTreesOf(text);
 		const uses = packageUseFacts.get(path, text);
 		out.push(...uses);
 		if (depth >= 6) return;
@@ -349,6 +357,7 @@ export async function refreshProjectIntel(
 	}
 	// only a .tex file can be a document of its own: a PDF open in a tab was read as text and parsed, 1.2 s for 12 MB
 	const active = activePath && /\.tex$/i.test(activePath) ? await readIndexed(activePath).catch(() => null) : null;
+	if (active !== null) await readTreesOf(active);
 	const start = activePath && active !== null && hasDocumentEnv(active) ? activePath : mainPath;
 	const root = texFiles[0] ? texFiles[0].path.slice(0, texFiles[0].path.length - texFiles[0].relPath.length) : '';
 	const { uses, shipped, readIn, preamble } = start
@@ -377,6 +386,7 @@ export async function refreshProjectIntel(
 		const text = texts[i];
 		if (text === null) continue;
 		if (!exceedsTextLimit(text)) {
+			await readTreesOf(text);
 			const facts = texFacts.get(f.path, text);
 			into.labels.push(...facts.labels);
 			into.macros.push(...facts.macros);

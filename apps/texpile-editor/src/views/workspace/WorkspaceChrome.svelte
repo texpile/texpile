@@ -15,6 +15,9 @@
 	import SnippetPatternsBar from './SnippetPatternsBar.svelte';
 	import { workspaceRoot } from '$lib/workspace/workspaceStore';
 	import GuestPresence from '$lib/collab/presence/GuestPresence.svelte';
+	import OverleafMirrorPresence from '$lib/overleaf/ui/OverleafMirrorPresence.svelte';
+	import SessionMirrorPresence from '$lib/collab/mirror/SessionMirrorPresence.svelte';
+	import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
 	import WindowDialogs from '$lib/modals/window/WindowDialogs.svelte';
 	import PaneSplitter from '$lib/components/PaneSplitter.svelte';
 	import { ShieldQuestion } from '@lucide/svelte';
@@ -98,6 +101,8 @@
 		{#if guest}
 			<GuestPresence />
 		{:else}
+			{#if mirrorStatus.kind === 'overleaf'}<OverleafMirrorPresence />{:else if mirrorStatus.kind === 'session'}<SessionMirrorPresence
+				/>{/if}
 			<SessionPresence onShareSession={menu.shareable ? actions.openShare : undefined} />
 		{/if}
 	{/snippet}

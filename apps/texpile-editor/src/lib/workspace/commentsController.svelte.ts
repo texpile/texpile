@@ -24,7 +24,7 @@ import { lineOf } from '$lib/comments/anchorLocate';
 import { resolveAuthor, forgetAuthor } from '$lib/comments/author';
 import type { CommentRange } from '$lib/editor/visual/extensions/comments';
 import { canChangeMessage, isSuggestion, touchesSuggestions } from '$lib/comments/suggest';
-import { activeSuggestions, suggestionVisibility } from '$lib/comments/activeSuggestions.svelte';
+import { activeSuggestions, suggestionVisibility, viewing } from '$lib/comments/activeSuggestions.svelte';
 import type { EditMode } from '$lib/comments/suggestCompare';
 import { SuggestionsController, type SourceEdit } from './suggestions/suggestionsController';
 import type { RemoteEdit } from './suggestions/suggestionStates';
@@ -39,6 +39,8 @@ type Deps = {
 	preferredAuthor: () => string;
 	/** whether there is a name to sign with, asking for one when there is none; false when the reader would not give one */
 	ensureName?: () => Promise<boolean>;
+	/** ids of new threads and replies, when a remote project needs them in its own shape */
+	newId?: () => string;
 	/**
 	 * The open file's CURRENT text. `reanchor` snapshots the text only when a file opens, which is
 	 * fine for re-searching but wrong for building NEW anchors: in a shared session the buffer
@@ -332,7 +334,7 @@ export class CommentsController {
 	 * survive it, exactly as the visual editor's ready-made anchors do.
 	 */
 	beginAdd(from: number, to: number): void {
-		if (!this.file || to <= from) return;
+		if (!this.file || to <= from || this.store.locked || viewing.current) return;
 		const text = this.fresh();
 		if (to > text.length) return;
 		this.pending = { from, to, quote: text.slice(from, to), anchor: buildAnchor(text, from, to) };
@@ -344,7 +346,7 @@ export class CommentsController {
 	 * map, a range of the file like any other, so nothing here converts.
 	 */
 	beginAddAnchored(anchor: CommentAnchor | null): void {
-		if (!this.file || !anchor) return;
+		if (!this.file || !anchor || this.store.locked || viewing.current) return;
 		this.pending = { quote: anchor.quote, anchor };
 		this.selected = null;
 	}
@@ -374,7 +376,7 @@ export class CommentsController {
 	async openOn(file: string, anchor: CommentAnchor, body: string, by?: string): Promise<string | null> {
 		const root = this.deps.root();
 		if (!root || !body.trim()) return null;
-		const id = crypto.randomUUID();
+		const id = this.deps.newId?.() ?? crypto.randomUUID();
 		await this.commit(openEvent({ id, file, by: await this.author(by), body: body.trim(), anchor, at: new Date().toISOString() }));
 		if (file === this.file) this.placeOne(id, anchor, false);
 		return id;
@@ -421,15 +423,16 @@ export class CommentsController {
 
 	/** returns the new message's id, or null if there was nothing to write */
 	async reply(thread: CommentThread, body: string, by?: string): Promise<string | null> {
-		if (!body.trim()) return null;
+		if (!body.trim() || this.store.locked || viewing.current) return null;
 		// an MCP client signs with its own name; a new comment asked before it was begun (workspaceActionSurfaces)
 		if (!by && !(await (this.deps.ensureName?.() ?? true))) return null;
-		const id = crypto.randomUUID();
+		const id = this.deps.newId?.() ?? crypto.randomUUID();
 		await this.commit(replyEvent({ id, thread: thread.id, by: await this.author(by), body: body.trim(), at: new Date().toISOString() }));
 		return id;
 	}
 
 	async setResolved(thread: CommentThread, resolved: boolean, by?: string): Promise<void> {
+		if (this.store.locked || viewing.current) return;
 		await this.commit(resolveEvent({ thread: thread.id, by: await this.author(by), resolved, at: new Date().toISOString() }));
 		if (isSuggestion(thread)) {
 			if (thread.file === this.file) this.resolve();

@@ -11,6 +11,7 @@
 	import WhatsNewModal from '$lib/modals/window/WhatsNewModal.svelte';
 	import { entriesToShow, whatsNewOpen } from '$lib/whatsNew';
 	import { codeFromJoinLink, nameFromJoinLink, pendingJoinCode, pendingJoinName } from '$lib/collab/joinLink.svelte';
+	import { sweepTempFolders } from '$lib/mirror/tempFolder';
 	import { watchForNewDeploy } from '$lib/collab/webDeployNotice';
 
 	// every released CHANGELOG.md entry, injected at build (vite.config)
@@ -106,6 +107,12 @@
 
 	// a texpile://join#CODE link the OS handed over. The renderer pulls the code out, so main can
 	// stay ignorant of the code format.
+	onMount(() => {
+		if (__WEB__) return;
+		const t = setTimeout(() => sweepTempFolders(), 1500);
+		return () => clearTimeout(t);
+	});
+
 	onMount(() => {
 		const n = nativeBridge();
 		if (!n?.onJoinSession) return;

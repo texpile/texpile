@@ -17,6 +17,7 @@ type DndHooks = {
 	onMove: (entries: TreeEntry[], targetDir: string) => void;
 	onImport?: (items: ImportItem[], targetDir: string) => void;
 	onCopyIn?: (paths: string[], targetDir: string) => void;
+	readOnly: () => boolean;
 };
 
 export class FileTreeDnd {
@@ -60,6 +61,7 @@ export class FileTreeDnd {
 	}
 
 	onRowDragOver(e: DragEvent, entry: TreeEntry): void {
+		if (this.hooks.readOnly()) return;
 		const dir = dropDir(entry);
 		if (this.isExternalDrag(e) || this.isCrossWindowDrag(e)) {
 			e.preventDefault();
@@ -82,6 +84,7 @@ export class FileTreeDnd {
 	}
 
 	onRootDragOver(e: DragEvent): void {
+		if (this.hooks.readOnly()) return;
 		if (this.isExternalDrag(e) || this.isCrossWindowDrag(e)) {
 			e.preventDefault();
 			if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';

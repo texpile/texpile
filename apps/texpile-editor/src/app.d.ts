@@ -194,6 +194,31 @@ declare global {
 		onExit(cb: (code: number | null) => void): () => void;
 	};
 
+	type TexpileOverleafBridge = {
+		/** the signed-in account on the chosen server; null when signed out or the session expired */
+		account(): Promise<import('$lib/overleaf/native/overleafTypes').OverleafAccount | null>;
+		/** opens Overleaf's own sign-in page in a window; resolves with the account, or null when the window closed first */
+		signIn(server: string): Promise<import('$lib/overleaf/native/overleafTypes').OverleafAccount | null>;
+		signOut(): Promise<void>;
+		projects(): Promise<import('$lib/overleaf/native/overleafTypes').OverleafProjectSummary[]>;
+		/** a call to Overleaf's web routes with the account's cookies; rejects with an Error whose message is an OverleafErrorCode */
+		request(
+			req: import('$lib/overleaf/native/overleafTypes').OverleafRequest
+		): Promise<import('$lib/overleaf/native/overleafTypes').OverleafResponse>;
+		/** opens the live editing socket for a project and joins it */
+		connect(projectId: string): Promise<{
+			connectionId: string;
+			joined: import('$lib/overleaf/native/overleafTypes').OverleafJoinProjectResponse;
+		}>;
+		/** a socket event with an ack; resolves with the ack's values after its error slot, rejects with the error */
+		emit(connectionId: string, name: string, args: unknown[]): Promise<unknown[]>;
+		disconnect(connectionId: string): Promise<void>;
+		/** the folder that mirrors the project on this computer, made when there is none */
+		mirrorFolder(projectId: string, name: string): Promise<string>;
+		/** every server event of every open connection */
+		onEvent(handler: (event: import('$lib/overleaf/native/overleafTypes').OverleafSocketEvent) => void): () => void;
+	};
+
 	type TexpileZoteroBridge = {
 		/** Is Zotero up, and does it have the Better BibTeX plugin. */
 		probe(): Promise<{ ok: boolean; running: boolean; bbt: boolean }>;
@@ -247,6 +272,10 @@ declare global {
 		texpileTexLive?: TexpileTexLiveBridge;
 		/** Zotero citation bridge (Electron only; undefined in the browser dev server). */
 		texpileZotero?: TexpileZoteroBridge;
+		/** Overleaf account and live connection (Electron only) */
+		texpileOverleaf?: TexpileOverleafBridge;
+		/** the folder a joined session is mirrored into (Electron only) */
+		texpileMirror?: { sessionFolder(name: string): Promise<string>; disposeFolder(folder: string): Promise<void>; sweep(): Promise<void> };
 		/** Cite by DOI's lookup (Electron only; undefined in the browser dev server). */
 		texpileDoi?: TexpileDoiBridge;
 	}

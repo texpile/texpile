@@ -76,6 +76,8 @@ const steps: Array<[DeferredStep, () => Promise<void>]> = [
 			terminal.registerTerminalIpc();
 		}
 	],
+	['overleaf', async () => (await import('./overleafIpc.js')).registerOverleafIpc()],
+	['mirror', async () => (await import('./mirrorIpc.js')).registerMirrorIpc()],
 	['updates', async () => (await import('./updatesIpc.js')).registerUpdatesIpc()],
 	[
 		'mcp',

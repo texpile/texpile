@@ -92,10 +92,13 @@ export function attachSessionHandlers(session: EditSession, deps: SessionHandler
 	// straight onto collabHost, not the EditSession interface: only the host records guests' edits
 	collabHost.onGuestEdit = (rel, before, after, edit) => deps.recordGuestEdit(rel, before, after, edit);
 	collabHost.onGuestMove = (from, to) => deps.followMove(from, to);
-	collabGuest.onMove = (from, to) => {
-		fileService.reportMove(from, to);
-		deps.followMove(from, to);
-	};
+	// a mirrored folder moves its own files, and the guest's paths are the host's, not this folder's
+	if (session.isGuest) {
+		collabGuest.onMove = (from, to) => {
+			fileService.reportMove(from, to);
+			deps.followMove(from, to);
+		};
+	}
 	session.onSyncRequest = async (payload, from) => {
 		const root = workspaceRoot.current;
 		const pdf = deps.expectedPdfPath();
@@ -162,7 +165,7 @@ export function attachSessionHandlers(session: EditSession, deps: SessionHandler
 		session.onFileOp = null;
 		collabHost.onGuestEdit = null;
 		collabHost.onGuestMove = null;
-		collabGuest.onMove = null;
+		if (session.isGuest) collabGuest.onMove = null;
 		collabHost.onTypstScroll = null;
 		collabHost.onLspRequest = null;
 		stopGenWatch();

@@ -1,0 +1,57 @@
+<script lang="ts">
+	import { Loader2, Search } from '@lucide/svelte';
+	import { m } from '$lib/paraglide/messages';
+	import { overleafErrorText } from './overleafErrorText';
+	import { listOverleafProjects } from './overleafProjectList';
+	import OverleafProjectRow from './OverleafProjectRow.svelte';
+	import type { OverleafPicker } from './overleafPicker.svelte';
+	import type { OverleafProjectSummary } from '../native/overleafTypes';
+
+	const props: { picker: OverleafPicker; onOpen: (project: OverleafProjectSummary) => void } = $props();
+	const { picker, onOpen } = $derived(props);
+
+	const shown = $derived(listOverleafProjects(picker.projects, picker.query));
+	const emptyText = $derived(
+		listOverleafProjects(picker.projects, '').length === 0 ? m.overleaf_projects_none() : m.overleaf_projects_no_match()
+	);
+</script>
+
+<div class="mb-3 flex items-center justify-between gap-3 text-xs">
+	<span class="text-muted min-w-0 truncate">{m.overleaf_signed_in_as({ email: picker.account?.email ?? '' })}</span>
+	<button class="btn btn-xs hover:preset-tonal shrink-0" onclick={() => void picker.signOut()} disabled={!!picker.opening}>
+		<span class="cap-center">{m.overleaf_sign_out()}</span>
+	</button>
+</div>
+
+<label class="relative mb-2 block">
+	<Search class="text-muted pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+	<input
+		class="input w-full pl-8 text-sm"
+		placeholder={m.overleaf_projects_search()}
+		aria-label={m.overleaf_projects_search()}
+		autocomplete="off"
+		spellcheck="false"
+		bind:value={picker.query}
+		{@attach (input) => input.focus()}
+		onkeydown={(e) => e.key === 'Enter' && shown[0] && onOpen(shown[0])}
+	/>
+</label>
+
+{#if picker.error}
+	<p class="text-error-ink mb-2 px-2 text-sm">{overleafErrorText(picker.error)}</p>
+{/if}
+
+<div class="h-72 overflow-y-auto">
+	{#if picker.loading}
+		<p class="text-muted flex items-center gap-2 px-2 py-1.5 text-sm">
+			<Loader2 class="size-4 shrink-0 animate-spin" />
+			<span>{m.overleaf_projects_loading()}</span>
+		</p>
+	{:else if shown.length === 0 && !picker.error}
+		<p class="text-muted px-2 py-1.5 text-sm">{emptyText}</p>
+	{:else}
+		{#each shown as project (project.id)}
+			<OverleafProjectRow {project} opening={picker.opening === project.id} disabled={!!picker.opening} onPick={() => onOpen(project)} />
+		{/each}
+	{/if}
+</div>

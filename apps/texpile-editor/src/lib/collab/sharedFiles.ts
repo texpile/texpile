@@ -54,6 +54,15 @@ export function decodeIfText(bytes: Uint8Array): string | null {
 export const MAX_SHARED_TEXT_BYTES = 2 * 1024 * 1024;
 export const MAX_BINARY_BYTES = 100 * 1024 * 1024; // a binary/artifact larger than this isn't shared (guest-RAM guard)
 
+/** a binary larger than this is listed without a content hash */
+export const MAX_HASHED_BYTES = 32 * 1024 * 1024;
+
+/** sha-256 of the bytes, hex: how a host and a mirrored guest tell whether a binary is the same */
+export async function contentHash(bytes: Uint8Array): Promise<string> {
+	const digest = await crypto.subtle.digest('SHA-256', bytes as BufferSource);
+	return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export const SEED_ORIGIN = 'collab-seed';
 export const EDIT_ORIGIN = 'collab-edit'; // a local editor's fold-in splice (host or guest)
 /** the file changed on disk and the buffer took it in: undoable, never written back */

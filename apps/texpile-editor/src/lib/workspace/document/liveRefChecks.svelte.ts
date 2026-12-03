@@ -1,3 +1,4 @@
+import { mirrorDownloads } from '$lib/mirror/mirrorDownloads.svelte';
 // the open LaTeX file's reference problems, kept current as it is typed
 import { box } from '$lib/runes/box.svelte';
 import { trailingDebounce } from '$lib/trailingDebounce';
@@ -224,7 +225,7 @@ export class LiveRefChecks {
 			facts: doc?.facts ?? null,
 			exists: (p) => {
 				const rel = files.length ? relativeInside(root, normalizePath(p)) : null;
-				return rel === null ? null : have.has(pathKey(rel));
+				return rel === null ? null : have.has(pathKey(rel)) || mirrorDownloads.pending.has(rel);
 			},
 			knownKeys: this.deps.knownKeys(),
 			outDir: this.deps.outDir()

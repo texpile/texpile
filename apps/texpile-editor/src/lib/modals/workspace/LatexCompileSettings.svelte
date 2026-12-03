@@ -6,6 +6,7 @@
 	// compiler will (the main file's extension), so an auto folder gets exactly these controls.
 	import { Switch } from '@skeletonlabs/skeleton-svelte';
 	import * as cc from '$lib/workspace/compileCommand';
+	import { remoteBuild } from '$lib/mirror/remoteBuild.svelte';
 	import { compileConfig, projectConfigSync } from '$lib/workspace/projectConfigSync.svelte';
 	import { workspaceRoot, mainFile } from '$lib/workspace/workspaceStore';
 	import { dirname, relativeTo, samePath } from '$lib/workspace/fileSystem';
@@ -61,7 +62,7 @@
 		<span class="text-sm font-medium">{m.wsview_live_mode_label()}</span>
 		<Switch
 			checked={compileConfig.current.latex.liveMode}
-			disabled={sessionActive}
+			disabled={sessionActive || !!remoteBuild.current}
 			onCheckedChange={(d) => projectConfigSync.setLiveMode(workspaceRoot.current, d.checked)}
 		>
 			<Switch.Control><Switch.Thumb /></Switch.Control>

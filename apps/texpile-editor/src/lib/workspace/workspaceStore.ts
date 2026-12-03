@@ -192,6 +192,17 @@ export function savedSuggesting(root: string): boolean {
 	return getFolder(root).suggesting === true;
 }
 
+export function savedViewing(root: string): boolean {
+	return getFolder(root).viewing === true;
+}
+
+export function setViewing(root: string, on: boolean): void {
+	updateFolder(root, (draft) => {
+		if (on) draft.viewing = true;
+		else delete draft.viewing;
+	});
+}
+
 export function setSuggesting(root: string, on: boolean): void {
 	updateFolder(root, (draft) => {
 		if (on) draft.suggesting = true;

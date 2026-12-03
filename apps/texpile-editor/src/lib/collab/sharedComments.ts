@@ -3,6 +3,7 @@ import type * as Y from 'yjs';
 import type { CommentLogShare } from '$lib/comments/store.svelte';
 import type { CommentsController } from '$lib/workspace/commentsController.svelte';
 import { isSafeCommentEvent } from './protocol';
+import { EXTERNAL_LOG_ORIGIN } from '$lib/comments/logOrigins';
 import { isShared } from './sharedFiles';
 
 export function commentLogOf(doc: Y.Doc): Y.Array<string> {
@@ -32,7 +33,7 @@ export function shareCommentLog(
 		return log.toArray().filter((line) => typeof line === 'string');
 	}
 
-	function edit(changes: [unknown, string | null][], add: string[]): void {
+	function edit(changes: [unknown, string | null][], add: string[], origin?: unknown): void {
 		if (changes.length === 0 && add.length === 0) return;
 		doc.transact(() => {
 			const left = new Map<unknown, (string | null)[]>();
@@ -47,11 +48,11 @@ export function shareCommentLog(
 				if (typeof next === 'string') log.insert(i, [next]);
 			}
 			if (add.length) log.push(add);
-		});
+		}, origin);
 	}
 
 	function observer(event: Y.YArrayEvent<string>, tr: Y.Transaction): void {
-		if (tr.local) return;
+		if (tr.local && tr.origin !== EXTERNAL_LOG_ORIGIN) return;
 		let added: string[] = [];
 		let dropped = false;
 		for (const d of event.changes.delta) {

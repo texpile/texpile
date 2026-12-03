@@ -1,8 +1,8 @@
 // a graphic inside the text (an \includegraphics outside a figure, a Typst image in a line), drawn from its file
+import { missingNote } from '$lib/editor/visual/missingNote';
 import { faceElement, setLook, type ReplacedContent } from '$lib/editor/canvas';
 import { pictureAt, type Picture } from '$lib/editor/visual/extensions/image/canvas/imagePicture';
 import { knownLocalImageUrl, localImageUrl } from '$lib/editor/visual/extensions/image/localImageUrl';
-import { m } from '$lib/paraglide/messages';
 import type { ChipFace } from '../chipFace';
 
 function pictureContent(picture: Picture, key: string): ReplacedContent {
@@ -19,7 +19,7 @@ export function graphicFace(path: string): ChipFace {
 	const key = `graphic\n${path}`;
 	const picture = pictureAt(window, key, async () => knownLocalImageUrl(path) ?? (await localImageUrl(path)));
 	if (picture.state === 'missing') {
-		const note = faceElement('span', 'drawn-graphic-missing', m.image_missing_note({ path }));
+		const note = faceElement('span', 'drawn-graphic-missing', missingNote(path));
 		setLook(note, { color: 'var(--muted-text)' });
 		return { dom: note, reads: [{ kind: 'bitmap', source: key }] };
 	}

@@ -13,10 +13,11 @@
 	import PaneSplitter from '$lib/components/PaneSplitter.svelte';
 	import TerminalDock from '$lib/terminal/TerminalDock.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { activeCompare, setSuggesting, workspaceRoot } from '$lib/workspace/workspaceStore';
+	import { activeCompare, setSuggesting, setViewing, workspaceRoot } from '$lib/workspace/workspaceStore';
 	import { ensureName } from '$lib/identity/ownName.svelte';
-	import { activeSuggestions, suggesting } from '$lib/comments/activeSuggestions.svelte';
+	import { activeSuggestions, suggesting, viewing } from '$lib/comments/activeSuggestions.svelte';
 	import { collabGuest } from '$lib/collab/guestStore.svelte';
+	import { mirrorShowsHostPdf, mirrorShowsHostTypst } from '$lib/collab/mirror/hostPreview.svelte';
 	import { typstPreviewPaused } from '$lib/languages/typst/preview/previewPause';
 	import type { WorkspaceMainProps } from './workspaceMainProps';
 	import { untrack } from 'svelte';
@@ -55,6 +56,18 @@
 		pdfPaneRef = $bindable()
 	}: WorkspaceMainProps = $props();
 
+	const hostTypst = $derived(!guest && mirrorShowsHostTypst(typstPreviewWanted));
+	const hostPreview = $derived(hostTypst || (!guest && mirrorShowsHostPdf()));
+	const paneGuest = $derived(guest || hostPreview);
+	const panePdf = $derived(guest ? session.guestPdf : hostPreview ? collabGuest.pdf : null);
+	const paneTypstOffered = $derived(guest ? guestTypstOffered : hostTypst);
+	let hostPreviewOpened = false;
+	$effect(() => {
+		if (!hostPreview || hostPreviewOpened) return;
+		hostPreviewOpened = true;
+		untrack(() => layout.setPdfPaneOpen(true));
+	});
+
 	// One gate for every forward-sync entry point: the docked chip, the popped-out button, and
 	// the context menu's "Show in preview/PDF". Guest: the open file must match what the host's
 	// pane shows - a streamed Typst preview syncs .typ files, a pushed PDF syncs .tex ones (via
@@ -78,12 +91,17 @@
 	const syncToCursor = $derived(canSync ? (actions.syncForward as () => void) : null);
 	// a lone file has no project to hold the log, so the menus drop their Add comment entry
 	const canComment = $derived(!fileMode.current);
-	async function toggleSuggest(next: boolean) {
+	async function pickMode(mode: 'editing' | 'suggesting' | 'viewing') {
+		const next = mode === 'suggesting';
 		// a suggestion carries its author's name: git's, or one asked for now
 		if (next && !session.isGuest && !(await ensureName(workspaceRoot.current))) return;
 		void commentsCtl.suggestions.settle();
 		suggesting.current = next;
-		if (workspaceRoot.current && !session.isGuest) setSuggesting(workspaceRoot.current, next);
+		viewing.current = mode === 'viewing';
+		const root = workspaceRoot.current;
+		if (!root || session.isGuest) return;
+		setSuggesting(root, next);
+		setViewing(root, mode === 'viewing');
 	}
 	const beside = $derived(
 		new Set<string>(
@@ -177,7 +195,7 @@
 		onCompile={compiler.runCompile}
 		commandPending={panes.commandPending}
 		onRequestCompile={actions.requestCompile}
-		hostCompiling={collabGuest.hostCompiling && collabGuest.hostOnline}
+		hostCompiling={session.isGuest && collabGuest.hostCompiling && collabGuest.hostOnline}
 		onRequestCompileStop={actions.requestCompileStop}
 		onConfigureCompile={actions.openCompileModal}
 		onCompileFromScratch={compiler.runCompileFromScratch}
@@ -189,8 +207,8 @@
 		commentCount={panes.comments.filter((t: Any) => !t.resolved && !panes.commentGhosts.has(t.id)).length}
 		onShowComments={actions.showComments}
 		onShowAgent={termDock.available ? actions.showAgent : undefined}
-		suggesting={suggesting.current}
-		onToggleSuggest={canComment && (!session.isGuest || collabGuest.hostRecords) ? toggleSuggest : undefined}
+		editModeName={viewing.current ? 'viewing' : suggesting.current ? 'suggesting' : 'editing'}
+		onPickMode={canComment && (!session.isGuest || collabGuest.hostRecords) ? pickMode : undefined}
 		onTogglePdf={layout.togglePdfPane}
 		onSyncToCursor={layout.pdfPopout && !mainUnset ? syncToCursor : null}
 		syncTargetsPreview={guest ? guestTypstOffered : typstPreviewWanted}
@@ -211,13 +229,13 @@
 			<PreviewPane
 				width={layout.pdfPaneWidth}
 				{dockShrunk}
-				{guest}
-				guestPdf={session.guestPdf}
+				guest={paneGuest}
+				guestPdf={panePdf}
 				pdfFilename={compiler.pdfFilename}
 				{draft}
 				{typstPreviewHost}
 				{typstPreviewWanted}
-				{guestTypstOffered}
+				guestTypstOffered={paneTypstOffered}
 				{mainUnset}
 				{onPickMain}
 				onSyncToCursor={syncToCursor}
@@ -253,9 +271,9 @@
 		{/if}
 		{#if layout.pdfPaneOpen && layout.pdfPopout}
 			<PreviewPopout
-				{guest}
-				guestPdf={session.guestPdf}
-				{guestTypstOffered}
+				guest={paneGuest}
+				guestPdf={panePdf}
+				guestTypstOffered={paneTypstOffered}
 				{mainUnset}
 				{onPickMain}
 				pdfFilename={compiler.pdfFilename}

@@ -87,11 +87,13 @@ export class DiskSync {
 		const { text: disk, eol } = read;
 		const memory = t.toString();
 		const take = takeDiskChange(disk, b.baselineOf(rel), memory, b.hasPending(rel) || b.isDirty(rel));
+		const both = take.kind === 'conflict' ? b.overlapMerge?.(disk, b.baselineOf(rel), memory) : null;
 		if (take.kind === 'same') await b.hooks.recordStamp?.(abs);
 		else if (take.kind === 'adopt') {
 			b.adoptDisk(rel, disk, eol);
 			b.hooks.diskTaken?.(abs, disk);
 		} else if (take.kind === 'merge') b.applyMerge(rel, disk, take.edits);
+		else if (both) b.applyMerge(rel, disk, both);
 		else {
 			b.hold(rel);
 			this.conflicted.set(rel, disk);

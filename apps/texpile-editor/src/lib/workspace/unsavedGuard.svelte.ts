@@ -3,6 +3,7 @@
 import { basename } from '$lib/workspace/fileSystem';
 import type { FileWriter } from '$lib/buffers/fileWriter';
 import { promptAsk } from '$lib/modals/confirm.svelte';
+import { confirmMirrorLeave } from '$lib/mirror/mirrorLeave';
 import { m } from '$lib/paraglide/messages';
 
 export type UnsavedGuardDeps = {
@@ -17,6 +18,7 @@ export class UnsavedGuard {
 	/** resolves true to go on, false on Cancel. Save Anyway writes over whatever the disk holds, as IntelliJ's Keep
 	 *  Memory Changes does, so leaving never has to cost the edits; a file it still cannot write asks again */
 	async confirmLeave(): Promise<boolean> {
+		if (!(await confirmMirrorLeave())) return false;
 		await this.deps.writer.flushAndWait();
 		for (;;) {
 			const stranded = this.deps.writer.stranded();
