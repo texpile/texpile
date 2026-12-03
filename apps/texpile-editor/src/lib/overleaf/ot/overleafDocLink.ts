@@ -49,6 +49,7 @@ export type OverleafDocLinkOptions = {
 const TEXT_OT_TYPE = 'sharejs-text-ot';
 const RANGES_REFRESH_MS = 250;
 const UNTRACKED_WINDOW_MS = 5000;
+const SUGGEST_ORIGIN = Symbol('overleaf-suggest');
 
 /** keeps one Overleaf doc and one Y.Text equal, both ways */
 export class OverleafDocLink {
@@ -328,7 +329,7 @@ export class OverleafDocLink {
 		}
 		const rewrite = rewriteUnstorable(this.options.ytext, op, origin);
 		this.localText = applyOtOp(this.localText, rewrite.op);
-		ot.submit(rewrite.op, this.takesUntracked(rewrite.op));
+		ot.submit(rewrite.op, transaction.origin === SUGGEST_ORIGIN ? 'tracked' : this.takesUntracked(rewrite.op) ? 'untracked' : 'auto');
 		this.ranges = shiftRanges(this.ranges, rewrite.op);
 		this.options.onRanges?.();
 		if (rewrite.kinds.length) this.options.onRewrite?.(rewrite.kinds);
@@ -356,6 +357,17 @@ export class OverleafDocLink {
 	dropComment(threadId: string): void {
 		this.ranges = { ...this.ranges, comments: this.ranges.comments.filter((comment) => comment.id !== threadId) };
 		this.options.onRanges?.();
+	}
+
+	/** replaces `from`..`to` with `insert` as a tracked change, whatever the project tracks; false when the text moved on */
+	suggestEdit(from: number, to: number, insert: string): boolean {
+		const ytext = this.options.ytext;
+		if (this.phase === 'closed' || to > ytext.length) return false;
+		ytext.doc!.transact(() => {
+			if (to > from) ytext.delete(from, to - from);
+			if (insert) ytext.insert(from, insert);
+		}, SUGGEST_ORIGIN);
+		return true;
 	}
 
 	/** the next edit that puts `insert` into the text goes out on its own, untracked; a Reject puts words back without marking them */
@@ -421,7 +433,9 @@ export class OverleafDocLink {
 		this.reportedTooLarge = false;
 		const update = ot.nextUpdate(this.options.docId, this.socket.publicId);
 		if (!update) return;
-		this.inflightTracked = changesText(update.op) && !ot.inflightUntracked && (this.options.tracked?.() ?? false);
+		this.inflightTracked =
+			changesText(update.op) &&
+			(ot.inflightTracking === 'tracked' || (ot.inflightTracking === 'auto' && (this.options.tracked?.() ?? false)));
 		if (this.inflightTracked) update.meta = { tc: newTrackSeed() };
 		const socket = this.socket;
 		socket.emit('applyOtUpdate', [this.options.docId, update]).catch((error) => {

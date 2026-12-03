@@ -12,6 +12,8 @@ class MirrorStatus {
 	readOnly = $state(false);
 	/** the address of the remote the folder follows */
 	server = $state('');
+	/** the remote's own page for what the folder follows, '' when it has none */
+	projectUrl = $state('');
 	peers = $state<MirrorPeer[]>([]);
 	/** signs in to the remote again, when it asks for that */
 	signIn: (() => Promise<unknown>) | null = null;
@@ -22,6 +24,7 @@ class MirrorStatus {
 		this.error = '';
 		this.readOnly = false;
 		this.peers = [];
+		this.projectUrl = '';
 	}
 
 	end(): void {

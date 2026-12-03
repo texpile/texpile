@@ -82,6 +82,12 @@ export class OverleafRemote implements MirrorRemote {
 		return this.tree.byPath(path)?.id;
 	}
 
+	/** `path`'s `from`..`to` becomes `insert` as a tracked change; false when the doc is not open here */
+	suggestEdit(path: string, from: number, to: number, insert: string): boolean {
+		const id = this.idOfPath(path);
+		return !!id && (this.links.get(id)?.suggestEdit(from, to, insert) ?? false);
+	}
+
 	/** the main document Overleaf compiles, as a path */
 	get rootDocPath(): string | undefined {
 		const id = this.joined?.project.rootDoc_id;

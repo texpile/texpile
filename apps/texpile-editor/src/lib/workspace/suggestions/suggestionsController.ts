@@ -180,7 +180,7 @@ export class SuggestionsController {
 
 	private async recordAnchors(file: string, content: string): Promise<void> {
 		const state = this.states.get(file);
-		if (state?.text === content && state.placed.length) {
+		if (state?.text === content && state.placed.length && this.deps.compares()) {
 			const by = await this.deps.author();
 			this.deps.store.stage(...movedAnchorEvents(content, state.placed, this.deps.store.forFile(file), by));
 		}

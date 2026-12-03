@@ -88,7 +88,8 @@ export class WorkspaceComments {
 			},
 			liveAnchors: (text) => this.liveAnchors(text),
 			mode,
-			compares: () => !d.guest(),
+			// Overleaf records the suggestions of an Overleaf folder, as the host does a guest's
+			compares: () => !d.guest() && mirrorStatus.kind !== 'overleaf',
 			rewraps: () => d.modes.mode === 'visual' && hasVisualMode(d.kind()),
 			applyEdit: (edit) => this.applyEdit(edit),
 			markDecision: (seq) => this.markDecision(seq),
@@ -242,7 +243,8 @@ export class WorkspaceComments {
 	 *  collaborators' edits, recorded as they came */
 	async beforeWrite(absPath: string, content: string): Promise<void> {
 		await this.beforeSave(absPath, content);
-		await this.ctl.syncAnchorsToText(absPath, content);
+		// Overleaf moves its threads with the text and the log takes their places from it
+		if (mirrorStatus.kind !== 'overleaf') await this.ctl.syncAnchorsToText(absPath, content);
 	}
 
 	async beforeSave(absPath: string, content: string): Promise<void> {

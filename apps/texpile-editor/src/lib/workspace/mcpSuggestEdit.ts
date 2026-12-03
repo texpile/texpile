@@ -5,6 +5,7 @@ import { relativeTo } from '$lib/comments/store.svelte';
 import { dialectOfPath } from '$lib/comments/anchor';
 import { lineOf } from '$lib/comments/anchorLocate';
 import { collabHost } from '$lib/collab/hostStore.svelte';
+import { mirrorSuggest } from '$lib/mirror/mirrorSuggest';
 import { projectIntelStore } from '$lib/stores/projectIntel';
 import { agentEditProblem, knownCiteKeys } from '$lib/ai/agentEditGuard';
 import { authorOf, fail, locate, NO_LOG, readTarget, relOf, str, type Args, type McpCommentDeps } from './mcpComments';
@@ -37,6 +38,12 @@ export async function suggestEditPayload(deps: McpCommentDeps, a: Args) {
 	const problem = agentEditProblem(dialectOfPath(rel), found, replacement, known);
 	if (problem && 'invented' in problem) return fail(`it cites ${problem.invented.join(', ')}, which the bibliography does not have`);
 	if (problem) return fail(`it drops \\label{${problem.lost.join('}, \\label{')}}, which references may point at`);
+	// the remote keeps the suggestion and the log takes it back from there, without a note
+	if (mirrorSuggest.edit) {
+		if (!mirrorSuggest.edit(rel, loc.from, loc.to, replacement))
+			return fail('the editor did not take the edit; the text may have changed meanwhile');
+		return { ok: true, file: rel, line: lineOf(target.src.text, loc.from), tracked: true };
+	}
 	const id = await ctl.suggestions.suggestAs(authorOf(a), { from: loc.from, to: loc.to, insert: replacement }, str(a.note)?.trim() ?? '');
 	if (!id) return fail('the editor did not take the edit; the text may have changed meanwhile');
 	return { ok: true, suggestion: id, file: rel, line: lineOf(target.src.text, loc.from) };

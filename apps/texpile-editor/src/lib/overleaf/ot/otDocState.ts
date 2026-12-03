@@ -17,14 +17,16 @@ type LastUpdate = {
 	before?: { serverText: string; inflight: OtOp | null; queue: PendingSegment[]; applied: OtOp };
 };
 
-/** local edits that go out as one update; an untracked one is not marked as a tracked change */
-type PendingSegment = { op: OtOp; untracked: boolean };
+/** whether an update is marked as a tracked change: `auto` follows the project's setting */
+export type OtTracking = 'auto' | 'tracked' | 'untracked';
+
+/** local edits that go out as one update */
+type PendingSegment = { op: OtOp; tracking: OtTracking };
 
 /** one doc's OT client: the server text at `version`, one op in flight and the local edits made since */
 export class OtDocState {
 	inflight: OtOp | null = null;
-	/** whether the inflight op goes out untracked */
-	inflightUntracked = false;
+	inflightTracking: OtTracking = 'auto';
 	// local edits made since, in order; neighbours of one kind are one op
 	private queue: PendingSegment[] = [];
 	// every connection the inflight op went out on; an update from one of them is that op coming back
@@ -47,11 +49,11 @@ export class OtDocState {
 		return !this.inflight && !this.pending?.length;
 	}
 
-	submit(op: OtOp, untracked = false): void {
+	submit(op: OtOp, tracking: OtTracking = 'auto'): void {
 		if (!op.length) return;
 		const last = this.queue[this.queue.length - 1];
-		if (last && last.untracked === untracked) last.op = composeOtOps(last.op, op);
-		else this.queue.push({ op, untracked });
+		if (last && last.tracking === tracking) last.op = composeOtOps(last.op, op);
+		else this.queue.push({ op, tracking });
 		if (this.last) this.last.before = undefined;
 	}
 
@@ -66,7 +68,7 @@ export class OtDocState {
 			const next = this.queue.shift();
 			if (!next) return null;
 			this.inflight = next.op;
-			this.inflightUntracked = next.untracked;
+			this.inflightTracking = next.tracking;
 			if (this.last) this.last.before = undefined;
 		}
 		const update: OverleafOutgoingUpdate = { doc: docId, op: this.inflight, v: this.version };

@@ -20,6 +20,7 @@ import { suggesting } from '$lib/comments/activeSuggestions.svelte';
 import { overleafErrorText } from '$lib/overleaf/ui/overleafErrorText';
 import { mirrorDownloads } from '$lib/mirror/mirrorDownloads.svelte';
 import { mirrorLeave } from '$lib/mirror/mirrorLeave';
+import { mirrorSuggest } from '$lib/mirror/mirrorSuggest';
 import { disposeWhenLeft } from '$lib/mirror/tempFolder';
 import { lockComments, mirrorFolderSide, type WorkspaceMirrorDeps } from './mirrorFolderSide';
 
@@ -75,6 +76,7 @@ export function attachWorkspaceMirror(d: WorkspaceMirrorDeps): void {
 				if (config?.kind !== 'overleaf' || closed) return;
 				mirrorStatus.begin(config.kind);
 				mirrorStatus.server = config.server;
+				mirrorStatus.projectUrl = `${config.server.replace(/\/+$/, '')}/project/${config.projectId}`;
 				mirrorStatus.signIn = async () => {
 					const account = await window.texpileOverleaf?.signIn(config.server).catch(() => null);
 					if (closed || !account) return;
@@ -127,6 +129,7 @@ export function attachWorkspaceMirror(d: WorkspaceMirrorDeps): void {
 			remoteBuild.current = build;
 			if (compileConfig.current.latex.liveMode) projectConfigSync.setLiveMode(root, false);
 			active = remote;
+			mirrorSuggest.edit = (rel, from, to, insert) => remote.suggestEdit(rel, from, to, insert);
 			buffers.awareness.on('change', onAwareness);
 			await made.start();
 			mirrorStatus.readOnly = made.remote.readOnly;
@@ -138,6 +141,7 @@ export function attachWorkspaceMirror(d: WorkspaceMirrorDeps): void {
 			active = null;
 			const stopped = mirror?.stop();
 			mirrorLeave.unconfirmed = null;
+			mirrorSuggest.edit = null;
 			mirrorDownloads.whenIdle = null;
 			mirrorDownloads.pending = new Set();
 			remoteBuild.current = null;
