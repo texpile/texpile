@@ -27,6 +27,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: Backspace not deleting a fully selected table (by @louisqli)
 - fix: bottom of tall equations cut off in the visual editor (by @louisqli)
 - fix: equation lines with fractions drawn too close together (by @louisqli)
+- fix: copying a whole multi-line equation joining its lines (by @louisqli)
 
 ## [2.1.0] - 2026-11-29
 
