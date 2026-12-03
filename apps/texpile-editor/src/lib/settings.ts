@@ -157,7 +157,7 @@ const DEFAULTS: AppSettings = {
 	commentPill: true,
 	sourceLineWrap: true,
 	visualJustify: true,
-	visualHyphenate: true,
+	visualHyphenate: false,
 	textFont: '',
 	smartPaste: true,
 	typstPreviewFollow: false,

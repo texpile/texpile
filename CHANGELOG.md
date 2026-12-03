@@ -5,6 +5,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 ## [Unreleased]
 
+- fix: visual editor hyphenation off by default (by @louisqli)
 - fix: suggestion in a Markdown table code span covering the whole span after reopening (by @louisqli)
 - fix: visual editor showing a sideways scrollbar with nothing to scroll (by @louisqli)
 - fix: comment cards missing in the visual editor after editing in source (by @louisqli)
