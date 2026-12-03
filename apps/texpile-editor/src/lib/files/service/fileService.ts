@@ -6,6 +6,7 @@ import { FileChangesEvent, type FileChange } from '../changes/fileChanges';
 import { FileOperationEvent, type FileOperation } from '../changes/fileOperations';
 import { fileUriOf } from '../identity/fileUris';
 import { extUri } from '../identity/extUri';
+import { memoryFiles } from './memoryFiles';
 import type { URI } from 'vscode-uri';
 
 type Listener<E> = (e: E) => void;
@@ -87,6 +88,8 @@ export class FileService {
 	}
 
 	readText(path: string): Promise<string> {
+		const held = memoryFiles.bytes(path);
+		if (held) return Promise.resolve(new TextDecoder().decode(held));
 		return this.providerFor(path).readText(path);
 	}
 
@@ -96,6 +99,8 @@ export class FileService {
 
 	/** raw bytes, for the text or binary sniff; `root` is the open folder the file belongs to */
 	readBytes(path: string, root: string): Promise<Uint8Array> {
+		const held = memoryFiles.bytes(path);
+		if (held) return Promise.resolve(held);
 		const p = this.providerFor(path);
 		if (!p.readBytes) throw new Error(`no bytes for ${path}`);
 		return p.readBytes(path, root);
@@ -106,6 +111,8 @@ export class FileService {
 	}
 
 	stat(path: string): Promise<{ exists: boolean; mtimeMs: number; size: number; isDirectory?: boolean }> {
+		const held = memoryFiles.stat(path);
+		if (held) return Promise.resolve(held);
 		return this.providerFor(path).stat(path);
 	}
 
@@ -114,6 +121,8 @@ export class FileService {
 	}
 
 	fileUrl(path: string): string {
+		const held = memoryFiles.url(path);
+		if (held) return held;
 		return this.providerFor(path).fileUrl(path);
 	}
 

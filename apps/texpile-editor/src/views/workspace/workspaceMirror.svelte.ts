@@ -21,6 +21,7 @@ import { overleafErrorText } from '$lib/overleaf/ui/overleafErrorText';
 import { mirrorDownloads } from '$lib/mirror/mirrorDownloads.svelte';
 import { mirrorLeave } from '$lib/mirror/mirrorLeave';
 import { mirrorSuggest } from '$lib/mirror/mirrorSuggest';
+import { memoryFiles } from '$lib/files/service/memoryFiles';
 import { disposeWhenLeft } from '$lib/mirror/tempFolder';
 import { lockComments, mirrorFolderSide, type WorkspaceMirrorDeps } from './mirrorFolderSide';
 
@@ -145,6 +146,7 @@ export function attachWorkspaceMirror(d: WorkspaceMirrorDeps): void {
 			mirrorDownloads.whenIdle = null;
 			mirrorDownloads.pending = new Set();
 			remoteBuild.current = null;
+			memoryFiles.clear();
 			mirrorStatus.end();
 			collabHost.readOnly = false;
 			lockComments(d, false);

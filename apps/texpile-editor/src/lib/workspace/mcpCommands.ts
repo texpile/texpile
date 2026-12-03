@@ -1,6 +1,7 @@
 // Renderer end of the MCP tools: answering requests main cannot serve from its state cache, and
 // carrying out the steer commands. The comment tools (mcpComments.ts) write the comment log only; the one
 // change to a document is suggest_edit (mcpSuggestEdit.ts), which lands as a suggestion.
+import { memoryFiles } from '$lib/files/service/memoryFiles';
 import { browser } from '$lib/runtime';
 import { fileMode } from './fileMode.svelte';
 import { workspaceRoot, isDirty, mainFile, texFiles, effectiveCompileFormat } from './workspaceStore';
@@ -128,7 +129,8 @@ function diagnosticsPayload(deps: McpCommandDeps) {
 		status: parsedLog.status,
 		// which log this describes and when it was written. everything below - the counts, and
 		// status.pages especially - belongs to THAT run, not necessarily the last one the user watched
-		logPath: root ? relativeTo(root, parsedLog.logPath) : parsedLog.logPath,
+		// a remote compile's log is held in the app, with no file to read
+		logPath: memoryFiles.has(parsedLog.logPath) ? null : root ? relativeTo(root, parsedLog.logPath) : parsedLog.logPath,
 		logWrittenAt: publishedAt(),
 		// so a truncated list does not read as "that was all of them"
 		errorCount: parsedLog.errors.length,
@@ -243,7 +245,7 @@ function compileConfigPayload(deps: McpCommandDeps) {
 		// the live engine builds in _draft beside the main file's base; the Typst preview writes no PDF
 		pdfPath: draftBase
 			? rel(`${draftBase}/_draft/draft.pdf`)
-			: mode === 'typst-preview'
+			: mode === 'typst-preview' || mode === 'remote'
 				? null
 				: rel(expectedPdfPath(cmd, root, main, ov.pdf)),
 		logPath: mode === 'terminal' ? rel(expectedLogPath(cmd, root, main, ov)) : null,
@@ -331,7 +333,7 @@ const COMPILE_NOTES = {
 	'typst-preview':
 		'Typst preview: this opened the Preview pane, which renders on every change through tinymist. Nothing runs to an end and no PDF is written; get_diagnostics holds the current problems.',
 	remote:
-		'Remote mode: this folder mirrors an online project, which compiles it there. Poll get_diagnostics until compiling is false; the PDF and log land in the folder as a local compile leaves them.',
+		'Remote mode: this folder mirrors an online project, which compiles it there. Poll get_diagnostics until compiling is false. The PDF shows in the preview and the log is read into get_diagnostics; neither is written to the folder.',
 	terminal:
 		'Terminal mode: runs the configured compile command in the Compile shell. Poll get_diagnostics until compiling is false; that same reply already contains the results of this run (even when latexmk found the build up to date and re-ran nothing).'
 } as const;

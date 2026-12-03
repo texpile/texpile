@@ -23,7 +23,7 @@ import {
 import type { CompileDeps } from './compileDeps';
 import { CompileWatchers } from './compileWatchers';
 import { remoteBuild, type RemoteBuild } from '$lib/mirror/remoteBuild.svelte';
-import { remoteOutputPath, writeRemoteOutputs } from './remoteCompileOutputs';
+import { holdRemoteOutputs, remoteOutputPath } from './remoteCompileOutputs';
 
 export { relFromRoot, resolveCompileCommand, resolveFormatCommand } from './compileResolve';
 export type { CompileDeps } from './compileDeps';
@@ -314,7 +314,7 @@ export class CompilePipeline {
 			await this.deps.flushSaves();
 			const out = await remote.compile(relFromRoot(main, root));
 			if (gen !== this.compileGen) return;
-			await writeRemoteOutputs(out, pdfPath, logPath);
+			holdRemoteOutputs(out, pdfPath, logPath);
 			if (out.log?.byteLength) await this.publishLogDiagnostics(logPath, Date.now(), null);
 			const pdf = await this.deps.stat(pdfPath);
 			if (out.pdf?.byteLength && pdf.exists) this.showCompiledPdf(pdfPath, pdf.mtimeMs);
@@ -488,7 +488,8 @@ export class CompilePipeline {
 	// shown so the poller and finalizeCompile can't reload it twice
 	private showCompiledPdf(pdfPath: string, mtimeMs: number) {
 		void this.deps.getSession().pushPdf(pdfPath); // shared session: guests get the fresh bytes
-		const url = this.deps.fileUrl(pdfPath) + '&t=' + Math.round(mtimeMs); // cache-bust so it reloads
+		const file = this.deps.fileUrl(pdfPath);
+		const url = file.startsWith('blob:') ? file : file + '&t=' + Math.round(mtimeMs); // cache-bust so it reloads
 		if (pdfStore.current === url) return;
 		this.pdfFilename = basename(pdfPath);
 		pdfStore.current = url;
