@@ -84,6 +84,8 @@ export type AppSettings = {
 	latexindentArgs: string;
 	/** typstyle's own flags for Format Document; tinymist takes the ones typstyleArgs.ts reads */
 	typstyleArgs: string;
+	/** a JSON object of tinymist server settings, laid over Texpile's own */
+	tinymistSettings: string;
 	/** the Zotero citation picker (Insert menu, palette, topbar). On by default: it only probes
 	 *  Zotero when invoked, so leaving it available costs nothing until it is used. */
 	zoteroEnabled: boolean;
@@ -167,6 +169,7 @@ const DEFAULTS: AppSettings = {
 	typstPreviewFollow: false,
 	latexindentArgs: '',
 	typstyleArgs: '',
+	tinymistSettings: '',
 	zoteroEnabled: true,
 	citeByDoiEnabled: true,
 	editorKeymap: 'default',

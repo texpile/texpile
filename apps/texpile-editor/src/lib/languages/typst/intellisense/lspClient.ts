@@ -18,7 +18,8 @@ import { mainFile } from '$lib/workspace/workspaceStore';
 import { applyTextEdits, type LspTextEdit } from './textEdits';
 import { normalizeCompletionJson } from './completion/completionNormalize';
 import { TypstWorkspace } from './typstWorkspace';
-import { typstyleIndent, typstyleSettings } from './typstyleArgs';
+import { typstyleIndent } from './typstyleArgs';
+import { allTinymistSettings, pushTinymistSettings, setExportOutputPath } from './tinymistSettings';
 
 // @codemirror/lsp-client caps its SIGNATURE tooltips but not its hover tooltips, and tinymist's
 // hover for a builtin is the function's whole documentation page - unconstrained, that renders
@@ -102,7 +103,7 @@ function withInitializationOptions(message: string): string {
 	if (!message.includes('"initialize"')) return message;
 	const msg = JSON.parse(message) as { method?: string; params?: Record<string, unknown> };
 	if (msg.method !== 'initialize') return message;
-	return JSON.stringify({ ...msg, params: { ...msg.params, initializationOptions: { ...serverSettings, ...typstyleSettings() } } });
+	return JSON.stringify({ ...msg, params: { ...msg.params, initializationOptions: allTinymistSettings() } });
 }
 
 type Session = {
@@ -193,25 +194,18 @@ observe(
 	}
 );
 
-/**
- * Texpile's tinymist settings, sent WHOLE on every push.
- *
- * tinymist does not merge a didChangeConfiguration into what it has: every key a push leaves out
- * goes back to its default (config.rs, `update_by_map`). A push of the export path alone turned the
- * formatter off, and one of the formatter alone forgot the export path - so every push goes through
- * pushSettings, with all of them.
- */
-const serverSettings: {
-	/** tinymist ships with the formatter disabled; typstyle is the one its VS Code extension binds */
-	formatterMode: 'typstyle';
-	// no lint: in tinymist 0.15 its jobs deadlock the thread pool and compiles stop until a restart (issue 166)
-	/** where an export writes; set per export (see typstClientForExport) */
-	outputPath?: string;
-} = { formatterMode: 'typstyle' };
-
-function pushSettings(client: LSPClient): void {
-	client.notification('workspace/didChangeConfiguration', { settings: { ...serverSettings, ...typstyleSettings() } });
+function withRunningClient(run: (client: LSPClient) => void): void {
+	const s = session;
+	if (!s) return;
+	void s.started.then((ok) => {
+		if (ok && session === s) void s.client.initializing.then(() => run(s.client));
+	});
 }
+
+observe(
+	() => [settings.current.tinymistSettings, settings.current.typstyleArgs],
+	() => withRunningClient(pushTinymistSettings)
+);
 
 /**
  * Make the folder's main file tinymist's entry, whichever file is open.
@@ -238,13 +232,7 @@ function pinMain(client: LSPClient, main: string | null): void {
 // server. Module level for the same reason as the tool-folder watch above.
 observe(
 	() => mainFile.current,
-	(main) => {
-		const s = session;
-		if (!s) return;
-		void s.started.then((ok) => {
-			if (ok && session === s) void s.client.initializing.then(() => pinMain(s.client, main));
-		});
-	}
+	(main) => withRunningClient((client) => pinMain(client, main))
 );
 
 /**
@@ -357,7 +345,7 @@ export async function formatTypstDocument(root: string | null, file: string, tex
 		// worded as main words a missing program, so Format offers the install rather than an error
 		if (!client) throw new Error((await tinymistResolved()) ? 'tinymist is not available' : 'tinymist was not found on PATH.');
 		await client.initializing;
-		pushSettings(client);
+		pushTinymistSettings(client);
 		const uri = fileUri(file);
 		// the server formats its own copy of the document, so a copy no source editor keeps in step is given the text first
 		const workspace = workspaceOf(client);
@@ -447,8 +435,8 @@ export async function renameTypstSymbol(
 export async function typstClientForExport(root: string | null, outputPath: string): Promise<LSPClient | null> {
 	const client = await typstClient(root);
 	if (!client) return null;
-	serverSettings.outputPath = outputPath;
-	pushSettings(client);
+	setExportOutputPath(outputPath);
+	pushTinymistSettings(client);
 	client.sync(); // the last keystrokes may still be waiting on a sync debounce
 	return client;
 }

@@ -38,6 +38,7 @@ const DEFAULT_SETTINGS = {
 	typstPreviewFollow: false,
 	latexindentArgs: '', // added before the file when Format Document runs latexindent
 	typstyleArgs: '', // typstyle's flags; the renderer hands tinymist the ones it takes
+	tinymistSettings: '', // a JSON object of tinymist server settings
 	editorKeymap: 'default', // modal keybindings for the source editor: 'default' | 'vim' | 'emacs'
 	foldOnOpen: 'off', // what the source editor folds when a file first opens: 'off' | 'floats' | 'equations' | 'environments' | 'everything'
 	uiLocale: 'en', // UI display language, not the LaTeX document language. Overridden per-read by

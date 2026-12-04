@@ -178,6 +178,7 @@ const STATIC_ROWS = [
 	},
 
 	{ id: 'typstyle-args', tab: 'typst', label: () => m.prefs_typstyle_args(), note: () => m.prefs_typstyle_args_note() },
+	{ id: 'tinymist-settings', tab: 'typst', label: () => m.prefs_tinymist_settings(), note: () => m.prefs_tinymist_settings_note() },
 
 	{ id: 'snippets-folder', tab: 'snippets', label: () => m.prefs_snippets_project(), note: () => m.prefs_snippets_project_note() },
 	{ id: 'snippets-global', tab: 'snippets', label: () => m.prefs_snippets_global(), note: () => m.prefs_snippets_global_note() },
