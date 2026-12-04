@@ -1,6 +1,5 @@
 import type { LSPClient } from '@codemirror/lsp-client';
 import { settings } from '$lib/settings';
-import { typstyleSettings } from './typstyleArgs';
 
 export function readTinymistSettings(text: string): { settings: Record<string, unknown>; valid: boolean } {
 	if (!text.trim()) return { settings: {}, valid: true };
@@ -29,12 +28,11 @@ const serverSettings: {
 	outputPath?: string;
 } = { formatterMode: 'typstyle' };
 
-// the user's tinymist settings win over the typstyle arguments; an export keeps its own outputPath
+// the user's tinymist settings win over Texpile's own; an export keeps its own outputPath
 export function allTinymistSettings(): Record<string, unknown> {
 	const { outputPath, ...own } = serverSettings;
 	return {
 		...own,
-		...typstyleSettings(),
 		...readTinymistSettings(settings.current.tinymistSettings ?? '').settings,
 		...(outputPath ? { outputPath } : {})
 	};
@@ -46,4 +44,9 @@ export function pushTinymistSettings(client: LSPClient): void {
 
 export function setExportOutputPath(outputPath: string): void {
 	serverSettings.outputPath = outputPath;
+}
+
+export function tinymistIndent(): number {
+	const size = allTinymistSettings().formatterIndentSize;
+	return typeof size === 'number' && size > 0 ? size : 2;
 }

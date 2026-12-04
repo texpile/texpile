@@ -18,8 +18,7 @@ import { mainFile } from '$lib/workspace/workspaceStore';
 import { applyTextEdits, type LspTextEdit } from './textEdits';
 import { normalizeCompletionJson } from './completion/completionNormalize';
 import { TypstWorkspace } from './typstWorkspace';
-import { typstyleIndent } from './typstyleArgs';
-import { allTinymistSettings, pushTinymistSettings, setExportOutputPath } from './tinymistSettings';
+import { allTinymistSettings, pushTinymistSettings, setExportOutputPath, tinymistIndent } from './tinymistSettings';
 
 // @codemirror/lsp-client caps its SIGNATURE tooltips but not its hover tooltips, and tinymist's
 // hover for a builtin is the function's whole documentation page - unconstrained, that renders
@@ -351,7 +350,7 @@ export async function formatTypstDocument(root: string | null, file: string, tex
 			const edits = await client.request<
 				{ textDocument: { uri: string }; options: { tabSize: number; insertSpaces: boolean } },
 				LspTextEdit[] | null
-			>('textDocument/formatting', { textDocument: { uri }, options: { tabSize: typstyleIndent(), insertSpaces: true } });
+			>('textDocument/formatting', { textDocument: { uri }, options: { tabSize: tinymistIndent(), insertSpaces: true } });
 			// null/empty means "already formatted", which is a success, not a failure
 			if (!Array.isArray(edits) || edits.length === 0) return text;
 			return applyTextEdits(text, edits);

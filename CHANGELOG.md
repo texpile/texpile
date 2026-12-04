@@ -8,7 +8,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: close button on the PDF preview (by @louisqli)
 - feat: PDF preview remembers its zoom and keeps fit width (by @louisqli)
 - feat: window size and position restored on launch (by @louisqli)
-- feat: arguments for latexindent and typstyle in Preferences (by @louisqli)
+- feat: arguments for latexindent in Preferences (by @louisqli)
 - feat: tinymist settings in Preferences (by @louisqli)
 - fix: visual editor hyphenation off by default (by @louisqli)
 - fix: suggestion in a Markdown table code span covering the whole span after reopening (by @louisqli)

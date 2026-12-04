@@ -37,7 +37,6 @@ const DEFAULT_SETTINGS = {
 	smartPaste: true, // formatting, tables and Markdown from other apps come in converted on paste
 	typstPreviewFollow: false,
 	latexindentArgs: '', // added before the file when Format Document runs latexindent
-	typstyleArgs: '', // typstyle's flags; the renderer hands tinymist the ones it takes
 	tinymistSettings: '', // a JSON object of tinymist server settings
 	editorKeymap: 'default', // modal keybindings for the source editor: 'default' | 'vim' | 'emacs'
 	foldOnOpen: 'off', // what the source editor folds when a file first opens: 'off' | 'floats' | 'equations' | 'environments' | 'everything'

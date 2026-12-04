@@ -82,8 +82,6 @@ export type AppSettings = {
 	typstPreviewFollow: boolean;
 	/** words added before the file when Format Document runs latexindent. Main reads it, see electron/src/fs/formatLatex.ts */
 	latexindentArgs: string;
-	/** typstyle's own flags for Format Document; tinymist takes the ones typstyleArgs.ts reads */
-	typstyleArgs: string;
 	/** a JSON object of tinymist server settings, laid over Texpile's own */
 	tinymistSettings: string;
 	/** the Zotero citation picker (Insert menu, palette, topbar). On by default: it only probes
@@ -168,7 +166,6 @@ const DEFAULTS: AppSettings = {
 	smartPaste: true,
 	typstPreviewFollow: false,
 	latexindentArgs: '',
-	typstyleArgs: '',
 	tinymistSettings: '',
 	zoteroEnabled: true,
 	citeByDoiEnabled: true,
