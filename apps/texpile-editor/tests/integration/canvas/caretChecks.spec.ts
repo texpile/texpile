@@ -14,7 +14,8 @@ const sections = Array.from(
 );
 const TITLED = `\\documentclass{article}\n\\title{T}\n\\begin{document}\n\\maketitle\n\n${sections.join('\n\n')}\n\\end{document}\n`;
 const texpile = useTexpile({
-	files: { [FIXTURE]: fs.readFileSync(path.join(import.meta.dirname, 'caretChecks.tex'), 'utf8'), 'titled.tex': TITLED }
+	files: { [FIXTURE]: fs.readFileSync(path.join(import.meta.dirname, 'caretChecks.tex'), 'utf8'), 'titled.tex': TITLED },
+	settings: { visualHyphenate: true }
 });
 
 type SelectionJson = { type: string; anchor?: number; head?: number; pos?: number };
