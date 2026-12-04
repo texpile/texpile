@@ -19,7 +19,7 @@
 
 {#if picker.account}
 	{@const { name, email } = picker.account}
-	<div class="bg-surface-100-900 rounded-base mb-3 flex items-center gap-3 p-2.5">
+	<div class="mb-3 flex items-center gap-3">
 		<InitialAvatar name={name || email} class="size-8 text-sm" />
 		<div class="min-w-0 flex-1">
 			<p class="truncate text-sm font-medium">{name || email}</p>
