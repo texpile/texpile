@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PrefsRowId } from '../search/prefsRows';
 	import PrefsRow from './PrefsRow.svelte';
+	import CodeMirrorLatex from '$lib/components/CodeMirrorLatex.svelte';
 	import { m } from '$lib/paraglide/messages';
 
 	type Props = {
@@ -11,18 +12,27 @@
 		onChange: (value: string) => void;
 	};
 	const props: Props = $props();
+
+	let typed = $derived(props.value);
 </script>
 
 <PrefsRow id={props.id}>
 	{#snippet children(def)}
-		<textarea
-			class="textarea w-64 resize-y font-mono text-xs"
-			rows="3"
-			spellcheck="false"
-			aria-label={def.label()}
-			placeholder={props.placeholder}
-			value={props.value}
-			onchange={(e) => props.onChange(e.currentTarget.value.trim())}></textarea>
+		<!-- saved on leaving the field, because each saved change restarts the server -->
+		<div
+			class="textarea h-32 w-64 overflow-hidden p-0 font-mono text-xs"
+			onfocusout={() => {
+				if (typed.trim() !== props.value) props.onChange(typed.trim());
+			}}
+		>
+			<CodeMirrorLatex
+				value={props.value}
+				language="json"
+				label={def.label()}
+				placeholder={props.placeholder}
+				onValueChange={(v) => (typed = v)}
+			/>
+		</div>
 	{/snippet}
 	{#snippet below()}
 		{#if !props.valid}
