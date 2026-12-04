@@ -1,8 +1,12 @@
 import { getContext, setContext } from 'svelte';
+import type { PdfFit } from './PDFViewerCore';
 
 const PDF_VIEWER_CONTEXT_KEY = Symbol('pdf-viewer');
 
 export type PdfSource = string | ArrayBuffer | Uint8Array | Blob;
+
+/** a fixed scale, or a fit that follows the pane */
+export type PdfZoom = number | PdfFit;
 
 export enum PresentationModeState {
 	UNKNOWN = 0,
@@ -18,6 +22,8 @@ export type PdfViewerState = {
 	currentPage: number;
 
 	scale: number;
+	/** the scale follows the pane while set */
+	fit: PdfFit | null;
 	rotation: number;
 
 	searchQuery: string;
@@ -77,6 +83,7 @@ export type PdfViewerContext = {
 	activeView: PdfView | null;
 	_attachView: () => PdfViewHandle;
 	_onerror?: (error: string) => void;
+	_onzoom?: (zoom: PdfZoom) => void;
 	// internal: stores a copy of binary data for download (PDF.js detaches ArrayBuffers)
 	_setSrcDataForDownload: (bytes: ArrayBuffer | null) => void;
 };

@@ -10,13 +10,15 @@
 	import { pdfFindToggle } from '$lib/stores/editorStore';
 	import { pdfViewFind } from './pdfViewFind';
 	import { resizeCover } from '$lib/resizing/resizeCover';
-	import { PictureInPicture2, X } from '@lucide/svelte';
+	import { X } from '@lucide/svelte';
+	import PreviewPaneButtons from './PreviewPaneButtons.svelte';
 	import PdfSplitViews from './PdfSplitViews.svelte';
 	import PdfViewScope from '$lib/pdf-view/PdfViewScope.svelte';
 	import { tip } from '$lib/components/tooltip.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { savePdfBytes } from '$lib/workspace/fileSystem';
 	import { layout, updateLayout } from '$lib/storage/layout';
+	import { rememberPdfZoom } from './zoom/rememberPdfZoom';
 	import { pagesInverted } from './invertColors/pagesInverted';
 	import { untrack, type Snippet } from 'svelte';
 	import { editorGroups } from '$lib/workspace/groups/editorGroups.svelte';
@@ -31,6 +33,8 @@
 		label?: string;
 		/** move the preview into its own window; null in the popped-out body, which needs no button */
 		onPopout?: (() => void) | null;
+		/** hide the docked pane */
+		onClose?: (() => void) | null;
 		/** where this viewer sits: the docked preview pane (its bar is the pane's only row and stands
 		 *  in for a tab strip), a .pdf opened as a file in the editor column (under the tabs, beside the
 		 *  preview divider), or the popped-out window */
@@ -38,7 +42,7 @@
 		/** the project's controls (Compile and the rest), at the start of the top view's bar */
 		controls?: Snippet;
 	};
-	let { filename, src, onPageClick, label, onPopout, placement = 'window', controls }: Props = $props();
+	let { filename, src, onPageClick, label, onPopout, onClose, placement = 'window', controls }: Props = $props();
 	const asTabStrip = $derived(placement === 'pane');
 	const inEditor = $derived(placement === 'file');
 	// the preview splits; a .pdf opened as a tab is a file like any other
@@ -159,11 +163,7 @@
 <!-- pinned outside the collapsing groups: the one control that is not a viewer setting must not
      disappear into the "..." when the pane narrows -->
 {#snippet trailing()}
-	{#if onPopout}
-		<button onclick={() => onPopout?.()} use:tip={m.wsview_popout_preview()} aria-label={m.wsview_popout_preview()}>
-			<PictureInPicture2 size={16} />
-		</button>
-	{/if}
+	{#if onPopout}<PreviewPaneButtons {onPopout} {onClose} />{/if}
 {/snippet}
 
 <!-- where the top bar has the popout, so the two bars line up -->
@@ -194,7 +194,14 @@
 {#if pdfSource && !error}
 	<div class="flex h-full w-full flex-col">
 		<!-- the viewer holds the bytes but not the native bridge, so the save dialog is injected here -->
-		<PdfViewer src={pdfSource} documentKey={docKey} downloadFilename={filename} onSavePdf={savePdfBytes}>
+		<PdfViewer
+			src={pdfSource}
+			documentKey={docKey}
+			downloadFilename={filename}
+			onSavePdf={savePdfBytes}
+			zoom={layout.current.pdfZoom}
+			onzoom={rememberPdfZoom}
+		>
 			{@render toolbar(0)}
 			<PdfActionsBridge onActions={(a) => (actions = a)} />
 			<PdfSplitViews

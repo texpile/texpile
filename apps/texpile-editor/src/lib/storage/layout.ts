@@ -42,6 +42,8 @@ export type LayoutState = {
 	pdfSplit: boolean;
 	/** the top view's share of the split preview (0..1) */
 	pdfSplitFraction: number;
+	/** the zoom the PDF viewer last had, which the next one opens at */
+	pdfZoom: number | 'width' | 'page';
 	/** editor text zoom (1 = 100%); distinct from settings.uiZoom, the whole-window factor */
 	editorZoom: number;
 	/** render the editor in a paper-like container */
@@ -76,6 +78,7 @@ const DEFAULTS: LayoutState = {
 	pdfDarkPagesInLight: false,
 	pdfSplit: false,
 	pdfSplitFraction: 0.5,
+	pdfZoom: 'width',
 	editorZoom: 1,
 	pageView: false,
 	previewVisible: true,

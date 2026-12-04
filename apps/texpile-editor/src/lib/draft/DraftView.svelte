@@ -5,7 +5,8 @@
 	import { tip } from '$lib/components/tooltip.svelte';
 	import { untrack, type Snippet } from 'svelte';
 	import { fade } from 'svelte/transition';
-	import { ZoomIn, ZoomOut, MoveHorizontal, ChevronUp, ChevronDown, Crosshair, Download, PictureInPicture2 } from '@lucide/svelte';
+	import { ZoomIn, ZoomOut, MoveHorizontal, ChevronUp, ChevronDown, Crosshair, Download } from '@lucide/svelte';
+	import PreviewPaneButtons from '$lib/preview/PreviewPaneButtons.svelte';
 	import PreviewToolbar, { type PreviewToolbarPlace } from '$lib/preview/PreviewToolbar.svelte';
 	import PageField from '$lib/preview/zoom/PageField.svelte';
 	import ColorVisionMenu from '$lib/preview/colorVision/ColorVisionMenu.svelte';
@@ -44,6 +45,8 @@
 		asTabStrip?: boolean;
 		/** move the preview into its own window; null in the popped-out body, which needs no button */
 		onPopout?: (() => void) | null;
+		/** hide the docked pane */
+		onClose?: (() => void) | null;
 		/** the project's controls, at the start of the bar as on the PDF's; the status then gives way first */
 		controls?: Snippet;
 	};
@@ -59,6 +62,7 @@
 		paused = false,
 		asTabStrip = true,
 		onPopout = null,
+		onClose = null,
 		controls
 	}: Props = $props();
 
@@ -218,9 +222,7 @@
 		<ColorVisionMenu {place} />
 	{/snippet}
 	{#snippet popout()}
-		<button onclick={() => onPopout?.()} use:tip={m.wsview_popout_preview()} aria-label={m.wsview_popout_preview()}>
-			<PictureInPicture2 size={16} />
-		</button>
+		{#if onPopout}<PreviewPaneButtons {onPopout} {onClose} />{/if}
 	{/snippet}
 	<!-- the same row as the PDF viewer's, with the engine status where the file name would be -->
 	<PreviewToolbar

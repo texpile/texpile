@@ -18,6 +18,7 @@ import { mainFile } from '$lib/workspace/workspaceStore';
 import { applyTextEdits, type LspTextEdit } from './textEdits';
 import { normalizeCompletionJson } from './completion/completionNormalize';
 import { TypstWorkspace } from './typstWorkspace';
+import { typstyleIndent, typstyleSettings } from './typstyleArgs';
 
 // @codemirror/lsp-client caps its SIGNATURE tooltips but not its hover tooltips, and tinymist's
 // hover for a builtin is the function's whole documentation page - unconstrained, that renders
@@ -101,7 +102,7 @@ function withInitializationOptions(message: string): string {
 	if (!message.includes('"initialize"')) return message;
 	const msg = JSON.parse(message) as { method?: string; params?: Record<string, unknown> };
 	if (msg.method !== 'initialize') return message;
-	return JSON.stringify({ ...msg, params: { ...msg.params, initializationOptions: serverSettings } });
+	return JSON.stringify({ ...msg, params: { ...msg.params, initializationOptions: { ...serverSettings, ...typstyleSettings() } } });
 }
 
 type Session = {
@@ -209,7 +210,7 @@ const serverSettings: {
 } = { formatterMode: 'typstyle' };
 
 function pushSettings(client: LSPClient): void {
-	client.notification('workspace/didChangeConfiguration', { settings: serverSettings });
+	client.notification('workspace/didChangeConfiguration', { settings: { ...serverSettings, ...typstyleSettings() } });
 }
 
 /**
@@ -368,7 +369,7 @@ export async function formatTypstDocument(root: string | null, file: string, tex
 			const edits = await client.request<
 				{ textDocument: { uri: string }; options: { tabSize: number; insertSpaces: boolean } },
 				LspTextEdit[] | null
-			>('textDocument/formatting', { textDocument: { uri }, options: { tabSize: 2, insertSpaces: true } });
+			>('textDocument/formatting', { textDocument: { uri }, options: { tabSize: typstyleIndent(), insertSpaces: true } });
 			// null/empty means "already formatted", which is a success, not a failure
 			if (!Array.isArray(edits) || edits.length === 0) return text;
 			return applyTextEdits(text, edits);

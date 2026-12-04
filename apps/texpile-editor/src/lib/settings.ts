@@ -80,6 +80,10 @@ export type AppSettings = {
 	/** the Typst preview scrolls to follow the caret. Off by default, as in tinymist. A pane
 	 *  behavior about YOUR caret, which is why it stays here and not in the project's config. */
 	typstPreviewFollow: boolean;
+	/** words added before the file when Format Document runs latexindent. Main reads it, see electron/src/fs/formatLatex.ts */
+	latexindentArgs: string;
+	/** typstyle's own flags for Format Document; tinymist takes the ones typstyleArgs.ts reads */
+	typstyleArgs: string;
 	/** the Zotero citation picker (Insert menu, palette, topbar). On by default: it only probes
 	 *  Zotero when invoked, so leaving it available costs nothing until it is used. */
 	zoteroEnabled: boolean;
@@ -161,6 +165,8 @@ const DEFAULTS: AppSettings = {
 	textFont: '',
 	smartPaste: true,
 	typstPreviewFollow: false,
+	latexindentArgs: '',
+	typstyleArgs: '',
 	zoteroEnabled: true,
 	citeByDoiEnabled: true,
 	editorKeymap: 'default',

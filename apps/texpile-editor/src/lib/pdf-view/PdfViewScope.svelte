@@ -52,6 +52,7 @@
 		},
 		_attachView: parent._attachView,
 		_onerror: parent._onerror,
+		_onzoom: parent._onzoom,
 		_setSrcDataForDownload: parent._setSrcDataForDownload
 	});
 </script>

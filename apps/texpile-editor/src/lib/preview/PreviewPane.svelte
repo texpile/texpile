@@ -39,6 +39,7 @@
 		onSyncToCursor?: (() => void) | null;
 		/** move the preview into its own OS window; undefined hides the chip */
 		onPopout?: (() => void) | null;
+		onClose?: (() => void) | null;
 		/** a splitter is being dragged; the frame holds its size rather than reflowing every frame */
 		paneDragging: boolean;
 		pdfPaneRef?: { scrollToPosition: (page: number, x: number, y: number, w?: number, h?: number, view?: number) => void };
@@ -66,6 +67,7 @@
 		typstPreviewWanted,
 		onSyncToCursor = null,
 		onPopout = null,
+		onClose = null,
 		paneDragging,
 		// eslint-disable-next-line no-useless-assignment -- argless $bindable() marks the prop bindable; there is no value to read
 		pdfPaneRef = $bindable(),
@@ -130,6 +132,7 @@
 		{typstPreviewWanted}
 		{paneDragging}
 		{onPopout}
+		{onClose}
 		onPdfRef={(r) => (pdfPaneRef = r)}
 		{onPageClick}
 		{onInverseSync}

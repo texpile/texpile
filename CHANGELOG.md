@@ -5,6 +5,10 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 ## [Unreleased]
 
+- feat: close button on the PDF preview (by @louisqli)
+- feat: PDF preview remembers its zoom and keeps fit width (by @louisqli)
+- feat: window size and position restored on launch (by @louisqli)
+- feat: arguments for latexindent and typstyle in Preferences (by @louisqli)
 - fix: visual editor hyphenation off by default (by @louisqli)
 - fix: suggestion in a Markdown table code span covering the whole span after reopening (by @louisqli)
 - fix: visual editor showing a sideways scrollbar with nothing to scroll (by @louisqli)

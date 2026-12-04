@@ -5,11 +5,12 @@ order: 4
 
 # PDF and preview pane
 
-The compiled PDF beside the editor. **PDF** in the title bar opens the pane, and Layout › **PDF Preview** shows and hides it.
+The compiled PDF beside the editor. **PDF** in the title bar opens the pane, and the close button at the right end of its bar closes it. Layout › **PDF Preview** shows and hides it too.
 
 ![The PDF Preview pane before the first compile, saying Compile to preview the PDF](../../landing/src/lib/assets/showcase/docs/app/pdf-pane-empty.png)
 
 - Pinch on a trackpad, or scroll with Ctrl held, to zoom around the pointer.
+- The PDF opens at the zoom you last picked. **Fit width** and **Fit page** keep the page fitted as the pane resizes.
 - The "…" menu holds the zoom, **Rotate**, **Invert colors**, **Simulate color vision**, **Presentation** and **Save PDF**.
 - **Invert colors** changes the screen only. The dark and light themes each remember their own choice.
 - In presentation mode, click for the next page and Shift click or right-click for the previous one. Links and buttons in the PDF still work.

@@ -27,6 +27,8 @@ Hover a name to see what it is, or, inside a function call, its arguments. The s
 
 Format › Format Document (typstyle)… tidies the whole file. It works in the source editor only.
 
+Preferences › Typst › **typstyle arguments** sets the line width, the indent and text wrapping with typstyle's own flags: `--column`, `--indent-width` and `--wrap-text`. For example, `--column 80 --wrap-text` wraps text at 80 characters.
+
 ## Keyboard shortcuts
 
 On macOS, use Cmd for Ctrl. Select text first to wrap it.
