@@ -179,32 +179,20 @@ function retryUnstartedSession(): void {
 	});
 }
 
-// the folders in Preferences moved PATH: the running server is the old pick, the next start is the new one.
+// the folders in Preferences moved PATH, or the tinymist settings changed: the running server is the old one, the next
+// start is the new one. A pushed font or root setting rebuilt tinymist's project and the preview stopped updating.
 // at module level on purpose: created inside an editor effect it went away with that effect
-let seenDirs = settings.current.toolDirs;
+let seenServer = `${settings.current.toolDirs}\n${settings.current.tinymistSettings}`;
 observe(
-	() => settings.current.toolDirs,
-	(dirs) => {
-		if (dirs === seenDirs) return;
-		seenDirs = dirs;
+	() => `${settings.current.toolDirs}\n${settings.current.tinymistSettings}`,
+	(server) => {
+		if (server === seenServer) return;
+		seenServer = server;
 		if (!session) return;
 		dropSession();
 		bridge()?.stopLsp();
 		typstServerGen.current += 1;
 	}
-);
-
-function withRunningClient(run: (client: LSPClient) => void): void {
-	const s = session;
-	if (!s) return;
-	void s.started.then((ok) => {
-		if (ok && session === s) void s.client.initializing.then(() => run(s.client));
-	});
-}
-
-observe(
-	() => [settings.current.tinymistSettings, settings.current.typstyleArgs],
-	() => withRunningClient(pushTinymistSettings)
 );
 
 /**
@@ -232,7 +220,13 @@ function pinMain(client: LSPClient, main: string | null): void {
 // server. Module level for the same reason as the tool-folder watch above.
 observe(
 	() => mainFile.current,
-	(main) => withRunningClient((client) => pinMain(client, main))
+	(main) => {
+		const s = session;
+		if (!s) return;
+		void s.started.then((ok) => {
+			if (ok && session === s) void s.client.initializing.then(() => pinMain(s.client, main));
+		});
+	}
 );
 
 /**
