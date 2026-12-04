@@ -1600,8 +1600,6 @@
 	"prefs_packages_delete_aria": "Elimina el archivo de paquete de {name}",
 	"prefs_packages_delete_confirm": "¿Eliminar el archivo de paquete de {name}?",
 	"prefs_packages_deleted": "Se ha eliminado el archivo de paquete de {name}",
-	"prefs_typst_preview_follow": "La vista previa sigue al cursor",
-	"prefs_typst_preview_follow_note": "La vista previa de Typst se desplaza hasta la línea que estás editando.",
 	"prefs_latexindent_args": "Argumentos de latexindent",
 	"prefs_latexindent_args_note": "Dar formato al documento los pasa a latexindent. Añade -l para leer el localSettings.yaml junto al archivo.",
 	"prefs_typstyle_args": "Argumentos de typstyle",

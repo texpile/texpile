@@ -2427,8 +2427,6 @@
 	"prefs_packages_delete_aria": "Excluir o arquivo de pacote de {name}",
 	"prefs_packages_delete_confirm": "Excluir o arquivo de pacote de {name}?",
 	"prefs_packages_deleted": "Arquivo de pacote de {name} excluído",
-	"prefs_typst_preview_follow": "A visualização acompanha o cursor",
-	"prefs_typst_preview_follow_note": "A visualização do Typst rola até a linha que você está editando.",
 	"prefs_latexindent_args": "Argumentos do latexindent",
 	"prefs_latexindent_args_note": "Formatar documento os passa ao latexindent. Adicione -l para ler o localSettings.yaml ao lado do arquivo.",
 	"prefs_typstyle_args": "Argumentos do typstyle",

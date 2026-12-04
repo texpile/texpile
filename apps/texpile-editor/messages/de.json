@@ -2558,8 +2558,6 @@
 	"prefs_packages_delete_aria": "Paketdatei für {name} löschen",
 	"prefs_packages_delete_confirm": "Paketdatei für {name} löschen?",
 	"prefs_packages_deleted": "Paketdatei für {name} gelöscht",
-	"prefs_typst_preview_follow": "Vorschau folgt dem Cursor",
-	"prefs_typst_preview_follow_note": "Die Typst-Vorschau scrollt zu der Zeile, die Sie bearbeiten.",
 	"prefs_latexindent_args": "latexindent-Argumente",
 	"prefs_latexindent_args_note": "Dokument formatieren übergibt sie an latexindent. Mit -l liest latexindent die localSettings.yaml neben der Datei.",
 	"prefs_typstyle_args": "typstyle-Argumente",

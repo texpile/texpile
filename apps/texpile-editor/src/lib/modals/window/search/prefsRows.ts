@@ -177,12 +177,6 @@ const STATIC_ROWS = [
 		shown: isDesktop
 	},
 
-	{
-		id: 'typst-preview-follow',
-		tab: 'typst',
-		label: () => m.prefs_typst_preview_follow(),
-		note: () => m.prefs_typst_preview_follow_note()
-	},
 	{ id: 'typstyle-args', tab: 'typst', label: () => m.prefs_typstyle_args(), note: () => m.prefs_typstyle_args_note() },
 
 	{ id: 'snippets-folder', tab: 'snippets', label: () => m.prefs_snippets_project(), note: () => m.prefs_snippets_project_note() },
