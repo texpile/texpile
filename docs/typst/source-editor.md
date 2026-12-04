@@ -29,7 +29,7 @@ Format › Format Document (typstyle)… tidies the whole file. It works in the 
 
 Preferences › Typst › **typstyle arguments** sets the line width, the indent and text wrapping with typstyle's own flags: `--column`, `--indent-width` and `--wrap-text`. For example, `--column 80 --wrap-text` wraps text at 80 characters.
 
-Preferences › Typst › **tinymist settings** takes a JSON object of tinymist's [server settings](https://myriad-dreamin.github.io/tinymist/config/neovim.html), such as `{ "systemFonts": false }`. Its keys take priority over the typstyle arguments.
+Preferences › Typst › **tinymist settings** holds extra settings for the Typst language server, written as JSON, such as `{ "systemFonts": false }`. They override the typstyle arguments. tinymist lists every setting in its [server settings](https://myriad-dreamin.github.io/tinymist/config/neovim.html).
 
 ## Keyboard shortcuts
 
