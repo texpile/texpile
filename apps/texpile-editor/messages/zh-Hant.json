@@ -3332,7 +3332,6 @@
 	"overleaf_signin_button": "登入",
 	"overleaf_signin_waiting": "正在等待登入視窗。",
 	"overleaf_signin_closed": "登入視窗在登入前被關閉。",
-	"overleaf_signed_in_as": "已登入為 {email}",
 	"overleaf_sign_out": "登出",
 	"overleaf_projects_search": "搜尋專案",
 	"overleaf_projects_loading": "正在載入專案...",

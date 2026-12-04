@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Loader2, Search } from '@lucide/svelte';
+	import { Loader2, LogOut, Search } from '@lucide/svelte';
+	import InitialAvatar from '$lib/components/InitialAvatar.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { overleafErrorText } from './overleafErrorText';
 	import { listOverleafProjects } from './overleafProjectList';
@@ -16,12 +17,19 @@
 	);
 </script>
 
-<div class="mb-3 flex items-center justify-between gap-3 text-xs">
-	<span class="text-muted min-w-0 truncate">{m.overleaf_signed_in_as({ email: picker.account?.email ?? '' })}</span>
-	<button class="btn btn-xs hover:preset-tonal shrink-0" onclick={() => void picker.signOut()} disabled={!!picker.opening}>
-		<span class="cap-center">{m.overleaf_sign_out()}</span>
-	</button>
-</div>
+{#if picker.account}
+	{@const { name, email } = picker.account}
+	<div class="bg-surface-100-900 rounded-base mb-3 flex items-center gap-3 p-2.5">
+		<InitialAvatar name={name || email} class="size-8 text-sm" />
+		<div class="min-w-0 flex-1">
+			<p class="truncate text-sm font-medium">{name || email}</p>
+			{#if name}<p class="text-muted truncate text-xs">{email}</p>{/if}
+		</div>
+		<button class="btn btn-sm preset-tonal shrink-0" onclick={() => void picker.signOut()} disabled={!!picker.opening}>
+			<LogOut class="size-4" /><span class="cap-center">{m.overleaf_sign_out()}</span>
+		</button>
+	</div>
+{/if}
 
 <label class="relative mb-2 block">
 	<Search class="text-muted pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />

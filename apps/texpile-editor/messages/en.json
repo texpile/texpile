@@ -3332,7 +3332,6 @@
 	"overleaf_signin_button": "Sign In",
 	"overleaf_signin_waiting": "Waiting for the sign-in window.",
 	"overleaf_signin_closed": "You closed the sign-in window before signing in.",
-	"overleaf_signed_in_as": "Signed in as {email}",
 	"overleaf_sign_out": "Sign Out",
 	"overleaf_projects_search": "Search projects",
 	"overleaf_projects_loading": "Loading projects...",

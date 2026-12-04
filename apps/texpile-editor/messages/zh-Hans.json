@@ -3332,7 +3332,6 @@
 	"overleaf_signin_button": "登录",
 	"overleaf_signin_waiting": "正在等待登录窗口。",
 	"overleaf_signin_closed": "登录窗口在登录前被关闭。",
-	"overleaf_signed_in_as": "已登录为 {email}",
 	"overleaf_sign_out": "退出登录",
 	"overleaf_projects_search": "搜索项目",
 	"overleaf_projects_loading": "正在加载项目...",

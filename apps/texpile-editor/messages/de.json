@@ -3332,7 +3332,6 @@
 	"overleaf_signin_button": "Anmelden",
 	"overleaf_signin_waiting": "Warte auf das Anmeldefenster.",
 	"overleaf_signin_closed": "Du hast das Anmeldefenster vor der Anmeldung geschlossen.",
-	"overleaf_signed_in_as": "Angemeldet als {email}",
 	"overleaf_sign_out": "Abmelden",
 	"overleaf_projects_search": "Projekte suchen",
 	"overleaf_projects_loading": "Projekte werden geladen...",

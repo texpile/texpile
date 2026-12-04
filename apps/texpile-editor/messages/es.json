@@ -2267,7 +2267,6 @@
 	"overleaf_signin_button": "Iniciar sesión",
 	"overleaf_signin_waiting": "Esperando la ventana de inicio de sesión.",
 	"overleaf_signin_closed": "La ventana de inicio de sesión se cerró antes de iniciar sesión.",
-	"overleaf_signed_in_as": "Sesión iniciada como {email}",
 	"overleaf_sign_out": "Cerrar sesión",
 	"overleaf_projects_search": "Buscar proyectos",
 	"overleaf_projects_loading": "Cargando proyectos...",

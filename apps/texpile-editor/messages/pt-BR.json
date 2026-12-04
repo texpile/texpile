@@ -3190,7 +3190,6 @@
 	"overleaf_signin_button": "Entrar",
 	"overleaf_signin_waiting": "Aguardando a janela de entrada.",
 	"overleaf_signin_closed": "A janela de entrada foi fechada antes de você entrar.",
-	"overleaf_signed_in_as": "Conectado como {email}",
 	"overleaf_sign_out": "Sair",
 	"overleaf_projects_search": "Buscar projetos",
 	"overleaf_projects_loading": "Carregando projetos...",
