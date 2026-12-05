@@ -13,6 +13,7 @@
 	import ScratchPadSection from '$lib/scratchPad/ScratchPadSection.svelte';
 	import { scratchPadText } from '$lib/scratchPad/scratchPadText.svelte';
 	import { layout } from '$lib/storage/layout';
+	import { settings } from '$lib/settings';
 	import SidebarIconButton from './SidebarIconButton.svelte';
 	import { isBuildArtifact } from '$lib/workspace/buildArtifacts';
 	import { workspaceRoot, fileTree, activeFilePath, mainFile } from '$lib/workspace/workspaceStore';
@@ -429,6 +430,6 @@
 			{/if}
 			<ContentsSection list={toc} fraction={tocFraction} onOpenFile={onOpenFileAt} />
 		</div>
-		{#if scratchPadText.available}<ScratchPadSection />{/if}
+		{#if scratchPadText.available && settings.current.scratchPad !== false}<ScratchPadSection />{/if}
 	{/if}
 </aside>

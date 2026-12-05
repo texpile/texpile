@@ -53,6 +53,8 @@ export type AppSettings = {
 	uiZoom: number;
 	/** the window's grounds let the blurred desktop through. Text and content stay solid. */
 	transparentWindow: boolean;
+	/** the Scratch pad section under Contents */
+	scratchPad: boolean;
 	/** newest changelog version the What's New modal was dismissed for. */
 	whatsNewSeen: string;
 	/** live math preview tooltip in source mode. */
@@ -152,6 +154,7 @@ const DEFAULTS: AppSettings = {
 	mcpEnabled: false,
 	uiZoom: 1,
 	transparentWindow: false,
+	scratchPad: true,
 	whatsNewSeen: '',
 	mathPreview: true,
 	globalSnippets: true,

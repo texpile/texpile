@@ -50,13 +50,12 @@
 	{#if open}
 		<textarea
 			bind:this={box}
-			class="placeholder:text-faint min-h-0 w-full resize-none border-0 bg-transparent px-3 py-1.5 text-sm outline-none focus:ring-0"
+			class="placeholder:text-faint scroll-inset-r min-h-0 w-full resize-none bg-transparent py-1.5 pr-2 pl-3 text-sm outline-none selection:bg-(--editor-selection) focus:ring-0"
 			style:height="{scratchPadLayout.height}px"
 			spellcheck="false"
 			placeholder={m.scratch_pad_placeholder()}
 			aria-label={m.scratch_pad_heading()}
-			value={scratchPadText.text}
-			oninput={(e) => scratchPadText.set(e.currentTarget.value)}
-			onblur={() => scratchPadText.flush()}></textarea>
+			{@attach scratchPadText.attach}
+			oninput={(e) => scratchPadText.typed(e.currentTarget.value)}></textarea>
 	{/if}
 </div>
