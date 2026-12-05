@@ -1,0 +1,62 @@
+<script lang="ts">
+	import SidebarSectionHeader from '$lib/components/SidebarSectionHeader.svelte';
+	import { tip } from '$lib/components/tooltip.svelte';
+	import { layout, updateLayout } from '$lib/storage/layout';
+	import { scratchPadText } from './scratchPadText.svelte';
+	import { scratchPadLayout } from './scratchPadLayout.svelte';
+	import { m } from '$lib/paraglide/messages';
+	import { Eraser } from '@lucide/svelte';
+
+	const open = $derived(layout.current.scratchPadOpen);
+	let box = $state<HTMLTextAreaElement>();
+
+	// through the editing commands, so Ctrl+Z brings the text back
+	function clear(): void {
+		if (!box) return;
+		box.focus();
+		box.select();
+		document.execCommand('delete');
+	}
+</script>
+
+{#if open}
+	<!-- arrow keys resize when focused: the WAI-ARIA window-splitter pattern (role=separator + tabindex) -->
+	<!-- eslint-disable-next-line svelte/valid-compile -->
+	<div
+		class="hover:bg-primary-wash active:bg-primary-flood relative z-20 -my-[3px] h-1.5 shrink-0 cursor-row-resize bg-transparent transition-colors"
+		onmousedown={scratchPadLayout.startResize}
+		onkeydown={scratchPadLayout.resizeByKey}
+		role="separator"
+		aria-orientation="horizontal"
+		aria-label={m.scratch_pad_resize_aria()}
+		tabindex="0"
+	></div>
+{/if}
+<div class="border-surface-200-800 flex min-h-0 shrink-0 flex-col border-t" style:max-height="60%">
+	<SidebarSectionHeader title={m.scratch_pad_heading()} {open} onToggle={() => updateLayout({ scratchPadOpen: !open })}>
+		{#snippet actions()}
+			{#if scratchPadText.text}
+				<button
+					class="btn-icon btn-icon-xs hover:preset-tonal"
+					use:tip={m.scratch_pad_clear()}
+					aria-label={m.scratch_pad_clear()}
+					onclick={clear}
+				>
+					<Eraser class="size-3.5" />
+				</button>
+			{/if}
+		{/snippet}
+	</SidebarSectionHeader>
+	{#if open}
+		<textarea
+			bind:this={box}
+			class="placeholder:text-faint min-h-0 w-full resize-none border-0 bg-transparent px-3 py-1.5 text-sm outline-none focus:ring-0"
+			style:height="{scratchPadLayout.height}px"
+			spellcheck="false"
+			placeholder={m.scratch_pad_placeholder()}
+			aria-label={m.scratch_pad_heading()}
+			value={scratchPadText.text}
+			oninput={(e) => scratchPadText.set(e.currentTarget.value)}
+			onblur={() => scratchPadText.flush()}></textarea>
+	{/if}
+</div>

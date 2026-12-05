@@ -127,7 +127,6 @@
 </script>
 
 <nav class="text-sm">
-	<div class="text-faint mb-2 text-xs font-semibold tracking-wide uppercase">{m.toc_heading()}</div>
 	{#if items.length === 0}
 		<p class="text-faint text-xs">{emptyText}</p>
 	{:else}

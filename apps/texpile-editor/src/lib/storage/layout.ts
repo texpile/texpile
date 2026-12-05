@@ -28,6 +28,11 @@ export type LayoutState = {
 	tocFraction: number;
 	/** the timeline's share of the source control panel (0..1) */
 	historyFraction: number;
+	/** the explorer's Contents and Scratch pad sections, open or folded to their headers */
+	contentsOpen: boolean;
+	scratchPadOpen: boolean;
+	/** the scratch pad's text box in px */
+	scratchPadHeight: number;
 	pdfPaneOpen: boolean;
 	/** preview width as a fraction of window width, so it stays proportional across resizes */
 	pdfPaneFraction: number;
@@ -69,6 +74,9 @@ const DEFAULTS: LayoutState = {
 	sidebarWidth: 256,
 	tocFraction: 0.5,
 	historyFraction: 0.5,
+	contentsOpen: true,
+	scratchPadOpen: true,
+	scratchPadHeight: 112,
 	pdfPaneOpen: false,
 	pdfPaneFraction: 0.4,
 	terminalVisible: false,
