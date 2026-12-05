@@ -1,6 +1,5 @@
 import {
 	TABLE_ENVS,
-	bodyOf,
 	environmentNameOf,
 	isBlankUnit,
 	type Stretch,
@@ -22,7 +21,7 @@ function boxContent(im: TreeImport, u: Unit) {
 	const call = u.call;
 	if (!call) {
 		if (!isEnvironment(u) || environmentNameOf(im, u.piece.node) === 'center') return null;
-		return bodyOf(u.piece.node);
+		return im.core.environment(u.piece.node).body;
 	}
 	const signature = im.readings.argumentsOf(call.name) ?? [];
 	if (signature.some((a) => a.part === 'caption')) return null;

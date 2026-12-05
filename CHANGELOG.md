@@ -51,6 +51,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: table floats with `threeparttable` drawn as a theorem (by @louisqli)
 - fix: Typst table header and footer cells placed wrong or missing (by @louisqli)
 - fix: Typst table `align: center + horizon` ignored (by @louisqli)
+- fix: `adjustbox` content not shown in the visual editor (by @louisqli)
 - fix: custom macro with a small `\hspace` drawn on two lines in the visual editor (by @louisqli)
 - fix: custom run-in heading macro with a `\vspace` shown as code in the visual editor (by @louisqli)
 - fix: Sync to PDF highlighting the wrong place (by @louisqli)
