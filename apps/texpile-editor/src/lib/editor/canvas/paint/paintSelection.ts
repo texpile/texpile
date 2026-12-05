@@ -34,6 +34,7 @@ export function selectionShade(
 	if (to <= 0 || from >= block.node.nodeSize) return NONE;
 	const under = blockRangeRects(block, { from, to, reach: 'line', drawn: false, atoms: false }, tools);
 	const over = drawnBoxes(block, from, to);
+	under.push(...coveredCells(block, from, to));
 	// a chip drawn whole is shaded by its box though it holds text (a \cref); one whose text has lines of its own is tinted there
 	const holdingText = new Set<PlacedBox>();
 	for (const textblock of block.placement.textblocks) for (let at = textblock.parent; at; at = at.parent) holdingText.add(at);
@@ -70,6 +71,19 @@ function pictures(block: BlockOnModel, from: number, to: number): DocRect[] {
 		const node = owner?.box.node;
 		if (!node || !passesOver(block, placed, node.offset, node.offset + node.node.nodeSize, from, to)) continue;
 		rects.push({ x: placed.x, y: block.frame.top + placed.y, width: placed.box.width, height: placed.box.height });
+	}
+	return rects;
+}
+
+/** a cell the range covers whole is shaded over its box, as Google Docs shades it */
+function coveredCells(block: BlockOnModel, from: number, to: number): DocRect[] {
+	const rects: DocRect[] = [];
+	for (const placed of block.placement.nodeBoxes.values()) {
+		const { node, offset } = placed.box.node!;
+		if (!/cell/.test(node.type.spec.tableRole ?? '') || offset < from || offset + node.nodeSize > to) continue;
+		const rect = { x: placed.x, y: block.frame.top + placed.y, width: placed.box.width, height: placed.box.height };
+		const shown = clipped(rect, clipOf(placed, block.frame.top));
+		if (shown) rects.push(shown);
 	}
 	return rects;
 }
