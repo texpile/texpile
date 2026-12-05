@@ -1,5 +1,6 @@
 // the selection layer (6.4): a range fills the line boxes under its text in every focus state; crossed inline chips
 // and drawn blocks are shaded once, by their box, over them
+import type { Node as PMNode } from 'prosemirror-model';
 import { AllSelection, Selection, TextSelection } from 'prosemirror-state';
 import type { WidgetDecorationView } from '../contracts/decorationTypes';
 import type { DocRect } from '../contracts/layoutTypes';
@@ -75,15 +76,28 @@ function pictures(block: BlockOnModel, from: number, to: number): DocRect[] {
 	return rects;
 }
 
-/** a cell the range covers whole is shaded over its box, as Google Docs shades it */
+/** a cell is shaded over its box as Google Docs shades it: one the range covers, and every cell of a row it reaches from
+ *  outside the table */
 function coveredCells(block: BlockOnModel, from: number, to: number): DocRect[] {
 	const rects: DocRect[] = [];
 	for (const placed of block.placement.nodeBoxes.values()) {
 		const { node, offset } = placed.box.node!;
-		if (!/cell/.test(node.type.spec.tableRole ?? '') || offset < from || offset + node.nodeSize > to) continue;
+		if (!/cell/.test(node.type.spec.tableRole ?? '')) continue;
+		if ((offset < from || offset + node.nodeSize > to) && !rowReachedFromOutside(block.node, offset, from, to)) continue;
 		const rect = { x: placed.x, y: block.frame.top + placed.y, width: placed.box.width, height: placed.box.height };
 		const shown = clipped(rect, clipOf(placed, block.frame.top));
 		if (shown) rects.push(shown);
 	}
 	return rects;
+}
+
+function rowReachedFromOutside(blockNode: PMNode, cell: number, from: number, to: number): boolean {
+	// block offsets count the block's own open token, the node's positions do not
+	const $in = blockNode.resolve(cell);
+	for (let depth = $in.depth - 1; depth > 0; depth--) {
+		if ($in.node(depth).type.spec.tableRole !== 'table') continue;
+		const outside = from < $in.before(depth) + 1 || to > $in.after(depth) + 1;
+		return outside && from < $in.after($in.depth - 1) + 1 && to > $in.before($in.depth - 1) + 1;
+	}
+	return false;
 }
