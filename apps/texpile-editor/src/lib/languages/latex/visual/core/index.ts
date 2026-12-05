@@ -103,6 +103,8 @@ export { refProblemText } from '$lib/workspace/document/liveRefDiagnostics';
 export { labelTaken } from '$lib/editor/visual/labelTaken';
 export { announceLabelRenamed } from '$lib/editor/visual/repointRefs';
 export { repointRefs } from '$lib/editor/visual/repointRefs';
+export { renameNodeLabel } from '$lib/editor/visual/renameNodeLabel';
+export { HEADING_SETTINGS } from '$lib/editor/visual/extensions/heading/headingSettingsOffer';
 export { bibliographyName } from '$lib/languages/latex/visual/extensions/bibliography/bibliographyName';
 export { keyedEntriesInDoc } from '$lib/languages/latex/visual/extensions/bibliography/bibliographyEntries';
 export type { KeyedEntry } from '$lib/languages/latex/visual/extensions/bibliography/bibliographyEntries';

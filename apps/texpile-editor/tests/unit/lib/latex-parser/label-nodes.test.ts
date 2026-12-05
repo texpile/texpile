@@ -18,9 +18,12 @@ function names(src: string): string[] {
 
 describe('a standalone label', () => {
 	it('becomes a node wherever it stands', () => {
-		expect(names('\\section{Methods}\n\\label{sec:methods}\n\nText.')).toEqual(['sec:methods']);
 		expect(names('Some prose \\label{mid:para} more.')).toEqual(['mid:para']);
 		expect(names('\\begin{itemize}\n\\item one \\label{itm:a}\n\\end{itemize}')).toEqual(['itm:a']);
+	});
+
+	it("right after a heading is the heading's", () => {
+		expect(parse('\\section{Methods}\n\\label{sec:methods}\n\nText.').child(0).attrs.label).toBe('sec:methods');
 	});
 
 	it('goes back exactly where it stood, since its position is what it names', () => {

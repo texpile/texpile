@@ -43,11 +43,11 @@ export function paragraphGap(prev: Neighbour, next: Neighbour, contiguous: boole
 	const pre = origin?.pre;
 	// a later member of a construct (an item of a list written as one) has no gap of its own
 	if (!contiguous || typeof pre !== 'string' || origin!.member !== 0) return null;
-	// a paragraph, or a heading, after a paragraph on a single line end takes a blank line unless
+	// a paragraph, or a heading, after a rewritten paragraph on a single line end takes a blank line unless
 	// a \par parts them; an environment, a list or a display the paragraph ran into opens on the
 	// file's own gap, as it did
 	const prose = next.node.type.name === 'paragraph' || next.node.type.name === 'heading';
-	if (prev.node.type.name === 'paragraph' && prose && !/\\par\s*$/.test(before.slice(-16))) return null;
+	if (prev.node.type.name === 'paragraph' && !prev.origin && prose && !/\\par\s*$/.test(before.slice(-16))) return null;
 	// a comment ending what was written owns the rest of its line: the next block needs a line of its own
 	return endsInComment(before.replace(/\n+$/, '')) && !pre.startsWith('\n') ? '\n' + pre : pre;
 }

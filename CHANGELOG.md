@@ -50,6 +50,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: table floats with `threeparttable` drawn as a theorem (by @louisqli)
 - fix: Typst table header and footer cells placed wrong or missing (by @louisqli)
 - fix: Typst table `align: center + horizon` ignored (by @louisqli)
+- fix: heading labels drawn on a line of their own in the visual editor (by @louisqli)
+- fix: editing a heading adding a blank line above it (by @louisqli)
 
 ## [2.1.0] - 2026-11-29
 

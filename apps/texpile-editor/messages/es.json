@@ -875,6 +875,8 @@
 	"imageoverlay_settings_title": "Configuración de imagen",
 	"imageoverlay_settings_aria": "Configuración de imagen",
 	"figuregroup_settings_title": "Configuración de la figura",
+	"headingsettings_title": "Ajustes del encabezado",
+	"headingsettings_label_placeholder": "Etiqueta personalizada (p. ej., sec:results)",
 	"imageoverlay_size_label": "Tamaño",
 	"imageoverlay_show_caption_label": "Mostrar título",
 	"imageoverlay_show_caption_tooltip": "Mostrar el texto del título debajo de la imagen",

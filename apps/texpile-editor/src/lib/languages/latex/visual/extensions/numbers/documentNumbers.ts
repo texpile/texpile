@@ -269,7 +269,11 @@ class Count {
 	}
 
 	private number(item: Item): void {
-		if (item.kind === 'heading') return this.heading(item);
+		if (item.kind === 'heading') {
+			this.heading(item);
+			const label = typeof item.node.attrs.label === 'string' ? item.node.attrs.label : null;
+			return this.note(label, this.current?.number ?? null, this.current?.kind ?? '');
+		}
 		if (item.kind === 'equation') {
 			const numbers = this.equation(item);
 			if (numbers.length) this.show(item.pos, numbers);

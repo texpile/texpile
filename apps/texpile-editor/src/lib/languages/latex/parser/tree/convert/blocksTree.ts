@@ -153,6 +153,35 @@ export function blocksOf(im: TreeImport, s: Stretch, lead?: { nodes: PmNode[]; s
 		};
 	}
 
+	function labelAfter(cursor: PieceCursor): { call: ImportCall; name: string } | null {
+		let p = cursor.next();
+		while (p && (p.kind === 'space' || isNamed(p, 'ParBreak') || isNamed(p, 'Comment'))) p = cursor.next();
+		const call = p && isCommandPiece(p) ? readCallAt(im, cursor, p) : null;
+		const label = call?.name === 'label' && call.raw == null ? callInline(im, call, ctx) : null;
+		return call && label?.length === 1 && label[0].type.name === 'label' ? { call, name: String(label[0].attrs.name) } : null;
+	}
+
+	// the \label after a heading, past blank lines and comments, is the heading's; labels after it are kept as written
+	function withHeadingLabel(cursor: PieceCursor, blocks: PmNode[], span: Span): { blocks: PmNode[]; span: Span } {
+		if (blocks.length !== 1 || blocks[0].type.name !== 'heading' || blocks[0].attrs.label) return { blocks, span };
+		let mark = cursor.save();
+		const first = labelAfter(cursor);
+		if (!first) {
+			cursor.restore(mark);
+			return { blocks, span };
+		}
+		let to = first.call.to;
+		mark = cursor.save();
+		for (let more = labelAfter(cursor); more; more = labelAfter(cursor)) {
+			to = more.call.to;
+			mark = cursor.save();
+		}
+		cursor.restore(mark);
+		const labelGap = im.src.slice(span.to, first.call.from);
+		const attrs = { ...blocks[0].attrs, label: first.name, labelGap, labelTail: im.src.slice(first.call.to, to) };
+		return { blocks: [buildNode('heading', attrs, blocks[0].children)], span: { from: span.from, to } };
+	}
+
 	for (;;) {
 		const cursor = cursors[cursors.length - 1];
 		const piece = cursor.next();
@@ -185,7 +214,8 @@ export function blocksOf(im: TreeImport, s: Stretch, lead?: { nodes: PmNode[]; s
 					b.type.name === 'block_math' ? b.type.create({ ...b.attrs, inParagraph, continuesAfter }, b.content, b.marks) : b
 				);
 			if (blocks) {
-				const placed = withLineComment(cursor, blocks, unit);
+				const labelled = withHeadingLabel(cursor, blocks, unit);
+				const placed = withLineComment(cursor, labelled.blocks, labelled.span);
 				pushBlocks(placed.blocks, { min: placed.span.from, max: placed.span.to });
 			}
 		} else if (isNamed(piece, 'ParBreak') || call?.name === 'par') {

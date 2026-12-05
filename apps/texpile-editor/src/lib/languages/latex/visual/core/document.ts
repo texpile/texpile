@@ -66,7 +66,7 @@ export { guardItemBody, itemCommand, keyedItemCommand, labelKey } from '$lib/lan
 export { isEmptyParagraph } from '$lib/languages/latex/serializer/paragraphEnds';
 export { withoutShadow } from '$lib/languages/latex/serializer/latexShadowRun';
 export { splitRows } from '$lib/languages/latex/serializer/mathRows';
-export { concatSpans, sliceSpans, standsFor } from '$lib/editor/visual/sourceSpans';
+export { concatSpans, sliceSpans, spansOf, standsFor } from '$lib/editor/visual/sourceSpans';
 export type { LeafSpan } from '$lib/editor/visual/sourceSpans';
 export type { Span } from '$lib/languages/latex/parser/tree/importCore/treeImport';
 export type { TreeCall } from '$lib/languages/latex/parser/tree/walk/treeArgs';

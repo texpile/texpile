@@ -5,7 +5,7 @@ import type { EditorView } from 'prosemirror-view';
 import { pasteBesideTable } from '$lib/editor/paste/block/blockBesideTable';
 import { generateCopySuffix } from '$lib/editor/visual/label';
 
-const LABEL_ATTR: Record<string, string> = { table_wrapper: 'label', image: 'label', block_math: 'label', label: 'name' };
+const LABEL_ATTR: Record<string, string> = { table_wrapper: 'label', image: 'label', block_math: 'label', heading: 'label', label: 'name' };
 
 function generateCopyLabel(originalLabel: string): string {
 	const shortId = generateCopySuffix();

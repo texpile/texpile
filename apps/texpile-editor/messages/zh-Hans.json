@@ -1485,6 +1485,8 @@
 	"imageoverlay_settings_title": "图片设置",
 	"imageoverlay_settings_aria": "图片设置",
 	"figuregroup_settings_title": "图设置",
+	"headingsettings_title": "标题设置",
+	"headingsettings_label_placeholder": "自定义标签（例如 sec:results）",
 	"imageoverlay_size_label": "大小",
 	"imageoverlay_show_caption_label": "显示说明文字",
 	"imageoverlay_show_caption_tooltip": "在图片下方显示说明文字",

@@ -1485,6 +1485,8 @@
 	"imageoverlay_settings_title": "Image settings",
 	"imageoverlay_settings_aria": "Image settings",
 	"figuregroup_settings_title": "Figure settings",
+	"headingsettings_title": "Heading settings",
+	"headingsettings_label_placeholder": "Custom label (e.g., sec:results)",
 	"imageoverlay_size_label": "Size",
 	"imageoverlay_show_caption_label": "Show Caption",
 	"imageoverlay_show_caption_tooltip": "Show caption text below image",
