@@ -31,6 +31,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: Tab leaving a math command such as `\int` as raw text (by @louisqli)
 - fix: clicking out of a formula dropping the command being typed (by @louisqli)
 - fix: math command list drawn far above the cursor (by @louisqli)
+- fix: block handle not selecting a formula while editing it (by @louisqli)
 - fix: dragging over a subscript selecting more than the subscript (by @louisqli)
 - fix: page not scrolling while dragging a block by its handle (by @louisqli)
 - fix: Backspace not deleting a fully selected table (by @louisqli)
@@ -40,6 +41,13 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: page not scrolling while dragging selected text to the top or bottom edge (by @louisqli)
 - fix: selection stuck inside a formula when dragging out of it (by @louisqli)
 - fix: selection stuck in a table cell when dragging out of the table (by @louisqli)
+- fix: list bullets and numbers missing in table cells in the visual editor (by @louisqli)
+- fix: double vertical rules and trimmed `\cmidrule` lines in tables (by @louisqli)
+- fix: `\rowcolor` and `\cellcolor` not shown in tables (by @louisqli)
+- fix: color chips doubling the height of their line (by @louisqli)
+- fix: table floats with `threeparttable` drawn as a theorem (by @louisqli)
+- fix: Typst table header and footer cells placed wrong or missing (by @louisqli)
+- fix: Typst table `align: center + horizon` ignored (by @louisqli)
 
 ## [2.1.0] - 2026-11-29
 

@@ -1,6 +1,7 @@
 import { callsIn, rolesOf, type CommandCall } from '$lib/languages/latex/knowledge/calls/commandCalls';
 import { commonFacts } from '$lib/languages/latex/knowledge/commands/commandFacts';
 import type { LoadedFile } from '$lib/languages/latex/knowledge/loadedFiles';
+import { floatTypes } from '$lib/languages/latex/knowledge/registries/floatTypes';
 import { stackedCommands } from '$lib/languages/latex/knowledge/stackedEntries';
 import { latexTreeOf } from '$lib/languages/latex/syntax/latexTrees';
 import { groupInner, nextItem, wordOf } from '$lib/languages/latex/syntax/treeSiblings';
@@ -86,6 +87,8 @@ export function environmentHeadsFor(definitions: string, names: Iterable<string>
 	const wraps = wrappedEnvironmentsIn(codeOnly(definitions));
 	function headOf(name: string): EnvironmentHead | null {
 		if (Object.hasOwn(heads, name)) return heads[name];
+		// a float takes no head: \tablename and \figurename belong to its caption
+		if (floatTypes().has(name.replace(/\*$/, ''))) return null;
 		const text = printedName(name, loaded);
 		return text ? { text, style: 'definition', numbered: false } : null;
 	}

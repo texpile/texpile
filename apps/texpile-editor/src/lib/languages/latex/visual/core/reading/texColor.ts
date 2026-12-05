@@ -1,4 +1,4 @@
-// the colors every document has (xcolor's base set) as CSS; one the document mixes or defines itself is not drawn
+// the colors every document has (xcolor's base set) as CSS, and xcolor's mixes of them (red!30, red!30!blue); one the document defines itself is not drawn
 import { commonRegistry } from '$lib/languages/latex/knowledge/registries/registries';
 
 function share(value: number): string {
@@ -23,6 +23,20 @@ const BASE = new Map(
 	})
 );
 
+/** a color in an explicit model: \cellcolor[HTML]{F0F0F0}, \color[rgb]{1,0,0} */
+export function cssModelColor(model: string, value: string): string | null {
+	if (model.trim() === 'HTML') return /^[0-9A-Fa-f]{6}$/.test(value.trim()) ? `#${value.trim()}` : null;
+	return cssOf(`${model.trim()}:${value.trim()}`);
+}
+
 export function cssColor(name: string): string | null {
-	return BASE.get(name.trim()) ?? null;
+	const [first, ...mix] = name.trim().split('!');
+	let css = BASE.get(first.trim()) ?? null;
+	for (let i = 0; css && i < mix.length; i += 2) {
+		const share = Number(mix[i]);
+		const other = mix[i + 1] === undefined ? 'white' : BASE.get(mix[i + 1].trim());
+		if (!other || !(share >= 0 && share <= 100)) return null;
+		css = `color-mix(in srgb, ${css} ${share}%, ${other})`;
+	}
+	return css;
 }

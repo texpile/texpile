@@ -68,7 +68,7 @@ export { textUnitsWith } from './reading/chipUnits';
 export { destroyParts, hasArgs, isBlank } from './reading/drawing';
 export { readableText } from './reading/readableText';
 export { argWhere, hasRole, readingsOf, readsArg } from './reading/readingArgs';
-export { cssColor } from './reading/texColor';
+export { cssColor, cssModelColor } from './reading/texColor';
 export { lengthLabel, texLength } from './reading/texLength';
 export { DEFAULT_CROSS_REF_NAMES, type CrossRefNames } from './references/crossRefNames';
 export { bibStyleNames } from './references/bibliographyKind';
@@ -121,6 +121,7 @@ export {
 	tableRulesPlugin,
 	type CellAlign,
 	type CellEdges,
+	type RuleTrim,
 	type RuleWeight,
 	type TableLines,
 	type TableLook
