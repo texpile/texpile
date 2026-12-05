@@ -35,16 +35,16 @@
 <div class="border-surface-200-800 flex min-h-0 shrink-0 flex-col border-t" style:max-height="60%">
 	<SidebarSectionHeader title={m.scratch_pad_heading()} {open} onToggle={() => updateLayout({ scratchPadOpen: !open })}>
 		{#snippet actions()}
-			{#if scratchPadText.text}
-				<button
-					class="btn-icon btn-icon-xs hover:preset-tonal"
-					use:tip={m.scratch_pad_clear()}
-					aria-label={m.scratch_pad_clear()}
-					onclick={clear}
-				>
-					<Eraser class="size-3.5" />
-				</button>
-			{/if}
+			<!-- grayed while empty rather than hidden (Louis) -->
+			<button
+				class="btn-icon btn-icon-xs hover:preset-tonal"
+				use:tip={m.scratch_pad_clear()}
+				aria-label={m.scratch_pad_clear()}
+				disabled={!scratchPadText.text}
+				onclick={clear}
+			>
+				<Eraser class="size-3.5" />
+			</button>
 		{/snippet}
 	</SidebarSectionHeader>
 	{#if open}
