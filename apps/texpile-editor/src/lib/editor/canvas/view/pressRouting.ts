@@ -75,6 +75,8 @@ export class PressRouting {
 			mousedown: (event) => runDomHandlers(exposed, event),
 			endComposition: parts.endComposition,
 			scrollTargets: () => [pageScrollTarget(parts.surface.scroller())],
+			// the library ends its cell drag on a dragstart as on a mouseup, and only it listens on the root
+			endCellDrag: () => parts.root.dispatchEvent(new Event('dragstart')),
 			replay: (point) =>
 				this.move(new MouseEvent('mousemove', { clientX: point.x, clientY: point.y, buttons: 1, bubbles: true, view: doc.defaultView }))
 		});

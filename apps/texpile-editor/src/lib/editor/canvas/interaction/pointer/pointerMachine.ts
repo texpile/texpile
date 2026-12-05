@@ -22,7 +22,7 @@ import {
 import { contextClickPlan } from './contextClick';
 import { markPickedSelection } from './pickedSelection';
 import { runFaceHandlers, viewsStopEvent } from './faceHandlers';
-import { beforeCellStart, dragHead, textHeadToward, wholeNodeEnds } from './dragHeads';
+import { beforeCellStart, cellLeftBy, dragHead, textHeadToward, wholeNodeEnds } from './dragHeads';
 
 export type { ClickKind } from './clickCounter';
 export { ClickCounter } from './clickCounter';
@@ -64,6 +64,8 @@ export type PointerHooks = {
 	scrollTargets?(): readonly ScrollTarget[];
 	/** the drag's move again after an autoscroll step, through every listener a real move reaches */
 	replay?(point: { x: number; y: number }): void;
+	/** prosemirror-tables lets go of a cell drag and its CellSelection */
+	endCellDrag?(): void;
 };
 
 type InputFactsRecord = { -readonly [K in keyof ViewInputFacts]: ViewInputFacts[K] };
@@ -348,8 +350,14 @@ export class PointerMachine {
 		if (!hit) return;
 		const { view } = this;
 		if (state.by === 'character') {
-			// a drag out of a formula keeps the whole formula on whichever side the pointer went
 			const head = dragHead(hit);
+			// out of its table a drag from a cell takes that whole cell along, as Google Docs does
+			const cell = state.anchorRange.from === state.anchorRange.to && cellLeftBy(view.state.doc, state.anchor.pos, head.pos);
+			if (cell) {
+				this.hooks.endCellDrag?.();
+				state.anchorRange = cell;
+			}
+			// a drag out of a formula or a cell keeps it whole on whichever side the pointer went
 			const { from, to } = state.anchorRange;
 			this.extendTo(head.pos < from ? to : from, head, true);
 			return;

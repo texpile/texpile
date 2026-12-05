@@ -74,3 +74,18 @@ export function wholeNodeEnds(doc: PMNode, from: number, to: number): { from: nu
 	const after = Selection.findFrom(doc.resolve(to), 1, true)?.$head.pos ?? to;
 	return { from: before, to: after };
 }
+
+/** a drag from a cell to past its table: the cell's text from first to last place, which the drag goes on from whole */
+export function cellLeftBy(doc: PMNode, anchor: number, head: number): { from: number; to: number } | null {
+	const $anchor = doc.resolve(anchor);
+	for (let depth = $anchor.depth; depth > 0; depth--) {
+		if ($anchor.node(depth).type.spec.tableRole !== 'table') continue;
+		if (head >= $anchor.before(depth) && head <= $anchor.after(depth)) return null;
+		const cell = depth + 2;
+		if (cell > $anchor.depth) return null;
+		const from = Selection.findFrom(doc.resolve($anchor.start(cell)), 1, true)?.$head.pos ?? anchor;
+		const to = Selection.findFrom(doc.resolve($anchor.end(cell)), -1, true)?.$head.pos ?? anchor;
+		return { from, to };
+	}
+	return null;
+}
