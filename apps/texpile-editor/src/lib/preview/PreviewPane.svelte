@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { motionMs } from '$lib/motion';
 	// The right-hand preview pane (+ its drag splitter): the pane CHROME - splitter, divider chips,
 	// the aside on the workspace grid. What shows inside is PreviewBody's five-way cascade, shared
 	// with the popped-out preview window (PreviewPopout), which is why none of it lives here.
@@ -93,7 +94,7 @@
 <aside
 	class="relative flex shrink-0 flex-col"
 	style="width: {width}px; grid-column: 3; grid-row: {dockShrunk ? '2 / -1' : '2'}"
-	transition:slide|global={{ axis: 'x', duration: slides ? 200 : 0 }}
+	transition:slide|global={{ axis: 'x', duration: slides ? motionMs() : 0 }}
 >
 	{#if onSyncToCursor && !mainUnset}
 		<!-- forward sync rides the divider. -12.5px centres a 24px chip on the rule. This one is wider than
@@ -110,7 +111,7 @@
 		{#each editorGroups.rowTops as top, row (row)}
 			<PaneHandle
 				icon={ArrowRight}
-				class="-left-[12.5px] duration-300"
+				class="-left-[12.5px] duration-(--motion-slow)"
 				style="top: {top + 112}px"
 				hidden={row !== editorGroups.focusedRow}
 				onclick={onSyncToCursor}

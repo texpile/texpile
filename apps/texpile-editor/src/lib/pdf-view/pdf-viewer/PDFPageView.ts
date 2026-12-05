@@ -531,9 +531,15 @@ export class PDFPageView {
 	/** Briefly flash a highlight rectangle on the page (CSS px). Used by SyncTeX forward search. */
 	highlight(px: number, py: number, pw: number, ph: number): void {
 		if (getComputedStyle(this.div).position === 'static') this.div.style.position = 'relative';
+		// SyncTeX gives a scaled image its unscaled size, which can run off the page
+		const { width, height } = this.viewport;
+		const left = Math.max(0, px);
+		const top = Math.max(0, py);
+		const right = Math.min(px + pw, width);
+		const bottom = Math.min(py + ph, height);
 		const el = document.createElement('div');
 		el.style.cssText =
-			`position:absolute;left:${px}px;top:${py}px;width:${Math.max(8, pw)}px;height:${Math.max(14, ph)}px;` +
+			`position:absolute;left:${left}px;top:${top}px;width:${Math.max(8, right - left)}px;height:${Math.max(14, bottom - top)}px;` +
 			`background:rgba(255,196,0,0.45);outline:1px solid rgba(220,150,0,0.7);border-radius:2px;` +
 			`pointer-events:none;z-index:6;transition:opacity 0.7s ease;`;
 		this.div.appendChild(el);

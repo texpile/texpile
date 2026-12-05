@@ -39,7 +39,7 @@
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 		cursor: text;
-		transition: all 0.15s ease;
+		transition: all var(--motion-fast) ease;
 	}
 
 	.page-field:hover,

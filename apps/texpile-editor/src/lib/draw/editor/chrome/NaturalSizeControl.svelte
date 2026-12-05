@@ -18,7 +18,9 @@
 	<div class="{CANVAS_PILL} absolute right-3 bottom-3 z-20 h-8" {@attach reveal.attach}>
 		{#if !props.editor.picture?.layout}
 			<span
-				class="overflow-hidden transition-[max-width] duration-160 ease-out motion-reduce:transition-none {out ? 'max-w-40' : 'max-w-0'}"
+				class="overflow-hidden transition-[max-width] duration-(--motion-fast) ease-out motion-reduce:transition-none {out
+					? 'max-w-40'
+					: 'max-w-0'}"
 			>
 				<button class={CANVAS_TEXT_BUTTON} tabindex={out ? 0 : -1} onclick={() => props.editor.setFrame()}>
 					<span class="cap-center">{m.figure_notice_set_size()}</span>

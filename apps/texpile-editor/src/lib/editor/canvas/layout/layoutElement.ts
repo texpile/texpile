@@ -349,7 +349,8 @@ class BlockLayouter {
 		const style = box.style.layout;
 		const padding = horizontalPadding(style, 0);
 		if (style.width !== 'auto' && typeof style.width === 'object' && style.width.percent === 0) {
-			const fixed = style.width.px + (style.boxSizing === 'border-box' ? 0 : padding);
+			// a border-box narrower than its borders still holds them (blockWidth's clamp)
+			const fixed = Math.max(padding, style.width.px + (style.boxSizing === 'border-box' ? 0 : padding));
 			return { min: fixed, max: fixed };
 		}
 		if (box.kind === 'replaced' && box.element?.replaced) {

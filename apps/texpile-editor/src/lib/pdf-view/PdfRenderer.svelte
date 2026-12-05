@@ -242,7 +242,7 @@
 				await v.waitForVisiblePages();
 				const el = overlay;
 				requestAnimationFrame(() => {
-					el.style.transition = 'opacity 200ms ease';
+					el.style.transition = 'opacity var(--motion-normal) ease';
 					el.style.opacity = '0';
 				});
 				setTimeout(() => el.remove(), 350);

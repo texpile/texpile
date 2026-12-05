@@ -12,7 +12,7 @@
 </script>
 
 <div
-	class="pointer-events-none absolute left-0 z-20 flex flex-col gap-1 transition-transform duration-160 ease-out motion-reduce:transition-none {props.tucked
+	class="pointer-events-none absolute left-0 z-20 flex flex-col gap-1 transition-transform duration-(--motion-fast) ease-out motion-reduce:transition-none {props.tucked
 		? ''
 		: '-translate-x-full'}"
 	style:top="{props.editor.panes.panelsTop}px"

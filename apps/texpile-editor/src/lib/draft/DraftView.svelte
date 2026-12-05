@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { motionMs } from '$lib/motion';
 	// Shows the engine's output on screen: the compile's pages, and the pages a teleport ships while typing. The
 	// caches, painting and the compile and teleport lifecycles live in the session pieces (draftSession and what
 	// it composes). This file is the view shell.
@@ -282,7 +283,7 @@
 							<!-- the lines the edit changed; fades shortly after typing stops -->
 							<div
 								class="rounded-base bg-draft-band/30 pointer-events-none absolute"
-								transition:fade={{ duration: 300 }}
+								transition:fade={{ duration: motionMs('slow') }}
 								style="left:{(ctrl.paper.mx + vp.editBand.colL) * vp.dispScale}px; top:{(ctrl.paper.my + vp.editBand.top - 2) *
 									vp.dispScale}px; width:{(vp.editBand.colR - vp.editBand.colL) * vp.dispScale}px; height:{(vp.editBand.bottom -
 									vp.editBand.top +
@@ -294,7 +295,7 @@
 							<!-- where the sync double-click landed -->
 							<div
 								class="pointer-events-none absolute"
-								transition:fade={{ duration: 200 }}
+								transition:fade={{ duration: motionMs() }}
 								style="left:{vp.clickMark.x * vp.dispScale}px; top:{vp.clickMark.y * vp.dispScale}px"
 							>
 								<span class="border-primary-500 absolute size-6 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border-2"

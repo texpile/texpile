@@ -325,7 +325,7 @@
 		border: none;
 		background: var(--color-surface-300);
 		cursor: pointer;
-		transition: background-color 0.2s ease;
+		transition: background-color var(--motion-normal) ease;
 		padding: 0;
 		flex-shrink: 0;
 	}
@@ -342,7 +342,7 @@
 		height: calc(var(--spacing) * 4);
 		border-radius: 50%;
 		background: var(--color-surface-50);
-		transition: transform 0.2s ease;
+		transition: transform var(--motion-normal) ease;
 		box-shadow: 0 1px 3px color-mix(in srgb, var(--color-surface-950) 20%, transparent);
 	}
 

@@ -66,6 +66,7 @@ const STATIC_ROWS = [
 	{ id: 'custom-themes', tab: 'appearance', label: () => m.prefs_custom_themes(), note: () => m.prefs_custom_themes_note() },
 	{ id: 'text-font', tab: 'appearance', label: () => m.prefs_text_font(), note: () => m.prefs_text_font_note() },
 	{ id: 'window-transparency', tab: 'appearance', label: () => m.prefs_window_transparency() },
+	{ id: 'scratch-pad', tab: 'appearance', label: () => m.prefs_scratch_pad(), note: () => m.prefs_scratch_pad_note() },
 	{ id: 'ui-language', tab: 'appearance', label: () => m.prefs_language() },
 
 	{ id: 'comment-pill', tab: 'editor', label: () => m.prefs_comment_pill(), note: () => m.prefs_comment_pill_note() },

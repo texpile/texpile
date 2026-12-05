@@ -42,7 +42,7 @@ export class SyncTexNav {
 	constructor(private deps: SyncTexDeps) {}
 
 	/** forward: a source line -> the matching place in the PDF (scroll + flash a highlight) */
-	async forwardToLine(line: number): Promise<void> {
+	async forwardToLine(line: number, column = 0): Promise<void> {
 		const d = this.deps;
 		if (d.isGuest()) {
 			const path = d.getLoadedPath();
@@ -57,8 +57,8 @@ export class SyncTexNav {
 		const pdf = live ? d.getDraftRoot() + '/_draft/draft.pdf' : d.expectedPdfPath();
 		const path = d.getLoadedPath();
 		if (!path || !d.isTex() || !pdf) return;
-		const res = await synctexForward(pdf, path, line);
-		console.debug('[synctex] forward', { tex: path, line, pdf, res });
+		const res = await synctexForward(pdf, path, line, column);
+		console.debug('[synctex] forward', { tex: path, line, column, pdf, res });
 		if (!res.ok) {
 			const missing = programNotFound(res.error);
 			if (missing && askForProgram(missing)) return;
@@ -66,8 +66,6 @@ export class SyncTexNav {
 			return;
 		}
 		d.setPdfPaneOpen(true);
-		// highlight the enclosing box: origin (h, v) = line-start + baseline, size (W, H). NOT (x, y),
-		// the matched node's point: pairing that with W/H drew the box shifted and ~a line too low.
 		if (live) d.syncDraftTo(res.page, res.h, res.v, res.width, res.height);
 		else d.scrollPdfTo(res.page, res.h, res.v, res.width, res.height);
 	}
@@ -76,7 +74,9 @@ export class SyncTexNav {
 	async forwardFromCursor(): Promise<void> {
 		const cm = sourceCmView.current;
 		if (!cm || !cm.dom.isConnected) return;
-		await this.forwardToLine(cm.state.doc.lineAt(cm.state.selection.main.head).number);
+		const head = cm.state.selection.main.head;
+		const line = cm.state.doc.lineAt(head);
+		await this.forwardToLine(line.number, head - line.from);
 	}
 
 	/** inverse: a double-click in the PDF opens the source at the matching line. selectText lets
