@@ -41,6 +41,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: page not scrolling while dragging selected text to the top or bottom edge (by @louisqli)
 - fix: selection stuck inside a formula when dragging out of it (by @louisqli)
 - fix: selection stuck in a table cell when dragging out of the table (by @louisqli)
+- fix: a drag selection taking only part of a table (by @louisqli)
 - fix: gaps in the selection between paragraphs, equations and table cells (by @louisqli)
 - fix: list bullets and numbers missing in table cells in the visual editor (by @louisqli)
 - fix: double vertical rules and trimmed `\cmidrule` lines in tables (by @louisqli)

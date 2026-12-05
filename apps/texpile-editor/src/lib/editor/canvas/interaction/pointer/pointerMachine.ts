@@ -22,7 +22,7 @@ import {
 import { contextClickPlan } from './contextClick';
 import { markPickedSelection } from './pickedSelection';
 import { runFaceHandlers, viewsStopEvent } from './faceHandlers';
-import { beforeCellStart, tableLeftBy, dragHead, textHeadToward, wholeNodeEnds } from './dragHeads';
+import { beforeCellStart, pastReachedTable, tableLeftBy, dragHead, textHeadToward, wholeNodeEnds } from './dragHeads';
 
 export type { ClickKind } from './clickCounter';
 export { ClickCounter } from './clickCounter';
@@ -359,7 +359,8 @@ export class PointerMachine {
 			}
 			// a drag out of a formula or a table keeps it whole on whichever side the pointer went
 			const { from, to } = state.anchorRange;
-			this.extendTo(head.pos < from ? to : from, head, true);
+			const anchor = head.pos < from ? to : from;
+			this.extendTo(anchor, pastReachedTable(view.state.doc, anchor, head), true);
 			return;
 		}
 		const range = state.by === 'word' ? view.canvas.geometry.wordRange(hit.caret) : selectionForTripleClick(view, hit.inside, false);
