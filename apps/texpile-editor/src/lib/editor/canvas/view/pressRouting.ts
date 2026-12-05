@@ -102,11 +102,16 @@ export class PressRouting {
 		this.touch = new ViewTouch(exposed as unknown as VisualView);
 		this.unframe = (exposed as unknown as VisualView).canvas.onFrame(() => this.touch.place());
 		parts.dom.addEventListener('mousedown', this.onDown, true);
-		this.drags = new DragDropListeners(exposed as unknown as VisualView, parts.dom, {
-			dragSource: () => this.pointer.dragSource(),
-			startNativeDrag: () => this.pointer.startNativeDrag(),
-			endDrag: () => this.endDrag()
-		});
+		this.drags = new DragDropListeners(
+			exposed as unknown as VisualView,
+			parts.dom,
+			{
+				dragSource: () => this.pointer.dragSource(),
+				startNativeDrag: () => this.pointer.startNativeDrag(),
+				endDrag: () => this.endDrag()
+			},
+			() => parts.surface.scroller()
+		);
 		doc.addEventListener('mousemove', this.onMove);
 		doc.addEventListener('mouseup', this.onUp);
 	}

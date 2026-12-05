@@ -3,6 +3,7 @@ import type { Node as PMNode } from 'prosemirror-model';
 import type { VisualView } from '../../contracts/viewTypes';
 import { runDomHandlers } from '../../view/domEvents';
 import { startDrag } from './dragStart';
+import { DragAutoscroll } from './dragAutoscroll';
 import { DropIndicator, dropBarAt } from './dropIndicator';
 import { dropPosAt, dropSlice } from './dropSlice';
 
@@ -20,13 +21,16 @@ const DRAG_END_DELAY = 50;
 
 export class DragDropListeners {
 	private readonly indicator: DropIndicator;
+	private readonly autoscroll: DragAutoscroll;
 
 	constructor(
 		private readonly view: VisualView,
 		private readonly dom: HTMLElement,
-		private readonly source: DragSourceHost
+		private readonly source: DragSourceHost,
+		private readonly scroller: () => HTMLElement
 	) {
 		this.indicator = new DropIndicator(dom.ownerDocument);
+		this.autoscroll = new DragAutoscroll(dom.ownerDocument, scroller, (point) => this.showDropAt(point));
 		for (const type of TYPES) dom.addEventListener(type, this.listener, true);
 	}
 
@@ -74,7 +78,14 @@ export class DragDropListeners {
 	private dragOver(event: DragEvent): void {
 		if (!this.view.editable) return;
 		event.preventDefault();
-		const at = dropPosAt(this.view, { x: event.clientX, y: event.clientY });
+		this.autoscroll.follow();
+		this.showDropAt({ x: event.clientX, y: event.clientY });
+	}
+
+	// a point past the pane, while it scrolls, shows the drop at the edge
+	private showDropAt(point: { x: number; y: number }): void {
+		const box = this.scroller().getBoundingClientRect();
+		const at = dropPosAt(this.view, { x: point.x, y: Math.min(Math.max(point.y, box.top), box.bottom - 1) });
 		const slice = at === null ? null : (this.view.dragging?.slice ?? null);
 		const refused = this.dom.ownerDocument.documentElement.classList.contains('pm-drop-refused');
 		this.indicator.show(at === null || refused ? null : dropBarAt(this.view, at, slice));
@@ -94,6 +105,7 @@ export class DragDropListeners {
 
 	destroy(): void {
 		for (const type of TYPES) this.dom.removeEventListener(type, this.listener, true);
+		this.autoscroll.stop();
 		this.indicator.hide();
 	}
 }
