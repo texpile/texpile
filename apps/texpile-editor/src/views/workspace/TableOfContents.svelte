@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { motionMs } from '$lib/motion';
 	import { tip } from '$lib/components/tooltip.svelte';
 	import {
 		tocStore,
@@ -59,7 +60,6 @@
 	let rows = $state<HTMLButtonElement[]>([]);
 	// rows slide open and shut. The scroll waits the slide out: before then it aims at where the row sat while the
 	// rows above it were still opening
-	const SLIDE_MS = 150;
 	// a long outline glides to the caret's row as it moves, unless the reader asked the system for less motion. Drawn
 	// anew (the sidebar shut and opened again) it is at that row at once
 	let scrolledTo: number | null = null;
@@ -72,7 +72,7 @@
 		const settled = setTimeout(() => {
 			const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 			row.scrollIntoView?.({ block: 'nearest', behavior });
-		}, SLIDE_MS);
+		}, motionMs('fast'));
 		return () => clearTimeout(settled);
 	});
 
@@ -136,7 +136,7 @@
 				{#if visible[i]}
 					<!-- the chevron's slot is kept on every row, so a heading's text lines up whether it folds or not -->
 					<div
-						transition:slide={{ duration: SLIDE_MS }}
+						transition:slide={{ duration: motionMs('fast') }}
 						class="hover:preset-tonal rounded-base flex w-full max-w-full items-center transition-colors {item.kind ? 'opacity-80' : ''}"
 						class:bg-primary-tint={i === active}
 						style="padding-left: {(Math.max(1, item.level) - 1) * 0.7}rem"

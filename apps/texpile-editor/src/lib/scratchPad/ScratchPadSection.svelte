@@ -1,5 +1,6 @@
 <script lang="ts">
 	import SidebarSectionHeader from '$lib/components/SidebarSectionHeader.svelte';
+	import { foldSection, keepForFold } from '$lib/components/sectionFold';
 	import { tip } from '$lib/components/tooltip.svelte';
 	import { layout, updateLayout } from '$lib/storage/layout';
 	import { scratchPadText } from './scratchPadText.svelte';
@@ -9,6 +10,7 @@
 
 	const open = $derived(layout.current.scratchPadOpen);
 	let box = $state<HTMLTextAreaElement>();
+	let section = $state<HTMLDivElement>();
 
 	// through the editing commands, so Ctrl+Z brings the text back
 	function clear(): void {
@@ -32,8 +34,12 @@
 		tabindex="0"
 	></div>
 {/if}
-<div class="border-surface-200-800 flex min-h-0 shrink-0 flex-col border-t" style:max-height="60%">
-	<SidebarSectionHeader title={m.scratch_pad_heading()} {open} onToggle={() => updateLayout({ scratchPadOpen: !open })}>
+<div bind:this={section} class="border-surface-200-800 flex min-h-0 shrink-0 flex-col border-t" style:max-height="60%">
+	<SidebarSectionHeader
+		title={m.scratch_pad_heading()}
+		{open}
+		onToggle={() => foldSection(section, !open, () => updateLayout({ scratchPadOpen: !open }))}
+	>
 		{#snippet actions()}
 			<!-- grayed while empty rather than hidden (Louis) -->
 			<button
@@ -50,7 +56,8 @@
 	{#if open}
 		<textarea
 			bind:this={box}
-			class="placeholder:text-faint scroll-inset-r min-h-0 w-full resize-none bg-transparent py-1.5 pr-2 pl-3 text-sm outline-none selection:bg-(--editor-selection) focus:ring-0"
+			out:keepForFold
+			class="placeholder:text-faint scroll-inset-r min-h-0 w-full resize-none bg-transparent py-1.5 pr-2 pl-3 text-sm outline-none selection:bg-(--editor-selection) focus:ring-0 in-data-folding:overflow-hidden"
 			style:height="{scratchPadLayout.height}px"
 			spellcheck="false"
 			placeholder={m.scratch_pad_placeholder()}

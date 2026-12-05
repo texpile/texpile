@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { motionMs } from '$lib/motion';
 	import { isCommandKey } from '$lib/keybindings/editors/editorKeys';
 	import { inChildWindows } from '$lib/childWindows/childWindowRegistry.svelte';
 	import { slide } from 'svelte/transition';
@@ -68,7 +69,7 @@
 {#if display.current}
 	<!-- anchored to the editor pane's top-right (the WorkspaceView wrapper is relative), matching the source editor's search panel -->
 	<div
-		transition:slide={{ duration: 180 }}
+		transition:slide={{ duration: motionMs() }}
 		class="absolute top-(--find-top,calc(var(--spacing)*3)) right-(--find-right) z-20 max-w-[calc(100%-var(--find-right)-var(--spacing)*3)]"
 	>
 		<FindBar
