@@ -31,6 +31,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: Tab leaving a math command such as `\int` as raw text (by @louisqli)
 - fix: clicking out of a formula dropping the command being typed (by @louisqli)
 - fix: math command list drawn far above the cursor (by @louisqli)
+- fix: block handle not selecting a formula while editing it (by @louisqli)
 - fix: dragging over a subscript selecting more than the subscript (by @louisqli)
 - fix: page not scrolling while dragging a block by its handle (by @louisqli)
 - fix: Backspace not deleting a fully selected table (by @louisqli)

@@ -40,7 +40,7 @@ export type MathSessionHooks = {
 	restart(): void;
 };
 
-export type MathEndReason = 'selection' | 'blur' | 'deleted' | 'replaced' | 'destroy';
+export type MathEndReason = 'selection' | 'blur' | 'deleted' | 'replaced' | 'picked' | 'destroy';
 
 /** the caret's look in em of the box it follows: MathLive's clamp(2px, .08em, 10px) by .76em, from .05em under its row's
  * baseline, .045em left (.019em in LaTeX entry, as tall as its box) */

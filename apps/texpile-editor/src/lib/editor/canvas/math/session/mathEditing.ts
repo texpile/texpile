@@ -44,6 +44,11 @@ class MathEditing {
 
 	/** setSelection: the holder's session follows its node, a session its formula had in another view moves in, else one starts */
 	select(holder: MathHolder, pos: number, node: PMNode): void {
+		// the block handle picks the formula being edited: selected whole, as from outside it
+		if (holder.session && isPickedSelection(this.view)) {
+			holder.session.end('picked');
+			return;
+		}
 		if (holder.session || this.adopt(holder, pos, node)) {
 			this.follow(pos, node);
 			return;
