@@ -21,9 +21,10 @@ describe('the rules a LaTeX table prints', () => {
 	});
 
 	it('reads the bars and letters of a column spec past what stands between the columns', () => {
-		expect(columnsOf('|l|c|', 2)).toEqual({ bars: [true, true, true], letters: ['l', 'c'] });
-		expect(columnsOf('@{}l>{\\bfseries}r|p{3cm}@{}', 3)).toEqual({ bars: [false, false, true, false], letters: ['l', 'r', 'p'] });
-		expect(columnsOf('l|*{2}{c}|', 3)?.bars).toEqual([false, true, false, true]);
+		expect(columnsOf('|l|c|', 2)).toEqual({ bars: ['light', 'light', 'light'], letters: ['l', 'c'] });
+		expect(columnsOf('@{}l>{\\bfseries}r|p{3cm}@{}', 3)).toEqual({ bars: [null, null, 'light', null], letters: ['l', 'r', 'p'] });
+		expect(columnsOf('l|*{2}{c}|', 3)?.bars).toEqual([null, 'light', null, 'light']);
+		expect(columnsOf('l||c', 2)?.bars).toEqual([null, 'double', null]);
 		expect(columnsOf('lS[table-format=2.1]', 2)?.letters).toEqual(['l', 'S']);
 		expect(columnsOf('lll', 2)).toBeNull();
 	});
@@ -33,14 +34,14 @@ describe('the rules a LaTeX table prints', () => {
 			'\\begin{tabular}{lr}\n\\toprule\nModel & Dev \\\\\n\\midrule\nOurs & 78.4 \\\\\n\\bottomrule\n\\end{tabular}\n'
 		);
 		expect([...cellEdgesOf(booktabs).values()]).toEqual([
-			{ top: 'heavy', bottom: 'light', left: false, right: false, align: 'left' },
-			{ top: 'heavy', bottom: 'light', left: false, right: false, align: 'right' },
-			{ top: 'light', bottom: 'heavy', left: false, right: false, align: 'left' },
-			{ top: 'light', bottom: 'heavy', left: false, right: false, align: 'right' }
+			{ top: 'heavy', bottom: 'light', left: null, right: null, align: 'left' },
+			{ top: 'heavy', bottom: 'light', left: null, right: null, align: 'right' },
+			{ top: 'light', bottom: 'heavy', left: null, right: null, align: 'left' },
+			{ top: 'light', bottom: 'heavy', left: null, right: null, align: 'right' }
 		]);
 		const made = booktabs.type.create({ ...booktabs.attrs, env: null, colspec: null }, booktabs.content);
 		expect(new Set([...cellEdgesOf(made).values()].map((e) => JSON.stringify(e)))).toEqual(
-			new Set([JSON.stringify({ top: 'light', bottom: 'light', left: true, right: true, align: 'center' })])
+			new Set([JSON.stringify({ top: 'light', bottom: 'light', left: 'light', right: 'light', align: 'center' })])
 		);
 	});
 });

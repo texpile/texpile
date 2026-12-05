@@ -3,7 +3,7 @@ import type { Decoration, EditorView } from 'prosemirror-view';
 import type { CanvasNodeViewConstructor, OverlaySpec, VisualView } from '$lib/editor/canvas';
 import { decorationAttrsOf, FaceElement, faceElement, renderFaceSpec, setLook } from '$lib/editor/canvas';
 import type { CellEdges, TableRuleSpec } from '../rules/tableRules';
-import { cellHoverLook, cellLook, SELECTED_CELL_LOOK } from './tableLooks';
+import { cellHoverLook, cellLook, SELECTED_CELL_LOOK, trimmedRuleLook } from './tableLooks';
 import ColumnResizeHandle from './ColumnResizeHandle.svelte';
 import { columnResizeKey, startColumnDrag } from './columnResize';
 
@@ -14,9 +14,12 @@ function edgesOf(decorations: readonly Decoration[]): CellEdges | null {
 			return {
 				top: spec.edgeTop ?? null,
 				bottom: spec.edgeBottom ?? null,
-				left: Boolean(spec.edgeLeft),
-				right: Boolean(spec.edgeRight),
-				align: spec.edgeAlign ?? null
+				left: spec.edgeLeft ?? null,
+				right: spec.edgeRight ?? null,
+				align: spec.edgeAlign ?? null,
+				topTrim: spec.edgeTopTrim,
+				bottomTrim: spec.edgeBottomTrim,
+				fill: spec.edgeFill
 			};
 	}
 	return null;
@@ -28,6 +31,15 @@ function washOf(decorations: readonly Decoration[]): FaceElement | null {
 	wash.generated = true;
 	setLook(wash, SELECTED_CELL_LOOK);
 	return wash;
+}
+
+function trimmedRuleOf(edges: CellEdges | null): FaceElement | null {
+	const look = trimmedRuleLook(edges);
+	if (!look) return null;
+	const rule = faceElement('span');
+	rule.generated = true;
+	setLook(rule, look);
+	return rule;
 }
 
 /** the border a Typst column drags by, on the cell the pointer is beside */
@@ -61,6 +73,7 @@ export function tableCellView(printed: boolean): CanvasNodeViewConstructor {
 			const edges = edgesOf(outer);
 			dom.states = printed ? { hover: cellHoverLook(edges) } : null;
 			setLook(dom, cellLook({ printed, header, edges, guide: outer.some((d) => (d.spec as { caretGuide?: boolean }).caretGuide) }));
+			dom.generatedBefore = printed ? trimmedRuleOf(edges) : null;
 			dom.generatedAfter = washOf(outer);
 		}
 		// the guide shows on every cell while the pointer is anywhere in the table

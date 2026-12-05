@@ -6,6 +6,7 @@ import type { CanvasNodeView } from '../contracts/nodeViewTypes';
 import type { StyleLook } from '../contracts/styleTypes';
 import type { VisualView } from '../contracts/viewTypes';
 import { decorationAttrsOf } from '../decorations/decorationAttrs';
+import type { FaceElement } from '../tree/faceElement';
 import { setLook } from '../tree/faceStyle';
 import { renderToDom } from '../views/viewRegistry';
 import { generatedPart } from './generatedPart';
@@ -29,6 +30,17 @@ const BOX_MARKER_LOOK: StyleLook = {
 	textAlign: 'center',
 	width: 'calc(var(--leading-relaxed) * 1em)'
 };
+
+/** styles a list item's toDOM as its node view does, in drawn markup too; returns its marker part */
+export function dressListItem(dom: FaceElement, kind: string | null, marker: string | null, described: boolean): FaceElement | null {
+	setLook(dom, described ? DESCRIPTION_LOOK : LIST_LOOK);
+	if (kind === 'task' || kind === 'toggle') for (const box of dom.querySelectorAll('.list-marker')) setLook(box, BOX_MARKER_LOOK);
+	return marker === null ? null : generatedPart(marker, MARKER_LOOK);
+}
+
+export function bulletMarker(label: string | null): string {
+	return `${label ?? DEFAULT_BULLET} `;
+}
 
 function labelOf(decorations: readonly Decoration[]): string | null {
 	for (const decoration of decorations) {
@@ -70,12 +82,10 @@ export function listNodeView(
 		// '' is an \item[label] item, which shows its own label in the text
 		if (label === '') return null;
 		if (kind === 'ordered') return `${label ?? countedLabel(from, view, getPos())} `;
-		return kind === 'bullet' && !described ? `${label ?? DEFAULT_BULLET} ` : null;
+		return kind === 'bullet' && !described ? bulletMarker(label) : null;
 	}
 	const marker = markerOf(decorations, node);
-	setLook(dom, described ? DESCRIPTION_LOOK : LIST_LOOK);
-	if (kind === 'task' || kind === 'toggle') for (const box of dom.querySelectorAll('.list-marker')) setLook(box, BOX_MARKER_LOOK);
-	if (marker !== null) dom.generatedMarker = generatedPart(marker, MARKER_LOOK);
+	dom.generatedMarker = dressListItem(dom, kind, marker, described);
 	const list: CanvasNodeView = {
 		dom,
 		contentDOM,

@@ -35,6 +35,13 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: equation lines with fractions drawn too close together (by @louisqli)
 - fix: copying a whole multi-line equation joining its lines (by @louisqli)
 - fix: page not scrolling while dragging selected text to the top or bottom edge (by @louisqli)
+- fix: list bullets and numbers missing in table cells in the visual editor (by @louisqli)
+- fix: double vertical rules and trimmed `\cmidrule` lines in tables (by @louisqli)
+- fix: `\rowcolor` and `\cellcolor` not shown in tables (by @louisqli)
+- fix: color chips doubling the height of their line (by @louisqli)
+- fix: table floats with `threeparttable` drawn as a theorem (by @louisqli)
+- fix: Typst table header and footer cells placed wrong or missing (by @louisqli)
+- fix: Typst table `align: center + horizon` ignored (by @louisqli)
 
 ## [2.1.0] - 2026-11-29
 

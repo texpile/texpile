@@ -68,7 +68,8 @@ function columnSides(align: unknown, columns: number, inFigure: boolean): (CellA
 export function typstCellEdges(table: Node, inFigure: boolean): Map<number, CellEdges> {
 	const map = TableMap.get(table);
 	const every = strokesEveryEdge(strings(table.attrs.typArgs));
-	const sides = columnSides(table.attrs.typAlign, map.width, inFigure);
+	// an align: the import keeps as written (center + horizon) stands among the other arguments
+	const sides = columnSides(table.attrs.typAlign ?? namedValue(strings(table.attrs.typArgs), 'align'), map.width, inFigure);
 	const lines = Array.from({ length: map.height + 1 }, (_, row) => {
 		const plain = Array.from({ length: map.width }, (): RuleWeight | null => (every ? 'light' : null));
 		const rules = row < table.childCount ? strings(table.child(row).attrs.typRules) : strings(table.attrs.typBottomRules);
@@ -83,7 +84,8 @@ export function typstCellEdges(table: Node, inFigure: boolean): Map<number, Cell
 			top = heavierRule(top, lines[rect.top][col]);
 			bottom = heavierRule(bottom, lines[rect.bottom][col]);
 		}
-		edges.set(at, { top, bottom, left: every, right: every, align: (own ? sideOf(own) : null) ?? sides[rect.left] });
+		const side = every ? 'light' : null;
+		edges.set(at, { top, bottom, left: side, right: side, align: (own ? sideOf(own) : null) ?? sides[rect.left] });
 	}
 	return edges;
 }
