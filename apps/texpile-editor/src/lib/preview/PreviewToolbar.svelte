@@ -235,7 +235,7 @@
 		color: var(--pdf-toolbar-btn-fg);
 		border-radius: calc(var(--radius-base) * 1.5);
 		cursor: pointer;
-		transition: all 0.15s ease;
+		transition: all var(--motion-fast) ease;
 	}
 
 	.preview-toolbar-group > :global(button:hover:not(:disabled)),
@@ -320,8 +320,8 @@
 		font-size: 0.8rem;
 		outline: none;
 		transition:
-			border-color 0.15s,
-			box-shadow 0.15s;
+			border-color var(--motion-fast),
+			box-shadow var(--motion-fast);
 	}
 
 	.preview-toolbar-group > :global(input[type='text']:focus),

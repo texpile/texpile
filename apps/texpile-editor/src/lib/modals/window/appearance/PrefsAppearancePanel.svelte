@@ -27,6 +27,7 @@
 	onChange={(v) => updateSettings({ transparentWindow: v })}
 	why={glassUnavailable}
 />
+<PrefsSwitchRow id="scratch-pad" checked={settings.current.scratchPad !== false} onChange={(v) => updateSettings({ scratchPad: v })} />
 <!-- the one setting a user may need to find while the UI is in a language they cannot read, so it carries an icon the others do not -->
 <PrefsRow id="ui-language" icon={Languages}>
 	<!-- sized by its widest label: a fixed width ran long language names under the native arrow -->

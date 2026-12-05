@@ -23,6 +23,8 @@ import { heldPassageShown, paintBlockDecorations } from './paintInline';
 import { islandFrameColor, islandFrameRects } from './islandFrame';
 import { jumpFlashColor, jumpFlashesIn, type JumpFlashPaint } from './jumpFlash';
 import { selectionShade, shadedRange } from './paintSelection';
+import { joinedShade } from './joinedShade';
+import { INK_OVERFLOW } from '../frame/tiles/tileContent';
 import type { TextPaintTools } from './paintText';
 
 /** what the painter reads styles through; the paint epoch moves on every style change */
@@ -121,6 +123,16 @@ export function createCanvasPainter(model: DocumentModel, repaintCarets: () => v
 		return jumpFlashesIn(frame.decorations.nodes, host.geometry, { from: block.pos, to, top: block.top }, performance.now());
 	}
 
+	// the gap to a neighbor the range runs on into, half from each side as far as a block's ink may reach
+	function reachOf(block: PlacedBlock, node: PMNode, range: { from: number; to: number } | null) {
+		if (!range) return { top: null, bottom: null };
+		const below = range.to > block.pos + node.nodeSize && block.index + 1 < model.count;
+		const above = range.from < block.pos && block.index > 0 ? model.cached(block.index - 1) : null;
+		const gapAbove = above ? block.top - model.top(block.index - 1).y - above.height : 0;
+		const bottom = below ? Math.min(model.top(block.index + 1).y - block.top, block.layout.height + INK_OVERFLOW) : null;
+		return { top: above ? -Math.min(Math.max(0, gapAbove - INK_OVERFLOW), INK_OVERFLOW) : null, bottom };
+	}
+
 	function listOf(layout: BlockLayout, node: PMNode, placement: BlockPlacement): BlockDisplayList {
 		const epoch = styles.paintEpoch;
 		const known = lists.get(layout);
@@ -183,7 +195,8 @@ export function createCanvasPainter(model: DocumentModel, repaintCarets: () => v
 			replayDisplayList(ctx, list.under, token, px, within);
 			paintBlockDecorations(ctx, onBlock, frame.decorations.inline, { styles, measure: host.measure, metrics: host.metrics }, px);
 			const held = frame.focus !== 'editor' && heldPassageShown(frame.decorations.inline);
-			const shade = selectionShade(onBlock, held ? null : shadedRange(frame.state.selection), host, frame.decorations.widgets);
+			const range = held ? null : shadedRange(frame.state.selection);
+			const shade = joinedShade(selectionShade(onBlock, range, host, frame.decorations.widgets), reachOf(block, node, range));
 			const formula = frame.focus === 'editor' ? formulaRectsIn(model, block, 'selectionRects') : [];
 			const selection = shade.under.length || shade.over.length || formula.length ? canvasFill(styles.token(SELECTION_FILL_TOKEN)) : '';
 			fillRects(ctx, shade.under, selection, px);

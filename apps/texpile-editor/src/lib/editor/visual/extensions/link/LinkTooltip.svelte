@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { motionMs } from '$lib/motion';
 	import { onWindowOf } from '$lib/childWindows/childWindowRegistry.svelte';
 	import { tip } from '$lib/components/tooltip.svelte';
 	import Link2 from '@lucide/svelte/icons/link-2';
@@ -177,7 +178,7 @@
 	role="dialog"
 	aria-label={m.linktooltip_aria_dialog_label()}
 	tabindex="-1"
-	transition:fly={{ y: -4, duration: 150, easing: quintOut }}
+	transition:fly={{ y: -4, duration: motionMs('fast'), easing: quintOut }}
 >
 	{#if isEditing}
 		<div class="space-y-3 p-3">

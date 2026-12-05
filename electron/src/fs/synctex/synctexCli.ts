@@ -3,7 +3,9 @@
 import { execFile } from 'node:child_process';
 import { dirname, isAbsolute, normalize, resolve } from 'node:path';
 import { existsSync } from 'node:fs';
-import { shellEnvReady } from '../shell/shellEnv';
+import { readFile } from 'node:fs/promises';
+import { shellEnvReady } from '../../shell/shellEnv';
+import { dropShippedPages, parseRecords, pickForwardTarget, type SyncTarget } from './forwardRecords';
 
 async function runSynctex(args: string[]): Promise<string> {
 	await shellEnvReady();
@@ -16,7 +18,7 @@ async function runSynctex(args: string[]): Promise<string> {
 	});
 }
 
-// synctex prints Key:Value records; take the first occurrence of each key (the best match)
+// synctex prints Key:Value records; edit's first one is its best match
 function firstFields(out: string): Record<string, string> {
 	const map: Record<string, string> = {};
 	for (const line of out.split(/\r?\n/)) {
@@ -28,24 +30,17 @@ function firstFields(out: string): Record<string, string> {
 	return map;
 }
 
-// all result records ('Page:' starts a new one). Draft mode's instant patch needs every
-// line box of the paragraph, not just the best match. Lowercase h/v are the BOX's own
-// left/baseline (x/y are the sync point, which can sit mid-line); bl = box left, the
-// column-exact anchor for the instant patch; bv = box baseline.
-function allBoxes(out: string): { page: number; x: number; y: number; W: number; H: number; bl?: number; bv?: number }[] {
-	const boxes: { page: number; x: number; y: number; W: number; H: number; bl?: number; bv?: number }[] = [];
-	let cur: Record<string, number> | null = null;
-	for (const line of out.split(/\r?\n/)) {
-		const m = line.match(/^(Page|x|y|W|H|h|v):(.+)$/);
-		if (!m) continue;
-		if (m[1] === 'Page') {
-			if (cur) boxes.push({ page: cur.Page, x: cur.x, y: cur.y, W: cur.W, H: cur.H, bl: cur.bl, bv: cur.bv });
-			cur = {};
-		}
-		if (cur) cur[m[1] === 'h' ? 'bl' : m[1] === 'v' ? 'bv' : m[1]] = parseFloat(m[2]);
+// a line holding only the page break it happened at (a blank line, \paragraph) shows the next line with text
+const LINES_TRIED = 6;
+
+async function forwardTarget(pdf: string, tex: string, line: number, column: number): Promise<SyncTarget | null> {
+	const text = (await readFile(tex, 'utf8').catch(() => '')).split(/\r?\n/)[line - 1] ?? '';
+	const fraction = text.length ? column / text.length : 0;
+	for (let at = line; at < line + LINES_TRIED; at++) {
+		const records = dropShippedPages(parseRecords(await runSynctex(['view', '-i', `${at}:${column}:${tex}`, '-o', pdf])));
+		if (records.length) return pickForwardTarget(records, at === line ? fraction : 0);
 	}
-	if (cur && cur.Page !== undefined) boxes.push({ page: cur.Page, x: cur.x, y: cur.y, W: cur.W, H: cur.H, bl: cur.bl, bv: cur.bv });
-	return boxes.filter((b) => Number.isFinite(b.page) && Number.isFinite(b.y));
+	return null;
 }
 
 export type SynctexBody = {
@@ -66,23 +61,10 @@ export async function synctex(body: SynctexBody): Promise<Record<string, unknown
 		if (body.action === 'view') {
 			const tex = String(body.tex ?? '');
 			const line = Number(body.line ?? 0);
-			const col = Number(body.column ?? 0);
-			const out = await runSynctex(['view', '-i', `${line}:${col}:${tex}`, '-o', pdf]);
-			const f = firstFields(out);
-			if (!f.Page) return { ok: false, error: 'No SyncTeX match. Compile with -synctex=1 first.' };
-			return {
-				ok: true,
-				page: Number(f.Page),
-				x: Number(f.x),
-				y: Number(f.y),
-				h: Number(f.h),
-				v: Number(f.v),
-				width: Number(f.W),
-				height: Number(f.H),
-				// every result record; Draft mode's instant patch needs the paragraph's full
-				// extent (line boxes), not just the best match
-				boxes: allBoxes(out)
-			};
+			const column = Number(body.column ?? 0);
+			const target = await forwardTarget(pdf, tex, line, column);
+			if (!target) return { ok: false, error: 'No SyncTeX match. Compile with -synctex=1 first.' };
+			return { ok: true, page: target.page, h: target.h, v: target.v, width: target.W, height: target.H };
 		}
 		if (body.action === 'edit') {
 			const page = Number(body.page ?? 1);

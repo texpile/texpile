@@ -28,6 +28,11 @@ export type LayoutState = {
 	tocFraction: number;
 	/** the timeline's share of the source control panel (0..1) */
 	historyFraction: number;
+	/** the explorer's Contents and Scratch pad sections, open or folded to their headers */
+	contentsOpen: boolean;
+	scratchPadOpen: boolean;
+	/** the scratch pad's text box in px */
+	scratchPadHeight: number;
 	pdfPaneOpen: boolean;
 	/** preview width as a fraction of window width, so it stays proportional across resizes */
 	pdfPaneFraction: number;
@@ -42,6 +47,8 @@ export type LayoutState = {
 	pdfSplit: boolean;
 	/** the top view's share of the split preview (0..1) */
 	pdfSplitFraction: number;
+	/** the zoom the PDF viewer last had, which the next one opens at */
+	pdfZoom: number | 'width' | 'page';
 	/** editor text zoom (1 = 100%); distinct from settings.uiZoom, the whole-window factor */
 	editorZoom: number;
 	/** render the editor in a paper-like container */
@@ -67,6 +74,9 @@ const DEFAULTS: LayoutState = {
 	sidebarWidth: 256,
 	tocFraction: 0.5,
 	historyFraction: 0.5,
+	contentsOpen: true,
+	scratchPadOpen: true,
+	scratchPadHeight: 112,
 	pdfPaneOpen: false,
 	pdfPaneFraction: 0.4,
 	terminalVisible: false,
@@ -76,6 +86,7 @@ const DEFAULTS: LayoutState = {
 	pdfDarkPagesInLight: false,
 	pdfSplit: false,
 	pdfSplitFraction: 0.5,
+	pdfZoom: 'width',
 	editorZoom: 1,
 	pageView: false,
 	previewVisible: true,

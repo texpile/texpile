@@ -8,8 +8,20 @@ import { typedInParagraph } from '$lib/editor/visual/extensions/nodeNumbers';
 
 export type RuleWeight = 'light' | 'heavy' | 'double';
 export type CellAlign = 'left' | 'center' | 'right';
+/** the ends a rule stops short of, as booktabs trims a \cmidrule(lr) */
+export type RuleTrim = 'start' | 'end' | 'both';
 /** align: null for a cell that takes the side of the text around it */
-export type CellEdges = { top: RuleWeight | null; bottom: RuleWeight | null; left: boolean; right: boolean; align: CellAlign | null };
+export type CellEdges = {
+	top: RuleWeight | null;
+	bottom: RuleWeight | null;
+	left: RuleWeight | null;
+	right: RuleWeight | null;
+	align: CellAlign | null;
+	topTrim?: RuleTrim;
+	bottomTrim?: RuleTrim;
+	/** a CSS color the cell is filled with */
+	fill?: string;
+};
 
 export type TableLook = {
 	/** each cell's edges and alignment by the cell's offset inside the table; `inFloat`: the table stands in a table float or figure */
@@ -63,7 +75,16 @@ export function heavierRule(a: RuleWeight | null, b: RuleWeight | null): RuleWei
 }
 
 function ruleSpecOf(edges: CellEdges): TableRuleSpec {
-	return { edgeTop: edges.top, edgeBottom: edges.bottom, edgeLeft: edges.left, edgeRight: edges.right, edgeAlign: edges.align };
+	return {
+		edgeTop: edges.top,
+		edgeBottom: edges.bottom,
+		edgeLeft: edges.left,
+		edgeRight: edges.right,
+		edgeAlign: edges.align,
+		edgeTopTrim: edges.topTrim,
+		edgeBottomTrim: edges.bottomTrim,
+		edgeFill: edges.fill
+	};
 }
 
 function tableMarks(look: TableLook, table: Node, at: number, holders: readonly Node[], out: Mark[]): void {

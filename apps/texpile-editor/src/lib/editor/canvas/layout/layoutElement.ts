@@ -1,7 +1,7 @@
 // one top-level block laid out (5.1 to 5.4)
 import type { Node as PMNode } from 'prosemirror-model';
 import type { BlockLayout, FormattingContext, LayoutBoxBuilder, LayoutInput, TextMeasure } from '../contracts/layoutTypes';
-import type { ComputedStyle, LengthOr } from '../contracts/styleTypes';
+import type { ComputedStyle, LayoutStyle, LengthOr } from '../contracts/styleTypes';
 import type { BlockLayoutRequest } from '../contracts/engineTypes';
 import { FaceElement } from '../tree/faceElement';
 import {
@@ -59,6 +59,10 @@ function breakingKeyOf(flow: InlineFlowContext): string {
 
 function marginOf(margin: LengthOr<'auto'>): number {
 	return margin === 'auto' ? 0 : margin.px;
+}
+
+function sideMargins(style: LayoutStyle): number {
+	return marginOf(style.margin.left) + marginOf(style.margin.right);
 }
 
 function verticalMargin(style: ComputedStyle, side: 'top' | 'bottom', containing: number): number {
@@ -345,7 +349,8 @@ class BlockLayouter {
 		const style = box.style.layout;
 		const padding = horizontalPadding(style, 0);
 		if (style.width !== 'auto' && typeof style.width === 'object' && style.width.percent === 0) {
-			const fixed = style.width.px + (style.boxSizing === 'border-box' ? 0 : padding);
+			// a border-box narrower than its borders still holds them (blockWidth's clamp)
+			const fixed = Math.max(padding, style.width.px + (style.boxSizing === 'border-box' ? 0 : padding));
 			return { min: fixed, max: fixed };
 		}
 		if (box.kind === 'replaced' && box.element?.replaced) {
@@ -373,10 +378,7 @@ class BlockLayouter {
 		let max = 0;
 		for (const child of box.children) {
 			const own = this.intrinsic(child);
-			const margins = [child.style.layout.margin.left, child.style.layout.margin.right].reduce(
-				(sum, m) => sum + (m === 'auto' ? 0 : m.px),
-				0
-			);
+			const margins = sideMargins(child.style.layout);
 			min = Math.max(min, own.min + margins);
 			max = Math.max(max, own.max + margins);
 		}
@@ -388,8 +390,9 @@ class BlockLayouter {
 		const widths = pieces.map((piece) => {
 			if (piece.kind === 'generated') return measureRun(this.tools.measure, piece.run, piece.text) + piece.edges;
 			if (piece.kind !== 'object') return 0;
-			const own = this.intrinsic(this.tree.boxOf(piece.element, piece.style));
-			return own.max;
+			const box = this.tree.boxOf(piece.element, piece.style);
+			// an atomic inline takes its margins on the line too (placeObject)
+			return this.intrinsic(box).max + sideMargins(box.style.layout);
 		});
 		const built = inlineItems(pieces, {
 			measureText: (index, text) => {

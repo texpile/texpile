@@ -18,7 +18,7 @@ describe('the lines a Typst table prints', () => {
 	it('strokes every edge of a plain table, with the text as the text around it and centered in a figure', () => {
 		const plain = '#table(columns: 2, [a], [b], [c], [d])\n';
 		expect(new Set(edgesOf(plain).map((e) => JSON.stringify(e)))).toEqual(
-			new Set([JSON.stringify({ top: 'light', bottom: 'light', left: true, right: true, align: null })])
+			new Set([JSON.stringify({ top: 'light', bottom: 'light', left: 'light', right: 'light', align: null })])
 		);
 		expect(new Set(edgesOf(plain, true).map((e) => e.align))).toEqual(new Set(['center']));
 	});
@@ -27,10 +27,10 @@ describe('the lines a Typst table prints', () => {
 		const source =
 			'#table(columns: 2, stroke: none, align: (left, right),\n  table.hline(stroke: 2pt),\n  [Model], [Dev],\n  table.hline(),\n  [Ours], [78.4],\n  table.hline(stroke: 2pt),\n)\n';
 		expect(edgesOf(source)).toEqual([
-			{ top: 'heavy', bottom: 'light', left: false, right: false, align: 'left' },
-			{ top: 'heavy', bottom: 'light', left: false, right: false, align: 'right' },
-			{ top: 'light', bottom: 'heavy', left: false, right: false, align: 'left' },
-			{ top: 'light', bottom: 'heavy', left: false, right: false, align: 'right' }
+			{ top: 'heavy', bottom: 'light', left: null, right: null, align: 'left' },
+			{ top: 'heavy', bottom: 'light', left: null, right: null, align: 'right' },
+			{ top: 'light', bottom: 'heavy', left: null, right: null, align: 'left' },
+			{ top: 'light', bottom: 'heavy', left: null, right: null, align: 'right' }
 		]);
 	});
 

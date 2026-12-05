@@ -11,7 +11,7 @@
 	<div class="mt-2" role="status">
 		<div class="bg-surface-200-800 h-1.5 w-full overflow-hidden rounded-full">
 			<div
-				class="bg-primary-500 h-full rounded-full transition-[width] duration-300"
+				class="bg-primary-500 h-full rounded-full transition-[width] duration-(--motion-slow)"
 				style="width: {Math.max(2, installStepPercent(step))}%"
 			></div>
 		</div>

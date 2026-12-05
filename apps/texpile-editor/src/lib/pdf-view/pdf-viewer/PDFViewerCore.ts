@@ -24,10 +24,14 @@ import { wheelZoomFactor } from '$lib/preview/zoom/wheelZoom';
 import { keepPointUnder } from '$lib/preview/zoom/zoomAnchor';
 import { jumpScrollShift } from '$lib/editor/jumpPlacement';
 
+/** a zoom that follows the pane: the page is fitted again when the pane resizes or a document loads */
+export type PdfFit = 'width' | 'page';
+
 export type PDFViewerOptions = {
 	container: HTMLElement;
 	eventBus?: EventBus;
 	initialScale?: number;
+	initialFit?: PdfFit | null;
 	initialRotation?: number;
 	topInset?: number;
 	/** SyncTeX inverse search: fired on double-click with the page + position in PDF points (top-left
@@ -64,6 +68,9 @@ export class PDFViewerCore {
 	private pages: PDFPageView[] = [];
 	private currentScale: number;
 	private currentRotation: number;
+	private fit: PdfFit | null;
+	private refitTimer: ReturnType<typeof setTimeout> | null = null;
+	private readonly resizeObserver: ResizeObserver;
 	/** 0-based page last reported as current; a page still fully on screen keeps that title */
 	private reportedPage = 0;
 	private scrollAbortController: AbortController | null = null;
@@ -86,6 +93,7 @@ export class PDFViewerCore {
 		this.container = options.container;
 		this.eventBus = options.eventBus ?? new EventBus();
 		this.currentScale = options.initialScale ?? DEFAULT_SCALE;
+		this.fit = options.initialFit ?? null;
 		this.currentRotation = options.initialRotation ?? 0;
 		this.onPageClick = options.onPageClick;
 		this.topInset = options.topInset ?? 0;
@@ -102,6 +110,13 @@ export class PDFViewerCore {
 		this.setupScrollListener();
 		this.setupInverseClick();
 		this.setupPinchZoom();
+		// after the resize settles: a divider drag would otherwise redraw the pages every frame
+		this.resizeObserver = new ResizeObserver(() => {
+			if (!this.fit) return;
+			if (this.refitTimer) clearTimeout(this.refitTimer);
+			this.refitTimer = setTimeout(() => this.refit(), 120);
+		});
+		this.resizeObserver.observe(this.container);
 	}
 
 	// a trackpad pinch arrives as ctrl+wheel
@@ -226,6 +241,7 @@ export class PDFViewerCore {
 			this.pages.push(pageView);
 		}
 		void this.scripting.open(pdfDocument, forms);
+		if (this.fit) this.applyScale(this.fitScale(this.fit) ?? this.currentScale);
 
 		this.eventBus.dispatch('pagesloaded', { pagesCount: numPages });
 
@@ -373,14 +389,22 @@ export class PDFViewerCore {
 	}
 
 	set scale(value: number) {
+		this.fit = null;
+		this.applyScale(value);
+	}
+
+	get fitMode(): PdfFit | null {
+		return this.fit;
+	}
+
+	// reports even an unchanged scale, because the fit mode may have changed
+	private applyScale(value: number): void {
 		const newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, value));
-		if (newScale === this.currentScale) return;
-
+		const changed = newScale !== this.currentScale;
 		this.currentScale = newScale;
-		this.updatePages({ scale: newScale });
-
-		this.eventBus.dispatch('scalechanged', { scale: newScale });
-		this.updateVisiblePages();
+		if (changed) this.updatePages({ scale: newScale });
+		this.eventBus.dispatch('scalechanged', { scale: newScale, fit: this.fit });
+		if (changed) this.updateVisiblePages();
 	}
 
 	get rotation(): number {
@@ -414,6 +438,7 @@ export class PDFViewerCore {
 	zoomAt(value: number, x: number, y: number): void {
 		const newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, value));
 		if (newScale === this.currentScale) return;
+		this.fit = null;
 		keepPointUnder(
 			this.container,
 			this.pages.map((p) => p.div),
@@ -424,7 +449,7 @@ export class PDFViewerCore {
 				for (const page of this.pages) page.stretch(newScale);
 			}
 		);
-		this.eventBus.dispatch('scalechanged', { scale: newScale });
+		this.eventBus.dispatch('scalechanged', { scale: newScale, fit: null });
 		if (this.pinchTimer) clearTimeout(this.pinchTimer);
 		this.pinchTimer = setTimeout(() => this.settlePinch(), 150);
 	}
@@ -446,27 +471,42 @@ export class PDFViewerCore {
 		this.scale = this.currentScale - DEFAULT_SCALE_DELTA;
 	}
 
-	/** scale so the top-visible page fills the container width (minus the page padding). */
-	fitWidth(): void {
-		if (!this.pages.length) return;
+	/** the scale at which the top-visible page fits the container (minus the page padding); null with nothing to fit */
+	private fitScale(fit: PdfFit): number | null {
+		if (!this.pages.length) return null;
 		const anchor = this.getScrollAnchor();
 		const page = this.pages[(anchor ? anchor.page : 1) - 1] ?? this.pages[0];
-		const avail = this.container.clientWidth - 2 * CONTAINER_PAD;
-		if (!page.width || avail <= 0) return;
-		this.scale = this.currentScale * (avail / page.width);
-	}
-
-	/** scale so the top-visible page fits both ways, and land on its top: fit page means see it whole */
-	fitPage(): void {
-		if (!this.pages.length) return;
-		const anchor = this.getScrollAnchor();
-		const pageNo = anchor ? anchor.page : 1;
-		const page = this.pages[pageNo - 1] ?? this.pages[0];
 		const availW = this.container.clientWidth - 2 * CONTAINER_PAD;
 		const availH = this.container.clientHeight - this.firstPageTop - CONTAINER_PAD;
-		if (!page.width || !page.height || availW <= 0 || availH <= 0) return;
-		this.scale = this.currentScale * Math.min(availW / page.width, availH / page.height);
-		this.restoreScrollAnchor({ page: pageNo, fraction: 0 });
+		if (!page.width || availW <= 0) return null;
+		if (fit === 'width') return this.currentScale * (availW / page.width);
+		if (!page.height || availH <= 0) return null;
+		return this.currentScale * Math.min(availW / page.width, availH / page.height);
+	}
+
+	private refit(): void {
+		this.refitTimer = null;
+		const scale = this.fit && this.fitScale(this.fit);
+		if (!scale || Math.abs(scale - this.currentScale) < 0.001) return;
+		const anchor = this.getScrollAnchor();
+		this.applyScale(scale);
+		if (anchor) this.restoreScrollAnchor(anchor);
+	}
+
+	fitWidth(): void {
+		this.fit = 'width';
+		const scale = this.fitScale('width');
+		if (scale) this.applyScale(scale);
+	}
+
+	/** fit page means see it whole, so it also lands on the page's top */
+	fitPage(): void {
+		this.fit = 'page';
+		const anchor = this.getScrollAnchor();
+		const scale = this.fitScale('page');
+		if (!scale) return;
+		this.applyScale(scale);
+		this.restoreScrollAnchor({ page: anchor ? anchor.page : 1, fraction: 0 });
 	}
 
 	rotateClockwise(): void {
@@ -569,6 +609,8 @@ export class PDFViewerCore {
 
 	destroy(): void {
 		if (this.pinchTimer) clearTimeout(this.pinchTimer);
+		if (this.refitTimer) clearTimeout(this.refitTimer);
+		this.resizeObserver.disconnect();
 		this.scrollAbortController?.abort();
 		this.cleanup();
 		this.eventBus.destroy();

@@ -14,7 +14,7 @@ function tagOf(name: string): 'ol' | 'ul' | 'dl' {
 export function listEnvironmentFace(name: string, items: ListItemParts[], source: string): ChipFace | null {
 	const tag = tagOf(name);
 	const dom = faceElement(tag, `drawn-list drawn-list-${tag}`);
-	setLook(dom, { display: 'block', margin: 'calc(var(--spacing) * 1.5) 0', paddingLeft: tag === 'dl' ? '0' : '1.5em' });
+	setLook(dom, { display: 'block', margin: 'calc(var(--spacing) * 1.5) 0', paddingLeft: tag === 'dl' ? '0' : '2em' });
 	const owned: ChipFace[] = [];
 	function fill(parent: FaceElement, parts: ChipFace[]): boolean {
 		const face = faceOfParts(parts, false);
@@ -35,7 +35,7 @@ export function listEnvironmentFace(name: string, items: ListItemParts[], source
 			drawn &&= fill(detail, body);
 		} else {
 			const item = dom.appendChild(faceElement('li'));
-			setLook(item, { display: 'block', position: 'relative' });
+			setLook(item, { display: 'list-item', position: 'relative' });
 			item.generatedMarker = generatedPart(tag === 'ol' ? `${index + 1}.` : '•', MARKER_LOOK);
 			if (label) drawn &&= fill(item.appendChild(faceElement('strong')), label);
 			drawn &&= fill(item, body);

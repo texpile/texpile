@@ -10,6 +10,7 @@ import { forgetWindow } from '../mcp/windowState';
 import { forgetWindowChrome, watchWindowState } from '../windowChrome';
 import { applySavedGlass, GLASS_AT_CREATION } from '../windowGlass';
 import { releaseDraftFor } from '../ipc/draftIpc';
+import { initialWindowBounds, rememberWindowBounds, restoreMaximized } from './windowBounds';
 import {
 	windowRoots,
 	pendingOpens,
@@ -43,8 +44,7 @@ export function startUrl(): string {
 
 export function createWindow(url: string, pending?: PendingOpen): BrowserWindow {
 	const win = new BrowserWindow({
-		width: 1280,
-		height: 860,
+		...initialWindowBounds(),
 		// below this the panes clip each other and the toolbar overflows
 		// 900 was set when the toolbars could only clip: every bar now collapses into its own "..."
 		// instead, so a narrow window stays usable. The floor is the pane layout rather than the
@@ -107,6 +107,8 @@ export function createWindow(url: string, pending?: PendingOpen): BrowserWindow 
 	});
 	// capture now: webContents is gone by the time 'closed' fires
 	const wcId = win.webContents.id;
+	restoreMaximized(win);
+	rememberWindowBounds(win);
 	watchWindowState(win); // feeds the title bar's maximise / restore state
 	applySavedGlass(win, chromeColors().background);
 	windowRoots.set(wcId, null);

@@ -5,6 +5,7 @@
 	import { getPdfViewerContext, type PdfViewerActions, type PdfSource } from './pdf-viewer/context';
 	import { getPdfJs, getPdfDocument } from './pdf-viewer/pdfjs-singleton';
 	import { PdfPresentationMode } from './pdf-viewer/PdfPresentationMode';
+	import type { PdfFit } from './pdf-viewer/PDFViewerCore';
 	import { rendererStyles } from './pdf-viewer/renderer-styles';
 
 	type Props = {
@@ -139,6 +140,7 @@
 					container: scrollContainerEl,
 					eventBus,
 					initialScale: viewerState.scale,
+					initialFit: viewerState.fit,
 					initialRotation: viewerState.rotation,
 					topInset,
 					onPageClick: (page, x, y, selectText) => onPageClick?.(page, x, y, selectText)
@@ -148,6 +150,8 @@
 
 				eventBus.on('scalechanged', (evt: Record<string, unknown>) => {
 					viewerState.scale = evt.scale as number;
+					viewerState.fit = (evt.fit as PdfFit | null) ?? null;
+					context._onzoom?.(viewerState.fit ?? viewerState.scale);
 				});
 
 				eventBus.on('rotationchanged', (evt: Record<string, unknown>) => {
@@ -238,7 +242,7 @@
 				await v.waitForVisiblePages();
 				const el = overlay;
 				requestAnimationFrame(() => {
-					el.style.transition = 'opacity 200ms ease';
+					el.style.transition = 'opacity var(--motion-normal) ease';
 					el.style.opacity = '0';
 				});
 				setTimeout(() => el.remove(), 350);

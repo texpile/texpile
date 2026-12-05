@@ -75,6 +75,8 @@ export class PressRouting {
 			mousedown: (event) => runDomHandlers(exposed, event),
 			endComposition: parts.endComposition,
 			scrollTargets: () => [pageScrollTarget(parts.surface.scroller())],
+			// the library ends its cell drag on a dragstart as on a mouseup, and only it listens on the root
+			endCellDrag: () => parts.root.dispatchEvent(new Event('dragstart')),
 			replay: (point) =>
 				this.move(new MouseEvent('mousemove', { clientX: point.x, clientY: point.y, buttons: 1, bubbles: true, view: doc.defaultView }))
 		});
@@ -102,11 +104,16 @@ export class PressRouting {
 		this.touch = new ViewTouch(exposed as unknown as VisualView);
 		this.unframe = (exposed as unknown as VisualView).canvas.onFrame(() => this.touch.place());
 		parts.dom.addEventListener('mousedown', this.onDown, true);
-		this.drags = new DragDropListeners(exposed as unknown as VisualView, parts.dom, {
-			dragSource: () => this.pointer.dragSource(),
-			startNativeDrag: () => this.pointer.startNativeDrag(),
-			endDrag: () => this.endDrag()
-		});
+		this.drags = new DragDropListeners(
+			exposed as unknown as VisualView,
+			parts.dom,
+			{
+				dragSource: () => this.pointer.dragSource(),
+				startNativeDrag: () => this.pointer.startNativeDrag(),
+				endDrag: () => this.endDrag()
+			},
+			() => parts.surface.scroller()
+		);
 		doc.addEventListener('mousemove', this.onMove);
 		doc.addEventListener('mouseup', this.onUp);
 	}

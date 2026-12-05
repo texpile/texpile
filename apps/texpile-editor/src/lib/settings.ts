@@ -53,6 +53,8 @@ export type AppSettings = {
 	uiZoom: number;
 	/** the window's grounds let the blurred desktop through. Text and content stay solid. */
 	transparentWindow: boolean;
+	/** the Scratch pad section under Contents */
+	scratchPad: boolean;
 	/** newest changelog version the What's New modal was dismissed for. */
 	whatsNewSeen: string;
 	/** live math preview tooltip in source mode. */
@@ -80,6 +82,10 @@ export type AppSettings = {
 	/** the Typst preview scrolls to follow the caret. Off by default, as in tinymist. A pane
 	 *  behavior about YOUR caret, which is why it stays here and not in the project's config. */
 	typstPreviewFollow: boolean;
+	/** words added before the file when Format Document runs latexindent. Main reads it, see electron/src/fs/formatLatex.ts */
+	latexindentArgs: string;
+	/** a JSON object of tinymist server settings, laid over Texpile's own */
+	tinymistSettings: string;
 	/** the Zotero citation picker (Insert menu, palette, topbar). On by default: it only probes
 	 *  Zotero when invoked, so leaving it available costs nothing until it is used. */
 	zoteroEnabled: boolean;
@@ -148,6 +154,7 @@ const DEFAULTS: AppSettings = {
 	mcpEnabled: false,
 	uiZoom: 1,
 	transparentWindow: false,
+	scratchPad: true,
 	whatsNewSeen: '',
 	mathPreview: true,
 	globalSnippets: true,
@@ -157,10 +164,12 @@ const DEFAULTS: AppSettings = {
 	commentPill: true,
 	sourceLineWrap: true,
 	visualJustify: true,
-	visualHyphenate: true,
+	visualHyphenate: false,
 	textFont: '',
 	smartPaste: true,
 	typstPreviewFollow: false,
+	latexindentArgs: '',
+	tinymistSettings: '',
 	zoteroEnabled: true,
 	citeByDoiEnabled: true,
 	editorKeymap: 'default',

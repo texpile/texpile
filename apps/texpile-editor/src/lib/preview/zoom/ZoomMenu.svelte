@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import type { Component } from 'svelte';
 
-	export type ZoomFit = { label: string; icon: Component; run: () => void };
+	export type ZoomFit = { label: string; icon: Component; run: () => void; on?: boolean };
 </script>
 
 <script lang="ts">
@@ -33,6 +33,7 @@
 				<button class={menuItemClass} role="menuitem" onclick={() => pick(fit.run)}>
 					<fit.icon size={16} class="text-muted shrink-0" />
 					<span class="cap-center">{fit.label}</span>
+					{#if fit.on}<Check size={14} class="ml-auto shrink-0" />{/if}
 				</button>
 			{/each}
 			<div class={separatorClass} role="separator"></div>
@@ -40,7 +41,7 @@
 				<button class={menuItemClass} role="menuitem" onclick={() => pick(() => props.onscale(p / 100))}>
 					<span class="w-4 shrink-0"></span>
 					<span class="cap-center">{p}%</span>
-					{#if p === percent}<Check size={14} class="ml-auto shrink-0" />{/if}
+					{#if p === percent && !props.fits.some((fit) => fit.on)}<Check size={14} class="ml-auto shrink-0" />{/if}
 				</button>
 			{/each}
 		</div>
@@ -68,7 +69,7 @@
 		font-size: 0.8rem;
 		font-weight: 500;
 		cursor: pointer;
-		transition: all 0.15s ease;
+		transition: all var(--motion-fast) ease;
 	}
 
 	.zoom-menu-trigger:hover,

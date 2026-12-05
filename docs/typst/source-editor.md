@@ -27,6 +27,8 @@ Hover a name to see what it is, or, inside a function call, its arguments. The s
 
 Format › Format Document (typstyle)… tidies the whole file. It works in the source editor only.
 
+Preferences › Typst › **tinymist settings** holds settings for the Typst language server, written as JSON. For example, `{ "formatterPrintWidth": 80, "formatterProseWrap": true }` makes Format Document wrap text at 80 characters. tinymist lists every setting in its [server settings](https://myriad-dreamin.github.io/tinymist/config/neovim.html).
+
 ## Keyboard shortcuts
 
 On macOS, use Cmd for Ctrl. Select text first to wrap it.
