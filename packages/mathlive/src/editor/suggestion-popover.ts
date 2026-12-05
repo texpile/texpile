@@ -87,6 +87,8 @@ export function openSuggestionPopover(mf: _Mathfield, html: string): HTMLElement
       .querySelector('.ML__popover__current')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
+  // a list that replaced a shown one is placed for its own size before it paints: one above the caret ends at the caret
+  queueMicrotask(() => updateSuggestionPopoverPosition(mf));
 
   setTimeout(() => {
     // the mathfield was removed before the popover could show
