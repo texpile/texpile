@@ -22,7 +22,7 @@ import {
 import { contextClickPlan } from './contextClick';
 import { markPickedSelection } from './pickedSelection';
 import { runFaceHandlers, viewsStopEvent } from './faceHandlers';
-import { beforeCellStart, dragHead, textHeadToward } from './dragHeads';
+import { beforeCellStart, dragHead, textHeadToward, wholeNodeEnds } from './dragHeads';
 
 export type { ClickKind } from './clickCounter';
 export { ClickCounter } from './clickCounter';
@@ -241,9 +241,16 @@ export class PointerMachine {
 			return;
 		}
 		if (state.kind === 'face') {
-			this.faceDrag?.move(event, this.hitAt(event));
-			this.autoscroll.update({ x: event.clientX, y: event.clientY });
-			return;
+			const whole = this.faceDrag?.handOff?.(event);
+			if (!whole) {
+				this.faceDrag?.move(event, this.hitAt(event));
+				this.autoscroll.update({ x: event.clientX, y: event.clientY });
+				return;
+			}
+			this.faceDrag?.release(event, this.hitAt(event));
+			this.faceDrag = null;
+			const anchorRange = wholeNodeEnds(this.view.state.doc, whole.from, whole.to);
+			this.state = { kind: 'selecting', by: 'character', anchor: { pos: anchorRange.from, affinity: 1 }, anchorRange };
 		}
 		if (state.kind === 'pressed') {
 			const moved = Math.abs(state.client.x - event.clientX) > DRAG_PX || Math.abs(state.client.y - event.clientY) > DRAG_PX;
@@ -341,7 +348,10 @@ export class PointerMachine {
 		if (!hit) return;
 		const { view } = this;
 		if (state.by === 'character') {
-			this.extendTo(state.anchor.pos, dragHead(hit), true);
+			// a drag out of a formula keeps the whole formula on whichever side the pointer went
+			const head = dragHead(hit);
+			const { from, to } = state.anchorRange;
+			this.extendTo(head.pos < from ? to : from, head, true);
 			return;
 		}
 		const range = state.by === 'word' ? view.canvas.geometry.wordRange(hit.caret) : selectionForTripleClick(view, hit.inside, false);

@@ -35,6 +35,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: equation lines with fractions drawn too close together (by @louisqli)
 - fix: copying a whole multi-line equation joining its lines (by @louisqli)
 - fix: page not scrolling while dragging selected text to the top or bottom edge (by @louisqli)
+- fix: selection stuck inside a formula when dragging out of it (by @louisqli)
 
 ## [2.1.0] - 2026-11-29
 

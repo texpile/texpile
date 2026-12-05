@@ -65,3 +65,12 @@ export function textHeadToward(view: VisualView, $anchor: ResolvedPos, $head: Re
 	}
 	return $head;
 }
+
+/** the text places either side of a node a drag selects whole: a block's are the text before and after it */
+export function wholeNodeEnds(doc: PMNode, from: number, to: number): { from: number; to: number } {
+	const $from = doc.resolve(from);
+	if ($from.parent.inlineContent) return { from, to };
+	const before = Selection.findFrom($from, -1, true)?.$head.pos ?? from;
+	const after = Selection.findFrom(doc.resolve(to), 1, true)?.$head.pos ?? to;
+	return { from: before, to: after };
+}
