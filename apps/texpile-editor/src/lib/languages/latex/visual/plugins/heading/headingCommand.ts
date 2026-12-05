@@ -30,9 +30,10 @@ function titleLabel(im: TreeImport, content: PmNode[]): { attrs: Record<string, 
 	const lead = first?.isText ? /^\s*/.exec(first.text!)![0] : '';
 	const attrs = { label: label.attrs.name, labelAt: 'start', labelGap: lead };
 	if (!lead) return { attrs, content: content.slice(1) };
-	const rest = first.text!.slice(lead.length);
-	const trimmed = rest ? [im.core.text(rest, first.marks, sliceSpans(first.text!, spansOf(first), lead.length, first.text!.length))!] : [];
-	return { attrs, content: [...trimmed, ...others] };
+	const marks = first.marks.map((mark) => ({ type: mark.type.name, attrs: mark.attrs }));
+	const spans = sliceSpans(first.text!, spansOf(first), lead.length, first.text!.length);
+	const trimmed = im.core.text(first.text!.slice(lead.length), marks, spans);
+	return { attrs, content: trimmed ? [trimmed, ...others] : others };
 }
 
 function heading(level: number, command: string | null = null): LatexCommandImport {
