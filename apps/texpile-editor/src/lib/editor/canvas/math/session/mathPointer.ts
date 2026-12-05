@@ -22,6 +22,17 @@ function insideField(view: VisualView, pos: number, event: CanvasPointerEvent): 
 	return !!box && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
 }
 
+// a few px of slack: a selection run to the formula's edge overshoots it
+const LEAVE_PX = 8;
+
+function leftField(view: VisualView, pos: number, event: MouseEvent): boolean {
+	const node = view.state.doc.nodeAt(pos);
+	const box = node && formulaFieldRect(view, pos, node.isBlock);
+	if (!box) return false;
+	const { clientX: x, clientY: y } = event;
+	return x < box.left - LEAVE_PX || x > box.right + LEAVE_PX || y < box.top - LEAVE_PX || y > box.bottom + LEAVE_PX;
+}
+
 function plainPress(event: CanvasPointerEvent): boolean {
 	return !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey;
 }
@@ -30,10 +41,16 @@ function plainPress(event: CanvasPointerEvent): boolean {
 export function mathPointerCapture(view: VisualView): MathPointerCapture {
 	return {
 		start(onMove, onEnd) {
-			pressing.get(view)?.capture({
+			const ctx = pressing.get(view);
+			const pos = ctx?.pos() ?? -1;
+			ctx?.capture({
 				move: (event) => onMove(event),
 				release: () => onEnd(),
-				cursor: 'text'
+				cursor: 'text',
+				handOff: (event) => {
+					const node = view.state.doc.nodeAt(pos);
+					return node && leftField(view, pos, event) ? { from: pos, to: pos + node.nodeSize } : null;
+				}
 			});
 		},
 		stop() {}
