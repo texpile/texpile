@@ -22,7 +22,7 @@ import {
 import { contextClickPlan } from './contextClick';
 import { markPickedSelection } from './pickedSelection';
 import { runFaceHandlers, viewsStopEvent } from './faceHandlers';
-import { beforeCellStart, cellLeftBy, dragHead, textHeadToward, wholeNodeEnds } from './dragHeads';
+import { beforeCellStart, tableLeftBy, dragHead, textHeadToward, wholeNodeEnds } from './dragHeads';
 
 export type { ClickKind } from './clickCounter';
 export { ClickCounter } from './clickCounter';
@@ -351,13 +351,13 @@ export class PointerMachine {
 		const { view } = this;
 		if (state.by === 'character') {
 			const head = dragHead(hit);
-			// out of its table a drag from a cell takes that whole cell along, as Google Docs does
-			const cell = state.anchorRange.from === state.anchorRange.to && cellLeftBy(view.state.doc, state.anchor.pos, head.pos);
-			if (cell) {
+			// out of its table a drag from a cell takes the whole table along, as Google Docs does
+			const table = state.anchorRange.from === state.anchorRange.to && tableLeftBy(view.state.doc, state.anchor.pos, head.pos);
+			if (table) {
 				this.hooks.endCellDrag?.();
-				state.anchorRange = cell;
+				state.anchorRange = table;
 			}
-			// a drag out of a formula or a cell keeps it whole on whichever side the pointer went
+			// a drag out of a formula or a table keeps it whole on whichever side the pointer went
 			const { from, to } = state.anchorRange;
 			this.extendTo(head.pos < from ? to : from, head, true);
 			return;

@@ -75,16 +75,15 @@ export function wholeNodeEnds(doc: PMNode, from: number, to: number): { from: nu
 	return { from: before, to: after };
 }
 
-/** a drag from a cell to past its table: the cell's text from first to last place, which the drag goes on from whole */
-export function cellLeftBy(doc: PMNode, anchor: number, head: number): { from: number; to: number } | null {
+/** a drag from a cell to past its table: the table's text from first to last place, caption too, which the drag goes on from whole */
+export function tableLeftBy(doc: PMNode, anchor: number, head: number): { from: number; to: number } | null {
 	const $anchor = doc.resolve(anchor);
 	for (let depth = $anchor.depth; depth > 0; depth--) {
 		if ($anchor.node(depth).type.spec.tableRole !== 'table') continue;
-		if (head >= $anchor.before(depth) && head <= $anchor.after(depth)) return null;
-		const cell = depth + 2;
-		if (cell > $anchor.depth) return null;
-		const from = Selection.findFrom(doc.resolve($anchor.start(cell)), 1, true)?.$head.pos ?? anchor;
-		const to = Selection.findFrom(doc.resolve($anchor.end(cell)), -1, true)?.$head.pos ?? anchor;
+		const outer = depth > 1 && $anchor.node(depth - 1).type.name === 'table_wrapper' ? depth - 1 : depth;
+		if (head >= $anchor.before(outer) && head <= $anchor.after(outer)) return null;
+		const from = Selection.findFrom(doc.resolve($anchor.start(outer)), 1, true)?.$head.pos ?? anchor;
+		const to = Selection.findFrom(doc.resolve($anchor.end(outer)), -1, true)?.$head.pos ?? anchor;
 		return { from, to };
 	}
 	return null;
