@@ -23,7 +23,7 @@ const texpile = useTexpile({
 		'popover.tex': doc('Alpha words \\cite{knuth84} and \\label{sec:a} beta.'),
 		'renamed.tex': doc('Alpha \\label{sec:old} and see \\ref{sec:old}.'),
 		'headed.tex': doc('\\section{Intro}\\label{sec:x}\nBefore words.\n\nCite \\cite{knuth84} and more.'),
-		'lonechip.tex': doc('\\subsection*{Details}\n\\label{app:details}\n\nAfter the label.'),
+		'lonechip.tex': doc('Before the label.\n\n\\label{app:details}\n\nAfter the label.'),
 		'math.tex': doc('Before the formula.\n\n\\[ x+y \\]\n\nAfter the formula.'),
 		'rawchip.tex': doc('Text with \\mysterymacro{eq:one} inside it.'),
 		'paste.tex': doc('Some text \\textbf{\\emph{nested}} words and \\url{http://x.org} end.'),
