@@ -19,6 +19,8 @@ export type FaceDrag = {
 	move(event: MouseEvent, hit: CanvasHit | null): void;
 	release(event: MouseEvent, hit: CanvasHit | null): void;
 	readonly cursor?: CursorKind;
+	/** a move that leaves the face for the text: the node it selects whole, from which the drag goes on as the text's */
+	handOff?(event: MouseEvent): { from: number; to: number } | null;
 };
 
 export type FaceEventContext = {

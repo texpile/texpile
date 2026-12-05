@@ -26,6 +26,7 @@ import { mathPointerCapture } from './mathPointer';
 import { anchorsOf } from './mathAnchors';
 import { completeTypedMacro, selectedMacroCall } from './mathMacroKeys';
 import { enterAtGoal } from './mathGoalEntry';
+import { commitTypedCommand } from './mathTypedCommand';
 
 /** how the session was entered: at an end, at a pressed point, or at the atom nearest a goal x (A5) */
 export type MathEntry = { kind: 'start' | 'end' } | { kind: 'vertical'; dir: -1 | 1; x: number };
@@ -435,6 +436,7 @@ export class CanvasMathSession implements MathSession {
 		const reason = this.hooks.leaving(this, asked);
 		if (!reason) return;
 		this.ended = true;
+		commitTypedCommand(this);
 		const empty = this.isEmpty();
 		this.field.selection = { ranges: [[0, 0]] };
 		this.field.onBlur();

@@ -20,13 +20,16 @@ export type HotfixField = Pick<HeadlessMathfield, 'mode' | 'syntax' | 'executeCo
 	selection: HeadlessMathfield['selection'];
 };
 
+// Tab too: mathlive's own only fills in the name, which left a full one such as \int typed
+const COMPLETING_KEYS = [' ', 'Enter', 'Tab'];
+
 function plainKey(event: KeyboardEvent): boolean {
 	return !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey;
 }
 
 // hotfix for https://github.com/arnog/mathlive/issues/3084: the command completed, the caret in its first argument
 export function completeWithPlaceholder(field: HotfixField, event: KeyboardEvent): boolean {
-	if (field.mode !== 'latex' || field.syntax === 'typst' || (event.key !== ' ' && event.key !== 'Enter') || !plainKey(event)) return false;
+	if (field.mode !== 'latex' || field.syntax === 'typst' || !COMPLETING_KEYS.includes(event.key) || !plainKey(event)) return false;
 	field.executeCommand(['complete', 'accept-all'] as never);
 	const at = field.position;
 	const latex = field.getValue(at - 1, at);
