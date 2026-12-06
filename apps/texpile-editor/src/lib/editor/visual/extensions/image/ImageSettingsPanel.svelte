@@ -11,7 +11,6 @@
 	import { DEFAULT_FIGURE_FRACTION, FIGURE_SIZE_STEP } from './figureDefaults';
 	import { labelTaken } from '$lib/editor/visual/labelTaken';
 	import { announceLabelRenamed, repointRefs } from '$lib/editor/visual/repointRefs';
-	import { templateFeaturesStore } from '$lib/stores/editorStore';
 	import { m } from '$lib/paraglide/messages';
 
 	type Props = {
@@ -27,10 +26,6 @@
 	// markdown has no width or figure-numbering syntax to write back, so those controls hide
 	const latexControls = $derived(dialect === 'latex');
 
-	// figure* spanning both columns is a LaTeX two-column-template feature; markdown has no
-	// counterpart, and templateFeatures is never populated for an md doc anyway
-	const columnSpanningEnabled = $derived(latexControls && (templateFeaturesStore.current?.columnSpanningFigures ?? false));
-
 	let showAdvanced = $state(false);
 	// first-paint snapshot by design: the $effect below re-syncs on node changes
 	// svelte-ignore state_referenced_locally
@@ -38,7 +33,6 @@
 	let labelInput = $state(initialAttrs.label || '');
 	let numberedInput = $state(initialAttrs.numbered !== false);
 	let showCaptionInput = $state(initialAttrs.showCaption !== false);
-	let spanningInput = $state(initialAttrs.spanning === true);
 
 	let originalTexpileLabel = $derived(node.attrs.label || '');
 
@@ -47,7 +41,6 @@
 		labelInput = node.attrs.label || '';
 		numberedInput = node.attrs.numbered !== false;
 		showCaptionInput = node.attrs.showCaption !== false;
-		spanningInput = node.attrs.spanning === true;
 	});
 
 	function isTexpileManagedLabel(label: string | null): boolean {
@@ -231,29 +224,6 @@
 				onclick={() => {
 					numberedInput = !numberedInput;
 					updateAttrs({ numbered: numberedInput });
-				}}
-			>
-				<span class="toggle-thumb"></span>
-			</button>
-		</div>
-	{/if}
-
-	{#if columnSpanningEnabled}
-		<div class="settings-row flex items-center justify-between">
-			<div class="flex items-center gap-2">
-				<span class="text-sm">{m.imageoverlay_span_columns_label()}</span>
-				<button type="button" class="inline-flex items-center" use:tip={m.imageoverlay_span_columns_tooltip()}>
-					<Info class="text-muted h-3.5 w-3.5" />
-				</button>
-			</div>
-			<button
-				type="button"
-				class="toggle-button {spanningInput ? 'active' : ''}"
-				aria-label={m.imageoverlay_span_columns_aria()}
-				aria-pressed={spanningInput}
-				onclick={() => {
-					spanningInput = !spanningInput;
-					updateAttrs({ spanning: spanningInput });
 				}}
 			>
 				<span class="toggle-thumb"></span>

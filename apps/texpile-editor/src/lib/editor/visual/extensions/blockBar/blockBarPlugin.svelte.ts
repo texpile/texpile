@@ -15,6 +15,7 @@ export type BlockBarModel = {
 	readonly actions: readonly BlockAction[];
 	readonly settings: boolean;
 	run(action: BlockAction): void;
+	pick(action: BlockAction, value: string): void;
 	openSettings(): void;
 };
 
@@ -120,6 +121,11 @@ class BlockBarView implements BlockBarModel {
 	run(action: BlockAction): void {
 		this.dismiss();
 		action.run();
+	}
+
+	// the bar stays over the picture it changed, now showing the new choice
+	pick(action: BlockAction, value: string): void {
+		setTimeout(() => action.pick?.(value));
 	}
 
 	openSettings(): void {

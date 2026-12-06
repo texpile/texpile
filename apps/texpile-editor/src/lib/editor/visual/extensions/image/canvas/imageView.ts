@@ -20,6 +20,8 @@ import { commandSizeLook } from './commandSize';
 const ROOT_LOOK: StyleLook = { display: 'flex', flexDirection: 'column', position: 'relative', borderRadius: 'var(--radius-base)' };
 // on white in dark mode, as a drawn figure is: a picture's ink is made for paper
 const IMAGE_LOOK: StyleLook = { alignSelf: 'center', backgroundColor: 'light-dark(transparent, white)' };
+// a bare \includegraphics sits in the text where it is written, at the left as LaTeX sets it
+const IN_TEXT_LOOK: StyleLook = { alignSelf: 'flex-start' };
 const CAPTION_LOOK: StyleLook = { textAlign: 'center' };
 const HIDDEN_LOOK: StyleLook = { display: 'none' };
 const MISSING_LOOK: StyleLook = { display: 'block', textAlign: 'center', color: 'var(--muted-text)' };
@@ -85,8 +87,19 @@ function figureNumberOf(view: VisualView, node: PMNode, pos: number, decorations
 
 /** what a rebuild changes: the picture, its size and options, the caption's switch, its letter and its number */
 function drawnWith(node: PMNode, settings: ImagePluginSettings, grouped: boolean, letter: string | null, number: string | null): string {
-	const { width, height, maxWidth, options, showCaption } = node.attrs;
-	return JSON.stringify([pictureKey(node, settings.cropFormat), width, height, maxWidth, options, showCaption, grouped, letter, number]);
+	const { width, height, maxWidth, options, showCaption, bareOriginal } = node.attrs;
+	return JSON.stringify([
+		pictureKey(node, settings.cropFormat),
+		width,
+		height,
+		maxWidth,
+		options,
+		showCaption,
+		bareOriginal,
+		grouped,
+		letter,
+		number
+	]);
 }
 
 function imageView(...[node, view, getPos, decorations]: Parameters<CanvasNodeViewConstructor>): ReturnType<CanvasNodeViewConstructor> {
@@ -114,7 +127,8 @@ function imageView(...[node, view, getPos, decorations]: Parameters<CanvasNodeVi
 		image.replaced = pictureContent(picture);
 		image.anchor = 'picture';
 		const resize = read(RESIZE_KEY, () => resizeAt(view, getPos()));
-		const look = grouped ? { ...pictureLook(node, settings), ...GROUPED_PICTURE_LOOK } : pictureLook(node, settings);
+		const own = node.attrs.bareOriginal ? { ...pictureLook(node, settings), ...IN_TEXT_LOOK } : pictureLook(node, settings);
+		const look = grouped ? { ...own, ...GROUPED_PICTURE_LOOK } : own;
 		setLook(image, resize ? resizedLook(look, resize) : look);
 	}
 	const caption = settings.hasTitle ? dom.appendChild(el('div', 'text')) : null;
