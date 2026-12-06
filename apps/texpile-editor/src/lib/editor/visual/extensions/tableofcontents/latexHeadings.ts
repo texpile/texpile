@@ -74,6 +74,12 @@ function titleOf(call: CommandCall | undefined, part: 'caption' | 'heading'): Ca
 	return call?.args.find((a) => a.arg.part === part || a.arg.kind === 'm');
 }
 
+// \captionof{figure}{...}: a caption outside a float names the float it numbers before its words
+function namedFloatOf(call: CommandCall): CallArgument | undefined {
+	const caption = call.args.find((a) => a.arg.part === 'caption');
+	return caption && call.args.find((a) => a.index < caption.index && a.arg.kind === 'm' && !a.arg.role);
+}
+
 function floatName(name: string): string {
 	return name.replace(/\*$/, '');
 }
@@ -154,6 +160,25 @@ export function parseOutlineRaw(src: string): RawOutlineItem[] {
 			}
 		}
 	});
+	function inFloat(at: number): boolean {
+		for (let n: SyntaxNode | null = tree.resolveInner(at, 1); n; n = n.parent)
+			if (n.name === 'Environment' && FLOATS.has(floatName(openingName(src, n)))) return true;
+		return false;
+	}
+	for (const call of calls) {
+		const named = namedFloatOf(call);
+		const kind = named ? code.slice(named.from, named.to).trim() : '';
+		if (!FLOATS.has(kind) || inFloat(call.at)) continue;
+		const short = argumentText(shortOf(call));
+		items.push({
+			level: 0,
+			text: argumentText(call.args.find((a) => a.arg.part === 'caption')),
+			...(short ? { short } : {}),
+			pos: call.at,
+			line: lineAt(lineStarts, call.at),
+			kind
+		});
+	}
 	for (const include of texIncludesIn(code))
 		items.push({ kind: 'input', pos: include.at, target: include.name, names: include.names, dir: include.under, from: include.from });
 	return items.sort((a, b) => a.pos - b.pos);

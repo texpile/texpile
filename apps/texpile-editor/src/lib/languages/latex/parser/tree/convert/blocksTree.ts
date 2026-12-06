@@ -11,7 +11,7 @@ import { sliceOf, type TreeImport, type Span } from '../importCore/treeImport';
 import { isSamelineComment, type ImportCall } from './treeCalls';
 import { callInline, endsCharacterWord, pieceInline, readCallAt, scopesSwitch, type InlinePrev } from './inlineTree';
 import { containsTabularIn } from './bodyUnits';
-import { blockOfUnit, isDisplay } from './blockUnits';
+import { blockOfUnit, boxedCallBlocks, isDisplay } from './blockUnits';
 import { blockByPlugin } from '$lib/languages/latex/visual/core/plugin/documentMap';
 import { bareSwitch } from './textStyleRuns';
 
@@ -32,7 +32,7 @@ export function isBlockUnit(im: TreeImport, piece: Piece, call: ImportCall | nul
 	if (call.raw != null) return true;
 	if (blockByPlugin(call, im)) return true;
 	// three or more arguments at a block boundary is likely a preamble or config command; mid-sentence it is a chip
-	return !inParagraph && mandatoryArgs(call).length >= 3;
+	return !inParagraph && (mandatoryArgs(call).length >= 3 || !!boxedCallBlocks(im, call, createDefaultContext()));
 }
 
 /** a group read through with its braces dropped that holds a block, which stands on its own once written without them */

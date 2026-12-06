@@ -25,12 +25,15 @@ export type NumberEvent =
 	| { type: 'within'; change: WithinChange }
 	// math or a float the editor shows as source, numbered where the editor cannot see
 	| { type: 'hidden'; counter: 'equation' | 'figure' | 'table' }
+	// a caption the editor shows as source, \captionof{figure}, which steps its float's counter once
+	| { type: 'step'; counter: 'figure' | 'table' }
 	// a \label in the document's own text, which names the heading it stands under
 	| { type: 'label'; name: string };
 
 const APPENDIX = /\\append(ix|ices)(?![a-zA-Z@])/;
 const MATTER = /\\(front|main|back)matter(?![a-zA-Z@])/g;
 const HIDDEN_FLOAT = /\\begin\s*\{(figure|table)\*?\}/g;
+const CAPTION_OF = /\\captionof\s*\{(figure|table)\}/g;
 // what codeOnly blanks starts with one of these: a comment, \iffalse, a verbatim command or environment
 const UNREAD = /%|\\iffalse|\\begin|\\verb|\\url|\\path|\\lst|\\mint|\\[a-zA-Z]*[Vv]erb/;
 
@@ -58,6 +61,7 @@ function chipEventsOf(node: PMNode): ChipEvents {
 	for (const change of withinChangesIn(code)) first.push({ type: 'within', change });
 	for (const { counter, form } of definedFormsIn(code)) first.push({ type: 'form', counter, form });
 	const floats = [...code.matchAll(HIDDEN_FLOAT)].map((m): NumberEvent => ({ type: 'hidden', counter: m[1] as 'figure' | 'table' }));
+	for (const m of code.matchAll(CAPTION_OF)) floats.push({ type: 'step', counter: m[1] as 'figure' | 'table' });
 	const events = { code, first, floats };
 	chipEvents.set(node, events);
 	return events;

@@ -55,6 +55,8 @@ export type LatexDocumentPlugin = {
 		roles?: { math?: LatexEnvironmentImport; items?: LatexEnvironmentImport };
 		blocks?(name: string, im: TreeImport, call: ImportCall): boolean;
 		reads?(name: string): boolean;
+		/** a box the core would keep as an environment or a chip (a minipage, a command around a block), read as what it holds */
+		boxes?(im: TreeImport, outer: Span, inner: Stretch, ctx: ConversionContext): PmNode[] | null;
 	};
 	schema?(spec: LatexSchemaSpec): LatexSchemaSpec;
 	save?: {
