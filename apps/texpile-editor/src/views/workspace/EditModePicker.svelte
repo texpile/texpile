@@ -9,7 +9,6 @@
 
 	// `compact`: the title bar's, unboxed at the bar's height
 	const props: { mode: PickedMode; onChange: (mode: PickedMode) => void; compact?: boolean } = $props();
-	// only Suggesting is tinted, green like the suggestions its typing becomes
 	const quiet = $derived(props.compact ? 'hover:preset-tonal' : 'preset-outlined-surface-200-800 bg-surface-50-950 hover:preset-tonal');
 
 	const groups = $derived([
@@ -56,7 +55,7 @@
 	{#snippet trigger(attrs)}
 		<button
 			{...attrs}
-			class="btn btn-xs gap-1 {props.mode === 'suggesting' ? 'preset-tonal-success' : quiet} {props.compact
+			class="btn btn-xs gap-1 {props.mode === 'suggesting' ? 'preset-filled-primary-500' : quiet} {props.compact
 				? 'h-[22px] px-1.5'
 				: 'self-stretch'}"
 			aria-label={`${m.suggest_mode_picker()}: ${labels[props.mode]}`}
