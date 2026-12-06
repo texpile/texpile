@@ -1,6 +1,8 @@
 import { applyOtOp, composeOtOps, invertOtOp, sameOtOp, type OtOp } from './otOp';
 import { transformOtPair } from './otTransform';
 import type { OverleafOutgoingUpdate, OverleafUpdate } from './overleafSocket';
+import { newTrackSeed } from './randomHex';
+import { TrackSeed } from './trackedRanges';
 
 export type ReceivedUpdate =
 	/** someone else's op, rewritten to apply to the local text */
@@ -21,12 +23,13 @@ type LastUpdate = {
 export type OtTracking = 'auto' | 'tracked' | 'untracked';
 
 /** local edits that go out as one update */
-type PendingSegment = { op: OtOp; tracking: OtTracking };
+type PendingSegment = { op: OtOp; tracking: OtTracking; ids: TrackSeed };
 
 /** one doc's OT client: the server text at `version`, one op in flight and the local edits made since */
 export class OtDocState {
 	inflight: OtOp | null = null;
 	inflightTracking: OtTracking = 'auto';
+	inflightSeed = '';
 	// local edits made since, in order; neighbours of one kind are one op
 	private queue: PendingSegment[] = [];
 	// every connection the inflight op went out on; an update from one of them is that op coming back
@@ -49,12 +52,18 @@ export class OtDocState {
 		return !this.inflight && !this.pending?.length;
 	}
 
-	submit(op: OtOp, tracking: OtTracking = 'auto'): void {
-		if (!op.length) return;
-		const last = this.queue[this.queue.length - 1];
+	get segments(): readonly PendingSegment[] {
+		return this.queue;
+	}
+
+	/** queues a local edit; the result names the tracked changes it makes */
+	submit(op: OtOp, tracking: OtTracking = 'auto'): TrackSeed | null {
+		if (!op.length) return null;
+		let last = this.queue[this.queue.length - 1];
 		if (last && last.tracking === tracking) last.op = composeOtOps(last.op, op);
-		else this.queue.push({ op, tracking });
+		else this.queue.push((last = { op, tracking, ids: new TrackSeed(newTrackSeed()) }));
 		if (this.last) this.last.before = undefined;
+		return last.ids;
 	}
 
 	/** the update to send on connection `source`: the inflight op again after a reconnect, else the pending one */
@@ -69,6 +78,7 @@ export class OtDocState {
 			if (!next) return null;
 			this.inflight = next.op;
 			this.inflightTracking = next.tracking;
+			this.inflightSeed = next.ids.seed;
 			if (this.last) this.last.before = undefined;
 		}
 		const update: OverleafOutgoingUpdate = { doc: docId, op: this.inflight, v: this.version };

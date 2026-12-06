@@ -218,6 +218,7 @@ export class OverleafRemote implements MirrorRemote {
 			tracked: () =>
 				this.trackEdits() ||
 				(!!this.joined && isTracking(this.joined.project.trackChangesState, this.userId, this.joined.permissionsLevel)),
+			userId: this.userId,
 			onRanges: () => this.review?.rangesChanged(),
 			onSynced: (server) => this.events?.onSynced(entry.id, server),
 			onConflict: (local) => this.events?.onConflict(entry.id, local),

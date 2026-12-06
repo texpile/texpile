@@ -1,9 +1,9 @@
 import type * as Y from 'yjs';
 import { applyOtOp, changesText, type OtOp } from './otOp';
-import { newTrackSeed } from './randomHex';
-import { OtDocState, type ReceivedUpdate } from './otDocState';
+import { OtDocState, type OtTracking, type ReceivedUpdate } from './otDocState';
 import { decodeOverleafRanges, shiftRanges, type OverleafRanges } from './overleafRanges';
-import { readJoinDocReply, type JoinDocReply, type OverleafSocket, type OverleafUpdate } from './overleafSocket';
+import { readJoinDocReply, type JoinDocReply, type OverleafSocket, type OverleafUpdate, type OverleafUpdateMeta } from './overleafSocket';
+import { trackRanges, TrackSeed } from './trackedRanges';
 import { decodeOverleafLines, OVERLEAF_MAX_DOC_LENGTH, storableText, type OverleafRewriteKind } from './overleafText';
 import { reconcileTexts } from './reconcileTexts';
 import { applyEdits, applyEditsToText, editsBetween, type MergeEdit } from '$lib/mirror/textEdits';
@@ -36,6 +36,8 @@ export type OverleafDocLinkOptions = {
 	onState?: (state: OverleafDocLinkState) => void;
 	/** whether edits go out as tracked changes */
 	tracked?: () => boolean;
+	/** the account's Overleaf user id, the author of its tracked changes */
+	userId?: string;
 	/** the comments or tracked changes moved, appeared or went */
 	onRanges?: () => void;
 	/** the last text the server and this text agreed on before this link; the first join merges three ways from it */
@@ -239,7 +241,23 @@ export class OverleafDocLink {
 	// ranges arrive in server positions; the local text also holds what is in flight and pending
 	private localRanges(reply: JoinDocReply): OverleafRanges {
 		const ot = this.ot!;
-		return shiftRanges(shiftRanges(decodeOverleafRanges(reply.ranges), ot.inflight ?? []), ot.pending ?? []);
+		const sent = this.rangesAfter(
+			decodeOverleafRanges(reply.ranges),
+			ot.inflight ?? [],
+			ot.inflightTracking,
+			new TrackSeed(ot.inflightSeed)
+		);
+		return ot.segments.reduce((all, s) => this.rangesAfter(all, s.op, s.tracking, new TrackSeed(s.ids.seed)), sent);
+	}
+
+	private tracks(op: OtOp, tracking: OtTracking): boolean {
+		return changesText(op) && (tracking === 'tracked' || (tracking === 'auto' && (this.options.tracked?.() ?? false)));
+	}
+
+	// a tracked edit shows as a suggestion at once, as the server will record it
+	private rangesAfter(ranges: OverleafRanges, op: OtOp, tracking: OtTracking, ids: TrackSeed | null): OverleafRanges {
+		if (!ids || !this.tracks(op, tracking)) return shiftRanges(ranges, op);
+		return trackRanges(ranges, op, this.options.userId ?? '', ids);
 	}
 
 	private attach(socket: OverleafSocket): void {
@@ -282,7 +300,7 @@ export class OverleafDocLink {
 		try {
 			const received = ot.receive(update);
 			if (received.kind === 'remote') {
-				this.applyRemote(received.op);
+				this.applyRemote(received.op, update.meta);
 				if (update.meta?.tc) this.refreshRangesSoon();
 			}
 			if (received.kind === 'acked') {
@@ -300,9 +318,10 @@ export class OverleafDocLink {
 		}
 	}
 
-	private applyRemote(op: OtOp): void {
+	private applyRemote(op: OtOp, meta?: OverleafUpdateMeta): void {
 		this.localText = applyOtOp(this.localText, op);
-		this.ranges = shiftRanges(this.ranges, op);
+		const ids = meta?.tc ? new TrackSeed(meta.tc) : null;
+		this.ranges = ids ? trackRanges(this.ranges, op, meta?.user_id ?? '', ids) : shiftRanges(this.ranges, op);
 		this.options.onRanges?.();
 		if (!changesText(op)) return;
 		const ytext = this.options.ytext;
@@ -329,8 +348,8 @@ export class OverleafDocLink {
 		}
 		const rewrite = rewriteUnstorable(this.options.ytext, op, origin);
 		this.localText = applyOtOp(this.localText, rewrite.op);
-		ot.submit(rewrite.op, transaction.origin === SUGGEST_ORIGIN ? 'tracked' : this.takesUntracked(rewrite.op) ? 'untracked' : 'auto');
-		this.ranges = shiftRanges(this.ranges, rewrite.op);
+		const tracking = transaction.origin === SUGGEST_ORIGIN ? 'tracked' : this.takesUntracked(rewrite.op) ? 'untracked' : 'auto';
+		this.ranges = this.rangesAfter(this.ranges, rewrite.op, tracking, ot.submit(rewrite.op, tracking));
 		this.options.onRanges?.();
 		if (rewrite.kinds.length) this.options.onRewrite?.(rewrite.kinds);
 		this.scheduleFlush();
@@ -433,10 +452,8 @@ export class OverleafDocLink {
 		this.reportedTooLarge = false;
 		const update = ot.nextUpdate(this.options.docId, this.socket.publicId);
 		if (!update) return;
-		this.inflightTracked =
-			changesText(update.op) &&
-			(ot.inflightTracking === 'tracked' || (ot.inflightTracking === 'auto' && (this.options.tracked?.() ?? false)));
-		if (this.inflightTracked) update.meta = { tc: newTrackSeed() };
+		this.inflightTracked = this.tracks(update.op, ot.inflightTracking);
+		if (this.inflightTracked) update.meta = { tc: ot.inflightSeed };
 		const socket = this.socket;
 		socket.emit('applyOtUpdate', [this.options.docId, update]).catch((error) => {
 			if (socket === this.socket) this.fail(error);
