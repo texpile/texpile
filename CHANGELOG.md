@@ -70,6 +70,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: Sync to PDF highlighting the wrong place (by @louisqli)
 - fix: heading labels drawn on a line of their own in the visual editor (by @louisqli)
 - fix: editing a heading adding a blank line above it (by @louisqli)
+- fix: empty display formula drawing two frames when selected (by @louisqli)
 
 ## [2.1.0] - 2026-11-29
 

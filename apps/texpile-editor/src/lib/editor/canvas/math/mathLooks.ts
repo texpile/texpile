@@ -56,15 +56,22 @@ export function equationNumber(text: string): FaceElement {
 export type FormulaFrame = { selected: boolean; empty: boolean; pending: boolean };
 
 const frames = new WeakMap<FaceElement, FormulaFrame>();
+const frameHosts = new WeakMap<FaceElement, FaceElement>();
+
+/** a display's field scrolls and would clip a frame on its formula: every frame of the formula goes on the field */
+export function frameFormulaOn(formula: FaceElement, host: FaceElement): void {
+	frameHosts.set(formula, host);
+}
 
 /** T6: an empty formula keeps an error frame where it stands, tinted once a Backspace armed its delete; it wins over the
- *  selected formula's frame, which a display draws on its field instead */
+ *  selected formula's frame, so a formula wears one frame at a time */
 export function frameFormula(el: FaceElement, change: Partial<FormulaFrame>): void {
 	const frame = { ...(frames.get(el) ?? { selected: false, empty: false, pending: false }), ...change };
 	frames.set(el, frame);
 	if (change.empty !== undefined) el.classList.toggle('math-empty', frame.empty);
 	if (change.pending !== undefined) el.classList.toggle('math-pending-delete', frame.pending);
-	setLook(el, frame.pending ? PENDING_FRAME : frame.empty ? EMPTY_FRAME : frame.selected ? SELECTED_FRAME : NO_FRAME);
+	const look = frame.pending ? PENDING_FRAME : frame.empty ? EMPTY_FRAME : frame.selected ? SELECTED_FRAME : NO_FRAME;
+	setLook(frameHosts.get(el) ?? el, look);
 }
 
 export function formulaFrameOf(el: FaceElement): FormulaFrame | null {
