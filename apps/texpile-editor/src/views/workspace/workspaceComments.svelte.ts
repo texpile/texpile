@@ -32,6 +32,9 @@ import { carryClosedEdit } from '$lib/workspace/edits/closedFileEdit';
 import { carriedAnchors } from '$lib/workspace/threadPlacement';
 import type { TextEdit } from '$lib/workspace/edits/textEdits';
 import { ensureName } from '$lib/identity/ownName.svelte';
+import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
+import { newHexCommentId } from '$lib/comments/commentIds';
+import { samePath } from '$lib/workspace/fileSystem';
 
 type CommentsDeps = {
 	doc: DocumentBuffer;
@@ -51,6 +54,8 @@ export class WorkspaceComments {
 
 	constructor(private d: CommentsDeps) {
 		function mode(): EditMode {
+			// a mirrored folder sends typing tracked and takes the suggestion back from the remote
+			if (mirrorStatus.kind) return 'editing';
 			// a guest suggests only through a host that records it; an older host would take it as editing
 			return suggesting.current && !fileMode.current && (!d.guest() || collabGuest.hostRecords) ? 'suggesting' : 'editing';
 		}
@@ -64,6 +69,7 @@ export class WorkspaceComments {
 			root: () => workspaceRoot.current,
 			preferredAuthor,
 			// a guest has the name it joined with
+			newId: () => (mirrorStatus.kind ? newHexCommentId() : crypto.randomUUID()),
 			ensureName: () => (d.guest() ? Promise.resolve(true) : ensureName(workspaceRoot.current)),
 			// new anchors and event resolution read the LIVE buffer; the reanchor snapshot goes stale
 			// under remote edits in a shared session (see the controller's activeText comment)
@@ -83,7 +89,8 @@ export class WorkspaceComments {
 			},
 			liveAnchors: (text) => this.liveAnchors(text),
 			mode,
-			compares: () => !d.guest(),
+			// Overleaf records the suggestions of an Overleaf folder, as the host does a guest's
+			compares: () => !d.guest() && mirrorStatus.kind !== 'overleaf',
 			rewraps: () => d.modes.mode === 'visual' && hasVisualMode(d.kind()),
 			applyEdit: (edit) => this.applyEdit(edit),
 			markDecision: (seq) => this.markDecision(seq),
@@ -237,7 +244,8 @@ export class WorkspaceComments {
 	 *  collaborators' edits, recorded as they came */
 	async beforeWrite(absPath: string, content: string): Promise<void> {
 		await this.beforeSave(absPath, content);
-		await this.ctl.syncAnchorsToText(absPath, content);
+		// Overleaf moves its threads with the text and the log takes their places from it
+		if (mirrorStatus.kind !== 'overleaf') await this.ctl.syncAnchorsToText(absPath, content);
 	}
 
 	async beforeSave(absPath: string, content: string): Promise<void> {
@@ -253,10 +261,12 @@ export class WorkspaceComments {
 		if (root) void this.ctl.suggestions.discardUnsaved(relativeTo(root, absPath));
 	}
 
-	async adoptDisk(text: string): Promise<void> {
-		const file = this.ctl.activeFile;
-		if (file) await this.ctl.suggestions.adoptDisk(file, text);
-		this.ctl.reanchor(this.d.doc.path, text);
+	async adoptDisk(path: string, text: string, before?: string): Promise<void> {
+		const root = workspaceRoot.current;
+		const open = !!this.d.doc.path && samePath(path, this.d.doc.path);
+		const file = open ? this.ctl.activeFile : root ? relativeTo(root, path) : null;
+		if (file) await this.ctl.suggestions.adoptDisk(file, text, before);
+		if (open) this.ctl.reanchor(this.d.doc.path, text);
 	}
 
 	/** re-search the open file's threads against its text as it is now; see the reanchor effect */

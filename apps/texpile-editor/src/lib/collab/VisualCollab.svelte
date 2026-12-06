@@ -8,6 +8,7 @@
 	import * as Y from 'yjs';
 	import type { Node as PMNode } from 'prosemirror-model';
 	import { TextSelection, type Transaction } from 'prosemirror-state';
+	import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
 	import type { EditorView as PMEditorView } from 'prosemirror-view';
 	import { undo as pmUndo, redo as pmRedo, undoDepth } from 'prosemirror-history';
 	import { bindVisualUndo } from '$lib/editor/visual/visualUndo';
@@ -283,8 +284,9 @@
 					scheduleRemotePatch(150);
 				}
 			}
-			// nobody else in the file reads the caret: it is published when someone arrives (onAwareness)
-			if (!othersIn(binding.awareness)) {
+			// nobody else in the file reads the caret: it is published when someone arrives (onAwareness).
+			// Overleaf lists a user only after they move their caret, so an Overleaf folder always sends it
+			if (!othersIn(binding.awareness) && mirrorStatus.kind !== 'overleaf') {
 				lastPublishedCursor = null;
 				return;
 			}

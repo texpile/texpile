@@ -112,7 +112,8 @@ export const code: MarkdownPlugin = {
 		},
 		text(node, core) {
 			if (!node.marks.some((m) => m.type.name === 'code')) return null;
-			return { content: codeSpan(core.shadowed(node, node.text ?? ''), core.inTableCell), marks: core.marks(node.marks), isText: false };
+			const content = codeSpan(node.text ?? '', core.inTableCell, (body) => core.shadowed(node, body));
+			return { content, marks: core.marks(node.marks), isText: false };
 		},
 		wholeRun: (node) => node.type.name === 'code_block',
 		interrupts: (node) => node.type.name === 'code_block'

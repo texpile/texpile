@@ -23,6 +23,9 @@ export const suggesting = box(false);
 
 export const editMode = box<EditMode>('editing');
 
+/** this window may read the folder and not change it */
+export const viewing = box(false);
+
 function joins(r: DrawnSuggestion): boolean {
 	return editMode.current === 'suggesting' && r.mine;
 }

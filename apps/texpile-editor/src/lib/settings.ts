@@ -92,6 +92,8 @@ export type AppSettings = {
 	/** Cite by DOI or arXiv ID (context menus, palette). On by default: nothing leaves the machine
 	 *  until someone looks an ID up, and then only that ID, to doi.org. */
 	citeByDoiEnabled: boolean;
+	/** Open Overleaf Project on the start screen */
+	overleafEnabled: boolean;
 	/** modal keybindings for the source editor and code blocks. */
 	editorKeymap: 'default' | 'vim' | 'emacs';
 	/** what the source editor folds the first time a file opens, from nothing to every fold */
@@ -172,6 +174,7 @@ const DEFAULTS: AppSettings = {
 	tinymistSettings: '',
 	zoteroEnabled: true,
 	citeByDoiEnabled: true,
+	overleafEnabled: true,
 	editorKeymap: 'default',
 	foldOnOpen: 'off',
 	uiLocale: 'en',

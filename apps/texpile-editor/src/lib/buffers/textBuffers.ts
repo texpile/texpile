@@ -48,6 +48,8 @@ export class TextBuffers {
 	/** the peer a transaction origin came from, or null when it is this side's own */
 	senderOf: ((origin: unknown) => number | null) | null = null;
 	/** a peer's change to a shared file, as it applies: the file just before and just after it */
+	/** a folder kept equal to a remote takes a disk change that overlaps unsaved edits as edits of its own, where this has them */
+	overlapMerge: ((disk: string, common: string | null, memory: string) => MergeEdit[] | null) | null = null;
 	onRemoteChange: ((rel: string, before: string, after: string, from: number, spans: TextSpan[]) => void) | null = null;
 
 	private readonly seeded = new Map<string, Seeded>();
@@ -304,12 +306,13 @@ export class TextBuffers {
 	applyMerge(rel: string, disk: string, edits: MergeEdit[]): void {
 		const s = this.seeded.get(rel)!;
 		const t = s.doc.getText(s.name);
+		const before = t.toString();
 		this.baseline.set(rel, disk);
 		this.undo.get(rel)?.stopCapturing();
 		takeDiskEdits(t, edits);
 		this.writes.pending.add(rel);
 		void this.hooks.recordStamp?.(this.abs(rel));
-		this.hooks.diskTaken?.(this.abs(rel), disk);
+		this.hooks.diskTaken?.(this.abs(rel), disk, before);
 	}
 
 	/** a comment log that cannot be written must not keep the text from being saved */

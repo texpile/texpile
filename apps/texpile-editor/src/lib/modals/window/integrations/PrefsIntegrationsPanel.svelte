@@ -15,3 +15,9 @@
 	checked={settings.current.citeByDoiEnabled !== false}
 	onChange={(v) => updateSettings({ citeByDoiEnabled: v })}
 />
+<PrefsSwitchRow
+	id="overleaf"
+	checked={settings.current.overleafEnabled !== false}
+	onChange={(v) => updateSettings({ overleafEnabled: v })}
+	docs="https://texpile.com/docs/collaboration/overleaf"
+/>

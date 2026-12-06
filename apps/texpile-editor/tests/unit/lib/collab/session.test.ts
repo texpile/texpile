@@ -348,6 +348,26 @@ describe('collab session end-to-end', () => {
 		guest.session.destroy();
 	});
 
+	// the tree listing carries no sizes for text names, so a text file past the co-edit limit arrives loaded but unshared
+	it('lists a text file past the co-edit limit as a download after a rescan', async () => {
+		const key = (await deriveSessionKeys(generateShareCode())).contentKey;
+		const hub = new FakeHub();
+		const { disk, fs } = fakeFs({ 'main.tex': 'Hello\n' });
+		const listed = fs.listFiles;
+		fs.listFiles = async () => (await listed()).map((f) => ({ ...f, size: 0 }));
+		const host = await makeHost(hub, key, fs);
+		const guest = await makeParty(hub, 'guest', 'Guest', key);
+		await until(() => manifestOf(guest.doc).has('main.tex'));
+
+		disk.set('big.tex', { content: 'x'.repeat(2 * 1024 * 1024 + 10) });
+		await host.buffers.sharing.syncFromTree();
+		await until(() => manifestOf(guest.doc).get('big.tex')?.kind === 'binary');
+
+		host.buffers.destroy();
+		host.session.destroy();
+		guest.session.destroy();
+	});
+
 	// a guest's delete reaches the disk and then this rescan, which used to drop the host's open file without closing it
 	it('reports a held file the rescan finds gone as deleted', async () => {
 		const key = (await deriveSessionKeys(generateShareCode())).contentKey;

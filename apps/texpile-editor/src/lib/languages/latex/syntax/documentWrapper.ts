@@ -72,7 +72,9 @@ export function documentBeginOf(text: string): number | null {
 	let tried = 0;
 	for (const found of text.matchAll(BEGIN_DOCUMENT)) {
 		if (tried++ === CANDIDATES) break;
-		const head = text.slice(0, found.index + found[0].length);
+		// to the line's end: a \verb that quotes the begin closes on its own line
+		const line = text.indexOf('\n', found.index + found[0].length);
+		const head = text.slice(0, line === -1 ? text.length : line);
 		const begin = firstDocumentBegin(head, latexTreeOf(head));
 		if (begin !== null) return begin;
 	}

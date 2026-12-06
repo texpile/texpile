@@ -8,6 +8,7 @@
 	import { canChangeMessage, formatChange, isSuggestion, shownWords, suggestionKind } from '$lib/comments/suggest';
 	import { suggestionLabel } from '$lib/comments/suggestionLabel';
 	import { regionParserForPath } from '$lib/comments/regionParser';
+	import { collabHost } from '$lib/collab/hostStore.svelte';
 	import { m } from '$lib/paraglide/messages';
 
 	let {
@@ -140,7 +141,7 @@
 			</div>
 			{#if editing !== msg.id}
 				<div class="flex shrink-0 items-center gap-0.5 opacity-0 group-hover/msg:opacity-100">
-					{#if canChangeMessage(thread, msg)}
+					{#if canChangeMessage(thread, msg) && !collabHost.readOnly}
 						<button
 							class="btn-icon btn-icon-xs hover:preset-tonal"
 							use:tip={m.comments_edit()}
@@ -169,27 +170,29 @@
 	     button appears with the text. An empty box three rows tall under every thread
 	     was most of what made this panel feel like a form. pl-7 lines it up with the
 	     message bodies, past their avatars. -->
-	<div class="space-y-1.5 {dense ? '' : 'pl-7'}">
-		<div class="flex items-start gap-1">
-			<textarea
-				class="textarea min-w-0 flex-1 resize-none py-1 text-xs {draft.trim() ? 'min-h-14' : 'h-7 min-h-0'} rounded-container"
-				rows="1"
-				placeholder={m.comments_reply_placeholder()}
-				bind:value={draft}
-				onkeydown={(e) => {
-					// Enter sends, Shift+Enter breaks the line: a review reply is one or two
-					// sentences, so reaching for a button every time is the wrong default
-					if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
-						e.preventDefault();
-						submit();
-					}
-				}}></textarea>
-			{#if footer}{@render footer()}{/if}
+	{#if !collabHost.readOnly}
+		<div class="space-y-1.5 {dense ? '' : 'pl-7'}">
+			<div class="flex items-start gap-1">
+				<textarea
+					class="textarea min-w-0 flex-1 resize-none py-1 text-xs {draft.trim() ? 'min-h-14' : 'h-7 min-h-0'} rounded-container"
+					rows="1"
+					placeholder={m.comments_reply_placeholder()}
+					bind:value={draft}
+					onkeydown={(e) => {
+						// Enter sends, Shift+Enter breaks the line: a review reply is one or two
+						// sentences, so reaching for a button every time is the wrong default
+						if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+							e.preventDefault();
+							submit();
+						}
+					}}></textarea>
+				{#if footer}{@render footer()}{/if}
+			</div>
+			{#if draft.trim()}
+				<button class="btn btn-xs preset-filled-primary-500" onclick={submit}>
+					{m.comments_reply()}
+				</button>
+			{/if}
 		</div>
-		{#if draft.trim()}
-			<button class="btn btn-xs preset-filled-primary-500" onclick={submit}>
-				{m.comments_reply()}
-			</button>
-		{/if}
-	</div>
+	{/if}
 </div>

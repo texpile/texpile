@@ -260,9 +260,9 @@ export function createCanvasGeometry(model: DocumentModel, host: GeometryHost): 
 			}
 			return null;
 		},
-		rangeTop(pos) {
+		rangeTop(pos, affinity = 1) {
 			if (!model.count) return { y: 0, estimated: true };
-			const spot = caretSpotOf(model, { pos, affinity: 1 }, false);
+			const spot = caretSpotOf(model, { pos, affinity }, false);
 			if (!spot) return { y: model.top(model.indexAt(pos)).y, estimated: true };
 			const line = spot.textblock.lines[spot.index];
 			return { y: spot.block.frame.top + spot.textblock.y + line.y, estimated: spot.block.frame.estimated };

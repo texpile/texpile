@@ -55,8 +55,8 @@
 		onShowComments?: () => void;
 		/** given where the window has a Bottom Panel */
 		onShowAgent?: () => void;
-		suggesting?: boolean;
-		onToggleSuggest?: (suggesting: boolean) => void;
+		editModeName?: 'editing' | 'suggesting' | 'viewing';
+		onPickMode?: (mode: 'editing' | 'suggesting' | 'viewing') => void;
 		onTogglePdf: () => void;
 		/**
 		 * One-shot sync of the preview to the caret, shown ONLY while the preview is popped out
@@ -99,8 +99,8 @@
 		commentCount = 0,
 		onShowComments = () => {},
 		onShowAgent,
-		suggesting = false,
-		onToggleSuggest,
+		editModeName = 'editing',
+		onPickMode,
 		onTogglePdf,
 		onSyncToCursor = null,
 		syncTargetsPreview = false,
@@ -274,8 +274,8 @@
 		{#if onShowAgent}
 			<OpenAgentButton class={quiet} onOpen={onShowAgent} />
 		{/if}
-		{#if onToggleSuggest}
-			<EditModePicker {suggesting} onChange={onToggleSuggest} {compact} />
+		{#if onPickMode}
+			<EditModePicker mode={editModeName} onChange={onPickMode} {compact} />
 		{/if}
 		{#if showPdf}
 			<!-- unboxed like Layout beside it: a border made it the heaviest thing in the title bar -->

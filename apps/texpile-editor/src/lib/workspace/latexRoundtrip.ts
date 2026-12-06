@@ -1,7 +1,7 @@
 // the .tex file IS the document: opening splits preamble/body and parses only the body;
 // saving regenerates only the body and splices it back under the untouched preamble
 import { treeToProseMirror } from '$lib/languages/latex/parser/tree/importTree';
-import { documentWrapperOf } from '$lib/languages/latex/syntax/documentWrapper';
+import { documentBeginOf, documentWrapperOf } from '$lib/languages/latex/syntax/documentWrapper';
 import { serializeToLatexDetailed } from '$lib/languages/latex/serializer/latexSerializer';
 import { dropParagraphEnd } from '$lib/languages/latex/serializer/paragraphEnds';
 import { padTables } from '$lib/editor/visual/padTables';
@@ -23,7 +23,7 @@ export function documentStart(text: string): number {
 
 /** whether the text has a real \begin{document}: not commented out, not quoted */
 export function hasDocumentEnv(text: string): boolean {
-	return documentWrapperOf(text) !== null;
+	return documentBeginOf(text) !== null;
 }
 
 export type ParsedLatexFile = {

@@ -165,6 +165,11 @@ export async function latexTreeInSlices(text: string): Promise<Tree> {
 	}
 }
 
+/** whether a reading of `text` is kept, so asking for its tree costs nothing */
+export function hasLatexTree(text: string): boolean {
+	return kept(text) !== undefined;
+}
+
 /** an editor's finished parse, so readers of the same text skip parsing it again */
 export function rememberLatexTree(text: string, tree: Tree): void {
 	if (tree.length !== text.length || kept(text)) return;

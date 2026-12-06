@@ -39,6 +39,9 @@
 	import { WorkspaceIntegrations } from './workspaceIntegrations.svelte';
 	import { createWorkspacePipelines } from './workspacePipelines.svelte';
 	import { WorkspaceFormatting } from './workspaceFormatting.svelte';
+	import { attachWorkspaceMirror } from './workspaceMirror.svelte';
+	import { attachSessionMirror } from './workspaceSessionMirror.svelte';
+	import { attachSessionSettings } from './workspaceSessionSettings.svelte';
 	import { attachSourceToc, attachVisualProjectToc, tocListOf } from './workspaceToc.svelte';
 	import { startWorkspace } from './workspaceStartup';
 	import { projectConfigSync as projectConfig, compileConfig, latexLiveMode } from '$lib/workspace/projectConfigSync.svelte';
@@ -111,7 +114,7 @@
 		(path) => files.treeOps.detachDeleted(path),
 		// an outside write taken into the open file (an agent, vim) re-places its threads now, so a
 		// rewritten quote badges detached at once rather than at the next mode switch
-		(text) => void commentsW.adoptDisk(text)
+		(path, text, before) => void commentsW.adoptDisk(path, text, before)
 	);
 	modes.beforeSwitch = () => commentsCtl.carryLive();
 
@@ -198,6 +201,10 @@
 		openCompileModal: () => fmt.openCompileModal()
 	});
 	files.draftPaused = () => draftCtl.paused;
+	const mirrorDeps = { guest: () => guest, files: () => files, comments: () => commentsCtl, pdf: () => compiler.expectedPdfPath() };
+	attachWorkspaceMirror(mirrorDeps);
+	attachSessionMirror(mirrorDeps);
+	attachSessionSettings(mirrorDeps);
 
 	// compile-command dialog + Format-document modal live in ./workspaceFormatting.svelte.ts
 	const fmt = new WorkspaceFormatting({

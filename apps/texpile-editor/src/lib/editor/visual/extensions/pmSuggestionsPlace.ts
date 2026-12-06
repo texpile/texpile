@@ -6,6 +6,7 @@ import { bySource, type RegionParse, type RegionParser, type SourceMap } from '.
 import { blockAtSource } from '../sourceMap';
 import { diffDocs } from './pmSuggestionDiff';
 import { placeChange } from './pmSuggestionChange';
+import { placeInCode } from './pmSuggestionInCode';
 import { joinAcrossNodes, shareOut, splitAtNodes, stretchesOf, type MarkBytes } from './pmSuggestionShare';
 import type { Piece, PmSuggestionRange, Shown, Span } from './pmSuggestionTypes';
 
@@ -130,7 +131,11 @@ export function placePmSuggestions(doc: PMNode, marks: SuggestionMark[], source:
 	for (const s of marks) {
 		if (s.to < s.from || text.slice(s.from, s.to) !== s.anchor.quote) stale.add(s.id);
 		else if (s.from < body.from || s.to > body.to) hidden.add(s.id);
-		else live.push(s);
+		else {
+			const inCode = placeInCode(doc, map, s);
+			if (inCode) ranges.push(inCode);
+			else live.push(s);
+		}
 	}
 	for (const { region, marks: group } of clustersOf(live, map, body)) {
 		const after = parse(text.slice(region.from, region.to));

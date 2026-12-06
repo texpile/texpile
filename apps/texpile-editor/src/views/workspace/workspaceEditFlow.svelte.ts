@@ -121,7 +121,11 @@ export class WorkspaceEditFlow {
 	}
 
 	/** every write of this workspace's files: checked, recorded, and caught up with the disk first */
-	installWriteHooks(extras: WriteExtras, detachDeleted: (path: string) => void, onDiskTaken: (text: string) => void): void {
+	installWriteHooks(
+		extras: WriteExtras,
+		detachDeleted: (path: string) => void,
+		onDiskTaken: (path: string, text: string, before?: string) => void
+	): void {
 		const { doc } = this.d.wsdoc;
 		function open(path: string): boolean {
 			return !!doc.path && samePath(path, doc.path);
@@ -136,13 +140,16 @@ export class WorkspaceEditFlow {
 				void addLocalHistory(path, content);
 				if (open(path) && !this.saver.isDirty(path)) isDirty.current = false;
 			},
-			diskTaken: (path, disk) => {
-				if (!open(path)) return;
+			diskTaken: (path, disk, before) => {
 				const text = this.saver.textOf(path) ?? disk;
+				if (!open(path)) {
+					if (before !== undefined) onDiskTaken(path, text, before);
+					return;
+				}
 				doc.eol = this.saver.eolOf(path);
 				doc.noteConflicts(text);
 				isDirty.current = this.saver.isDirty(path);
-				onDiskTaken(text);
+				onDiskTaken(path, text, before);
 			},
 			conflict: (path, disk, memory) => fileCacheConflicts.add({ path, disk, memory: () => this.saver.textOf(path) ?? memory }),
 			resolved: (path) => fileCacheConflicts.remove(path),

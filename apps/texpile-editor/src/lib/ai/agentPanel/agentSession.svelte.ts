@@ -9,6 +9,7 @@ import { settings } from '$lib/settings';
 import { workspaceRoot } from '$lib/workspace/workspaceStore';
 import { agentUnavailable } from './agentAvailability';
 import { attachedBlocks } from './attach/attached';
+import { viewingBlocks } from './attach/viewingNote';
 import { imageBlocks } from './attach/pastedImages';
 import { aiTurnedOff } from '$lib/ai/agent/aiAgent.svelte';
 import type { AiAgent } from '$lib/ai/agent/aiAgents';
@@ -139,7 +140,7 @@ export class AgentSession {
 			return;
 		}
 		const words = text.trim() ? [{ type: 'text', text }] : [];
-		const r = await bridge.prompt([...words, ...imageBlocks(images), ...attachedBlocks(attached)]);
+		const r = await bridge.prompt([...words, ...imageBlocks(images), ...attachedBlocks(attached), ...viewingBlocks()]);
 		if (conversation !== this.conversation) return;
 		// read again: events moved it on while the turn ran. Main moves it on before it answers, so one still
 		// working is a turn main never began

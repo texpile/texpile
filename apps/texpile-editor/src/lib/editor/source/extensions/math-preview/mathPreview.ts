@@ -12,9 +12,11 @@ import { mathRegionAt, type MathRegion } from './mathScanner';
 import { latexMathRegionAt } from './latexMathRegions';
 import { scanSourceMath } from './sourceMath';
 import { mathMacrosFor } from './userMacros';
-import { rememberLatexTree } from '$lib/languages/latex/syntax/latexTrees';
+import { hasLatexTree, rememberLatexTree } from '$lib/languages/latex/syntax/latexTrees';
 import { withoutKeyDefinitions } from '$lib/languages/latex/knowledge/calls/roleKeys';
 import { MAX_TEXT_BYTES } from '$lib/files/service/textLimit';
+
+const LONG_FILE_CHARS = 100_000;
 
 const previewDismissed = StateEffect.define<null>();
 const markdownSource = Facet.define<boolean, boolean>({ combine: (values) => values[0] ?? false });
@@ -47,6 +49,8 @@ function regionAt(state: EditorState, pos: number): MathRegion | null {
 	const text = docText(state.doc);
 	// the editor's parse once it has read the whole file; forcing the rest took 100 ms a caret move in a long one
 	rememberLatexTree(text, syntaxTree(state));
+	// a long file previews once a parse has read it: parsing it here held the thread 400 ms when it opened
+	if (text.length > LONG_FILE_CHARS && !hasLatexTree(text)) return null;
 	return latexMathRegionAt(text, pos);
 }
 

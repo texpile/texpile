@@ -133,7 +133,7 @@ export type CanvasExtras = {
 	nodeText(pos: number): string;
 	rangeClientRects(from: number, to: number, reach?: 'line' | 'text'): DOMRect[];
 	/** the y of the line holding pos, estimated for blocks never laid out (comment rail) */
-	rangeTop(pos: number): { top: number; estimated: boolean };
+	rangeTop(pos: number, affinity?: -1 | 1): { top: number; estimated: boolean };
 	/** the laid-out column widths of the table at tablePos, null while it is not laid out (15.1) */
 	columnWidths(tablePos: number): readonly number[] | null;
 	/** the actions the node view at pos offers for the bar over its block */

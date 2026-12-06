@@ -1,12 +1,12 @@
 // a figure drawn on the canvas as P0 drew it: the picture fitted to the column, the caption under it,
 // and the missing-file note in the picture's place
+import { missingNote } from '$lib/editor/visual/missingNote';
 import type { Node as PMNode } from 'prosemirror-model';
 import type { Decoration } from 'prosemirror-view';
 import type { CanvasNodeViewConstructor, CanvasViewSet, StyleLook, VisualView } from '$lib/editor/canvas';
 import { countOf, setLook } from '$lib/editor/canvas';
 import { compiledNumbersOf } from '$lib/editor/visual/extensions/nodeNumbers';
 import type { Dialect } from '$lib/editor/visual/dialect';
-import { m } from '$lib/paraglide/messages';
 import type { ImagePluginSettings } from '../types';
 import { cropAt, CROP_KEY } from './imageCrop';
 import { imageActions, imageOverlays } from './imageOverlays';
@@ -67,7 +67,7 @@ function imageView(...[node, view, getPos, decorations]: Parameters<CanvasNodeVi
 		slot.anchor = 'crop';
 		setLook(slot, { height: `${crop.height}px` });
 	} else if (picture.state === 'missing') {
-		const note = dom.appendChild(el('span', 'image-missing', m.image_missing_note({ path: String(node.attrs.src) })));
+		const note = dom.appendChild(el('span', 'image-missing', missingNote(String(node.attrs.src))));
 		setLook(note, MISSING_LOOK);
 	} else {
 		const image = dom.appendChild(el('img', 'imagePluginImg'));

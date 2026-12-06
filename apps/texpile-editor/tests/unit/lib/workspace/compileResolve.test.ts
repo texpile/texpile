@@ -16,7 +16,8 @@ vi.mock('$lib/workspace/fileSystem', () => ({
 	statFile: () => Promise.resolve({ exists: false, mtimeMs: 0, size: 0 })
 }));
 
-const { expandMain, isLatexmkCommand, withBatchFlags, withCleanAux, withFullRebuild } = await import('$lib/workspace/compileResolve');
+const { expandMain, isLatexmkCommand, relFromRoot, withBatchFlags, withCleanAux, withFullRebuild } =
+	await import('$lib/workspace/compileResolve');
 
 describe('withFullRebuild', () => {
 	it('splices -gg right after latexmk, ahead of the batch flags', () => {
@@ -56,5 +57,12 @@ describe('expandMain', () => {
 	it.skipIf(process.platform === 'win32')('reaches a POSIX shell as the name itself', () => {
 		const name = "it's $(echo no) `echo no`.tex";
 		expect(execFileSync('sh', ['-c', expandMain('printf %s {main}', '/p', `/p/${name}`)], { encoding: 'utf8' })).toBe(name);
+	});
+});
+
+describe('relFromRoot', () => {
+	it('keeps a path that is relative already, as a guest tree holds it', () => {
+		expect(relFromRoot('frog.jpg', 'session')).toBe('frog.jpg');
+		expect(relFromRoot('C:\\dev\\paper\\img\\frog.jpg', 'C:\\dev\\paper')).toBe('img/frog.jpg');
 	});
 });

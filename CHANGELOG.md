@@ -5,6 +5,12 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 ## [Unreleased]
 
+- feat: open an Overleaf project and edit it live with people on Overleaf (by @louisqli)
+- feat: Overleaf comments and tracked changes in both directions (by @louisqli)
+- feat: compile an Overleaf project on Overleaf (by @louisqli)
+- feat: joining a session opens the shared folder on this computer (by @louisqli)
+- feat: Viewing mode in the edit mode menu (by @louisqli)
+- feat: in Suggesting an agent's edits to your folder land as suggestions (by @louisqli)
 - feat: scratch pad in the sidebar (by @louisqli)
 - feat: double click on a picture to crop it (by @louisqli)
 - feat: layout menu on a picture to set it in the text, as a figure or side by side (by @louisqli)
@@ -17,6 +23,9 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: tinymist settings in Preferences (by @louisqli)
 - fix: visual editor hyphenation off by default (by @louisqli)
 - fix: suggestion in a Markdown table code span covering the whole span after reopening (by @louisqli)
+- fix: suggestion in a Markdown table code span with a pipe drawn short while typing (by @louisqli)
+- fix: suggestions in an Overleaf project not marked until you stop typing (by @louisqli)
+- fix: a suggestion inside a code block drawn as a second copy of the block (by @louisqli)
 - fix: visual editor showing a sideways scrollbar with nothing to scroll (by @louisqli)
 - fix: comment cards missing in the visual editor after editing in source (by @louisqli)
 - fix: AI proofreading replacing curly apostrophes with straight ones (by @louisqli)
@@ -43,6 +52,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: bottom of tall equations cut off in the visual editor (by @louisqli)
 - fix: equation lines with fractions drawn too close together (by @louisqli)
 - fix: copying a whole multi-line equation joining its lines (by @louisqli)
+- fix: guests seeing missing image and bibliography errors for files the project has (by @louisqli)
+- fix: a long file in the folder freezing the window for a moment (by @louisqli)
 - fix: page not scrolling while dragging selected text to the top or bottom edge (by @louisqli)
 - fix: mouse wheel not scrolling while dragging selected text (by @louisqli)
 - fix: dragged text previewed with its LaTeX source (by @louisqli)

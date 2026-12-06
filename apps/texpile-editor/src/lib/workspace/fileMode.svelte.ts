@@ -2,6 +2,7 @@
 // would follow the user into the next folder they open.
 
 import { box } from '$lib/runes/box.svelte';
+import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
 import type { WorkspaceCapabilities, WorkspaceProvider } from './workspaceProvider';
 
 export const fileMode = box(false);
@@ -24,7 +25,9 @@ export const SINGLE_FILE_CAPS: WorkspaceCapabilities = {
 /** what this window can do now: the workspace classes hold the provider they were built with, and a window can turn to a
  *  lone file (Open With) while they live */
 export function capsOf(provider: WorkspaceProvider): WorkspaceCapabilities {
-	return fileMode.current ? SINGLE_FILE_CAPS : provider.caps;
+	if (fileMode.current) return SINGLE_FILE_CAPS;
+	// the folder of a joined session has no Source Control, the way the guest of a session never had
+	return mirrorStatus.kind ? { ...provider.caps, git: false } : provider.caps;
 }
 
 /** caps read live: a window turns to a lone file (Open With) and back (Open in Workspace) without remounting */

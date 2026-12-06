@@ -9,10 +9,13 @@ export function isMdHandlerLeaf(node: Node): boolean {
 	return node.type.name === 'raw_latex' || wholeRun(node);
 }
 
+const CODE_EMISSIONS: Record<string, string[]> = { '|': ['\\|', '|'], '\n': [' ', '\n'] };
+
 /** the shadow run that finds every leaf of a regenerated block in its text; see shadowLeaves */
 export const mdShadow = createShadow({
 	placeholder: markupPlaceholder,
-	charEmissions: (ch) => [escMd(ch), '\\' + ch, ch],
+	// inline code is written as it is, but for a table cell's pipes and line ends
+	charEmissions: (ch, node) => (node.marks.some((m) => m.type.name === 'code') ? (CODE_EMISSIONS[ch] ?? [ch]) : [escMd(ch), '\\' + ch, ch]),
 	isHandlerLeaf: isMdHandlerLeaf
 });
 

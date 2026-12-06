@@ -11,6 +11,7 @@
 // commit.
 import { ensureTexpileIgnore, texpilePath } from '$lib/workspace/texpileDir';
 import { foldLog, parseLog, type CommentEvent, type CommentThread } from './log';
+import { DISK_LOG_ORIGIN } from './logOrigins';
 import { collapseStaged, thrownBack } from './stagedEvents';
 import { fileService } from '$lib/files/service/fileService';
 
@@ -38,7 +39,7 @@ export type CommentLogShare = {
 	lines(): string[];
 	/** each change swaps the last copy of a line for its replacement where it stands (null drops it), then `add`
 	 *  goes at the end, all as one change */
-	edit(changes: [string, string | null][], add: string[]): void;
+	edit(changes: [string, string | null][], add: string[], origin?: unknown): void;
 };
 
 export class CommentStore {
@@ -53,6 +54,10 @@ export class CommentStore {
 	private lines: string[] = [];
 	private staged: CommentEvent[] = [];
 	private share: CommentLogShare | null = null;
+	/** the log follows a session's, once its lines are in */
+	following = $state(false);
+	/** a read-only folder takes no new comment events */
+	locked = $state(false);
 	/** the folder whose log the session follows */
 	private shareRoot: string | null = null;
 	/** while shared: this side's staged events, already in the shared log but not on disk */
@@ -131,6 +136,7 @@ export class CommentStore {
 	 * machines are already handled - that is what the log format is for.
 	 */
 	async append(...events: CommentEvent[]): Promise<void> {
+		if (this.locked) return;
 		if (this.share) {
 			if (events.length === 0 && this.unsaved.length === 0) return;
 			this.save(events);
@@ -146,7 +152,7 @@ export class CommentStore {
 	}
 
 	stage(...events: CommentEvent[]): void {
-		if (events.length === 0) return;
+		if (events.length === 0 || this.locked) return;
 		for (const id of events.map(threadOf))
 			if (!this.beforeTyping.has(id)) this.beforeTyping.set(id, this.threads.find((t) => t.id === id) ?? null);
 		if (this.share) return this.stageShared(events);
@@ -241,7 +247,8 @@ export class CommentStore {
 			if (added.length || gone.length)
 				this.share.edit(
 					gone.map((line) => [line, null]),
-					added
+					added,
+					DISK_LOG_ORIGIN
 				);
 			this.onDisk = known;
 			this.follow();
@@ -271,16 +278,18 @@ export class CommentStore {
 		if (seed) {
 			const present = new Set(share.lines());
 			const staged = collapseStaged(this.staged).map((e) => JSON.stringify(e));
-			share.edit([], [...this.lines.filter((line) => !present.has(line)), ...staged]);
+			share.edit([], [...this.lines.filter((line) => !present.has(line)), ...staged], DISK_LOG_ORIGIN);
 			this.unsaved = staged;
 			this.staged = [];
 		}
 		this.follow();
+		this.following = true;
 	}
 
 	/** back to a log of its own: what the session had, with this side's unsaved lines staged again */
 	stopSharing(): void {
 		if (!this.share) return;
+		this.following = false;
 		// another folder opened since: what the session held is that folder's, written or not
 		if (this.root !== this.shareRoot) {
 			this.share = null;

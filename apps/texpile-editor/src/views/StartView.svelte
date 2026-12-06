@@ -3,7 +3,7 @@
 	import { registerCommands } from '$lib/keybindings/commands/commandRegistry';
 	import { tip } from '$lib/components/tooltip.svelte';
 	import { navigate } from '$lib/router.svelte';
-	import { AppWindow, Folder, FolderGit2, FolderOpen, Loader2, Settings, Users } from '@lucide/svelte';
+	import { AppWindow, Cloud, Folder, FolderGit2, FolderOpen, Loader2, Settings, Users } from '@lucide/svelte';
 	import { whatsNewOpen, hasUnseenWhatsNew } from '$lib/whatsNew';
 	import AppFrame from '$lib/chrome/AppFrame.svelte';
 	import RecentFoldersModal from '$lib/modals/start/RecentFoldersModal.svelte';
@@ -21,6 +21,7 @@
 	import { RecentsFit } from './startRecentsFit.svelte';
 	import GitDialogsHost from '$lib/modals/workspace/GitDialogsHost.svelte';
 	import { startClone } from '$lib/workspace/scm/remote/cloneFlow';
+	import { canOpenOverleaf } from '$lib/overleaf/ui/canOpenOverleaf';
 	import { canClone } from '$lib/workspace/scm/remote/gitClone';
 
 	let busy = $state(false);
@@ -41,6 +42,15 @@
 	async function showPrefs() {
 		PrefsDialog ??= (await import('$lib/modals/window/PreferencesDialog.svelte')).default;
 		prefsOpen = true;
+	}
+
+	// the Overleaf host rides in this chunk, so it loads on first open like prefs
+	let OverleafModal = $state<typeof import('$lib/overleaf/ui/OverleafProjectModal.svelte').default | null>(null);
+	let overleafOpen = $state(false);
+
+	async function showOverleaf() {
+		OverleafModal ??= (await import('$lib/overleaf/ui/OverleafProjectModal.svelte')).default;
+		overleafOpen = true;
 	}
 
 	// every entry on this screen is the same row: muted icon, label, optional shortcut on the right
@@ -139,6 +149,12 @@
 				<Users class="text-muted size-4 shrink-0" />
 				<span>{m.start_join_session()}</span>
 			</button>
+			{#if canOpenOverleaf()}
+				<button class={rowClass} onclick={showOverleaf} disabled={busy}>
+					<Cloud class="text-muted size-4 shrink-0" />
+					<span>{m.start_open_overleaf()}</span>
+				</button>
+			{/if}
 			{#if isDesktop()}
 				<button class={rowClass} onclick={openNewWindow}>
 					<AppWindow class="text-muted size-4 shrink-0" />
@@ -200,6 +216,10 @@
 <GitDialogsHost />
 
 <RecentFoldersModal bind:open={recentModalOpen} folders={recentFolders.current} onPick={(folder) => openFolder(folder)} />
+
+{#if OverleafModal && overleafOpen}
+	<OverleafModal bind:open={overleafOpen} />
+{/if}
 
 {#if PrefsDialog}
 	<PrefsDialog bind:open={prefsOpen} />

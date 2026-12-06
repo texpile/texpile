@@ -27,6 +27,8 @@ export type UserData = {
 	recentTypstSymbols: string[];
 	recentLatexSymbols: string[];
 	advancedWarningDismissed: boolean;
+	/** the Overleaf server the last sign-in used */
+	overleafServer: string;
 };
 
 const KEY = 'texpile:users';
@@ -42,7 +44,8 @@ const DEFAULTS: UserData = {
 	completionUsage: {},
 	recentTypstSymbols: [],
 	recentLatexSymbols: [],
-	advancedWarningDismissed: false
+	advancedWarningDismissed: false,
+	overleafServer: ''
 };
 
 function stringsOf(list: unknown): string[] {

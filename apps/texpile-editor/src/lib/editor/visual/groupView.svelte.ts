@@ -5,6 +5,7 @@ import type { EditorView } from 'prosemirror-view';
 import { editorViewStore } from '$lib/stores/editorStore';
 import { followFile } from '$lib/workspace/groups/fileFeed.svelte';
 import { showVisualEditor } from '$lib/editor/editorsOnScreen.svelte';
+import { collabHost } from '$lib/collab/hostStore.svelte';
 
 type GroupViewOptions = { view: () => EditorView | null; live: () => boolean; path: () => string | null };
 
@@ -13,6 +14,8 @@ export function groupView(o: GroupViewOptions) {
 	// the pane's props arrive spread, so reading one tracks all of them; these pass on only a real change
 	const isLive = $derived(o.live());
 	const path = $derived(o.path());
+	// a folder mirroring a project this account may only read
+	const locked = $derived(collabHost.readOnly);
 	$effect(() => {
 		const v = o.view();
 		return v ? showVisualEditor(v) : undefined;
@@ -20,6 +23,7 @@ export function groupView(o: GroupViewOptions) {
 	$effect(() => {
 		const v = o.view();
 		live = isLive;
+		void locked;
 		const followed = path;
 		if (!v) return;
 		return untrack(() => {
@@ -39,7 +43,7 @@ export function groupView(o: GroupViewOptions) {
 		});
 	});
 	return {
-		editable: () => live,
+		editable: () => live && !locked,
 		/** at mount, before anything reads the store: only the focused slot's editor is the app's */
 		claim(v: EditorView): void {
 			if (live) editorViewStore.current = v;

@@ -4,8 +4,10 @@ import { locksOf, manifestOf } from '$lib/collab/session';
 import {
 	EDIT_ORIGIN,
 	MAX_BINARY_BYTES,
+	MAX_HASHED_BYTES,
 	MAX_SHARED_TEXT_BYTES,
 	SEED_ORIGIN,
+	contentHash,
 	decodeIfText,
 	isGeneratedArtifact,
 	isLikelyTextName,
@@ -19,6 +21,8 @@ export class BufferSharing {
 	// what this host listed; the manifest is not the authority, since any guest can write to it
 	private listed = new Set<string>();
 	private on = false;
+	private hashing = false;
+	private hashAgain = false;
 
 	constructor(
 		private readonly buffers: TextBuffers,
@@ -74,6 +78,7 @@ export class BufferSharing {
 		b.forgetSharedHistory();
 		this.on = true;
 		b.track(true);
+		void this.hashBinaries();
 		return { oversizedText };
 	}
 
@@ -99,10 +104,11 @@ export class BufferSharing {
 			if (existing && !existing.gone && existing.kind === 'binary') {
 				// a replaced image keeps its path, so the rev is the only thing telling a guest to refetch
 				if (existing.rev !== (f.mtimeMs ?? existing.rev))
-					manifest.set(f.rel, { ...existing, size: f.size, rev: f.mtimeMs ?? existing.rev ?? 0 });
+					manifest.set(f.rel, { kind: 'binary', size: f.size, rev: f.mtimeMs ?? existing.rev ?? 0 });
 				continue;
 			}
-			if (!isGeneratedArtifact(f.rel) && f.size <= MAX_SHARED_TEXT_BYTES && (await b.ensure(f.rel))) continue;
+			// loaded but kept out of the shared doc: past the co-edit limit, which the listing's sizes do not show
+			if (!isGeneratedArtifact(f.rel) && f.size <= MAX_SHARED_TEXT_BYTES && (await b.ensure(f.rel)) && b.inShared(f.rel)) continue;
 			if (f.size <= MAX_BINARY_BYTES) manifest.set(f.rel, { kind: 'binary', size: f.size, rev: f.mtimeMs ?? 0 });
 		}
 		for (const [rel, entry] of manifest.entries()) {
@@ -114,7 +120,37 @@ export class BufferSharing {
 				b.drop(rel);
 			} else manifest.set(rel, { ...entry, gone: true });
 		}
+		void this.hashBinaries();
 		return manifestSignature(manifest) !== sigBefore;
+	}
+
+	/** the content hash of every listed binary that has none yet, one file at a time */
+	private async hashBinaries(): Promise<void> {
+		if (this.hashing) {
+			this.hashAgain = true;
+			return;
+		}
+		this.hashing = true;
+		const manifest = manifestOf(this.buffers.shared);
+		try {
+			do {
+				this.hashAgain = false;
+				for (const [rel, entry] of [...manifest.entries()]) {
+					if (!this.on) return;
+					if (entry.kind !== 'binary' || entry.gone || entry.hash !== undefined || entry.size > MAX_HASHED_BYTES) continue;
+					const hash = await this.fs
+						.readBytes(this.buffers.abs(rel))
+						.then(contentHash)
+						.catch(() => '-');
+					const now = manifest.get(rel);
+					if (this.on && now && !now.gone && now.rev === entry.rev && now.hash === undefined) {
+						this.buffers.shared.transact(() => manifest.set(rel, { ...now, hash }), SEED_ORIGIN);
+					}
+				}
+			} while (this.hashAgain);
+		} finally {
+			this.hashing = false;
+		}
 	}
 
 	/** the buffers moved the files they hold; the rest of what moved goes to guests as a move too */

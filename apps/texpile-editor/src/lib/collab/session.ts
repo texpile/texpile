@@ -42,6 +42,13 @@ export type PeerInfo = {
 export type SessionEndReason =
 	'host-ended' | 'relay-closed' | 'quota' | 'error' | 'no-session' | 'full' | 'host-outdated' | 'guest-outdated' | 'app-outdated';
 
+const JOIN_REJECTIONS = ['no-session', 'full', 'host-outdated', 'guest-outdated', 'app-outdated'] as const;
+
+/** an end that refuses the join, which the join form shows */
+export function isJoinRejection(reason: SessionEndReason): reason is (typeof JOIN_REJECTIONS)[number] {
+	return (JOIN_REJECTIONS as readonly string[]).includes(reason);
+}
+
 // the relay drops any WebSocket message over 1 MiB, which would crash the session into a reconnect
 // loop; stay under it with margin for the seal nonce/tag and the codec byte. Frames still over this
 // after gzip (a pathologically large or incompressible doc) are dropped, not sent: a degraded
@@ -140,6 +147,8 @@ export type ManifestEntry = {
 	/** binaries only: changes when the bytes do (host mtime), so a guest can drop a stale blob.
 	 *  Text needs none, its edits arrive through the CRDT. */
 	rev?: number;
+	/** binaries only: the content hash (see contentHash), filled in after the host reads the file; '-' when it cannot */
+	hash?: string;
 };
 
 export class CollabSession {

@@ -134,7 +134,8 @@ export type CanvasGeometry = {
 	/** the innermost box holding a place that scrolls sideways, as scrollBoxAt gives it */
 	scrollBoxOf(pos: number): ScrollBoxAt | null;
 	partRect(pos: number, part: string): DocRect | null;
-	rangeTop(pos: number): { y: number; estimated: boolean };
+	/** `affinity` -1: before what is drawn at `pos`, old words struck there say */
+	rangeTop(pos: number, affinity?: -1 | 1): { y: number; estimated: boolean };
 	lineOf(place: CaretPlace): LineGeometry | null;
 	linesOf(textblock: number): readonly LineGeometry[];
 	/** document order, crossing blocks, skipping caretless blocks */

@@ -124,7 +124,9 @@
 		navigate('/');
 	}
 
-	const joinDisabled = $derived(collabGuest.status === 'joining' || !isValidShareCode(codeInput) || !nameInput.trim());
+	// joined, and the desktop app is still opening the folder that keeps the session
+	const joining = $derived(collabGuest.status === 'joining' || collabGuest.joined);
+	const joinDisabled = $derived(joining || !isValidShareCode(codeInput) || !nameInput.trim());
 	// trailing slashes are stripped by the transport, so treat them as the same address here too
 	const relayIsDefault = $derived(relayDraft.trim().replace(/\/+$/, '') === DEFAULT_COLLAB_RELAY_URL);
 
@@ -237,12 +239,12 @@
 								<span class="cap-center">{m.session_open_in_app()}</span>
 							</button>
 							<button class="btn preset-tonal w-full" disabled={joinDisabled} onclick={join}>
-								{collabGuest.status === 'joining' ? m.session_joining() : m.session_join_here()}
+								{joining ? m.session_joining() : m.session_join_here()}
 							</button>
 						</div>
 					{:else}
 						<button class="btn preset-filled-primary-500" disabled={joinDisabled} onclick={join}>
-							{collabGuest.status === 'joining' ? m.session_joining() : m.session_join_button()}
+							{joining ? m.session_joining() : m.session_join_button()}
 						</button>
 					{/if}
 				</div>

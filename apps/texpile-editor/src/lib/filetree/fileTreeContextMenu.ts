@@ -54,7 +54,7 @@ export function openFileTreeContextMenu(event: MouseEvent, at: TreeTarget, d: Tr
 	event.stopPropagation();
 	const { entry, history } = at.entry ? { entry: at.entry, history: d.history } : { entry: null, history: d.history };
 	const items: ContextMenuItem[] = [];
-	if (!entry || entry.type === 'dir') {
+	if ((!entry || entry.type === 'dir') && d.onCreate) {
 		items.push(
 			{ label: m.filetree_menu_new_file(), icon: FilePlus, onclick: () => d.onCreate?.(at.createDir, 'file') },
 			{ label: m.filetree_menu_new_folder(), icon: FolderPlus, onclick: () => d.onCreate?.(at.createDir, 'dir') },
@@ -73,7 +73,8 @@ export function openFileTreeContextMenu(event: MouseEvent, at: TreeTarget, d: Tr
 			onclick: () => d.onSetMain?.(entry)
 		});
 	if (entry) items.push({ label: m.filetree_menu_copy(), icon: Copy, onclick: () => d.onCopy?.() });
-	if (at.canPaste) items.push({ label: m.filetree_menu_paste(), icon: ClipboardPaste, onclick: () => d.onPaste?.(at.pasteDir) });
+	if (at.canPaste && d.onPaste)
+		items.push({ label: m.filetree_menu_paste(), icon: ClipboardPaste, onclick: () => d.onPaste?.(at.pasteDir) });
 	if (at.canReveal && entry) items.push({ label: m.filetree_menu_reveal(), icon: FolderOpen, onclick: () => d.onReveal?.(entry) });
 	// where a writer looks for a lost paragraph, or a chapter deleted by mistake
 	if (entry?.type === 'file' && at.selectionCount === 1 && d.onLocalHistory)
@@ -90,14 +91,16 @@ export function openFileTreeContextMenu(event: MouseEvent, at: TreeTarget, d: Tr
 		// ...but a rule after it only when Rename/Delete follow, or empty space ends in a stray line
 		if (entry) items.push({ separator: true });
 	}
-	if (entry) {
-		if (at.selectionCount === 1) items.push({ label: m.filetree_rename(), icon: Pencil, onclick: () => d.onRename?.(entry) });
-		items.push({
-			label: at.selectionCount > 1 ? m.filetree_delete_many({ count: at.selectionCount }) : m.filetree_delete(),
-			icon: Trash2,
-			danger: true,
-			onclick: () => d.onDelete?.(entry)
-		});
+	if (entry && (d.onRename || d.onDelete)) {
+		if (at.selectionCount === 1 && d.onRename) items.push({ label: m.filetree_rename(), icon: Pencil, onclick: () => d.onRename?.(entry) });
+		if (d.onDelete)
+			items.push({
+				label: at.selectionCount > 1 ? m.filetree_delete_many({ count: at.selectionCount }) : m.filetree_delete(),
+				icon: Trash2,
+				danger: true,
+				onclick: () => d.onDelete?.(entry)
+			});
 	}
+	if (items.length === 0) return;
 	void showContextMenu(items, { x: event.clientX, y: event.clientY }, { onClose: d.onClose });
 }

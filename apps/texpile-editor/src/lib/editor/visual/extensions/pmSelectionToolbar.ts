@@ -9,6 +9,7 @@ import { settings } from '$lib/settings';
 import { observe } from '$lib/runes/observe.svelte';
 import { selectionToolbarRow } from '$lib/editor/selectionToolbarRow';
 import type { CommentAnchor } from '$lib/comments/anchor';
+import { viewing } from '$lib/comments/activeSuggestions.svelte';
 import { visibleBox } from '../visibleBox';
 import { setPmCommentPending, type SourceAnchorFn } from './pmComments';
 
@@ -109,7 +110,7 @@ export function pmSelectionToolbar(onAdd: (anchor: CommentAnchor | null) => void
 				// the floating format bar carries the formatting in every layout now
 				const formatting = false;
 				// turned off in Preferences: only the comment half goes
-				const commenting = settings.current.commentPill !== false;
+				const commenting = settings.current.commentPill !== false && !viewing.current;
 				if ((!formatting && !commenting) || !(sel instanceof TextSelection) || sel.empty) {
 					hide();
 					return;
@@ -156,7 +157,7 @@ export function pmSelectionToolbar(onAdd: (anchor: CommentAnchor | null) => void
 			const stopLayout = view.canvas.onLayout(place);
 			// the toggle has to bite without waiting for the next selection change, in both directions
 			const unsub = observe(
-				() => settings.current,
+				() => [settings.current, viewing.current],
 				() => place()
 			);
 			return {

@@ -1,6 +1,7 @@
 // compile / terminal / PDF-watch orchestration: resolve the command, run it in the terminal dock,
 // poll the log + PDF until the run settles, publish parsed diagnostics and the fresh PDF.
 // WorkspaceView wires the deps.
+import { mirrorDownloads } from '$lib/mirror/mirrorDownloads.svelte';
 import { compileLog, rebaseLogFile } from '$lib/stores/compileLogStore';
 import { parseCompileDiagnosticsInWorker } from '$lib/compileLog/parseInWorker';
 import { compileEngine } from '$lib/languages/latex/intellisense/packages/loadedPackages';
@@ -21,6 +22,8 @@ import {
 } from './compileResolve';
 import type { CompileDeps } from './compileDeps';
 import { CompileWatchers } from './compileWatchers';
+import { remoteBuild, type RemoteBuild } from '$lib/mirror/remoteBuild.svelte';
+import { holdRemoteOutputs, remoteOutputPath } from './remoteCompileOutputs';
 
 export { relFromRoot, resolveCompileCommand, resolveFormatCommand } from './compileResolve';
 export type { CompileDeps } from './compileDeps';
@@ -74,7 +77,11 @@ export class CompilePipeline {
 	}
 
 	stopCompile = () => {
-		this.deps.getDock()?.interrupt();
+		const remote = remoteBuild.current;
+		if (remote) {
+			this.compileGen++;
+			void remote.stop();
+		} else this.deps.getDock()?.interrupt();
 		this.endRun();
 	};
 
@@ -94,6 +101,11 @@ export class CompilePipeline {
 
 	// wait for the dock to mount, then run (the shell queues the command until it has spawned). onDone fires when the shell reports the line finished (Terminal.run's sentinel echo).
 	private runInTerminal(cmd: string, onDone?: (output: string) => void, tries = 0) {
+		// a mirror folder compiles once every file has come down
+		if (tries === 0 && mirrorDownloads.whenIdle) {
+			void mirrorDownloads.whenIdle().then(() => this.runInTerminal(cmd, onDone, 1));
+			return;
+		}
 		const dock = this.deps.getDock();
 		if (dock) {
 			dock.runCommand(cmd, onDone, this.failRun);
@@ -119,7 +131,7 @@ export class CompilePipeline {
 	runCleanAux = () => this.startCompile('clean');
 	// the latexmk rows of the Compile menu: latexmk only, and only while Compile runs the shell command
 	get latexmkActionsAvailable(): boolean {
-		return isLatexmkCommand(resolveCompileCommand(mainFile.current)) && !compileConfig.current.latex.liveMode;
+		return !remoteBuild.current && isLatexmkCommand(resolveCompileCommand(mainFile.current)) && !compileConfig.current.latex.liveMode;
 	}
 	get hasOutput(): boolean {
 		return pdfStore.current !== null;
@@ -152,7 +164,7 @@ export class CompilePipeline {
 		// Draft mode and the Typst preview are deliberately NOT gated: they drive built-in engines
 		// and never execute the project's command, so stopping them would cost a live preview to
 		// answer a question about a shell string they do not run.
-		if (this.deps.commandPending()) {
+		if (!remoteBuild.current && this.deps.commandPending()) {
 			toaster.warning({ title: m.project_command_blocked_title(), description: m.project_command_blocked_desc(), duration: 5000 });
 			return;
 		}
@@ -182,6 +194,11 @@ export class CompilePipeline {
 			this.deps.openMainConfirm(() => {
 				if (mainFile.current) void this.startCompile(mode);
 			});
+			return;
+		}
+		const remote = remoteBuild.current;
+		if (remote) {
+			if (mode === 'normal') await this.runRemoteCompile(remote);
 			return;
 		}
 		// Resolved fresh, not read from the cached deps command: the main-confirm dialog above
@@ -279,6 +296,38 @@ export class CompilePipeline {
 		[2000, 6000].forEach((d) => setTimeout(this.deps.refreshTree, d));
 	};
 
+	// the folder's remote compiles; its output lands where a local compile would leave it, so the viewer and the log reader need no second path
+	private async runRemoteCompile(remote: RemoteBuild) {
+		const root = workspaceRoot.current;
+		const main = mainFile.current;
+		const pdfPath = this.expectedPdfPath();
+		const logPath = this.expectedLogPath();
+		if (!root || !main || !pdfPath || !logPath) {
+			toaster.error({ title: m.wsview_toast_nothing_to_compile_title(), description: m.wsview_toast_nothing_to_compile_desc() });
+			return;
+		}
+		this.busy = true;
+		this.compiling = true;
+		const gen = ++this.compileGen;
+		this.deps.setPdfPaneOpen(true);
+		try {
+			await this.deps.flushSaves();
+			const out = await remote.compile(relFromRoot(main, root));
+			if (gen !== this.compileGen) return;
+			holdRemoteOutputs(out, pdfPath, logPath);
+			if (out.log?.byteLength) await this.publishLogDiagnostics(logPath, Date.now(), null);
+			const pdf = await this.deps.stat(pdfPath);
+			if (out.pdf?.byteLength && pdf.exists) this.showCompiledPdf(pdfPath, pdf.mtimeMs);
+		} catch (error) {
+			if (gen === this.compileGen) toaster.error({ title: error instanceof Error ? error.message : String(error) });
+		} finally {
+			if (gen === this.compileGen) {
+				this.endRun();
+				this.deps.refreshTree();
+			}
+		}
+	}
+
 	// the output dir named in the command (-output-directory= / -outdir=), else the folder root.
 	// takes an explicit command so callers that run before compileCommand hydrates can pass the settings value.
 	// compile-command parsing/generation lives in compileCommand.ts; these thin wrappers supply the
@@ -286,6 +335,7 @@ export class CompilePipeline {
 	expectedPdfPath = (cmd = this.deps.getCompileCommand()): string | null => {
 		const root = workspaceRoot.current;
 		const main = mainFile.current ?? this.deps.getLoadedPath();
+		if (remoteBuild.current) return remoteOutputPath(main, 'pdf');
 		return cc.expectedPdfPath(cmd, root, main, compileConfig.current[effectiveCompileFormat(main)].outputs.pdf);
 	};
 
@@ -298,6 +348,7 @@ export class CompilePipeline {
 	expectedLogPath = (cmd = this.deps.getCompileCommand()): string | null => {
 		const root = workspaceRoot.current;
 		const main = mainFile.current ?? this.deps.getLoadedPath();
+		if (remoteBuild.current) return remoteOutputPath(main, 'log');
 		return cc.expectedLogPath(cmd, root, main, compileConfig.current[effectiveCompileFormat(main)].outputs);
 	};
 
@@ -317,7 +368,9 @@ export class CompilePipeline {
 
 	// the directory the command runs in; differs from the root only under latexmk -cd
 	private compileBaseDir = (cmd = this.deps.getCompileCommand()): string | null =>
-		cc.compileBaseDir(cmd, workspaceRoot.current, mainFile.current ?? this.deps.getLoadedPath());
+		remoteBuild.current
+			? workspaceRoot.current
+			: cc.compileBaseDir(cmd, workspaceRoot.current, mainFile.current ?? this.deps.getLoadedPath());
 
 	// read the .log plus the sibling .blg (it reflects the LAST bib run, which stays valid
 	// even on compiles where latexmk skips bibtex) and publish the parsed problems
@@ -435,7 +488,8 @@ export class CompilePipeline {
 	// shown so the poller and finalizeCompile can't reload it twice
 	private showCompiledPdf(pdfPath: string, mtimeMs: number) {
 		void this.deps.getSession().pushPdf(pdfPath); // shared session: guests get the fresh bytes
-		const url = this.deps.fileUrl(pdfPath) + '&t=' + Math.round(mtimeMs); // cache-bust so it reloads
+		const file = this.deps.fileUrl(pdfPath);
+		const url = file.startsWith('blob:') ? file : file + '&t=' + Math.round(mtimeMs); // cache-bust so it reloads
 		if (pdfStore.current === url) return;
 		this.pdfFilename = basename(pdfPath);
 		pdfStore.current = url;

@@ -32,7 +32,9 @@ On the start screen, click **Join Session** and enter the code (or the whole lin
 
 Session links open the installed version of Texpile. In the portable version, enter the code on its start screen.
 
-If your connection drops, Texpile keeps trying and merges your edits, including offline edits, when it is back. **Collaborating** › **Leave** in the title bar keeps the session running for the others.
+The desktop app opens the session as a folder on your computer. Text files appear first and images and other files follow. The folder is temporary and does not appear in Recent. It is deleted when you leave, when the host ends the session, and when you close the window. Source Control is left out.
+
+If your connection drops, the folder is read only and the title bar shows **Offline. Editing resumes when the host reconnects.** Texpile keeps trying and your editing resumes when it is back. **Collaborating** › **Leave** in the title bar keeps the session running for the others. Leaving while the host has not received every edit shows **Some edits have not reached the host yet.** **Wait** keeps the folder open and **Close anyway** deletes it.
 
 ## What is shared
 
@@ -48,3 +50,5 @@ Only the host compiles and saves. A guest asks for a compile with **Request Comp
 - To remove someone, end the session for everyone and start a new one, which gets a new code.
 - Guests name themselves, and comments carry whatever name a guest typed.
 - Sessions are end to end encrypted. Texpile's server sees that a session exists, how many guests are in it, when messages are sent and how big they are, and network addresses. It cannot read files, names, cursors or comments.
+
+Overleaf projects open in Texpile too. See [Overleaf projects](overleaf.md).
