@@ -187,7 +187,7 @@ export function layoutInlineFlow(
 	if (!lines.length) lines.push({ fragments: [], hyphen: null, from: source.offset + 1, to: source.offset + 1, forced: true, ...emptyX });
 	const top = style.borderWidth.top + style.padding.top.px;
 	const spaceWidth = context.measure(canvasFontOf(style.font), ' ');
-	const { boxes, bottom } = stackLines(lines, { style, metrics: context.metrics, pixelRatio: context.pixelRatio, spaceWidth }, top);
+	const { boxes, bottom, tops } = stackLines(lines, { style, metrics: context.metrics, pixelRatio: context.pixelRatio, spaceWidth }, top);
 	boxes.forEach((line, index) => {
 		for (const fragment of line.fragments) {
 			fragment.x += left;
@@ -195,8 +195,8 @@ export function layoutInlineFlow(
 			const box = fragment.box as LayoutBoxBuilder | null;
 			if (!box) continue;
 			box.x = fragment.x + box.margin.left;
-			const ascent = fragment.kind === 'atomic' ? fragment.ascent : box.margin.top + (box.baselines?.last ?? box.height);
-			box.y = lines[index].own === 'alone' ? line.y + box.margin.top : line.baseline - ascent + box.margin.top;
+			const ascent = box.margin.top + (box.baselines?.last ?? box.height);
+			box.y = (tops.get(fragment) ?? (lines[index].own === 'alone' ? line.y : line.baseline - ascent)) + box.margin.top;
 		}
 	});
 	draft.lines = boxes;

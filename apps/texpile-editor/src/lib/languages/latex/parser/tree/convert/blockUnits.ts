@@ -11,8 +11,8 @@ import { readEnvironment, type TreeEnvironment } from '../walk/treeEnvironment';
 import { sliceOf, type TreeImport } from '../importCore/treeImport';
 import { rawBlockOf } from '../importCore/importChips';
 import type { ImportCall } from './treeCalls';
-import { hasUnclosedGroup } from '../walk/treeArgs';
-import { commandImports } from '$lib/languages/latex/visual/core/plugin/documentMap';
+import { hasUnclosedGroup, mandatoryArgs } from '../walk/treeArgs';
+import { boxBlocks, commandImports } from '$lib/languages/latex/visual/core/plugin/documentMap';
 import { environmentNameOf } from '../walk/units';
 import { environmentBlock } from './environments/environmentTree';
 import { blocksOf } from './blocksTree';
@@ -48,6 +48,12 @@ function displayBlock(im: TreeImport, node: SyntaxNode): PmNode[] {
 	];
 }
 
+/** a call around a box (\IEEEaftertitletext{...}), read as what its last argument holds */
+export function boxedCallBlocks(im: TreeImport, call: ImportCall, ctx: ConversionContext): PmNode[] | null {
+	const inner = mandatoryArgs(call).findLast((a) => a.body)?.body;
+	return inner ? boxBlocks(im, call, inner, ctx) : null;
+}
+
 function callBlock(im: TreeImport, call: ImportCall, ctx: ConversionContext): PmNode[] | null {
 	if (call.raw != null) return [rawBlockOf(im, call, call.raw)];
 	if (hasUnclosedGroup(call)) return [rawBlockOf(im, call)];
@@ -61,6 +67,8 @@ function callBlock(im: TreeImport, call: ImportCall, ctx: ConversionContext): Pm
 			return result;
 		}
 	}
+	const boxed = boxedCallBlocks(im, call, ctx);
+	if (boxed) return boxed;
 	const handling = im.options.unknownHandling ?? 'raw_latex';
 	if (handling !== 'raw_latex') return null;
 	return sliceOf(im, call).trim() ? [rawBlockOf(im, call)] : null;

@@ -42,7 +42,12 @@ function raiseOf(align: VerticalAlign, parentSize: number, lineHeight: number): 
 	return 0;
 }
 
-export function stackLines(lines: readonly PlacedLine[], request: LineStackRequest, top: number): { boxes: LineBox[]; bottom: number } {
+/** tops: where each atomic box's margin edge sits, past its vertical-align */
+export function stackLines(
+	lines: readonly PlacedLine[],
+	request: LineStackRequest,
+	top: number
+): { boxes: LineBox[]; bottom: number; tops: Map<LineFragment, number> } {
 	const { style, metrics, pixelRatio } = request;
 	const strutFont = canvasFontOf(style.font);
 	const strutMetrics = metrics(strutFont);
@@ -90,12 +95,15 @@ export function stackLines(lines: readonly PlacedLine[], request: LineStackReque
 	}
 
 	const boxes: LineBox[] = [];
+	const tops = new Map<LineFragment, number>();
 	let y = top;
 	lines.forEach((line, index) => {
 		if (line.own === 'block' && lines[index - 1]?.own === 'block') y -= marginOverlap(lines[index - 1], line);
-		const extents = line.fragments
-			.map((fragment) => (line.own === 'alone' ? { ...extentOf(fragment)!, align: 'top' as const } : extentOf(fragment)))
-			.filter((extent) => extent !== null);
+		const placed = line.fragments.map((fragment) => {
+			const extent = extentOf(fragment);
+			return { fragment, extent: extent && line.own === 'alone' ? { ...extent, align: 'top' as const } : extent };
+		});
+		const extents = placed.map((p) => p.extent).filter((extent) => extent !== null);
 		// a block-level object between lines stands without the strut, as an anonymous block would
 		const inFlow = line.own === 'block' ? extents : [strut, ...extents];
 		let ascent = Math.max(...inFlow.map((extent) => (extent.align ? -Infinity : extent.ascent)));
@@ -108,6 +116,11 @@ export function stackLines(lines: readonly PlacedLine[], request: LineStackReque
 		}
 		const height = layoutUnit(ascent) + layoutUnit(descent);
 		const baseline = y + layoutUnit(ascent);
+		for (const { fragment, extent } of placed) {
+			if (fragment.kind !== 'atomic' || !extent) continue;
+			const own = extent.ascent + extent.descent;
+			tops.set(fragment, extent.align === 'top' ? y : extent.align === 'bottom' ? y + height - own : baseline - extent.ascent);
+		}
 		boxes.push({
 			y,
 			height,
@@ -125,7 +138,7 @@ export function stackLines(lines: readonly PlacedLine[], request: LineStackReque
 		});
 		y += height;
 	});
-	return { boxes, bottom: y };
+	return { boxes, bottom: y, tops };
 }
 
 function blockBoxOf(line: PlacedLine): { margin: { top: number; bottom: number } } | null {
