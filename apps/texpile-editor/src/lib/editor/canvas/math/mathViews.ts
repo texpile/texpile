@@ -19,7 +19,15 @@ import type { EditorLanguage, VisualView } from '../contracts/viewTypes';
 import { countOf } from '../document/documentCounters';
 import type { FaceElement } from '../tree/faceElement';
 import { setLook } from '../tree/faceStyle';
-import { DISPLAY_CONTAINER, DISPLAY_FIELD, PICKED_DISPLAY_OUTLINE, displayEndingLook, equationNumber, frameFormula } from './mathLooks';
+import {
+	DISPLAY_CONTAINER,
+	DISPLAY_FIELD,
+	PICKED_DISPLAY_OUTLINE,
+	displayEndingLook,
+	equationNumber,
+	frameFormula,
+	frameFormulaOn
+} from './mathLooks';
 import { rowNumbersElement } from './rowNumbers';
 import { configureMathLive, mathEditingOf, type MathHolder } from './session/mathEditing';
 import { pressFormula } from './session/mathPointer';
@@ -36,9 +44,7 @@ function sourceOf(node: PMNode, display: boolean): MathSource {
 function formulaOf(node: PMNode, build: CanvasBuildHelpers, display: boolean): FaceElement {
 	const source = sourceOf(node, display);
 	if (source.syntax === 'latex') build.read({ kind: 'store', name: 'mathMacros' }, mathMacrosKey);
-	const formula = build.math(source);
-	frameFormula(formula, { empty: isMathLatexEmpty(source.source) });
-	return formula;
+	return build.math(source);
 }
 
 function writeDisplayData(el: FaceElement, node: PMNode, language: EditorLanguage): void {
@@ -81,7 +87,7 @@ function writeNumbers(el: FaceElement, node: PMNode, view: MathNodeView): FaceEl
 class MathNodeView implements CanvasNodeView, MathHolder {
 	readonly dom: FaceElement;
 	formula!: FaceElement;
-	/** the display's field, which wears the selected frame */
+	/** the display's field, which wears the formula's frame */
 	private field: FaceElement | null = null;
 	session: CanvasMathSession | null = null;
 	private selected = false;
@@ -118,10 +124,12 @@ class MathNodeView implements CanvasNodeView, MathHolder {
 			writeDisplayData(dom, node, this.language);
 			this.field = this.build.el('div', 'math-static-placeholder');
 			setLook(this.field, DISPLAY_FIELD);
+			frameFormulaOn(this.formula, this.field);
 			this.field.appendChild(this.formula);
 			dom.replaceChildren(this.field);
 			dom.generatedAfter = writeNumbers(dom, node, this);
 		} else dom.replaceChildren(this.formula);
+		frameFormula(this.formula, { empty: isMathLatexEmpty(node.textContent) });
 		this.frameSelected();
 		this.session?.attach(this.formula, true);
 	}
@@ -151,7 +159,7 @@ class MathNodeView implements CanvasNodeView, MathHolder {
 		const picked = shown && this.node.isBlock && !this.session;
 		this.dom.classList.toggle(SELECTED, this.selected);
 		if (this.node.isBlock) setLook(this.dom, { outline: picked ? PICKED_DISPLAY_OUTLINE : '' });
-		frameFormula(this.field ?? this.formula, { selected: shown && !picked });
+		frameFormula(this.formula, { selected: shown && !picked });
 	}
 
 	setSelection(): void {

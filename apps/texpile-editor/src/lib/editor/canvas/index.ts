@@ -22,6 +22,7 @@ export { canvasViewProps, composeNodeViews, type CanvasViewProps } from './views
 export { mathNodeViews } from './math/mathViews';
 export { coreMarkViews, coreNodeViews } from './nodes/coreNodeViews';
 export { generatedPart } from './nodes/generatedPart';
+export { bulletMarker, dressListItem } from './nodes/listView';
 export { islandNodeViews } from './islands/islandViews';
 export { ISLANDS, blockIslandOf, islandCodeState, islandOf, writeBack, type FoundIsland } from './islands/islandCode';
 export { CanvasView, createCanvasView } from './CanvasView';

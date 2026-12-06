@@ -59,7 +59,7 @@ function regionOf(pdf: string, mtimeMs: number, file: string, first: number, las
 	let hit = regions.get(key);
 	if (!hit) {
 		hit = Promise.all([synctexForward(pdf, file, first), synctexForward(pdf, file, last)])
-			.then(([a, b]) => regionFromBoxes([...(a.boxes ?? []), ...(b.boxes ?? [])]))
+			.then(([a, b]) => regionFromBoxes([a, b]))
 			.catch(() => null);
 		regions.set(key, hit);
 		if (regions.size > REGIONS_KEPT) regions.delete(regions.keys().next().value!);

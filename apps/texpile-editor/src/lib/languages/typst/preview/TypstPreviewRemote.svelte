@@ -19,7 +19,8 @@
 	// preview restarting, the relay dropping) is turned into a close at the shim, the viewer
 	// constructs a new "socket", and that reattach starts over with a whole-document frame.
 	import { tip } from '$lib/components/tooltip.svelte';
-	import { Crosshair, PictureInPicture2 } from '@lucide/svelte';
+	import { Crosshair } from '@lucide/svelte';
+	import PreviewPaneButtons from '$lib/preview/PreviewPaneButtons.svelte';
 	import { PreviewFrameView } from './toolbar/previewFrameView.svelte';
 	import PreviewPageGroup from './toolbar/PreviewPageGroup.svelte';
 	import PreviewZoomGroup from './toolbar/PreviewZoomGroup.svelte';
@@ -43,12 +44,14 @@
 		paneDragging: boolean;
 		/** move the preview into its own OS window; null (already popped out) hides the button */
 		onPopout?: (() => void) | null;
+		/** hide the docked pane */
+		onClose?: (() => void) | null;
 		/** docked in the pane, where this row stands in for a tab strip; false in the popped-out window */
 		asTabStrip?: boolean;
 		/** the project's controls, at the start of the bar as on the PDF's; the status then gives way first */
 		controls?: Snippet;
 	};
-	let { paneDragging, onPopout = null, asTabStrip = true, controls }: Props = $props();
+	let { paneDragging, onPopout = null, onClose = null, asTabStrip = true, controls }: Props = $props();
 
 	const CHANNEL = 'texpile-preview';
 	const NET = 'texpile-preview-net';
@@ -309,11 +312,8 @@
 	{#snippet vision(place: PreviewToolbarPlace)}
 		<ColorVisionMenu {place} />
 	{/snippet}
-	<!-- no close button, as the host pane: Layout (docked) or the OS window's close (popped out) -->
 	{#snippet popout()}
-		<button onclick={() => onPopout?.()} use:tip={m.wsview_popout_preview()} aria-label={m.wsview_popout_preview()}>
-			<PictureInPicture2 size={16} />
-		</button>
+		{#if onPopout}<PreviewPaneButtons {onPopout} {onClose} />{/if}
 	{/snippet}
 	<PreviewToolbar
 		leading={controls ?? status}

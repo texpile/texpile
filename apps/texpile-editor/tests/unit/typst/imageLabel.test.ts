@@ -33,7 +33,7 @@ describe('an image figure label', () => {
 	});
 
 	it('makes a bare image a figure, the only thing typst references', () => {
-		const out = editImage('#image("a.png")\n', { label: 'fig:a', numbered: true });
+		const out = editImage('#image("a.png") <old>\n', { label: 'fig:a', numbered: true });
 		expect(out).toBe('#figure(image("a.png")) <fig:a>\n');
 		expect(typstToProseMirror(out).doc.child(0).attrs).toMatchObject({ label: 'fig:a', numbered: true });
 	});

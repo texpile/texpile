@@ -55,6 +55,8 @@ export type LineBox = {
 	readonly endExtension: number;
 	/** its spaces were stretched to the measure: a held paragraph's justified line, whatever its text-align says */
 	readonly justified?: boolean;
+	/** where a line with nothing on it starts: past a run-in head floated beside it */
+	readonly emptyX?: number;
 };
 
 export type LineFragment =

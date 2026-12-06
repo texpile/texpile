@@ -42,7 +42,8 @@ export function environmentHead(look: EnvironmentLook, number: string | null, vi
 			head.append(headText(look.head, view), '.');
 			return head;
 		}
-		case 'align': {
+		case 'align':
+		case 'layout': {
 			const gear = button('env-gear', look, view);
 			gear.setAttribute('data-align', look.align);
 			gear.hint = m.env_settings_button_label();

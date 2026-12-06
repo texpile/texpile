@@ -3,6 +3,8 @@ import { writeFile, rm } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { execFile } from 'node:child_process';
 import { shellEnvReady } from '../shell/shellEnv';
+import { readSettings } from '../appSettings';
+import { splitCommandLine } from '../ai/agentCommand';
 
 export async function formatLatex(filePath: string, text: string): Promise<{ formatted: string }> {
 	if (!filePath) throw new Error('Missing path');
@@ -13,7 +15,8 @@ export async function formatLatex(filePath: string, text: string): Promise<{ for
 	try {
 		await writeFile(tempFile, text, 'utf-8');
 		const stdout = await new Promise<string>((res, rej) => {
-			execFile('latexindent', [tempFile], { cwd: dir, timeout: 20000, maxBuffer: 20 * 1024 * 1024 }, (err, out, stderr) => {
+			const args = splitCommandLine(String(readSettings().latexindentArgs ?? ''));
+			execFile('latexindent', [...args, tempFile], { cwd: dir, timeout: 20000, maxBuffer: 20 * 1024 * 1024 }, (err, out, stderr) => {
 				if (err) {
 					if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
 						rej(new Error('latexindent was not found on PATH. It ships with most LaTeX distributions (TeX Live, MiKTeX).'));

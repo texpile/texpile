@@ -4,9 +4,9 @@ import { compiledPictureKey, pictureLines, regionFromBoxes } from '$lib/draw/hos
 
 describe('the region of a compiled picture', () => {
 	it('is the union of the boxes of its first and last line, padded', () => {
-		const first = { page: 2, x: 155, y: 142, W: 4, H: 3, bl: 152, bv: 142 };
-		const last = { page: 2, x: 155, y: 142, W: 99, H: 70, bl: 148, bv: 206 };
-		const other = { page: 3, x: 0, y: 0, W: 500, H: 500 };
+		const first = { ok: true, page: 2, h: 152, v: 142, width: 4, height: 3 };
+		const last = { ok: true, page: 2, h: 148, v: 206, width: 99, height: 70 };
+		const other = { ok: true, page: 3, h: 0, v: 0, width: 500, height: 500 };
 		expect(regionFromBoxes([first, last, other], 8)).toEqual({ page: 2, x: 140, y: 128, w: 115, h: 86 });
 		expect(regionFromBoxes([])).toBeNull();
 	});

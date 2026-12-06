@@ -1,11 +1,13 @@
 <script lang="ts">
+	import { motionMs } from '$lib/motion';
 	// Shows the engine's output on screen: the compile's pages, and the pages a teleport ships while typing. The
 	// caches, painting and the compile and teleport lifecycles live in the session pieces (draftSession and what
 	// it composes). This file is the view shell.
 	import { tip } from '$lib/components/tooltip.svelte';
 	import { untrack, type Snippet } from 'svelte';
 	import { fade } from 'svelte/transition';
-	import { ZoomIn, ZoomOut, MoveHorizontal, ChevronUp, ChevronDown, Crosshair, Download, PictureInPicture2 } from '@lucide/svelte';
+	import { ZoomIn, ZoomOut, MoveHorizontal, ChevronUp, ChevronDown, Crosshair, Download } from '@lucide/svelte';
+	import PreviewPaneButtons from '$lib/preview/PreviewPaneButtons.svelte';
 	import PreviewToolbar, { type PreviewToolbarPlace } from '$lib/preview/PreviewToolbar.svelte';
 	import PageField from '$lib/preview/zoom/PageField.svelte';
 	import ColorVisionMenu from '$lib/preview/colorVision/ColorVisionMenu.svelte';
@@ -44,6 +46,8 @@
 		asTabStrip?: boolean;
 		/** move the preview into its own window; null in the popped-out body, which needs no button */
 		onPopout?: (() => void) | null;
+		/** hide the docked pane */
+		onClose?: (() => void) | null;
 		/** the project's controls, at the start of the bar as on the PDF's; the status then gives way first */
 		controls?: Snippet;
 	};
@@ -59,6 +63,7 @@
 		paused = false,
 		asTabStrip = true,
 		onPopout = null,
+		onClose = null,
 		controls
 	}: Props = $props();
 
@@ -218,9 +223,7 @@
 		<ColorVisionMenu {place} />
 	{/snippet}
 	{#snippet popout()}
-		<button onclick={() => onPopout?.()} use:tip={m.wsview_popout_preview()} aria-label={m.wsview_popout_preview()}>
-			<PictureInPicture2 size={16} />
-		</button>
+		{#if onPopout}<PreviewPaneButtons {onPopout} {onClose} />{/if}
 	{/snippet}
 	<!-- the same row as the PDF viewer's, with the engine status where the file name would be -->
 	<PreviewToolbar
@@ -280,7 +283,7 @@
 							<!-- the lines the edit changed; fades shortly after typing stops -->
 							<div
 								class="rounded-base bg-draft-band/30 pointer-events-none absolute"
-								transition:fade={{ duration: 300 }}
+								transition:fade={{ duration: motionMs('slow') }}
 								style="left:{(ctrl.paper.mx + vp.editBand.colL) * vp.dispScale}px; top:{(ctrl.paper.my + vp.editBand.top - 2) *
 									vp.dispScale}px; width:{(vp.editBand.colR - vp.editBand.colL) * vp.dispScale}px; height:{(vp.editBand.bottom -
 									vp.editBand.top +
@@ -292,7 +295,7 @@
 							<!-- where the sync double-click landed -->
 							<div
 								class="pointer-events-none absolute"
-								transition:fade={{ duration: 200 }}
+								transition:fade={{ duration: motionMs() }}
 								style="left:{vp.clickMark.x * vp.dispScale}px; top:{vp.clickMark.y * vp.dispScale}px"
 							>
 								<span class="border-primary-500 absolute size-6 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border-2"

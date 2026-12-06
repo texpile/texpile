@@ -6,6 +6,8 @@ export const abstractNodes: Record<string, NodeSpec> = {
 		group: 'block',
 		paragraphSpacing: 'abstract',
 		definingAsContext: true,
+		// arrows stop beside it as beside a table, so a paragraph can go between two boxes
+		createGapCursor: true,
 		attrs: {
 			sourceForm: { default: 'env' }
 		},

@@ -8,6 +8,8 @@ export const typFigureSpec: NodeSpec = {
 	content: 'block+ typ_figure_caption?',
 	group: 'block',
 	definingAsContext: true,
+	// arrows stop beside it as beside a table, so a paragraph can go between two boxes
+	createGapCursor: true,
 	allowGapCursor: true,
 	attrs: {
 		code: { default: false },

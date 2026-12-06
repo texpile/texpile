@@ -8,12 +8,12 @@ export const HEADINGS = ['part', 'chapter', 'section', 'subsection', 'subsubsect
 
 export type NumberedKind = 'heading' | 'figure' | 'table' | 'equation' | 'footnote' | 'theorem';
 
-// a float steps its counter at its \caption: an image with none, or outside a float, takes no number
+// a float steps its counter at its \caption: an image with none takes no number
 function hasCaption(image: PMNode): boolean {
 	if (image.attrs.showCaption === false) return false;
 	if (image.content.size > 0) return true;
 	const template = image.attrs.figureTemplate;
-	return typeof template === 'string' && template ? template.includes(FIG_CAP_SLOT) : !image.attrs.bareOriginal;
+	return typeof template !== 'string' || !template || template.includes(FIG_CAP_SLOT);
 }
 
 function hasGroupCaption(group: PMNode): boolean {

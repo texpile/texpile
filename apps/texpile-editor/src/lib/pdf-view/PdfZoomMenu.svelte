@@ -9,8 +9,8 @@
 <ZoomMenu
 	scale={ctx.state.scale}
 	fits={[
-		{ label: 'Fit width', icon: MoveHorizontal, run: ctx.actions.fitWidth },
-		{ label: 'Fit page', icon: Maximize, run: ctx.actions.fitPage }
+		{ label: 'Fit width', icon: MoveHorizontal, run: ctx.actions.fitWidth, on: ctx.state.fit === 'width' },
+		{ label: 'Fit page', icon: Maximize, run: ctx.actions.fitPage, on: ctx.state.fit === 'page' }
 	]}
 	onscale={(scale) => ctx.actions.setScale(scale)}
 />

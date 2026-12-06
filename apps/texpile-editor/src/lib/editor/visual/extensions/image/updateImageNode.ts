@@ -38,8 +38,6 @@ export function updateImageNode(nodes: Schema['spec']['nodes'], pluginSettings: 
 			crop: { default: null },
 			// verbatim \begin{figure} wrapper with image/caption/label slots; see schema.ts
 			figureTemplate: { default: null },
-			// bare \includegraphics{...} in the source, no \begin{figure}; see schema.ts
-			bareOriginal: { default: false },
 			// verbatim \caption[short] optional arg; see schema.ts
 			captionOpt: { default: null },
 			...attributesUpdate

@@ -222,6 +222,7 @@
 				{onPickMain}
 				onSyncToCursor={syncToCursor}
 				onPopout={() => layout.setPdfPopout(true)}
+				onClose={() => layout.setPdfPaneOpen(false)}
 				paneDragging={layout.paneDragging}
 				bind:pdfPaneRef
 				onStartResize={layout.startPdfResize}

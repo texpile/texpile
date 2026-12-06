@@ -2,9 +2,10 @@
 // multicolumn's own spec. A table the editor made has no spec yet and is saved with every rule (tableSerializer)
 import type { Node } from 'prosemirror-model';
 import { TableMap } from 'prosemirror-tables';
-import { heavierRule as heavier, type CellAlign, type CellEdges, type RuleWeight } from '$lib/languages/latex/visual/core';
+import { cellFillsOf } from './cellFills';
+import { heavierRule as heavier, type CellAlign, type CellEdges, type RuleTrim, type RuleWeight } from '$lib/languages/latex/visual/core';
 
-export type SpecColumns = { bars: boolean[]; letters: string[] };
+export type SpecColumns = { bars: (RuleWeight | null)[]; letters: string[] };
 
 const HEAVY = new Set(['toprule', 'bottomrule', 'Xhline', 'specialrule', 'thickhline', 'heavyrule']);
 const LIGHT = new Set(['hline', 'midrule', 'hhline', 'hdashline', 'firsthline', 'lasthline', 'tabucline']);
@@ -33,6 +34,28 @@ export function horizontalRule(source: string, columns: number): (RuleWeight | n
 	return full ? across.map((own) => heavier(own, full)) : across;
 }
 
+type ColumnTrim = { start: boolean; end: boolean };
+
+/** for each column, the ends of a trimmed \cmidrule that fall on it; none under a full rule, which draws over them */
+export function ruleTrims(source: string, columns: number): ColumnTrim[] {
+	const across = Array.from({ length: columns }, (): ColumnTrim => ({ start: false, end: false }));
+	if (/\\(?:toprule|midrule|bottomrule|hline|specialrule|Xhline|heavyrule|thickhline)(?![A-Za-z@])/.test(source)) return across;
+	for (const [, trim, from, to] of source.matchAll(/\\cmidrule\s*\(([^)]*)\)\s*(?:\[[^\]]*\]\s*)?\{\s*(\d+)\s*-\s*(\d+)\s*\}/g)) {
+		const first = Number(from) - 1;
+		const last = Math.min(columns, Number(to)) - 1;
+		if (first < 0 || first > last) continue;
+		if (trim.includes('l')) across[first].start = true;
+		if (trim.includes('r')) across[last].end = true;
+	}
+	return across;
+}
+
+function trimOf(across: ColumnTrim[], from: number, to: number): RuleTrim | undefined {
+	const { start } = across[from];
+	const { end } = across[to - 1];
+	return start && end ? 'both' : start ? 'start' : end ? 'end' : undefined;
+}
+
 export function groupEnd(spec: string, open: number): number {
 	const close = spec[open] === '[' ? ']' : '}';
 	let depth = 0;
@@ -59,29 +82,33 @@ export function expandRepeats(spec: string): string {
 	return out;
 }
 
-/** the column letters, with a bar before each column and one after the last; null when the spec does not name `columns` columns */
+function barWeight(bars: number): RuleWeight | null {
+	return bars === 0 ? null : bars === 1 ? 'light' : 'double';
+}
+
+/** the column letters, with the bars before each column and after the last; null when the spec does not name `columns` columns */
 export function columnsOf(colspec: string, columns: number): SpecColumns | null {
 	const spec = expandRepeats(colspec);
-	const bars: boolean[] = [];
+	const bars: (RuleWeight | null)[] = [];
 	const letters: string[] = [];
-	let bar = false;
+	let bar = 0;
 	for (let i = 0; i < spec.length;) {
 		const ch = spec[i];
 		if (ch === '|') {
-			bar = true;
+			bar++;
 			i++;
 		} else if (ch === '@' || ch === '!' || ch === '>' || ch === '<') {
 			const open = spec.indexOf('{', i);
 			i = open < 0 ? spec.length : groupEnd(spec, open);
 		} else if (/[A-Za-z]/.test(ch)) {
-			bars.push(bar);
+			bars.push(barWeight(bar));
 			letters.push(ch);
-			bar = false;
+			bar = 0;
 			i++;
 			while (spec[i] === '{' || spec[i] === '[') i = groupEnd(spec, i);
 		} else i++;
 	}
-	bars.push(bar);
+	bars.push(barWeight(bar));
 	return letters.length === columns ? { bars, letters } : null;
 }
 
@@ -120,16 +147,25 @@ export function cellEdgesOf(table: Node): Map<number, CellEdges> {
 	const lines = Array.from({ length: map.height + 1 }, (_, row) =>
 		made ? Array.from({ length: map.width }, (): RuleWeight => 'light') : horizontalRule(betweenRows(table, row), map.width)
 	);
+	const fills = made ? null : cellFillsOf(table);
+	const trims = Array.from({ length: map.height + 1 }, (_, row) => (made ? null : ruleTrims(betweenRows(table, row), map.width)));
 	for (const at of new Set(map.map)) {
 		const rect = map.findCell(at);
 		const ownSpec = table.nodeAt(at)?.attrs.mcAlign;
 		const own = typeof ownSpec === 'string' ? columnsOf(ownSpec, 1) : null;
+		const under = trims[rect.bottom];
+		const last = rect.bottom === map.height;
+		// a trimmed rule is drawn by the cells under it, each up to its own trimmed ends
+		const drawnBelow = !last && !!under?.slice(rect.left, rect.right).some((col) => col.start || col.end);
 		edges.set(at, {
 			top: strongest(lines[rect.top], rect.left, rect.right),
-			bottom: strongest(lines[rect.bottom], rect.left, rect.right),
-			left: made || (own ? own.bars[0] : (spec?.bars[rect.left] ?? false)),
-			right: made || (own ? own.bars[1] : (spec?.bars[rect.right] ?? false)),
-			align: alignOf(own ? own.letters[0] : letters[rect.left])
+			bottom: drawnBelow ? null : strongest(lines[rect.bottom], rect.left, rect.right),
+			left: made ? 'light' : own ? own.bars[0] : (spec?.bars[rect.left] ?? null),
+			right: made ? 'light' : own ? own.bars[1] : (spec?.bars[rect.right] ?? null),
+			align: alignOf(own ? own.letters[0] : letters[rect.left]),
+			topTrim: trims[rect.top] ? trimOf(trims[rect.top]!, rect.left, rect.right) : undefined,
+			bottomTrim: last && under ? trimOf(under, rect.left, rect.right) : undefined,
+			fill: fills?.get(at)
 		});
 	}
 	return edges;

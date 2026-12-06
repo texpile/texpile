@@ -23,6 +23,8 @@ export type CallArg = {
 	valueTo: number;
 	/** the end of the comma after it, when it has one */
 	commaTo: number | null;
+	/** the value's column in its line */
+	column: number;
 };
 
 export type TypstCall = {
@@ -55,6 +57,10 @@ let parser: TypstParser | null = null;
 // a document repeats its chips (every #v(1em), every footnote), and a face is drawn again on every change
 const readCalls = new Map<string, TypstCall | null>();
 
+function columnOf(source: string, at: number): number {
+	return at - lineStartOf(source, at);
+}
+
 function argOf(node: SyntaxNode, source: string): CallArg | null {
 	if (node.name !== 'Named') {
 		const value = source.slice(node.from, node.to);
@@ -67,7 +73,8 @@ function argOf(node: SyntaxNode, source: string): CallArg | null {
 			to: node.to,
 			valueFrom: node.from,
 			valueTo: node.to,
-			commaTo: null
+			commaTo: null,
+			column: columnOf(source, node.from)
 		};
 	}
 	const kids = childrenOf(node).filter((k) => !SKIPPED.has(k.name) && k.name !== 'Colon');
@@ -82,7 +89,8 @@ function argOf(node: SyntaxNode, source: string): CallArg | null {
 		to: node.to,
 		valueFrom: value.from,
 		valueTo: value.to,
-		commaTo: null
+		commaTo: null,
+		column: columnOf(source, value.from)
 	};
 }
 
@@ -169,7 +177,9 @@ export function positionalArgs(call: TypstCall): CallArg[] {
 
 /** a content block's markup, between its brackets */
 export function blockMarkup(arg: CallArg): string {
-	return arg.value.slice(1, -1);
+	const markup = arg.value.slice(1, -1);
+	// typst nests a list item's next lines by their column in the file, so the first line keeps its place
+	return markup.includes('\n') ? ' '.repeat(arg.column + 1) + markup : markup;
 }
 
 function lineStartOf(source: string, at: number): number {

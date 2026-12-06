@@ -50,7 +50,7 @@
 	<!-- only justified text is hyphenated, so the row is grayed with why while that is off -->
 	<PrefsSwitchRow
 		id="visual-hyphenate"
-		checked={settings.current.visualHyphenate !== false}
+		checked={settings.current.visualHyphenate === true}
 		onChange={(v) => updateSettings({ visualHyphenate: v })}
 		why={hyphenWhy}
 	/>

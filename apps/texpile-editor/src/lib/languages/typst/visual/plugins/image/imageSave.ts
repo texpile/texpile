@@ -34,7 +34,8 @@ function topLevelArgs(list: string): string[] {
 	return args;
 }
 
-export function imageSave(node: Node, ctx: Ctx, core: TypstSaveCore): string {
+/** the image call, with a resize in the editor written as a share of the column */
+export function imageCallSource(node: Node): string {
 	const rawOpts = typeof node.attrs.options === 'string' ? node.attrs.options.trim() : '';
 	let optsStr = rawOpts;
 	// a drag-resize leaves snapped pixel width/maxWidth attrs (never set by the converter);
@@ -50,7 +51,11 @@ export function imageSave(node: Node, ctx: Ctx, core: TypstSaveCore): string {
 		optsStr = [`width: ${pct}%`, ...rest].join(', ');
 	}
 	const opts = optsStr ? `, ${optsStr}` : '';
-	const img = wrapInCrop(`image(${typStr(String(node.attrs.src ?? ''))}${opts})`, (node.attrs.crop as TypstCrop | null) ?? null);
+	return wrapInCrop(`image(${typStr(String(node.attrs.src ?? ''))}${opts})`, (node.attrs.crop as TypstCrop | null) ?? null);
+}
+
+export function imageSave(node: Node, ctx: Ctx, core: TypstSaveCore): string {
+	const img = imageCallSource(node);
 	const showCaption = node.attrs.showCaption !== false;
 	const caption = showCaption ? core.bracketed(node) : '';
 	const label = core.label(node);

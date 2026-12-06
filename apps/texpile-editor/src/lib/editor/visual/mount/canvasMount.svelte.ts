@@ -26,7 +26,7 @@ export type CanvasMountOptions = {
 export function canvasMount(o: CanvasMountOptions) {
 	const faceSettings: FaceSettings = $derived({
 		justify: settings.current.visualJustify !== false,
-		hyphenate: settings.current.visualHyphenate !== false,
+		hyphenate: settings.current.visualHyphenate === true,
 		showCaptions: true,
 		imageDirectory: o.imageDirectory(),
 		cropFormat: o.cropFormat,

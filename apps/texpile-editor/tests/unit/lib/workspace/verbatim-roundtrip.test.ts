@@ -735,7 +735,7 @@ Another.
 		expect(parseLatexFile(out).doc.childCount).toBe(3);
 	});
 
-	it('keeps the single line end between a regenerated heading and the \\label under it', () => {
+	it('keeps the single line end between a regenerated heading and its \\label', () => {
 		const FILE7 = `${PREAMBLE}
 \\section{Intro words}
 \\label{sec:intro}
@@ -744,7 +744,7 @@ Text here.
 \\end{document}
 `;
 		const parsed = parseLatexFile(FILE7);
-		expect(parsed.doc.child(1).textContent).toBe('');
+		expect(parsed.doc.child(0).attrs.label).toBe('sec:intro');
 		const heading = parsed.doc.child(0);
 		const kids: Node[] = [];
 		heading.forEach((c) => {

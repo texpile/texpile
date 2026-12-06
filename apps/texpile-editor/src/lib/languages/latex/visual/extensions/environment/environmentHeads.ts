@@ -1,6 +1,8 @@
+import type { Node as PMNode } from 'prosemirror-model';
 import { callsIn, rolesOf, type CommandCall } from '$lib/languages/latex/knowledge/calls/commandCalls';
 import { commonFacts } from '$lib/languages/latex/knowledge/commands/commandFacts';
 import type { LoadedFile } from '$lib/languages/latex/knowledge/loadedFiles';
+import { floatTypes } from '$lib/languages/latex/knowledge/registries/floatTypes';
 import { stackedCommands } from '$lib/languages/latex/knowledge/stackedEntries';
 import { latexTreeOf } from '$lib/languages/latex/syntax/latexTrees';
 import { groupInner, nextItem, wordOf } from '$lib/languages/latex/syntax/treeSiblings';
@@ -81,11 +83,22 @@ export function printedName(name: string, loaded: LoadedFile[] | undefined): str
 	return value && !value.includes('\\') && /\p{L}/u.test(value) ? value : null;
 }
 
+export function environmentNamesIn(doc: PMNode): Set<string> {
+	const names = new Set<string>();
+	doc.descendants((node) => {
+		if (node.type.name === 'environment') names.add(String(node.attrs.name));
+		return !node.isTextblock;
+	});
+	return names;
+}
+
 export function environmentHeadsFor(definitions: string, names: Iterable<string>, loaded: LoadedFile[] | undefined): EnvironmentHeads {
 	const heads = definedHeads(definitions, loaded);
 	const wraps = wrappedEnvironmentsIn(codeOnly(definitions));
 	function headOf(name: string): EnvironmentHead | null {
 		if (Object.hasOwn(heads, name)) return heads[name];
+		// a float takes no head: \tablename and \figurename belong to its caption
+		if (floatTypes().has(name.replace(/\*$/, ''))) return null;
 		const text = printedName(name, loaded);
 		return text ? { text, style: 'definition', numbered: false } : null;
 	}

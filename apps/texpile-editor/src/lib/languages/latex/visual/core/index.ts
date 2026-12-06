@@ -32,6 +32,7 @@ export * as Panel from '$lib/editor/visual/extensions/drawnChips/panel';
 export { dividerFace } from '$lib/editor/visual/extensions/drawnChips/faces/dividerFace';
 export { footnoteFace } from '$lib/editor/visual/extensions/drawnChips/footnote/footnoteFace';
 export { graphicFace } from '$lib/editor/visual/extensions/drawnChips/faces/graphicFace';
+export { commandSizeLook } from '$lib/editor/visual/extensions/image/canvas/commandSize';
 export { labelFace } from '$lib/editor/visual/extensions/drawnChips/faces/labelFace';
 export { chipElement } from '$lib/editor/visual/extensions/drawnChips/looks/chipLooks';
 export { coreElement, setRefLook } from './looks/coreLooks';
@@ -68,7 +69,7 @@ export { textUnitsWith } from './reading/chipUnits';
 export { destroyParts, hasArgs, isBlank } from './reading/drawing';
 export { readableText } from './reading/readableText';
 export { argWhere, hasRole, readingsOf, readsArg } from './reading/readingArgs';
-export { cssColor } from './reading/texColor';
+export { cssColor, cssModelColor } from './reading/texColor';
 export { lengthLabel, texLength } from './reading/texLength';
 export { DEFAULT_CROSS_REF_NAMES, type CrossRefNames } from './references/crossRefNames';
 export { bibStyleNames } from './references/bibliographyKind';
@@ -103,6 +104,8 @@ export { refProblemText } from '$lib/workspace/document/liveRefDiagnostics';
 export { labelTaken } from '$lib/editor/visual/labelTaken';
 export { announceLabelRenamed } from '$lib/editor/visual/repointRefs';
 export { repointRefs } from '$lib/editor/visual/repointRefs';
+export { renameNodeLabel } from '$lib/editor/visual/renameNodeLabel';
+export { HEADING_SETTINGS } from '$lib/editor/visual/extensions/heading/headingSettingsOffer';
 export { bibliographyName } from '$lib/languages/latex/visual/extensions/bibliography/bibliographyName';
 export { keyedEntriesInDoc } from '$lib/languages/latex/visual/extensions/bibliography/bibliographyEntries';
 export type { KeyedEntry } from '$lib/languages/latex/visual/extensions/bibliography/bibliographyEntries';
@@ -121,6 +124,7 @@ export {
 	tableRulesPlugin,
 	type CellAlign,
 	type CellEdges,
+	type RuleTrim,
 	type RuleWeight,
 	type TableLines,
 	type TableLook

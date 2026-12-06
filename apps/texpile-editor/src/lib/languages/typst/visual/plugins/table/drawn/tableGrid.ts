@@ -60,7 +60,7 @@ export function placeTable(read: TableRead, drawer: TypstDrawer): TableGrid | nu
 				const given = whole(namedArg(line, vertical ? 'x' : 'y'));
 				const next = vertical ? col : col === 0 ? row : row + 1;
 				(vertical ? grid.vlines : grid.hlines).push({ at: given ?? next, call: line });
-			} else if (!walk(positionalArgs(line))) return false;
+			} else if (!walk([...positionalArgs(line), ...line.bodies])) return false;
 		}
 		return true;
 	}

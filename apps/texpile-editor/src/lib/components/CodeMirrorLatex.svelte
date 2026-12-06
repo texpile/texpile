@@ -20,6 +20,7 @@
 		readonly?: boolean;
 		class?: string;
 		language?: 'latex' | 'typst' | 'json' | 'markdown' | 'bibtex';
+		label?: string;
 	};
 
 	let {
@@ -28,7 +29,8 @@
 		onValueChange,
 		readonly = false,
 		class: className = '',
-		language = 'latex'
+		language = 'latex',
+		label
 	}: Props = $props();
 
 	let editorElement: HTMLElement;
@@ -103,7 +105,7 @@
 				bracketMatching(),
 				closeBrackets(),
 
-				...(language === 'json' || language === 'markdown' ? [foldGutter()] : []),
+				...(language === 'markdown' ? [foldGutter()] : []),
 
 				EditorView.lineWrapping,
 
@@ -169,7 +171,7 @@
 	bind:this={editorElement}
 	class="codemirror-wrapper {className}"
 	role="textbox"
-	aria-label="{language.charAt(0).toUpperCase() + language.slice(1)} Code Editor"
+	aria-label={label ?? `${language.charAt(0).toUpperCase() + language.slice(1)} Code Editor`}
 ></div>
 
 <style>

@@ -391,10 +391,10 @@
 		background: none;
 		border: none;
 		z-index: 20;
-		animation: find-slide 180ms ease-out; /* the visual editor's bar slides for 180ms too */
+		animation: find-slide var(--motion-normal) ease-out;
 	}
 	.source-editor :global(.cm-panels.cm-panels-top.closing) {
-		animation: find-slide 180ms ease-in reverse forwards;
+		animation: find-slide var(--motion-normal) ease-in reverse forwards;
 		pointer-events: none;
 	}
 	@keyframes -global-find-slide {

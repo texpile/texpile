@@ -2,24 +2,22 @@
 // and the missing-file note in the picture's place
 import type { Node as PMNode } from 'prosemirror-model';
 import type { Decoration } from 'prosemirror-view';
-import type { CanvasNodeViewConstructor, CanvasViewSet, ReplacedContent, StyleLook, VisualView } from '$lib/editor/canvas';
+import type { CanvasNodeViewConstructor, CanvasViewSet, StyleLook, VisualView } from '$lib/editor/canvas';
 import { countOf, setLook } from '$lib/editor/canvas';
 import { compiledNumbersOf } from '$lib/editor/visual/extensions/nodeNumbers';
 import type { Dialect } from '$lib/editor/visual/dialect';
 import { m } from '$lib/paraglide/messages';
-import { imagePluginKey } from '../imagepluginutils';
 import type { ImagePluginSettings } from '../types';
 import { cropAt, CROP_KEY } from './imageCrop';
 import { imageActions, imageOverlays } from './imageOverlays';
-import { pictureFor, pictureKey, type Picture } from './imagePicture';
-import { RESIZE_KEY, resizeAt, type CanvasResize } from './imageResize';
+import { pictureFor, pictureKey } from './imagePicture';
+import { RESIZE_KEY, resizeAt } from './imageResize';
+import { imageSettingsOf, pictureContent, pictureLook, resizedLook } from './pictureLooks';
 import { imageSettingsOffer } from './imageSettingsOffer';
+import { inlineImageView } from './inlineImageView';
 import { watchPictureFiles } from './pictureFileWatch';
-import { commandSizeLook } from './commandSize';
 
 const ROOT_LOOK: StyleLook = { display: 'flex', flexDirection: 'column', position: 'relative', borderRadius: 'var(--radius-base)' };
-// on white in dark mode, as a drawn figure is: a picture's ink is made for paper
-const IMAGE_LOOK: StyleLook = { alignSelf: 'center', backgroundColor: 'light-dark(transparent, white)' };
 const CAPTION_LOOK: StyleLook = { textAlign: 'center' };
 const HIDDEN_LOOK: StyleLook = { display: 'none' };
 const MISSING_LOOK: StyleLook = { display: 'block', textAlign: 'center', color: 'var(--muted-text)' };
@@ -28,44 +26,6 @@ const GROUPED_ROOT_LOOK: StyleLook = { flex: '1 1 0', minWidth: '0px' };
 const GROUPED_PICTURE_LOOK: StyleLook = { width: '100%', maxWidth: '100%', height: 'auto' };
 const SUBFIGURE_LOOK: StyleLook = { color: 'var(--muted-text)' };
 const NUMBER_LOOK: StyleLook = { fontWeight: '600', color: 'var(--muted-text)', marginRight: '0.25em' };
-
-function settingsOf(view: VisualView): ImagePluginSettings | null {
-	const plugin = view.state.plugins.find((p) => p.spec.key === imagePluginKey);
-	return (plugin?.spec as { settings?: ImagePluginSettings } | undefined)?.settings ?? null;
-}
-
-function pictureContent(picture: Picture): ReplacedContent {
-	return {
-		intrinsic: () => (picture.state === 'ready' ? { width: picture.width, height: picture.height } : null),
-		paint(ctx, box) {
-			if (picture.state === 'ready') ctx.drawImage(picture.image, box.x, box.y, box.width, box.height);
-		}
-	};
-}
-
-/** P0's fit: the width written scaled to the column, else the command's own size, and never past it */
-export function pictureLook(node: PMNode, settings: ImagePluginSettings): StyleLook {
-	const width = Number(node.attrs.width) || 0;
-	const height = Number(node.attrs.height) || 0;
-	const written = Number(node.attrs.maxWidth) || 0;
-	const base: StyleLook = { ...IMAGE_LOOK, maxWidth: '100%' };
-	if (width && written && settings.scaleImage) return { ...base, width: `calc(100% * ${width / written})` };
-	if (width) return { ...base, width: `${width}px` };
-	const given = commandSizeLook(node.attrs.options);
-	if (given) return { ...base, ...given };
-	// without resizing (Markdown) the stylesheet's width: 100% drew every picture across the column
-	if (!settings.enableResize) return { ...IMAGE_LOOK, width: '100%', maxWidth: '100%' };
-	return height ? { ...base, height: `${height}px` } : base;
-}
-
-/** the size a drag draws the picture at until it lets go */
-function resizedLook(look: StyleLook, resize: CanvasResize): StyleLook {
-	return {
-		...look,
-		...(resize.width === null ? {} : { width: `${resize.width}px` }),
-		...(resize.height === null ? {} : { height: `${resize.height}px` })
-	};
-}
 
 /** the letter of a captioned picture in a figure group, null for any other picture */
 function subfigureLetter(view: VisualView, pos: number): string | null {
@@ -90,7 +50,7 @@ function drawnWith(node: PMNode, settings: ImagePluginSettings, grouped: boolean
 }
 
 function imageView(...[node, view, getPos, decorations]: Parameters<CanvasNodeViewConstructor>): ReturnType<CanvasNodeViewConstructor> {
-	const settings = settingsOf(view);
+	const settings = imageSettingsOf(view);
 	const { el, read } = view.canvas.build;
 	const dom = el('div', 'imagePluginRoot');
 	const grouped = view.state.doc.resolve(getPos() ?? 0).parent.type.name === 'figure_group';
@@ -113,6 +73,11 @@ function imageView(...[node, view, getPos, decorations]: Parameters<CanvasNodeVi
 		const image = dom.appendChild(el('img', 'imagePluginImg'));
 		image.replaced = pictureContent(picture);
 		image.anchor = 'picture';
+		image.on.dblclick = () => {
+			const [cropAction] = imageActions(parts);
+			cropAction?.run();
+			return !!cropAction;
+		};
 		const resize = read(RESIZE_KEY, () => resizeAt(view, getPos()));
 		const look = grouped ? { ...pictureLook(node, settings), ...GROUPED_PICTURE_LOOK } : pictureLook(node, settings);
 		setLook(image, resize ? resizedLook(look, resize) : look);
@@ -152,5 +117,10 @@ function imageView(...[node, view, getPos, decorations]: Parameters<CanvasNodeVi
 }
 
 export function imageViews(dialect: Dialect): CanvasViewSet {
-	return { nodeViews: { image: imageView }, blockSettings: { image: imageSettingsOffer(dialect) } };
+	const settings = imageSettingsOffer(dialect);
+	if (dialect === 'markdown') return { nodeViews: { image: imageView }, blockSettings: { image: settings } };
+	return {
+		nodeViews: { image: imageView, inline_image: inlineImageView },
+		blockSettings: { image: settings, inline_image: imageSettingsOffer(dialect, 'inline_image') }
+	};
 }

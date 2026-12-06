@@ -27,7 +27,7 @@
 	<TuckedPanelTabs {editor} {tucked} />
 	<!-- 6.5rem clears the controls and notices at the foot of the stage -->
 	<div
-		class="pointer-events-none absolute left-3 z-20 flex w-fit max-w-72 min-w-0 flex-col gap-2 transition-transform duration-160 ease-out motion-reduce:transition-none {tucked
+		class="pointer-events-none absolute left-3 z-20 flex w-fit max-w-72 min-w-0 flex-col gap-2 transition-transform duration-(--motion-fast) ease-out motion-reduce:transition-none {tucked
 			? 'translate-x-[calc(-100%-12px)]'
 			: ''}"
 		style:top="{panes.panelsTop}px"
