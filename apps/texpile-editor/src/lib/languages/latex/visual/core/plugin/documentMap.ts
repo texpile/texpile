@@ -1,3 +1,4 @@
+import type { SyntaxNode } from '@lezer/common';
 import type { Node } from 'prosemirror-model';
 import type { Span, TreeImport } from '$lib/languages/latex/parser/tree/importCore/treeImport';
 import type { Stretch } from '$lib/languages/latex/parser/tree/walk/stretch';
@@ -59,6 +60,16 @@ export function boxBlocks(im: TreeImport, outer: Span, inner: Stretch, ctx: Conv
 	for (const boxes of boxers) {
 		const blocks = boxes(im, outer, inner, ctx);
 		if (blocks) return blocks;
+	}
+	return null;
+}
+
+const groupReaders = latexDocumentPlugins.flatMap((p) => (p.import?.groups ? [p.import.groups] : []));
+
+export function groupInlines(im: TreeImport, group: SyntaxNode, ctx: ConversionContext): PmNode[] | null {
+	for (const read of groupReaders) {
+		const nodes = read(im, group, ctx);
+		if (nodes) return nodes;
 	}
 	return null;
 }

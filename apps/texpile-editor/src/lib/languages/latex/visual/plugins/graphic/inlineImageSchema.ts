@@ -12,7 +12,10 @@ export const inlineImageNodeSpec: NodeSpec = {
 		// a resize in the editor, written back as width=<width/maxWidth>\textwidth
 		width: { default: null },
 		height: { default: null },
-		maxWidth: { default: null }
+		maxWidth: { default: null },
+		// the group around it as written, `{\centering ` and `\par}`
+		before: { default: '' },
+		after: { default: '' }
 	},
 	parseDOM: [
 		{

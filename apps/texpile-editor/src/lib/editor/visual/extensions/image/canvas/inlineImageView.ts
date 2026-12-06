@@ -14,10 +14,12 @@ import { watchPictureFiles } from './pictureFileWatch';
 const IN_LINE_LOOK: StyleLook = { display: 'inline-block', verticalAlign: 'baseline' };
 const CROP_SLOT_LOOK: StyleLook = { display: 'inline-block', width: '100%' };
 const MISSING_LOOK: StyleLook = { color: 'var(--muted-text)' };
+// `{\centering \includegraphics{...}\par}` sets the picture on a line of its own
+const CENTERED_LOOK: StyleLook = { display: 'block', textAlign: 'center' };
 
 function drawnWith(node: PMNode, settings: ImagePluginSettings): string {
-	const { width, height, maxWidth, options } = node.attrs;
-	return JSON.stringify([pictureKey(node, settings.cropFormat), width, height, maxWidth, options]);
+	const { width, height, maxWidth, options, before } = node.attrs;
+	return JSON.stringify([pictureKey(node, settings.cropFormat), width, height, maxWidth, options, before]);
 }
 
 export function inlineImageView(...[node, view, getPos]: Parameters<CanvasNodeViewConstructor>): ReturnType<CanvasNodeViewConstructor> {
@@ -53,5 +55,9 @@ export function inlineImageView(...[node, view, getPos]: Parameters<CanvasNodeVi
 	const resize = read(RESIZE_KEY, () => resizeAt(view, getPos()));
 	const look = { ...pictureLook(node, settings), ...IN_LINE_LOOK };
 	setLook(image, resize ? resizedLook(look, resize) : look);
-	return { dom: image, ...own, actions: () => imageActions(parts) };
+	if (!/\\centering\b/.test(String(node.attrs.before ?? ''))) return { dom: image, ...own, actions: () => imageActions(parts) };
+	const line = el('div', 'inline-image-centered');
+	setLook(line, CENTERED_LOOK);
+	line.appendChild(image);
+	return { dom: line, ...own, actions: () => imageActions(parts) };
 }

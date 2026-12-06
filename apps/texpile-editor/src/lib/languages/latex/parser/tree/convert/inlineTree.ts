@@ -12,7 +12,7 @@ import { mandatoryArgs, argText, hasUnclosedGroup } from '../walk/treeArgs';
 import { sliceOf, type TreeImport, type Span } from '../importCore/treeImport';
 import { chipOf, sourceText } from '../importCore/importChips';
 import { commandName, isSamelineComment, readImportCall, type ImportCall } from './treeCalls';
-import { commandImports } from '$lib/languages/latex/visual/core/plugin/documentMap';
+import { commandImports, groupInlines } from '$lib/languages/latex/visual/core/plugin/documentMap';
 import { containsTabularIn } from './bodyUnits';
 import { drawnCommand } from '$lib/languages/latex/drawnCommands';
 import { bareSwitch, switchGroup } from './textStyleRuns';
@@ -177,6 +177,8 @@ export function pieceInline(im: TreeImport, piece: Piece, ctx: ConversionContext
 }
 
 function groupInline(im: TreeImport, group: SyntaxNode, ctx: ConversionContext): PmNode[] | null {
+	const read = groupInlines(im, group, ctx);
+	if (read) return spanFromCall(read, group);
 	const body = bodyOf(group);
 	const styled = switchGroup(im, group, ctx);
 	const run = styled && inlineOf(im, styled.rest, styled.ctx);
