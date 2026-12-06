@@ -18,8 +18,9 @@ export type BlockBarModel = {
 	openSettings(): void;
 };
 
-// arrows that pass over a block do not flash its bar
+// arrows that pass over a block do not flash its bar; a click shows it at once
 const SHOW_DELAY = 120;
+const CLICK_SHOWS_MS = 300;
 
 class BlockBarView implements BlockBarModel {
 	actions = $state.raw<readonly BlockAction[]>([]);
@@ -31,6 +32,7 @@ class BlockBarView implements BlockBarModel {
 	/** the selection a click in the bar acted on: the bar stays away until another selection or a click in the editor */
 	private dismissed: Selection | null = null;
 	private shownFor: number | null = null;
+	private clickedAt = -Infinity;
 
 	constructor(private readonly view: VisualView) {
 		const doc = view.dom.ownerDocument;
@@ -66,6 +68,7 @@ class BlockBarView implements BlockBarModel {
 	// a click on the block the bar left, which sets no new selection, brings the bar back
 	private readonly clicked = (): void => {
 		this.dismissed = null;
+		this.clickedAt = performance.now();
 		this.place();
 	};
 
@@ -82,6 +85,10 @@ class BlockBarView implements BlockBarModel {
 	};
 
 	private position(pos: number): void {
+		if (performance.now() - this.clickedAt < CLICK_SHOWS_MS) {
+			this.cancelTimer();
+			return this.show(pos);
+		}
 		if (this.timer) return;
 		if (this.host.style.display === 'block') return this.show(pos);
 		this.timer = setTimeout(() => {
@@ -106,9 +113,13 @@ class BlockBarView implements BlockBarModel {
 		style.top = `${at.top}px`;
 	}
 
-	private hide(): void {
+	private cancelTimer(): void {
 		if (this.timer) clearTimeout(this.timer);
 		this.timer = null;
+	}
+
+	private hide(): void {
+		this.cancelTimer();
 		this.host.style.display = 'none';
 	}
 

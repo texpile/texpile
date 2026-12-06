@@ -210,10 +210,7 @@ export class PointerMachine {
 	private pressTwice(event: MouseEvent, hit: CanvasHit, retargeted: CanvasPointerEvent): void {
 		const { view } = this;
 		if (handleDoubleClick(view, hit.pos, hit.inside, asMouseEvent(retargeted))) return;
-		if (onLeaf(hit)) {
-			runFaceHandlers(view, 'dblclick', retargeted, hit, () => {});
-			return;
-		}
+		if (runFaceHandlers(view, 'dblclick', retargeted, hit, () => {}) || onLeaf(hit)) return;
 		if (event.button !== 0) return;
 		const near = view.canvas.geometry.wordRange(hit.caret);
 		const word = PLATFORM_RULES[currentPlatform].doubleClickTakesTrailingSpace

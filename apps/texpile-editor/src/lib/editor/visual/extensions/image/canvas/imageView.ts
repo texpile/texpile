@@ -113,6 +113,11 @@ function imageView(...[node, view, getPos, decorations]: Parameters<CanvasNodeVi
 		const image = dom.appendChild(el('img', 'imagePluginImg'));
 		image.replaced = pictureContent(picture);
 		image.anchor = 'picture';
+		image.on.dblclick = () => {
+			const [cropAction] = imageActions(parts);
+			cropAction?.run();
+			return !!cropAction;
+		};
 		const resize = read(RESIZE_KEY, () => resizeAt(view, getPos()));
 		const look = grouped ? { ...pictureLook(node, settings), ...GROUPED_PICTURE_LOOK } : pictureLook(node, settings);
 		setLook(image, resize ? resizedLook(look, resize) : look);
