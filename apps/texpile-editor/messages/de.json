@@ -3327,7 +3327,7 @@
 	"start_open_overleaf": "Overleaf-Projekt öffnen…",
 	"overleaf_dialog_title": "Overleaf-Projekt öffnen",
 	"overleaf_signin_desc": "Melde dich bei Overleaf an, um eines deiner Projekte hier zu öffnen. Die Anmeldeseite stammt von Overleaf selbst.",
-	"overleaf_signin_unsupported": "Overleaf unterstützt Texpile nicht. Eine Änderung bei Overleaf kann dies jederzeit unterbrechen.",
+	"overleaf_signin_unsupported": "Texpile für Overleaf ist ein inoffizieller Drittanbieter-Client. Eine Änderung bei Overleaf kann diese Integration unterbrechen. Bitten Sie Ihre Koautoren stattdessen, über Git und eine geteilte Texpile-Sitzung zusammenzuarbeiten.",
 	"overleaf_turn_off": "Overleaf ausschalten",
 	"overleaf_turned_off": "Overleaf ist aus. Einstellungen › Integrationen schaltet es wieder ein.",
 	"overleaf_server_label": "Server",

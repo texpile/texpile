@@ -3327,7 +3327,7 @@
 	"start_open_overleaf": "開啟 Overleaf 專案…",
 	"overleaf_dialog_title": "開啟 Overleaf 專案",
 	"overleaf_signin_desc": "登入 Overleaf 後即可在此開啟你的專案。登入頁面由 Overleaf 提供。",
-	"overleaf_signin_unsupported": "Overleaf 並不支援 Texpile。Overleaf 的變更可能隨時導致此功能失效。",
+	"overleaf_signin_unsupported": "Texpile for Overleaf 是非官方的第三方用戶端。Overleaf 的變更可能導致此整合失效。建議改為請共同作者透過 Git 和 Texpile 共享工作階段協作。",
 	"overleaf_turn_off": "關閉 Overleaf",
 	"overleaf_turned_off": "Overleaf 已關閉。可在「偏好設定 › 整合」中重新開啟。",
 	"overleaf_server_label": "伺服器",
