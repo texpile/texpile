@@ -41,6 +41,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: copying a whole multi-line equation joining its lines (by @louisqli)
 - fix: page not scrolling while dragging selected text to the top or bottom edge (by @louisqli)
 - fix: mouse wheel not scrolling while dragging selected text (by @louisqli)
+- fix: dragged text previewed with its LaTeX source (by @louisqli)
+- fix: text dragged out of a table cell not moving (by @louisqli)
 - fix: selection stuck inside a formula when dragging out of it (by @louisqli)
 - fix: selection stuck in a table cell when dragging out of the table (by @louisqli)
 - fix: a drag selection taking only part of a table (by @louisqli)

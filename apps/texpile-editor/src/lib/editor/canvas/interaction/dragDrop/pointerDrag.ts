@@ -1,10 +1,17 @@
 // a drag out of the canvas runs on pointer events, played to the canvas's drag handling as drag events: during a native
 // drag Windows holds back the wheel. They are never dispatched, so nothing else on the page takes them for a real drag
+import type { Slice } from 'prosemirror-model';
 import type { VisualView } from '../../contracts/viewTypes';
 
 type ClientPoint = { x: number; y: number };
 
 const IMAGE_LINES = 3;
+
+// the words the drop puts down; the clipboard's text is the source, with the blocks a fragment was cut from
+function droppedWords(slice: Slice): string {
+	const { content } = slice;
+	return content.textBetween(0, content.size, '\n', (leaf) => leaf.type.spec.leafText?.(leaf) ?? '');
+}
 
 /** the words dragged, at 75% alpha by the pointer's corner */
 function dragImage(doc: Document, text: string): HTMLElement | null {
@@ -52,9 +59,10 @@ export class PointerDrag {
 	/** false when nothing took the drag */
 	start(): boolean {
 		this.play('dragstart');
-		if (!this.view.dragging) return false;
+		const { dragging } = this.view;
+		if (!dragging) return false;
 		const { doc } = this;
-		this.image = dragImage(doc, this.transfer.getData('text/plain'));
+		this.image = dragImage(doc, droppedWords(dragging.slice));
 		doc.documentElement.classList.add('pm-text-drag');
 		this.win.addEventListener('mousemove', this.onMove, true);
 		this.win.addEventListener('mouseup', this.onUp, true);
