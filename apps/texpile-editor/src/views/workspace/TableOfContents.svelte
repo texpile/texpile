@@ -14,7 +14,7 @@
 	import { TextSelection } from 'prosemirror-state';
 	import { glideSourceTo, glideVisualTo } from '$lib/editor/visual/extensions/tableofcontents/tocGlide';
 	import { m } from '$lib/paraglide/messages';
-	import { ChevronDown, ChevronRight } from '@lucide/svelte';
+	import { ChevronRight } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import {
@@ -72,7 +72,7 @@
 		const settled = setTimeout(() => {
 			const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 			row.scrollIntoView?.({ block: 'nearest', behavior });
-		}, motionMs('fast'));
+		}, motionMs());
 		return () => clearTimeout(settled);
 	});
 
@@ -136,7 +136,7 @@
 				{#if visible[i]}
 					<!-- the chevron's slot is kept on every row, so a heading's text lines up whether it folds or not -->
 					<div
-						transition:slide={{ duration: motionMs('fast') }}
+						transition:slide={{ duration: motionMs() }}
 						class="hover:preset-tonal rounded-base flex w-full max-w-full items-center transition-colors {item.kind ? 'opacity-80' : ''}"
 						class:bg-primary-tint={i === active}
 						style="padding-left: {(Math.max(1, item.level) - 1) * 0.7}rem"
@@ -149,7 +149,11 @@
 								aria-label={item.text}
 								onclick={() => toggle(keys[i])}
 							>
-								{#if foldedNow.has(keys[i])}<ChevronRight class="size-3.5" />{:else}<ChevronDown class="size-3.5" />{/if}
+								<ChevronRight
+									class="size-3.5 transition-transform duration-(--motion-normal) ease-(--motion-ease) {foldedNow.has(keys[i])
+										? ''
+										: 'rotate-90'}"
+								/>
 							</button>
 						{:else}
 							<span class="size-4 shrink-0"></span>

@@ -7,6 +7,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 - feat: scratch pad in the sidebar (by @louisqli)
 - feat: double click on a picture to crop it (by @louisqli)
+- fix: typst figures in contents holding the next section (by @louisqli)
+- fix: contents folding too fast to see (by @louisqli)
 - feat: close button on the PDF preview (by @louisqli)
 - feat: PDF preview remembers its zoom and keeps fit width (by @louisqli)
 - feat: window size and position restored on launch (by @louisqli)
