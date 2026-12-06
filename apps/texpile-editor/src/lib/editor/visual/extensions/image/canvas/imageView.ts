@@ -118,7 +118,7 @@ function imageView(...[node, view, getPos, decorations]: Parameters<CanvasNodeVi
 
 export function imageViews(dialect: Dialect): CanvasViewSet {
 	const settings = imageSettingsOffer(dialect);
-	if (dialect !== 'latex') return { nodeViews: { image: imageView }, blockSettings: { image: settings } };
+	if (dialect === 'markdown') return { nodeViews: { image: imageView }, blockSettings: { image: settings } };
 	return {
 		nodeViews: { image: imageView, inline_image: inlineImageView },
 		blockSettings: { image: settings, inline_image: imageSettingsOffer(dialect, 'inline_image') }

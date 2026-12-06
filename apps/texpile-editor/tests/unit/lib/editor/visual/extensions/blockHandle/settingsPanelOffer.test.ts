@@ -15,7 +15,7 @@ it('offers the settings every block gear opened', () => {
 		['block_math', 'code_block', 'environment', 'figure_group', 'heading', 'image', 'inline_image', 'table_wrapper'].sort()
 	);
 	expect(offered(typstNodeViews(() => ''))).toEqual(
-		['block_math', 'code_block', 'heading', 'image', 'table_wrapper', 'typ_env', 'typ_figure', 'typ_grid'].sort()
+		['block_math', 'code_block', 'heading', 'image', 'inline_image', 'table_wrapper', 'typ_env', 'typ_figure', 'typ_grid'].sort()
 	);
 	expect(offered(markdownNodeViews())).toEqual(['code_block', 'image']);
 });

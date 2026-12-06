@@ -22,3 +22,17 @@ it('lifts a picture in a sentence into a figure between its words, and puts it b
 	expect(back.doc.child(1).firstChild?.type.name).toBe('inline_image');
 	expect(imageLayoutAt(state.apply(lifted).apply(back), back.selection.from)).toBe('inText');
 });
+
+it('sets Typst figures side by side as one figure holding a grid, and across the columns with scope parent', async () => {
+	const { parseTypstFile, serializeTypstFile } = await import('$lib/languages/typst/visual/roundtrip');
+	const meta = { preamble: '', postamble: '', hadDocumentEnv: false };
+	const src = '#figure(image("a.png"), caption: [A])\n\n#figure(image("b.png"), caption: [B])\n';
+	const state = EditorState.create({ doc: parseTypstFile(src).doc });
+	const spanned = state.apply(imageLayoutChange(state, 0, 'spanColumns')!);
+	expect(serializeTypstFile(meta, spanned.doc)).toContain('#figure(image("a.png"), placement: auto, scope: "parent", caption: [A])');
+	expect(imageLayoutAt(spanned, 0)).toBe('spanColumns');
+	const joined = state.apply(imageLayoutChange(state, 0, 'sideBySide')!);
+	expect(serializeTypstFile(meta, joined.doc)).toBe(
+		'#figure(grid(columns: 2, gutter: 1em, image("a.png"), image("b.png")), caption: [A])\n'
+	);
+});

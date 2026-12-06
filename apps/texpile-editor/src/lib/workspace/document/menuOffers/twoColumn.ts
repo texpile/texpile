@@ -10,3 +10,10 @@ export function isTwoColumn(preamble: string): boolean {
 	if (match[2].trim() === 'acmart') return options.some((o) => /^sig(conf|plan)$/.test(o));
 	return TWO_COLUMN_CLASSES.has(match[2].trim());
 }
+
+const TYPST_COLUMNS = /#set\s+page\s*\([^)]*\bcolumns\s*:\s*([2-9])|#show\s*:\s*columns\.with\(\s*([2-9])/;
+
+/** whether a .typ file sets its pages in two columns or more */
+export function isTypstTwoColumn(source: string): boolean {
+	return TYPST_COLUMNS.test(source);
+}

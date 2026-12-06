@@ -238,7 +238,7 @@
 	     LaTeX and typst only; gated on the dialect as well as on numbering, so an image carrying
 	     numbered=true (pasted from a tex doc) still can't offer it in markdown. A typst image
 	     offers it numbered or not: labeling a bare #image makes it a figure -->
-	{#if (latexControls && figure && numberedInput) || dialect === 'typst'}
+	{#if (latexControls && figure && numberedInput) || (dialect === 'typst' && figure)}
 		<button
 			type="button"
 			class="btn btn-sm hover:preset-tonal my-3 w-full justify-start gap-2"

@@ -406,7 +406,8 @@ export class DocumentBuffer {
 		const preamble = this.docMeta?.preamble;
 		if (preamble == null) return;
 		const loaded = filePackagesNow(preamble);
-		templateFeaturesStore.current = { ...templateFeaturesStore.current, ...packageFeatures(preamble, loaded) };
+		const typst = this.kind === 'typ' ? this.texSource : null;
+		templateFeaturesStore.current = { ...templateFeaturesStore.current, ...packageFeatures(preamble, loaded, typst) };
 		if (!loaded) void filePackages(preamble).then(() => this.narrowMenus());
 	}
 

@@ -64,6 +64,8 @@ export type TypstRun = {
 };
 
 export type TypstRunCore = {
+	/** the inline content the run stands in */
+	parent: Node;
 	shadowed(node: Node, text: string): string;
 	marks(marks: readonly Mark[]): Mark[];
 	singleLine: boolean;

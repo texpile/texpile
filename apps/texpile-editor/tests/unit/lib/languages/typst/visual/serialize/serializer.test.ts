@@ -32,8 +32,8 @@ describe('an image resized by dragging', () => {
 	it('replaces only its width, an option holding a comma kept whole', () => {
 		expect(dragged('alt: "x, width: y"')).toBe('#image("a.png", width: 50%, alt: "x, width: y")');
 		expect(dragged('width: calc.min(50%, 3cm), fit: "cover"')).toBe('#image("a.png", width: 50%, fit: "cover")');
-		const back = typstToProseMirror(dragged('alt: "x, width: y"')).doc.child(0);
-		expect(back.type.name).toBe('image');
+		const back = typstToProseMirror(dragged('alt: "x, width: y"')).doc.child(0).child(0);
+		expect(back.type.name).toBe('inline_image');
 		expect(back.attrs.options).toBe('width: 50%, alt: "x, width: y"');
 	});
 

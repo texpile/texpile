@@ -56,6 +56,9 @@ export function visibleLines(doc: PMNode, format: VisualFormat, twin?: PMNode): 
 				const gap = cells.length > joinable + 1 ? ' ' : '';
 				cells.splice(joinable + 1);
 				cells[joinable].ch = `${cells[joinable].ch.slice(0, -1)}${gap}${child.textContent.replace(/\s+/g, ' ').trim()}›`;
+			} else if (child.type.name === 'inline_image') {
+				// a resize writes its size as the file's own option, which reads back as that option
+				cells.push({ ch: `‹inline_image:${child.attrs.src}›`, marks: [] });
 			} else {
 				cells.push({
 					ch: `‹${child.type.name}:${child.textContent.replace(/\s+/g, ' ').trim() || JSON.stringify(child.attrs)}›`,

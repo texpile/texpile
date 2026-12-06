@@ -1,4 +1,4 @@
-// the layout menu on the bar over a selected LaTeX picture: only layouts that change what the file says
+// the layout menu on the bar over a selected picture: only layouts that change what the file says
 import type { BlockAction, VisualView } from '$lib/editor/canvas';
 import type { EditorView } from 'prosemirror-view';
 import { templateFeaturesStore } from '$lib/stores/editorStore';
@@ -15,9 +15,10 @@ const LABELS: Record<ImageLayout, () => string> = {
 };
 
 export function imageLayoutAction(view: VisualView, pos: number | undefined): BlockAction | null {
-	if (pos === undefined || view.props.language !== 'latex') return null;
+	if (pos === undefined) return null;
 	const { state } = view;
 	const current = imageLayoutAt(state, pos);
+	if (!current) return null;
 	const twoColumn = templateFeaturesStore.current?.columnSpanningFigures ?? false;
 	const offered = imageLayoutsOffered(state, pos, twoColumn);
 	return {
@@ -35,7 +36,7 @@ export function imageLayoutAction(view: VisualView, pos: number | undefined): Bl
 		pick(value: string) {
 			const tr = imageLayoutChange(view.state, pos, value as ImageLayout);
 			if (!tr) return;
-			if (value === 'sideBySide') ensurePackage({ name: 'subcaption', environment: 'subfigure' });
+			if (value === 'sideBySide' && view.props.language === 'latex') ensurePackage({ name: 'subcaption', environment: 'subfigure' });
 			(view as unknown as EditorView).dispatch(tr);
 			(view as unknown as EditorView).focus();
 		},
