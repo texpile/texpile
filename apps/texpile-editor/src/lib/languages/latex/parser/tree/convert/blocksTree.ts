@@ -14,7 +14,6 @@ import { containsTabularIn } from './bodyUnits';
 import { blockOfUnit, boxedCallBlocks, isDisplay } from './blockUnits';
 import { blockByPlugin } from '$lib/languages/latex/visual/core/plugin/documentMap';
 import { bareSwitch } from './textStyleRuns';
-import { rolesOf } from '../../../knowledge/calls/commandCalls';
 
 const BLOCK_NODES = new Set(['Environment', 'VerbatimEnvironment', 'DisplayMath', 'BracketMath', 'OwnMath']);
 
@@ -137,18 +136,6 @@ export function blocksOf(im: TreeImport, s: Stretch, lead?: { nodes: PmNode[]; s
 		return goes;
 	}
 
-	// a picture with words before or after it in its paragraph sits in the line, as TeX sets it
-	function pictureInText(call: ImportCall, cursor: PieceCursor): boolean {
-		if (!(im.readings.argumentsOf(call.name) ?? []).some((a) => rolesOf(a).includes('graphic'))) return false;
-		if (para.some((n) => n.type.name !== 'inline_latex' && !(n.isText && !n.text!.trim()))) return true;
-		const mark = cursor.save();
-		let p = cursor.next();
-		while (p && (p.kind === 'space' || isNamed(p, 'Comment'))) p = cursor.next();
-		const next = p && isCommandPiece(p) ? readCallAt(im, cursor, p) : null;
-		cursor.restore(mark);
-		return !!p && !isNamed(p, 'ParBreak') && next?.name !== 'par' && !isBlockUnit(im, p, next, true);
-	}
-
 	/** a comment right after a raw block on its line stays in it */
 	function withLineComment(cursor: PieceCursor, blocks: PmNode[], span: Span): { blocks: PmNode[]; span: Span } {
 		if (blocks.length !== 1 || blocks[0].type.name !== 'raw_latex' || blocks[0].textContent !== sliceOf(im, span)) return { blocks, span };
@@ -215,7 +202,7 @@ export function blocksOf(im: TreeImport, s: Stretch, lead?: { nodes: PmNode[]; s
 			prev = null;
 			continue;
 		}
-		if (isBlockUnit(im, piece, call, para.length > 0) && !(call && pictureInText(call, cursor))) {
+		if (isBlockUnit(im, piece, call, para.length > 0)) {
 			// a display with prose before it and no blank line sits inside that paragraph
 			const display = isDisplay(im, piece);
 			const inParagraph = display && para.length > 0;

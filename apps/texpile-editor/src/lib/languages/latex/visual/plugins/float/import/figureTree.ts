@@ -90,8 +90,7 @@ export function figureBlocks(im: TreeImport, env: TreeEnvironment, ctx: Conversi
 				figureTemplate,
 				captionOpt: short ? argText(im.src, short) : null,
 				// \caption* is unnumbered, as the editor's numbered toggle means
-				numbered: caption ? !hasStar(caption) : true,
-				bareOriginal: false
+				numbered: caption ? !hasStar(caption) : true
 			},
 			captionNodes.length > 0 ? captionNodes : null
 		)

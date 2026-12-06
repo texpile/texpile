@@ -130,8 +130,22 @@ export type FaceUiState = {
 export type BlockAction = {
 	readonly key: string;
 	readonly label: string;
-	readonly icon: Component<{ class?: string }>;
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- an icon with its own props, given in iconProps
+	readonly icon: Component<any>;
+	readonly iconProps?: Record<string, unknown>;
+	/** a menu of choices in place of a plain button; the label names the checked one */
+	readonly menu?: readonly BlockActionChoice[];
+	pick?(value: string): void;
 	run(): void;
+};
+
+export type BlockActionChoice = {
+	readonly value: string;
+	readonly label: string;
+	readonly checked: boolean;
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- as BlockAction.icon
+	readonly icon: Component<any>;
+	readonly iconProps?: Record<string, unknown>;
 };
 
 export type OverlaySpec = {

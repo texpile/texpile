@@ -3,6 +3,7 @@ import type { Node as PMNode } from 'prosemirror-model';
 import type { FaceInputKey, VisualView } from '$lib/editor/canvas';
 import { windowInvalidation } from '$lib/editor/canvas';
 import type { ImageCrop, ImageCropFormat, ImageSize } from '../crop/imageCropFormat';
+import { isPictureNode, keepSelected } from './pictureNodeUtils';
 
 export type CanvasCrop = { pos: number; url: string; shownWidth: number; maxWidth: number; height: number; format: ImageCropFormat };
 
@@ -40,10 +41,10 @@ export function noteCropHeight(view: VisualView, height: number): void {
 export function finishCanvasCrop(view: VisualView, result: ImageCrop, size: ImageSize): void {
 	const session = sessions.get(view);
 	const node: PMNode | null | undefined = session && view.state.doc.nodeAt(session.pos);
-	if (session && node?.type.name === 'image') {
-		const tr = view.state.tr.setNodeMarkup(session.pos, undefined, session.format.write(node, result, size));
+	if (session && isPictureNode(node?.type.name)) {
+		const tr = view.state.tr.setNodeMarkup(session.pos, undefined, session.format.write(node!, result, size));
 		session.format.prepare?.(tr);
-		view.dispatch(tr);
+		view.dispatch(keepSelected(view, tr, session.pos));
 	}
 	endCanvasCrop(view);
 }

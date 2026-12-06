@@ -200,9 +200,8 @@ describe('converted document shape', () => {
 		expect(b.type.name).toBe('image');
 		expect(b.attrs.options).toBe('width: 70%');
 		expect(b.attrs.showCaption).toBe(false);
-		const c = doc.child(2);
-		expect(c.type.name).toBe('image');
-		expect(c.attrs.numbered).toBe(false);
+		// a bare image alone in its paragraph is a picture in the line
+		expect(doc.child(2).child(0).type.name).toBe('inline_image');
 		// any other body is a figure holding it, its caption editable
 		expect(doc.child(3).type.name).toBe('typ_figure');
 		expect(doc.child(3).child(0).textContent).toBe('rect()');

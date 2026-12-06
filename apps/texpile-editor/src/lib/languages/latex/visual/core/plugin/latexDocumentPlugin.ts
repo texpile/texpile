@@ -57,6 +57,8 @@ export type LatexDocumentPlugin = {
 		reads?(name: string): boolean;
 		/** a box the core would keep as an environment or a chip (a minipage, a command around a block), read as what it holds */
 		boxes?(im: TreeImport, outer: Span, inner: Stretch, ctx: ConversionContext): PmNode[] | null;
+		/** a group in the text the core would keep as a chip, read as the inline nodes it stands for */
+		groups?(im: TreeImport, group: SyntaxNode, ctx: ConversionContext): PmNode[] | null;
 	};
 	schema?(spec: LatexSchemaSpec): LatexSchemaSpec;
 	save?: {

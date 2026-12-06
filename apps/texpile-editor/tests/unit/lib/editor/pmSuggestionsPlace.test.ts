@@ -368,7 +368,7 @@ it('draws words changed beside a formula as words, and the formula beside the on
 	expect(formula.was?.textContent).toBe('E = mc^2');
 });
 
-it('strikes the paragraph a figure took in as its caption after the figure it was', () => {
+it('strikes the picture and the paragraph a figure took in as its caption, before the figure', () => {
 	const source =
 		'\\documentclass{article}\n\\begin{document}\nSome words.\n\n\\begin{figure}[h]\n\\centering\n\\includegraphics[width=40pt]{plot.png}\n\\caption{Now the caption words.}\n\\end{figure}\n\nTail words.\n\\end{document}\n';
 	const { doc, ranges, partial } = placed(source, [
@@ -377,12 +377,14 @@ it('strikes the paragraph a figure took in as its caption after the figure it wa
 		mark(source, 'close', '}\n\\end{figure}', '')
 	]);
 	expect([...partial]).toEqual([]);
-	const figure = ranges.find((r) => r.node && r.was);
-	expect(figure?.was?.type.name).toBe('image');
-	expect(figure?.was?.textContent).toBe('');
+	const figure = ranges.find((r) => r.node)!;
+	expect(doc.nodeAt(figure.from)?.type.name).toBe('image');
 	const gone = ranges.find((r) => r.gone);
-	expect(gone?.gone?.blocks.map((b: PMNode) => b.textContent)).toEqual(['Now the caption words.']);
-	expect(gone?.from).toBe(figure?.to);
+	expect(gone?.gone?.blocks.map((b: PMNode) => `${b.firstChild?.type.name} ${b.textContent}`)).toEqual([
+		'inline_image ',
+		'text Now the caption words.'
+	]);
+	expect(gone?.from).toBe(figure.from);
 	expect(doc.resolve(gone!.from).depth).toBe(0);
 });
 
