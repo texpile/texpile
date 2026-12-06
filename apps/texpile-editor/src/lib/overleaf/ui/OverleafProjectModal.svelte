@@ -25,7 +25,8 @@
 	dismissable={!picker.opening}
 	card="max-h-full max-w-lg overflow-y-auto p-5"
 >
-	{#if picker.phase === 'projects'}
+	<!-- a signed in account is the usual case, so the list waits in place of the sign in page -->
+	{#if picker.phase === 'projects' || picker.phase === 'checking'}
 		<OverleafProjectList {picker} onOpen={openProject} />
 	{:else}
 		<OverleafSignInPanel {picker} onCancel={() => (open = false)} />

@@ -28,12 +28,14 @@ export class OverleafPicker {
 		this.error = '';
 		this.signInClosed = false;
 		this.phase = 'checking';
+		this.loading = true;
 		try {
 			this.account = (await window.texpileOverleaf?.account()) ?? null;
 		} catch (e) {
 			this.account = null;
 			this.error = errorCode(e);
 		}
+		this.loading = false;
 		if (this.account) await this.loadProjects();
 		else this.phase = 'signed-out';
 	}

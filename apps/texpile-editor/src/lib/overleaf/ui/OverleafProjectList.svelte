@@ -29,6 +29,8 @@
 			<LogOut class="size-4" /><span class="cap-center">{m.overleaf_sign_out()}</span>
 		</button>
 	</div>
+{:else}
+	<div class="mb-3 h-[62px]"></div>
 {/if}
 
 <label class="relative mb-2 block">
