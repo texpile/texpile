@@ -17,6 +17,7 @@ The Agent button at the top of the PDF, or in the title bar while the PDF is clo
 - Type `/` at the start of the box for the agent's own commands. A command runs when it is the whole message.
 - The ring beside **Send** fills as the chat uses up the agent's context. Hover it for the token count, or click it and choose **Compact Now** to sum up the chat before it fills. It shows once the agent reports it, which Codex and Claude do.
 - When the context is nearly full, the agent compacts it on its own: it sums up the chat so far and goes on from that summary. **Context compacted** marks the spot. Click it to read the summary, when the agent sends one. **New Chat** starts over instead.
+- In [Suggesting mode](../comments/suggesting.md#changes-from-other-programs) the agent's changes to files become your suggestions. In Viewing mode the agent is asked to check with you before it changes a file.
 - Changing folder starts a new chat.
 
 ## Side panel

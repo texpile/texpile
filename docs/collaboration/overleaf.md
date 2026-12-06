@@ -16,7 +16,9 @@ Open an Overleaf project in Texpile and edit it with people who stay in Overleaf
 
 On the start screen, click **Open Overleaf Project**. Texpile lists your projects, newest first, with their owner and the date of the last change. Search by name or owner, then click a project to open it. Archived and trashed projects stay hidden.
 
-The button has a switch, **Overleaf projects**, in `Preferences › Integrations`. It is on by default.
+The button has a switch, **Overleaf projects**, in `Preferences › Integrations`. It is on by default. **Turn Off Overleaf** in the sign-in dialog turns it off too.
+
+Texpile is an unofficial Overleaf client. A change on Overleaf can break it at any time.
 
 Texpile downloads the project's text files into a new folder on your computer and opens it. Images and other files follow in the background and appear in the folder as they arrive. The folder is temporary and does not appear in Recent. Find in files, Format Document, the terminal, the Agent tab and Local History work in it like in any other folder. Source Control is left out.
 
