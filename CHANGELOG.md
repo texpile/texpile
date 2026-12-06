@@ -59,6 +59,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: cursor drawn over the head of an empty proof (by @louisqli)
 - fix: new proof drawn as a box until the file is reopened (by @louisqli)
 - fix: `adjustbox` and `minipage` drawn as labeled boxes in the visual editor (by @louisqli)
+- fix: clicking in the margin beside a block not clearing the selection (by @louisqli)
 - fix: custom macro with a small `\hspace` drawn on two lines in the visual editor (by @louisqli)
 - fix: custom run-in heading macro with a `\vspace` shown as code in the visual editor (by @louisqli)
 - fix: Sync to PDF highlighting the wrong place (by @louisqli)

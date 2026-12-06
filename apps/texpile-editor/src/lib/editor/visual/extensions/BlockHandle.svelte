@@ -40,11 +40,12 @@
 
 <!-- visibility, not display: Floating-UI anchors the popover to the trigger's rect,
      and display:none would collapse it to (0,0) and pin the popover top-left -->
+<!-- only the buttons take the pointer: a press beside them reaches the page and clears a selection -->
 <div
-	class="block-handle-gutter fixed z-10 flex gap-0.5 {state.stacked ? 'flex-col' : 'items-center'}"
-	style="visibility: {state.visible ? 'visible' : 'hidden'}; pointer-events: {state.visible
-		? 'auto'
-		: 'none'}; top: {state.top}px; left: {state.left}px;"
+	class="block-handle-gutter pointer-events-none fixed z-10 flex gap-0.5 *:pointer-events-auto {state.stacked
+		? 'flex-col'
+		: 'items-center'}"
+	style="visibility: {state.visible ? 'visible' : 'hidden'}; top: {state.top}px; left: {state.left}px;"
 >
 	<Popover
 		open={state.popoverOpen}
@@ -78,10 +79,8 @@
 <!-- right gutter: the block's settings by the text. Same visibility rules as the left; with the gutters stacked it is in the left one -->
 {#if !state.stacked}
 	<div
-		class="block-handle-gutter fixed z-10 flex w-[46px] items-center justify-end gap-0.5"
-		style="visibility: {state.visible ? 'visible' : 'hidden'}; pointer-events: {state.visible
-			? 'auto'
-			: 'none'}; top: {state.top}px; left: {state.right}px;"
+		class="block-handle-gutter pointer-events-none fixed z-10 flex w-[46px] items-center justify-end gap-0.5 *:pointer-events-auto"
+		style="visibility: {state.visible ? 'visible' : 'hidden'}; top: {state.top}px; left: {state.right}px;"
 	>
 		{@render settingsButton()}
 	</div>
