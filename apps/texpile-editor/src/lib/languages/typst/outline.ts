@@ -51,6 +51,11 @@ export function typstOutline(tree: Tree, src: string): TocItem[] {
 			return false;
 		}
 	});
+	let section = 0;
+	for (const item of items) {
+		if (item.kind) item.level = Math.min(6, section + 1);
+		else section = item.level;
+	}
 	return items;
 }
 

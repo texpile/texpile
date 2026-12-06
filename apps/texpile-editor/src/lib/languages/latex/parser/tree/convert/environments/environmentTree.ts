@@ -7,7 +7,13 @@ import { argumentsText, type TreeEnvironment } from '../../walk/treeEnvironment'
 import { sliceOf, type TreeImport } from '../../importCore/treeImport';
 import { rawBlockOf } from '../../importCore/importChips';
 import { blocksOf } from '../blocksTree';
-import { environmentBodyOf, environmentImports, roleImports, verbatimImports } from '$lib/languages/latex/visual/core/plugin/documentMap';
+import {
+	boxBlocks,
+	environmentBodyOf,
+	environmentImports,
+	roleImports,
+	verbatimImports
+} from '$lib/languages/latex/visual/core/plugin/documentMap';
 
 /** an environment with no widget whose body is not prose stays a chip */
 function staysRawEnvironment(facts: EnvFacts): boolean {
@@ -52,6 +58,8 @@ export function environmentBlock(im: TreeImport, env: TreeEnvironment, ctx: Conv
 	const attached = argumentsText(im.src, env);
 	const leading = attached ? { args: '', rest: env.body } : leadingArguments(im, env);
 	const body = environmentBodyOf(env.name);
+	const boxed = body ? null : boxBlocks(im, env, leading.rest, ctx);
+	if (boxed) return boxed;
 	const inner = body ? body.blocks(im, env.name, leading.rest) : blocksOf(im, leading.rest);
 	return [buildNode('environment', { name: env.name, args: attached + leading.args }, inner.length > 0 ? inner : [buildNode('paragraph')])];
 }

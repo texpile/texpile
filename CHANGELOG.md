@@ -6,6 +6,9 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 ## [Unreleased]
 
 - feat: scratch pad in the sidebar (by @louisqli)
+- feat: double click on a picture to crop it (by @louisqli)
+- fix: typst figures in contents holding the next section (by @louisqli)
+- fix: contents folding too fast to see (by @louisqli)
 - feat: close button on the PDF preview (by @louisqli)
 - feat: PDF preview remembers its zoom and keeps fit width (by @louisqli)
 - feat: window size and position restored on launch (by @louisqli)
@@ -61,12 +64,19 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: cursor drawn over the head of an empty proof (by @louisqli)
 - fix: new proof drawn as a box until the file is reopened (by @louisqli)
 - fix: `adjustbox` and `minipage` drawn as labeled boxes in the visual editor (by @louisqli)
+- fix: picture with a `\captionof` caption drawn as code in the visual editor (by @louisqli)
+- fix: picture inside a LaTeX chip drawn over the block above it (by @louisqli)
+- fix: picture in the middle of a sentence drawn on its own line (by @louisqli)
+- fix: picture without a figure drawn centered instead of at the left (by @louisqli)
+- fix: picture in a centered group drawn at full width (by @louisqli)
+- fix: `\captionof{table}` caption drawn as code (by @louisqli)
 - fix: clicking in the margin beside a block not clearing the selection (by @louisqli)
 - fix: custom macro with a small `\hspace` drawn on two lines in the visual editor (by @louisqli)
 - fix: custom run-in heading macro with a `\vspace` shown as code in the visual editor (by @louisqli)
 - fix: Sync to PDF highlighting the wrong place (by @louisqli)
 - fix: heading labels drawn on a line of their own in the visual editor (by @louisqli)
 - fix: editing a heading adding a blank line above it (by @louisqli)
+- fix: empty display formula drawing two frames when selected (by @louisqli)
 
 ## [2.1.0] - 2026-11-29
 

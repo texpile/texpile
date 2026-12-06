@@ -13,6 +13,7 @@ import {
 	type ConversionContext,
 	type ImportCall,
 	type PmNode,
+	type Span,
 	type TreeEnvironment,
 	type TreeImport
 } from '$lib/languages/latex/visual/core/document';
@@ -40,7 +41,7 @@ function nextUp(node: SyntaxNode, root: SyntaxNode): SyntaxNode | null {
 }
 
 /** the float's own source with the image, caption and label swapped for the slots the serializer fills */
-function templateOf(im: TreeImport, env: TreeEnvironment, slots: [ImportCall | undefined, string][]): string {
+export function templateOf(im: TreeImport, env: Span, slots: [ImportCall | undefined, string][]): string {
 	const placed = slots.filter((s): s is [ImportCall, string] => !!s[0]).sort((a, b) => a[0].from - b[0].from);
 	let out = '';
 	let at = env.from;

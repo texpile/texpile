@@ -131,6 +131,7 @@ class Count {
 			else if (event.type === 'form') this.reform(event.counter, event.form);
 			else if (event.type === 'within') this.rewithin(event.change);
 			else if (event.type === 'hidden') this.counters[event.counter].sure = false;
+			else if (event.type === 'step') this.next(event.counter);
 			else this.number(event.item);
 		}
 	}
