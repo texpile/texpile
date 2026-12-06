@@ -21,6 +21,7 @@ import { titleMarkup } from '../title/titleMarkup';
 import { wrappedArgument } from '../own/layoutWrapper';
 import { titleMath } from '../title/titleMath';
 import { switchFace } from '../parts/switchFace';
+import { alignedPart } from '../parts/alignedPart';
 import { kernRun } from './kernRun';
 import { coloredPart, styledPart, textPart } from '../parts/textParts';
 import { printedArguments } from '../parts/printedArguments';
@@ -116,7 +117,10 @@ function drawGroup(units: SourceUnit[], d: Drawing): ChipFace | ChipFace[] | nul
 	const head = units[first].call;
 	if (head && declaresSetting(head.name) && !hasArgs(head) && units.slice(first + 1).every((u) => endsNothing(u, d)))
 		return switchFace(head.name, d.src);
-	if (head && !hasArgs(head) && commonFacts(head.name).declares === 'align') return drawUnits(units.slice(first + 1), d);
+	if (head && !hasArgs(head) && commonFacts(head.name).declares === 'align') {
+		const parts = drawUnits(units.slice(first + 1), d);
+		return parts && alignedPart(head.name, parts);
+	}
 	if (head && Object.hasOwn(SWITCHES, head.name) && !hasArgs(head)) {
 		const inner = drawUnits(units.slice(first + 1), d);
 		return inner && (styledPart(SWITCHES[head.name], inner, false) ?? inner);
@@ -240,6 +244,13 @@ function drawUnits(units: SourceUnit[], d: Drawing): ChipFace[] | null {
 			continue;
 		}
 		if (!call) return fail();
+		if (!hasArgs(call) && commonFacts(call.name).declares === 'align' && i < units.length - 1) {
+			const rest = drawUnits(units.slice(i + 1), inner);
+			if (!rest) return fail();
+			const aligned = alignedPart(call.name, rest);
+			(Array.isArray(aligned) ? aligned : [aligned]).forEach(add);
+			break;
+		}
 		const encoding = switchedEncoding(call, d);
 		if (encoding) {
 			const rest = drawUnits(units.slice(i + 1), { ...d, encoding });

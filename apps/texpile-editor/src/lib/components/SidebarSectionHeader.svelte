@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronDown, ChevronRight } from '@lucide/svelte';
+	import { ChevronRight } from '@lucide/svelte';
 	import type { Snippet } from 'svelte';
 
 	type Props = { title: string; open: boolean; onToggle: () => void; actions?: Snippet };
@@ -14,7 +14,9 @@
 		aria-expanded={open}
 		onclick={onToggle}
 	>
-		{#if open}<ChevronDown class="size-3.5 shrink-0" />{:else}<ChevronRight class="size-3.5 shrink-0" />{/if}
+		<ChevronRight
+			class="size-3.5 shrink-0 transition-transform duration-(--motion-normal) ease-(--motion-ease) {open ? 'rotate-90' : ''}"
+		/>
 		<span class="cap-center truncate">{title}</span>
 	</button>
 	{#if open && actions}{@render actions()}{/if}

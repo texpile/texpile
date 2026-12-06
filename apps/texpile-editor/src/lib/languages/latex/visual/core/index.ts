@@ -32,6 +32,7 @@ export * as Panel from '$lib/editor/visual/extensions/drawnChips/panel';
 export { dividerFace } from '$lib/editor/visual/extensions/drawnChips/faces/dividerFace';
 export { footnoteFace } from '$lib/editor/visual/extensions/drawnChips/footnote/footnoteFace';
 export { graphicFace } from '$lib/editor/visual/extensions/drawnChips/faces/graphicFace';
+export { commandSizeLook } from '$lib/editor/visual/extensions/image/canvas/commandSize';
 export { labelFace } from '$lib/editor/visual/extensions/drawnChips/faces/labelFace';
 export { chipElement } from '$lib/editor/visual/extensions/drawnChips/looks/chipLooks';
 export { coreElement, setRefLook } from './looks/coreLooks';

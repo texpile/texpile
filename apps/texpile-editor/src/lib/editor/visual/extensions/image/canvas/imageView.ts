@@ -20,6 +20,9 @@ import { commandSizeLook } from './commandSize';
 const ROOT_LOOK: StyleLook = { display: 'flex', flexDirection: 'column', position: 'relative', borderRadius: 'var(--radius-base)' };
 // on white in dark mode, as a drawn figure is: a picture's ink is made for paper
 const IMAGE_LOOK: StyleLook = { alignSelf: 'center', backgroundColor: 'light-dark(transparent, white)' };
+// a bare \includegraphics sits in the text: at the left, or where the box around it sets its text
+const IN_TEXT_ROOT_LOOK: StyleLook = { display: 'block' };
+const IN_TEXT_LOOK: StyleLook = { display: 'inline-block', verticalAlign: 'top' };
 const CAPTION_LOOK: StyleLook = { textAlign: 'center' };
 const HIDDEN_LOOK: StyleLook = { display: 'none' };
 const MISSING_LOOK: StyleLook = { display: 'block', textAlign: 'center', color: 'var(--muted-text)' };
@@ -85,8 +88,19 @@ function figureNumberOf(view: VisualView, node: PMNode, pos: number, decorations
 
 /** what a rebuild changes: the picture, its size and options, the caption's switch, its letter and its number */
 function drawnWith(node: PMNode, settings: ImagePluginSettings, grouped: boolean, letter: string | null, number: string | null): string {
-	const { width, height, maxWidth, options, showCaption } = node.attrs;
-	return JSON.stringify([pictureKey(node, settings.cropFormat), width, height, maxWidth, options, showCaption, grouped, letter, number]);
+	const { width, height, maxWidth, options, showCaption, bareOriginal } = node.attrs;
+	return JSON.stringify([
+		pictureKey(node, settings.cropFormat),
+		width,
+		height,
+		maxWidth,
+		options,
+		showCaption,
+		bareOriginal,
+		grouped,
+		letter,
+		number
+	]);
 }
 
 function imageView(...[node, view, getPos, decorations]: Parameters<CanvasNodeViewConstructor>): ReturnType<CanvasNodeViewConstructor> {
@@ -95,7 +109,8 @@ function imageView(...[node, view, getPos, decorations]: Parameters<CanvasNodeVi
 	const dom = el('div', 'imagePluginRoot');
 	const grouped = view.state.doc.resolve(getPos() ?? 0).parent.type.name === 'figure_group';
 	const letter = grouped ? subfigureLetter(view, getPos() ?? 0) : null;
-	setLook(dom, grouped ? { ...ROOT_LOOK, ...GROUPED_ROOT_LOOK } : ROOT_LOOK);
+	const inText = node.attrs.bareOriginal === true;
+	setLook(dom, grouped ? { ...ROOT_LOOK, ...GROUPED_ROOT_LOOK } : inText ? { ...ROOT_LOOK, ...IN_TEXT_ROOT_LOOK } : ROOT_LOOK);
 	if (!settings) return { dom };
 	const win = view.dom.ownerDocument.defaultView!;
 	watchPictureFiles(win);
@@ -119,7 +134,8 @@ function imageView(...[node, view, getPos, decorations]: Parameters<CanvasNodeVi
 			return !!cropAction;
 		};
 		const resize = read(RESIZE_KEY, () => resizeAt(view, getPos()));
-		const look = grouped ? { ...pictureLook(node, settings), ...GROUPED_PICTURE_LOOK } : pictureLook(node, settings);
+		const own = inText ? { ...pictureLook(node, settings), ...IN_TEXT_LOOK } : pictureLook(node, settings);
+		const look = grouped ? { ...own, ...GROUPED_PICTURE_LOOK } : own;
 		setLook(image, resize ? resizedLook(look, resize) : look);
 	}
 	const caption = settings.hasTitle ? dom.appendChild(el('div', 'text')) : null;
