@@ -39,8 +39,8 @@ const UNREAD = /%|\\iffalse|\\begin|\\verb|\\url|\\path|\\lst|\\mint|\\[a-zA-Z]*
 
 export type EventScheme = Pick<NumberingScheme, 'mathOpeners' | 'theorems'>;
 
-// first: what the chip says before any math it hides is counted. floats: the floats it holds
-type ChipEvents = { code: string; first: NumberEvent[]; floats: NumberEvent[] };
+// first: what the chip says before any math it hides is counted. floats: the floats it holds. captions: its \captionof floats
+type ChipEvents = { code: string; first: NumberEvent[]; floats: NumberEvent[]; captions: ('figure' | 'table')[] };
 // a long document holds thousands of chips, and each one says the same for as long as it is the same node
 const chipEvents = new WeakMap<PMNode, ChipEvents>();
 // the first count of a long paper read every chip in one task: they are read beforehand in slices this long
@@ -61,8 +61,8 @@ function chipEventsOf(node: PMNode): ChipEvents {
 	for (const change of withinChangesIn(code)) first.push({ type: 'within', change });
 	for (const { counter, form } of definedFormsIn(code)) first.push({ type: 'form', counter, form });
 	const floats = [...code.matchAll(HIDDEN_FLOAT)].map((m): NumberEvent => ({ type: 'hidden', counter: m[1] as 'figure' | 'table' }));
-	for (const m of code.matchAll(CAPTION_OF)) floats.push({ type: 'step', counter: m[1] as 'figure' | 'table' });
-	const events = { code, first, floats };
+	const captions = [...code.matchAll(CAPTION_OF)].map((m) => m[1] as 'figure' | 'table');
+	const events = { code, first, floats, captions };
 	chipEvents.set(node, events);
 	return events;
 }
@@ -98,19 +98,22 @@ export function eventsIn(doc: PMNode, countsOf: ChipCountsOf, scheme: EventSchem
 			const pos = start + offset;
 			if (ownText && node.type.name === 'label') out.push({ type: 'label', name: String(node.attrs.name) });
 			const chip = node.type.name === 'raw_latex' || node.type.name === 'inline_latex';
+			const kind = numberedKindOf(node, countsOf);
 			if (chip) {
-				const { code, first, floats } = chipEventsOf(node);
+				const { code, first, floats, captions } = chipEventsOf(node);
 				out.push(...first);
 				// a footnote or a box shown as source can hold numbered math too
 				if (hidden?.test(code) || NUMBERED_MATH.test(code)) out.push({ type: 'hidden', counter: 'equation' });
 				out.push(...floats);
+				// a chip that is one caption shows its number; more than one only step the count
+				if (captions.length === 1 && !kind) out.push({ type: 'item', item: { node, pos, kind: captions[0] } });
+				else for (const counter of captions) out.push({ type: 'step', counter });
 			}
 			if (node.type.name === 'includedoc') {
 				const includes = texIncludesIn(`\\${String(node.attrs.command)}{${String(node.attrs.path)}}`);
 				if (includes.length) out.push({ type: 'include', includes });
 				return;
 			}
-			const kind = numberedKindOf(node, countsOf);
 			if (node.type.name === 'float_caption' && !node.attrs.starred)
 				out.push({ type: 'item', item: { node, pos, kind: 'theorem', counter: String(node.attrs.float) } });
 			if (kind && !(inFloat && (kind === 'figure' || kind === 'table'))) out.push({ type: 'item', item: { node, pos, kind } });

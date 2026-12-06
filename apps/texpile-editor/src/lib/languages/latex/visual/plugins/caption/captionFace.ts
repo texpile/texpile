@@ -1,5 +1,5 @@
 import { faceElement, setLook } from '$lib/editor/canvas';
-import { FLOAT_HEAD, faceOfParts, floatName, type ChipFace } from '$lib/languages/latex/visual/core';
+import { FLOAT_HEAD, compiledNumbersOf, faceOfParts, floatName, type ChipFace } from '$lib/languages/latex/visual/core';
 import { m } from '$lib/paraglide/messages';
 
 export function captionFace(float: string | null, words: ChipFace[]): ChipFace | null {
@@ -10,5 +10,12 @@ export function captionFace(float: string | null, words: ChipFace[]): ChipFace |
 	if (!float) head.setAttribute(FLOAT_HEAD, '');
 	dom.appendChild(head);
 	dom.appendChild(text.dom);
-	return { dom, decorate: text.decorate, destroy: text.destroy };
+	// \captionof sets its own centered paragraph, as a float's caption does
+	if (float) setLook(dom, { display: 'block', textAlign: 'center' });
+	function decorate(decorations: Parameters<NonNullable<ChipFace['decorate']>>[0]): void {
+		text.decorate?.(decorations);
+		const number = float ? compiledNumbersOf(decorations)?.[0] : null;
+		if (float) head.textContent = `${floatName(float)}${number ? ` ${number}` : ''}: `;
+	}
+	return { dom, line: !!float, decorate, destroy: text.destroy };
 }
