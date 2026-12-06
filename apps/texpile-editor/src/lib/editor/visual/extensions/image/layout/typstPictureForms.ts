@@ -63,6 +63,9 @@ function isPanelCell(cell: PMNode): boolean {
 
 export const typstPictureForms: PictureForms = {
 	isFigure: (node) => node.type.name === 'image' && (node.attrs.numbered || node.attrs.showCaption || !!node.attrs.typFigure),
+	// `#image(..) <label>`: a picture typst can only label as a block; Figure carries the label over
+	standsInText: (node) =>
+		node.type.name === 'image' && !!node.attrs.label && !node.attrs.numbered && !node.attrs.showCaption && !node.attrs.typFigure,
 	isSpanning: (figure) => !!argsOf(figure.attrs.typFigure)?.items.some((item) => isSpanItem(item) && item.text.startsWith('scope')),
 	figure(schema: Schema, picture: PMNode, spanning: boolean) {
 		const typFigure = spanned(picture.type.name === 'image' ? picture.attrs.typFigure : null, spanning);

@@ -36,3 +36,13 @@ it('sets Typst figures side by side as one figure holding a grid, and across the
 		'#figure(grid(columns: 2, gutter: 1em, image("a.png"), image("b.png")), caption: [A])\n'
 	);
 });
+
+it('makes a labeled Typst picture a figure that keeps the label', async () => {
+	const { parseTypstFile, serializeTypstFile } = await import('$lib/languages/typst/visual/roundtrip');
+	const state = EditorState.create({ doc: parseTypstFile('#image("a.png") <plot>\n').doc });
+	expect(imageLayoutAt(state, 0)).toBe('inText');
+	const figure = state.apply(imageLayoutChange(state, 0, 'figure')!);
+	expect(serializeTypstFile({ preamble: '', postamble: '', hadDocumentEnv: false }, figure.doc)).toBe(
+		'#figure(image("a.png"), caption: []) <plot>\n'
+	);
+});

@@ -19,14 +19,14 @@ export function imageLayoutAt(state: EditorState, pos: number): ImageLayout | nu
 	const forms = formsOf(state.schema);
 	const node = state.doc.nodeAt(pos);
 	if (!forms || !node) return null;
-	if (node.type.name === 'inline_image') return 'inText';
+	if (node.type.name === 'inline_image' || forms.standsInText(node)) return 'inText';
 	if (forms.groupAt(state, pos)) return 'sideBySide';
 	if (!forms.isFigure(node)) return null;
 	return forms.isSpanning(node) ? 'spanColumns' : 'figure';
 }
 
 function isPictureBlock(forms: PictureForms, node: PMNode | null | undefined): boolean {
-	return !!node && (forms.isFigure(node) || forms.isGroup(node) || !!lonePicture(node));
+	return !!node && (forms.isFigure(node) || forms.standsInText(node) || forms.isGroup(node) || !!lonePicture(node));
 }
 
 /** the block the picture at `pos` stands as: the figure, or the paragraph a picture in the line has to itself */

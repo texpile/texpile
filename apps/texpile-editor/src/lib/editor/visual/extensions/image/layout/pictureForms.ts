@@ -13,6 +13,8 @@ export type PictureForms = {
 	/** a block picture the menu acts on as a figure */
 	isFigure(node: PMNode): boolean;
 	isSpanning(figure: PMNode): boolean;
+	/** a block picture the file sets on a line of its own, as a picture in the line stands alone */
+	standsInText(node: PMNode): boolean;
 	/** the picture as a figure of its own: one in the line or in a group gets an empty caption */
 	figure(schema: Schema, picture: PMNode, spanning: boolean): PMNode;
 	isGroup(node: PMNode): boolean;

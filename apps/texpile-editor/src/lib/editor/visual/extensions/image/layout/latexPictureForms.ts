@@ -27,6 +27,7 @@ function panel(image: PMNode): PMNode {
 export const latexPictureForms: PictureForms = {
 	isFigure: (node) => node.type.name === 'image',
 	isSpanning: (figure) => !!figure.attrs.spanning,
+	standsInText: () => false,
 	figure(schema: Schema, picture: PMNode, spanning: boolean) {
 		if (picture.type.name === 'inline_image')
 			return schema.nodes.image.create({ ...sizeOf(picture, 'image'), spanning, numbered: true, showCaption: true });
