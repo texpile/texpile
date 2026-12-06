@@ -14,6 +14,7 @@ import { PointerMachine } from '../interaction/pointer/pointerMachine';
 import { sideScroll } from '../interaction/pointer/sideScroll';
 import { retargetPointerEvent, runDomHandlers } from './domEvents';
 import { DragDropListeners } from '../interaction/dragDrop/dragDropListeners';
+import { PointerDrag } from '../interaction/dragDrop/pointerDrag';
 import type { CanvasViewRoot } from './viewRoot';
 import { FaceElement } from '../tree/faceElement';
 
@@ -50,8 +51,6 @@ export class PressRouting {
 	private readonly touch: ViewTouch;
 	private readonly unframe: () => void;
 	private readonly drags: DragDropListeners;
-	/** the canvas element a press made draggable, for the browser to start a native drag from */
-	private dragElement: HTMLElement | null = null;
 	/** a handler took the middle press: Chromium pastes PRIMARY on the release unless it is prevented too */
 	private middleTaken = false;
 	private readonly onDown = (event: MouseEvent): void => {
@@ -77,6 +76,14 @@ export class PressRouting {
 			scrollTargets: () => [pageScrollTarget(parts.surface.scroller())],
 			// the library ends its cell drag on a dragstart as on a mouseup, and only it listens on the root
 			endCellDrag: () => parts.root.dispatchEvent(new Event('dragstart')),
+			startDrag: (event) =>
+				new PointerDrag(
+					exposed as unknown as VisualView,
+					doc,
+					() => parts.surface.scroller(),
+					(drag) => this.drags.play(drag),
+					event
+				).start(),
 			replay: (point) =>
 				this.move(new MouseEvent('mousemove', { clientX: point.x, clientY: point.y, buttons: 1, bubbles: true, view: doc.defaultView }))
 		});
@@ -109,8 +116,7 @@ export class PressRouting {
 			parts.dom,
 			{
 				dragSource: () => this.pointer.dragSource(),
-				startNativeDrag: () => this.pointer.startNativeDrag(),
-				endDrag: () => this.endDrag()
+				startDrag: () => this.pointer.startDrag()
 			},
 			() => parts.surface.scroller()
 		);
@@ -127,17 +133,7 @@ export class PressRouting {
 		this.hover.hideHint();
 		const handled = this.pointer.press(event);
 		this.middleTaken = event.button === 1 && event.defaultPrevented;
-		this.endDrag();
-		// a press that prevents its default starts no native drag
-		if (this.pointer.dragSource() && event.target instanceof HTMLElement) {
-			this.dragElement = event.target;
-			this.dragElement.draggable = true;
-		} else if (pressPreventsDefault(event, handled)) event.preventDefault();
-	}
-
-	private endDrag(): void {
-		if (this.dragElement) this.dragElement.draggable = false;
-		this.dragElement = null;
+		if (pressPreventsDefault(event, handled)) event.preventDefault();
 	}
 
 	move(event: MouseEvent): void {
@@ -151,9 +147,6 @@ export class PressRouting {
 		const { root } = this.parts;
 		if (root.listening('mouseup')) root.dispatchEvent(this.retarget(event) as unknown as Event);
 		this.pointer.release(event);
-		// the press that armed a drag kept its default, which blurs the textarea surface
-		if (this.dragElement && !this.parts.exposed.hasFocus()) this.parts.exposed.focus();
-		this.endDrag();
 		if (event.button === 1 && this.middleTaken) event.preventDefault();
 		this.middleTaken = false;
 	}

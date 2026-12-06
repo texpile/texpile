@@ -51,7 +51,7 @@ export type PressState =
 	| { kind: 'formula' }
 	// Alt-drag in code blocks
 	| { kind: 'island'; rectangular: boolean }
-	| { kind: 'nativeDrag' };
+	| { kind: 'dragging' };
 
 export type PointerHooks = {
 	/** the press retargeted to the hit's element (2.3) */
@@ -66,6 +66,8 @@ export type PointerHooks = {
 	replay?(point: { x: number; y: number }): void;
 	/** prosemirror-tables lets go of a cell drag and its CellSelection */
 	endCellDrag?(): void;
+	/** a press on a node or in the selection moved: the drag takes it from here */
+	startDrag?(event: MouseEvent): void;
 };
 
 type InputFactsRecord = { -readonly [K in keyof ViewInputFacts]: ViewInputFacts[K] };
@@ -258,6 +260,7 @@ export class PointerMachine {
 			const moved = Math.abs(state.client.x - event.clientX) > DRAG_PX || Math.abs(state.client.y - event.clientY) > DRAG_PX;
 			if (!moved) return;
 			state.allowDefault = true;
+			if (state.button === 0 && (state.mightDrag || state.inRange)) this.hooks.startDrag?.(event);
 			if (state.button !== 0 || state.mightDrag || state.inRange) return;
 			const { selection } = this.view.state;
 			const anchor = this.caretOwed ? state.hit.caret.pos : selection.anchor;
@@ -307,10 +310,10 @@ export class PointerMachine {
 		return state.mightDrag ?? (state.inRange ? 'range' : null);
 	}
 
-	/** the browser started a drag from the press: no release follows, and the drop places what it places */
-	startNativeDrag(): void {
+	/** a drag took the press: the drop places what it places */
+	startDrag(): void {
 		this.done();
-		this.state = { kind: 'nativeDrag' };
+		this.state = { kind: 'dragging' };
 	}
 
 	/** drops the press: what a release, a lost release or a new press does */

@@ -10,10 +10,8 @@ import { dropPosAt, dropSlice } from './dropSlice';
 export type DragSourceHost = {
 	/** what the current press may drag */
 	dragSource(): { node: PMNode; pos: number } | 'range' | null;
-	/** the browser took over the press */
-	startNativeDrag(): void;
-	/** the press is over: its element is no longer draggable */
-	endDrag(): void;
+	/** the drag took over the press */
+	startDrag(): void;
 };
 
 const TYPES = ['dragstart', 'dragend', 'dragenter', 'dragover', 'dragleave', 'drop'] as const;
@@ -32,6 +30,13 @@ export class DragDropListeners {
 		this.indicator = new DropIndicator(dom.ownerDocument);
 		this.autoscroll = new DragAutoscroll(dom.ownerDocument, scroller, (point) => this.showDropAt(point));
 		for (const type of TYPES) dom.addEventListener(type, this.listener, true);
+	}
+
+	/** a drag the canvas runs itself (pointerDrag.ts) */
+	play(event: DragEvent): void {
+		this.listener(event);
+		if (event.type === 'dragover') this.autoscroll.update({ x: event.clientX, y: event.clientY });
+		else if (event.type === 'drop' || event.type === 'dragend') this.autoscroll.stop();
 	}
 
 	private readonly listener = (event: Event): void => {
@@ -60,7 +65,7 @@ export class DragDropListeners {
 
 	private dragStart(event: DragEvent): void {
 		const source = this.source.dragSource();
-		this.source.startNativeDrag();
+		this.source.startDrag();
 		if (source) this.view.dragging = startDrag(this.view, event, source);
 		else event.preventDefault();
 	}
@@ -69,7 +74,6 @@ export class DragDropListeners {
 		const { view } = this;
 		const dragging = view.dragging;
 		this.indicator.hide();
-		this.source.endDrag();
 		setTimeout(() => {
 			if (view.dragging === dragging) view.dragging = null;
 		}, DRAG_END_DELAY);
@@ -99,7 +103,6 @@ export class DragDropListeners {
 			if (at !== null) dropSlice(view, event, view.dragging, at);
 		} finally {
 			view.dragging = null;
-			this.source.endDrag();
 		}
 	}
 

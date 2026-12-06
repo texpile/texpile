@@ -26,9 +26,11 @@ export class DragAutoscroll {
 		this.doc.addEventListener('dragend', this.stop, true);
 	}
 
-	private readonly onOver = (event: DragEvent): void => {
-		this.autoscroll.update({ x: event.clientX, y: event.clientY });
-	};
+	update(point: ClientPoint): void {
+		this.autoscroll.update(point);
+	}
+
+	private readonly onOver = (event: DragEvent): void => this.update({ x: event.clientX, y: event.clientY });
 
 	// a dragleave between two elements is inside the window; the one out of the window is at or past its edge
 	private readonly onLeave = (event: DragEvent): void => {

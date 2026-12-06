@@ -501,6 +501,10 @@ html.pm-handle-drag,
 html.pm-handle-drag * {
 	cursor: grabbing !important;
 }
+html.pm-text-drag,
+html.pm-text-drag * {
+	cursor: default !important;
+}
 
 /* a preview or a visual editor is covered while its width moves and names itself, so split panes stay told apart
    (resizeCover). The solid ground: a see-through window clears the usual one */
