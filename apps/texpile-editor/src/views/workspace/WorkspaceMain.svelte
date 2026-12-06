@@ -147,8 +147,9 @@
 		get canSync() {
 			return canSync;
 		},
+		// Viewing changes nothing, comments included
 		get canComment() {
-			return canComment;
+			return canComment && !viewing.current;
 		},
 		get pickMain() {
 			return onPickMain;
