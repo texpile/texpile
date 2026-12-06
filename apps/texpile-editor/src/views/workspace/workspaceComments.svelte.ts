@@ -34,6 +34,7 @@ import type { TextEdit } from '$lib/workspace/edits/textEdits';
 import { ensureName } from '$lib/identity/ownName.svelte';
 import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
 import { newHexCommentId } from '$lib/comments/commentIds';
+import { samePath } from '$lib/workspace/fileSystem';
 
 type CommentsDeps = {
 	doc: DocumentBuffer;
@@ -260,10 +261,12 @@ export class WorkspaceComments {
 		if (root) void this.ctl.suggestions.discardUnsaved(relativeTo(root, absPath));
 	}
 
-	async adoptDisk(text: string): Promise<void> {
-		const file = this.ctl.activeFile;
-		if (file) await this.ctl.suggestions.adoptDisk(file, text);
-		this.ctl.reanchor(this.d.doc.path, text);
+	async adoptDisk(path: string, text: string, before?: string): Promise<void> {
+		const root = workspaceRoot.current;
+		const open = !!this.d.doc.path && samePath(path, this.d.doc.path);
+		const file = open ? this.ctl.activeFile : root ? relativeTo(root, path) : null;
+		if (file) await this.ctl.suggestions.adoptDisk(file, text, before);
+		if (open) this.ctl.reanchor(this.d.doc.path, text);
 	}
 
 	/** re-search the open file's threads against its text as it is now; see the reanchor effect */

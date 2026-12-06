@@ -10,6 +10,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: compile an Overleaf project on Overleaf (by @louisqli)
 - feat: joining a session opens the shared folder on this computer (by @louisqli)
 - feat: Viewing mode in the edit mode menu (by @louisqli)
+- feat: in Suggesting an agent's edits to your folder land as suggestions (by @louisqli)
 - feat: scratch pad in the sidebar (by @louisqli)
 - feat: double click on a picture to crop it (by @louisqli)
 - feat: layout menu on a picture to set it in the text, as a figure or side by side (by @louisqli)

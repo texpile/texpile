@@ -114,7 +114,7 @@
 		(path) => files.treeOps.detachDeleted(path),
 		// an outside write taken into the open file (an agent, vim) re-places its threads now, so a
 		// rewritten quote badges detached at once rather than at the next mode switch
-		(text) => void commentsW.adoptDisk(text)
+		(path, text, before) => void commentsW.adoptDisk(path, text, before)
 	);
 	modes.beforeSwitch = () => commentsCtl.carryLive();
 

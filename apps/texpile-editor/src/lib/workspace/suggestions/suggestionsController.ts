@@ -13,6 +13,8 @@ import { commonEnds, dialectWhitespace } from '$lib/comments/suggestHunks';
 import { activeSuggestions, takeEditedPlaces, takeTypedSides, viewing, type EditedPlaces } from '$lib/comments/activeSuggestions.svelte';
 import type { CommentStore } from '$lib/comments/store.svelte';
 import { changeEvents, movedAnchorEvents } from './suggestionEvents';
+import { readsAsCommitted } from '../scm/gitCommitted';
+import { outsideEdit } from './outsideEdit';
 import { fitSuggestions, type Carried } from './suggestionFit';
 import { placedAgain, placedBehind, rejectedAgain, renamedFile, restoredOver } from './suggestionStates';
 import { sameFileState, sameMark, sameSuggestions, suggestionMarks, withoutRejected } from './suggestionStates';
@@ -186,9 +188,14 @@ export class SuggestionsController {
 		}
 	}
 
-	async adoptDisk(file: string, text: string): Promise<void> {
-		if (this.deps.store.hasStagedFor(file)) return this.discardUnsaved(file);
-		await this.run(file, text, 'editing', 'paragraphs');
+	/** `before` marks a write by another program (an agent, vim), which in Suggesting is the reader's suggestion unless it
+	 *  leaves the file as the last commit has it: that is git's (a pull, a branch switch, a discard) */
+	async adoptDisk(file: string, text: string, before?: string): Promise<void> {
+		const outside = before !== undefined && this.deps.mode() === 'suggesting' && this.deps.compares();
+		if (outside && !(await readsAsCommitted(this.deps.store.root, file, text)))
+			await this.remoteEdit(file, before!, text, outsideEdit(before!, text, await this.deps.author()));
+		else if (this.deps.store.hasStagedFor(file)) return this.discardUnsaved(file);
+		else await this.run(file, text, 'editing', 'paragraphs');
 		if (this.deps.store.hasStaged) await this.deps.store.append();
 		this.deps.store.saved(file);
 	}

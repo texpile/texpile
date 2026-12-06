@@ -19,8 +19,9 @@ export type WriteHooks = {
 	/** awaited before the text goes to disk, so what the write records lands first */
 	beforeWrite?(absPath: string, content: string): Promise<void>;
 	afterWrite?(absPath: string, content: string): void;
-	/** the disk's change went into the text, whole or merged with unsaved edits; `disk` is the new common text */
-	diskTaken?(absPath: string, disk: string): void;
+	/** the disk's change went into the text, whole or merged with unsaved edits; `disk` is the new common text.
+	 *  `before` is the text it replaced, when an outside program wrote it rather than the reader choosing the disk */
+	diskTaken?(absPath: string, disk: string, before?: string): void;
 	/** the disk and the editor changed the same words, or the disk's version is no text (`disk` null); the file's
 	 *  writes wait for resolveConflict */
 	conflict?(absPath: string, disk: string | null, memory: string): void;

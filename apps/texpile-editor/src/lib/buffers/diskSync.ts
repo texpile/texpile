@@ -91,7 +91,7 @@ export class DiskSync {
 		if (take.kind === 'same') await b.hooks.recordStamp?.(abs);
 		else if (take.kind === 'adopt') {
 			b.adoptDisk(rel, disk, eol);
-			b.hooks.diskTaken?.(abs, disk);
+			b.hooks.diskTaken?.(abs, disk, memory);
 		} else if (take.kind === 'merge') b.applyMerge(rel, disk, take.edits);
 		else if (both) b.applyMerge(rel, disk, both);
 		else {

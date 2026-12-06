@@ -306,12 +306,13 @@ export class TextBuffers {
 	applyMerge(rel: string, disk: string, edits: MergeEdit[]): void {
 		const s = this.seeded.get(rel)!;
 		const t = s.doc.getText(s.name);
+		const before = t.toString();
 		this.baseline.set(rel, disk);
 		this.undo.get(rel)?.stopCapturing();
 		takeDiskEdits(t, edits);
 		this.writes.pending.add(rel);
 		void this.hooks.recordStamp?.(this.abs(rel));
-		this.hooks.diskTaken?.(this.abs(rel), disk);
+		this.hooks.diskTaken?.(this.abs(rel), disk, before);
 	}
 
 	/** a comment log that cannot be written must not keep the text from being saved */
