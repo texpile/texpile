@@ -101,8 +101,9 @@
 		{#if guest}
 			<GuestPresence />
 		{:else}
-			{#if mirrorStatus.kind === 'overleaf'}<OverleafMirrorPresence onClose={actions.closeWorkspace} />{:else if mirrorStatus.kind === 'session'}<SessionMirrorPresence
-				/>{/if}
+			{#if mirrorStatus.kind === 'overleaf'}<OverleafMirrorPresence
+					onClose={actions.closeWorkspace}
+				/>{:else if mirrorStatus.kind === 'session'}<SessionMirrorPresence />{/if}
 			<SessionPresence onShareSession={menu.shareable ? actions.openShare : undefined} />
 		{/if}
 	{/snippet}
