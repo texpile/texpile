@@ -11,6 +11,7 @@ import { isSelfRendered } from '../diff/selfRendered';
 import { liftPosition } from './liftPosition';
 import { breakForm, goneBlocksForm, LINE_END, oldWordsForm, suggestionTint, wasNodeForm, widgetHolder } from './pmSuggestionForms';
 import { oldWordsClick } from './pmOldWordsCaret';
+import { withTyping } from './pmSuggestionTyping';
 import { hasOldWords, pmSuggestionsKey, type PmSuggestionsMeta, type PmSuggestionsState } from './pmSuggestionsState';
 
 export { pmSuggestionsKey };
@@ -244,11 +245,12 @@ export function pmSuggestions(): Plugin<PmSuggestionsState> {
 					if (value.mode === mode && caret === was) return value;
 					return { ...value, caret, deco: build(tr.doc, value.ranges, value.focused, caret), mode };
 				}
-				const ranges = value.ranges.flatMap((r) => {
+				const mapped = value.ranges.flatMap((r) => {
 					const side = typed && hasOldWords(r) && r.from === typed.at ? typed.side : undefined;
 					if (side) noteTypedSide(r.id, side);
 					return mapSuggestionEdges(r, (pos, assoc) => tr.mapping.map(pos, assoc), side);
 				});
+				const ranges = withTyping(tr, value.ranges, mapped);
 				return { ...value, ranges, caret, deco: build(tr.doc, ranges, value.focused, caret), mode };
 			}
 		},

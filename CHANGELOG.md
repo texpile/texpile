@@ -18,6 +18,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: visual editor hyphenation off by default (by @louisqli)
 - fix: AI suggestions writing math as literal `$` text and proofreading straightening apostrophes (by @louisqli)
 - fix: math with `\ket` or `\bra` writing `\mathinner` into the file (by @louisqli)
+- fix: typing in Suggesting showing unmarked for a moment (by @louisqli)
 - fix: live preview failing with EPERM in OneDrive folders (by @louisqli)
 - fix: Sync to PDF highlighting the wrong place (by @louisqli)
 - fix: visual editor tables now match the PDF, including cell colors, rules and Typst headers (by @louisqli)

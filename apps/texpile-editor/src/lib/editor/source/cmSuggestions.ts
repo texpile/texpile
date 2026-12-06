@@ -20,6 +20,7 @@ import {
 	type SuggestionMark
 } from '$lib/comments/activeSuggestions.svelte';
 import type { TextChange } from '$lib/comments/editGestures';
+import { drawTypedChange, typedSuggestionId } from '$lib/comments/typedSuggestion';
 import { docText } from './docText';
 import { clickedSide, sideAtOldWords, type CaretSide } from '$lib/comments/oldWordsCaret';
 import type { EditMode, TypingSide } from '$lib/comments/suggestCompare';
@@ -72,13 +73,30 @@ const ranges = StateField.define<SuggestionRange[]>({
 			if (e.is(setSuggestionRanges)) return e.value.filter((r) => r.from >= 0 && r.to >= r.from && r.to <= tr.newDoc.length);
 		if (!tr.docChanged) return value;
 		const typed = typedAtCaret(tr);
-		return value.flatMap((r) => {
+		const mapped = value.flatMap((r) => {
 			const side = typed && r.restore && r.from === typed.at ? typed.side : undefined;
 			if (side) noteTypedSide(r.id, side);
 			return mapSuggestionEdges(r, (pos, assoc) => tr.changes.mapPos(pos, assoc), side);
 		});
+		return withTyping(tr, value, mapped);
 	}
 });
+
+// the reader's typing in Suggesting, drawn at once; see comments/typedSuggestion.ts
+function withTyping(tr: Transaction, before: SuggestionRange[], mapped: SuggestionRange[]): SuggestionRange[] {
+	if (editMode.current !== 'suggesting' || !(tr.isUserEvent('input') || tr.isUserEvent('delete'))) return mapped;
+	const changes: { from: number; to: number; at: number; inserted: string }[] = [];
+	tr.changes.iterChanges((from, to, at, _end, text) => changes.push({ from, to, at, inserted: text.toString() }));
+	if (changes.length !== 1) return mapped;
+	const [{ from, to, at, inserted }] = changes;
+	const deleted = tr.startState.doc.sliceString(from, to);
+	const drawing = drawTypedChange(before, { from, to, inserted, deleted }, (r) => !!r.restore);
+	if (!drawing) return mapped;
+	if (drawing.kind === 'new')
+		return [...mapped, { id: typedSuggestionId(), from: at, to: at + inserted.length, restore: deleted, mine: true }];
+	const { id } = before[drawing.index];
+	return mapped.map((r) => (r.id !== id ? r : { ...r, restore: drawing.at === 'start' ? deleted + r.restore : r.restore + deleted }));
+}
 
 // A line break has no glyph, so a suggestion that only moves one draws at zero width: splitting a
 // paragraph showed nothing at all and joining two showed an empty box. Every break a suggestion
