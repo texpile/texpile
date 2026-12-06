@@ -21,7 +21,7 @@ type TabDef = { id: PrefsTab; label: () => string; desktopOnly?: true; sections?
 export const PREFS_TABS: TabDef[] = [
 	{ id: 'appearance', label: () => m.prefs_appearance() },
 	{ id: 'editor', label: () => m.prefs_group_editor(), sections: ['source', 'visual'] },
-	{ id: 'latex', label: () => m.prefs_group_latex(), sections: ['completion', 'checks', 'folderChecks'] },
+	{ id: 'latex', label: () => m.prefs_group_latex(), sections: ['completion', 'checks', 'format', 'folderChecks'] },
 	{ id: 'typst', label: () => m.prefs_group_typst() },
 	{ id: 'snippets', label: () => m.prefs_group_snippets() },
 	{ id: 'keybindings', label: () => m.menubar_keyboard_shortcuts() },

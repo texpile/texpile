@@ -1,14 +1,23 @@
 // The views of one document: each renderer is one, with its own page, zoom and find, and its own toolbar
 // (PdfViewScope). The one the pointer was last over is the one a jump or a shortcut goes to
-import { PresentationModeState, type PdfView, type PdfViewHandle, type PdfViewerActions, type PdfViewerState } from './pdf-viewer/context';
+import {
+	PresentationModeState,
+	type PdfView,
+	type PdfViewHandle,
+	type PdfViewerActions,
+	type PdfViewerState,
+	type PdfZoom
+} from './pdf-viewer/context';
+import type { PdfFit } from './pdf-viewer/PDFViewerCore';
 
-function freshViewState(scale: number, canSavePdf: boolean): PdfViewerState {
+function freshViewState(scale: number, fit: PdfFit | null, canSavePdf: boolean): PdfViewerState {
 	const fresh = $state<PdfViewerState>({
 		loading: true,
 		error: null,
 		totalPages: 0,
 		currentPage: 1,
 		scale,
+		fit,
 		rotation: 0,
 		searchQuery: '',
 		searchCurrent: 0,
@@ -27,10 +36,11 @@ export class PdfViews {
 	private readonly idle: PdfViewerState;
 
 	constructor(
-		private readonly initialScale: number,
+		initialZoom: PdfZoom,
 		private readonly canSavePdf: boolean
 	) {
-		this.idle = freshViewState(initialScale, canSavePdf);
+		this.idle =
+			typeof initialZoom === 'number' ? freshViewState(initialZoom, null, canSavePdf) : freshViewState(1, initialZoom, canSavePdf);
 	}
 
 	/** the active view's state */
@@ -40,7 +50,8 @@ export class PdfViews {
 
 	/** a new view opens at the zoom of the one in use */
 	attach(): PdfViewHandle {
-		const view: PdfView = { state: freshViewState(this.active?.state.scale ?? this.initialScale, this.canSavePdf), actions: null };
+		const from = this.active?.state ?? this.idle;
+		const view: PdfView = { state: freshViewState(from.scale, from.fit, this.canSavePdf), actions: null };
 		this.list = [...this.list, view];
 		if (!this.active) this.active = view;
 		return {

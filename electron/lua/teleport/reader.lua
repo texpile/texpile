@@ -120,6 +120,16 @@ return function(T)
 		return tex.nest.ptr == 0 and tex.currentgrouplevel == T.base.level and tex.currentiflevel == T.base.iflevel
 	end
 
+	-- SyncTeX counts the probe lines the reader adds, so a source file's records carry the line set here
+	local function sync_line(r)
+		if r and r.source then
+			tex.set_synctex_mode(1)
+			tex.set_synctex_line(r.pos)
+		elseif r then
+			tex.set_synctex_mode(0)
+		end
+	end
+
 	-- `input`: the file opens for \input; LaTeX before 2023 opens it on an \openin stream first to see that it exists
 	local function source_reader(name, rel, input)
 		local lines = override_lines(T.overrides[rel] or name)
@@ -214,6 +224,7 @@ return function(T)
 			if l == nil then return nil end
 			r.depth = l:find("^%s*$") and 0 or math.max(0, r.depth + brace_delta(l))
 			tex.inputlineno = nextl
+			sync_line(r)
 			if T.serving and not T.no_park and l:find("\\", 1, true) then T.no_park = lasting(l) end
 			return l
 		end
@@ -221,6 +232,7 @@ return function(T)
 			for i = #T.stack, 1, -1 do
 				if T.stack[i] == r then
 					table.remove(T.stack, i)
+					sync_line(T.stack[#T.stack])
 					break
 				end
 			end
@@ -281,6 +293,7 @@ return function(T)
 			if l then
 				l = l:gsub("\r$", "")
 				r.line = r.line + 1
+				if input then tex.set_synctex_mode(0) end
 			end
 			return l
 		end
@@ -289,6 +302,7 @@ return function(T)
 			for i = #T.stack, 1, -1 do
 				if T.stack[i] == r then
 					table.remove(T.stack, i)
+					sync_line(T.stack[#T.stack])
 					break
 				end
 			end

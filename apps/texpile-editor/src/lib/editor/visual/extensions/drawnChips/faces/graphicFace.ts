@@ -1,6 +1,6 @@
 // a graphic inside the text (an \includegraphics outside a figure, a Typst image in a line), drawn from its file
 import { missingNote } from '$lib/editor/visual/missingNote';
-import { faceElement, setLook, type ReplacedContent } from '$lib/editor/canvas';
+import { faceElement, setLook, type ReplacedContent, type StyleLook } from '$lib/editor/canvas';
 import { pictureAt, type Picture } from '$lib/editor/visual/extensions/image/canvas/imagePicture';
 import { knownLocalImageUrl, localImageUrl } from '$lib/editor/visual/extensions/image/localImageUrl';
 import type { ChipFace } from '../chipFace';
@@ -15,7 +15,8 @@ function pictureContent(picture: Picture, key: string): ReplacedContent {
 	};
 }
 
-export function graphicFace(path: string): ChipFace {
+/** size: what the command's own width= or height= gives it */
+export function graphicFace(path: string, size: StyleLook | null = null): ChipFace {
 	const key = `graphic\n${path}`;
 	const picture = pictureAt(window, key, async () => knownLocalImageUrl(path) ?? (await localImageUrl(path)));
 	if (picture.state === 'missing') {
@@ -26,6 +27,6 @@ export function graphicFace(path: string): ChipFace {
 	const img = faceElement('img', 'drawn-graphic');
 	img.setAttribute('alt', path);
 	img.replaced = pictureContent(picture, key);
-	setLook(img, { display: 'inline-block', maxWidth: '100%', maxHeight: '10em', verticalAlign: 'middle' });
+	setLook(img, { display: 'inline-block', maxWidth: '100%', verticalAlign: 'middle', ...(size ?? { maxHeight: '10em' }) });
 	return { dom: img, reads: [{ kind: 'bitmap', source: key }] };
 }

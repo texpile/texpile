@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { inEditorPane, isReadOnly, tip, type GearPlace } from '$lib/languages/latex/visual/core';
+	import { inEditorPane, isReadOnly, renameNodeLabel, tip, type GearPlace } from '$lib/languages/latex/visual/core';
 
 	import { Popover, Portal } from '@skeletonlabs/skeleton-svelte';
 	import { Settings } from '@lucide/svelte';
@@ -7,7 +7,6 @@
 	import type { Node as PMNode } from 'prosemirror-model';
 
 	import { m } from '$lib/paraglide/messages';
-	import { renameGroupLabel } from './figureGroupLabel';
 
 	type Props = { node: PMNode; view: EditorView; getPos: () => number | undefined };
 
@@ -27,7 +26,7 @@
 	}
 
 	function commit(): void {
-		typed = renameGroupLabel(props.view, props.getPos, props.node, typed);
+		typed = renameNodeLabel(props.view, props.getPos, props.node, typed);
 	}
 </script>
 

@@ -43,6 +43,7 @@ export const slideNodeSpecs: Record<string, NodeSpec> = {
 		paragraphSpacing: 'body',
 		group: 'block',
 		definingAsContext: true,
+		createGapCursor: true,
 		allowGapCursor: true,
 		attrs: { kind: { default: 'block' }, spec: { default: '' } },
 		parseDOM: [

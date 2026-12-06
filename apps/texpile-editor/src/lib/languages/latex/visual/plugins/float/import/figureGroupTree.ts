@@ -68,7 +68,7 @@ export function figureGroupBlocks(im: TreeImport, env: TreeEnvironment, ctx: Con
 		images.push(
 			im.core.node(
 				'image',
-				{ ...image.attrs, label: label ? labelText(im, label) : null, numbered: false, showCaption: !!words, bareOriginal: false },
+				{ ...image.attrs, label: label ? labelText(im, label) : null, numbered: false, showCaption: !!words },
 				caption.length ? caption : null
 			)
 		);

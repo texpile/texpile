@@ -152,10 +152,11 @@ for (const [file, raw] of Object.entries(CASES)) {
 		}));
 		expect(caret.in).toBe('raw_latex');
 		expect(caret.top, 'the caret sits on the new last line').toBeGreaterThan(before + 10);
-		// the file's undo steps follow its writes, which join the typing and the Enter or keep them apart; the Typst and
+		// the file's undo steps follow its writes, which join the typing and the Enter or keep them apart, and a loaded
+		// machine pausing past the 500 ms group splits the typing into more of them; the Typst and
 		// Markdown round trip keeps the line Enter made, as the DOM editor's undo does
 		let undone = typed.words;
-		for (let step = 0; step < 3 && JSON.stringify(undone) !== JSON.stringify(read.words); step++) {
+		for (let step = 0; step < 10 && JSON.stringify(undone) !== JSON.stringify(read.words); step++) {
 			await visual.page.keyboard.press('ControlOrMeta+z');
 			await settled(visual.page);
 			undone = (await rawBlock(visual, raw.at)).words;

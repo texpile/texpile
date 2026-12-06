@@ -84,7 +84,7 @@
 		padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
 		border-radius: var(--radius-base);
 		cursor: pointer;
-		transition: background-color 0.15s;
+		transition: background-color var(--motion-fast);
 		border: none;
 		background: transparent;
 		display: flex;

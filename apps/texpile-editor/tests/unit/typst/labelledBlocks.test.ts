@@ -74,8 +74,10 @@ describe('a trailing <label> keeps a block a block', () => {
 		it(`${name}: modelled iff the node can carry the label, else a raw island`, () => {
 			const plain = shape(`${body}\n`)[0];
 			const labelled = shape(`${body} <lbl>\n`)[0];
-			// a quote the blockquote cannot label is a call around its body, which can
-			expect(labelled).toBe(name === 'block_quote' ? 'typ_env' : canHoldLabel(plain) ? plain : 'raw_latex');
+			// a quote the blockquote cannot label is a call around its body, which can; a bare image is a picture in its
+			// paragraph's line until a label makes it the image block typst can label
+			const modelled = name === 'block_quote' ? 'typ_env' : name === 'bare_image' ? 'image' : null;
+			expect(labelled).toBe(modelled ?? (canHoldLabel(plain) ? plain : 'raw_latex'));
 		});
 
 		it(`${name}: both forms save byte-identically`, () => {

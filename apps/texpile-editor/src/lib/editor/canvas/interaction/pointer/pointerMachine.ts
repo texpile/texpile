@@ -22,7 +22,7 @@ import {
 import { contextClickPlan } from './contextClick';
 import { markPickedSelection } from './pickedSelection';
 import { runFaceHandlers, viewsStopEvent } from './faceHandlers';
-import { beforeCellStart, dragHead, textHeadToward } from './dragHeads';
+import { beforeCellStart, pastReachedTable, tableLeftBy, dragHead, textHeadToward, wholeNodeEnds } from './dragHeads';
 
 export type { ClickKind } from './clickCounter';
 export { ClickCounter } from './clickCounter';
@@ -51,7 +51,7 @@ export type PressState =
 	| { kind: 'formula' }
 	// Alt-drag in code blocks
 	| { kind: 'island'; rectangular: boolean }
-	| { kind: 'nativeDrag' };
+	| { kind: 'dragging' };
 
 export type PointerHooks = {
 	/** the press retargeted to the hit's element (2.3) */
@@ -64,6 +64,10 @@ export type PointerHooks = {
 	scrollTargets?(): readonly ScrollTarget[];
 	/** the drag's move again after an autoscroll step, through every listener a real move reaches */
 	replay?(point: { x: number; y: number }): void;
+	/** prosemirror-tables lets go of a cell drag and its CellSelection */
+	endCellDrag?(): void;
+	/** a press on a node or in the selection moved: the drag takes it from here */
+	startDrag?(event: MouseEvent): void;
 };
 
 type InputFactsRecord = { -readonly [K in keyof ViewInputFacts]: ViewInputFacts[K] };
@@ -206,10 +210,7 @@ export class PointerMachine {
 	private pressTwice(event: MouseEvent, hit: CanvasHit, retargeted: CanvasPointerEvent): void {
 		const { view } = this;
 		if (handleDoubleClick(view, hit.pos, hit.inside, asMouseEvent(retargeted))) return;
-		if (onLeaf(hit)) {
-			runFaceHandlers(view, 'dblclick', retargeted, hit, () => {});
-			return;
-		}
+		if (runFaceHandlers(view, 'dblclick', retargeted, hit, () => {}) || onLeaf(hit)) return;
 		if (event.button !== 0) return;
 		const near = view.canvas.geometry.wordRange(hit.caret);
 		const word = PLATFORM_RULES[currentPlatform].doubleClickTakesTrailingSpace
@@ -241,14 +242,22 @@ export class PointerMachine {
 			return;
 		}
 		if (state.kind === 'face') {
-			this.faceDrag?.move(event, this.hitAt(event));
-			this.autoscroll.update({ x: event.clientX, y: event.clientY });
-			return;
+			const whole = this.faceDrag?.handOff?.(event);
+			if (!whole) {
+				this.faceDrag?.move(event, this.hitAt(event));
+				this.autoscroll.update({ x: event.clientX, y: event.clientY });
+				return;
+			}
+			this.faceDrag?.release(event, this.hitAt(event));
+			this.faceDrag = null;
+			const anchorRange = wholeNodeEnds(this.view.state.doc, whole.from, whole.to);
+			this.state = { kind: 'selecting', by: 'character', anchor: { pos: anchorRange.from, affinity: 1 }, anchorRange };
 		}
 		if (state.kind === 'pressed') {
 			const moved = Math.abs(state.client.x - event.clientX) > DRAG_PX || Math.abs(state.client.y - event.clientY) > DRAG_PX;
 			if (!moved) return;
 			state.allowDefault = true;
+			if (state.button === 0 && (state.mightDrag || state.inRange)) this.hooks.startDrag?.(event);
 			if (state.button !== 0 || state.mightDrag || state.inRange) return;
 			const { selection } = this.view.state;
 			const anchor = this.caretOwed ? state.hit.caret.pos : selection.anchor;
@@ -298,10 +307,10 @@ export class PointerMachine {
 		return state.mightDrag ?? (state.inRange ? 'range' : null);
 	}
 
-	/** the browser started a drag from the press: no release follows, and the drop places what it places */
-	startNativeDrag(): void {
+	/** a drag took the press: the drop places what it places */
+	startDrag(): void {
 		this.done();
-		this.state = { kind: 'nativeDrag' };
+		this.state = { kind: 'dragging' };
 	}
 
 	/** drops the press: what a release, a lost release or a new press does */
@@ -341,7 +350,17 @@ export class PointerMachine {
 		if (!hit) return;
 		const { view } = this;
 		if (state.by === 'character') {
-			this.extendTo(state.anchor.pos, dragHead(hit), true);
+			const head = dragHead(hit);
+			// out of its table a drag from a cell takes the whole table along, as Google Docs does
+			const table = state.anchorRange.from === state.anchorRange.to && tableLeftBy(view.state.doc, state.anchor.pos, head.pos);
+			if (table) {
+				this.hooks.endCellDrag?.();
+				state.anchorRange = table;
+			}
+			// a drag out of a formula or a table keeps it whole on whichever side the pointer went
+			const { from, to } = state.anchorRange;
+			const anchor = head.pos < from ? to : from;
+			this.extendTo(anchor, pastReachedTable(view.state.doc, anchor, head), true);
 			return;
 		}
 		const range = state.by === 'word' ? view.canvas.geometry.wordRange(hit.caret) : selectionForTripleClick(view, hit.inside, false);

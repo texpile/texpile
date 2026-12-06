@@ -64,7 +64,9 @@ function decorate(doc: PMNode, setup: NumbersSetup): DecorationSet {
 		if (!node) continue;
 		const end = pos + node.nodeSize;
 		const name = node.type.name;
-		if (name === 'inline_latex' || name === 'raw_latex') decorations.push(Decoration.node(pos, end, {}, { footnotes: numbers.join(',') }));
+		// a chip's numbers are its footnotes', or its \captionof's
+		if (name === 'inline_latex' || name === 'raw_latex')
+			decorations.push(Decoration.node(pos, end, {}, { footnotes: numbers.join(','), numbers }));
 		else if (name === 'heading' || name === 'image')
 			decorations.push(Decoration.node(pos, end, { 'data-number': numbers[0] }, { numbers }));
 		else decorations.push(Decoration.node(pos, end, {}, { numbers }));

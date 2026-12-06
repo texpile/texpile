@@ -28,6 +28,8 @@ const tableNodeSpecs = tableNodes({
 // \hline/\bottomrule rules) so a parsed table round-trips render-identically instead of being
 // reflowed into the default tabularx style. DOM copy/paste falls back to defaults
 tableNodeSpecs.table_cell.paragraphSpacing = 'cell';
+// arrows stop between two tables as beside a box, where a paragraph can go
+tableNodeSpecs.table.createGapCursor = true;
 tableNodeSpecs.table_header.paragraphSpacing = 'cell';
 tableNodeSpecs.table.attrs = {
 	...(tableNodeSpecs.table.attrs ?? {}),
@@ -36,7 +38,10 @@ tableNodeSpecs.table.attrs = {
 	tabularxWidth: { default: null },
 	// the tabular's [t]/[b] position, a longtable's [l]/[c]/[r]
 	position: { default: null },
-	bottomRules: { default: '' }
+	bottomRules: { default: '' },
+	// the box a table standing alone is fitted with, as written: `\adjustbox{width=\textwidth}{` and its `}`
+	boxBefore: { default: null },
+	boxAfter: { default: null }
 };
 tableNodeSpecs.table_row.attrs = {
 	...(tableNodeSpecs.table_row.attrs ?? {}),
@@ -70,10 +75,6 @@ export const imageNodes = {
 			// (\centerline, \captionsetup, placement, custom macros) round-trips untouched.
 			// null = editor-created (standard figure generator)
 			figureTemplate: { default: null },
-			// true for a bare \includegraphics that was NOT inside a figure float (common inside
-			// minipage layouts using \captionof). without it the serializer would wrap the image in a
-			// synthesized \begin{figure}, and a float nested in a minipage is often a compile error
-			bareOriginal: { default: false },
 			// verbatim short-caption arg of \caption[short]{long}, brackets excluded. the slot
 			// mechanism replaces the whole \caption, and dropping [short] makes the caption package's
 			// argument scanner choke fatally on the next bracket-less \caption. not editable

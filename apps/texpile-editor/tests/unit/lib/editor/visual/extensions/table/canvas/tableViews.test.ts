@@ -40,7 +40,7 @@ it('holds a table to its column sizes and keeps it while a cell is typed in', ()
 it('draws the rules a cell is decorated with as solid sides and leaves the rest as a guide', () => {
 	const doc = schema.nodes.doc.create(null, [grid([null])]);
 	const cellSize = doc.firstChild!.firstChild!.firstChild!.nodeSize;
-	const spec = { edgeTop: 'heavy', edgeBottom: null, edgeLeft: true, edgeRight: false, edgeAlign: 'right' };
+	const spec = { edgeTop: 'heavy', edgeBottom: null, edgeLeft: 'light', edgeRight: null, edgeAlign: 'right' };
 	const cell = open(doc, 'latex', () => [Decoration.node(2, 2 + cellSize, {}, spec)]).at(2);
 	expect(cell.style.getPropertyValue('border-top-width')).toBe('2px');
 	expect(cell.style.getPropertyValue('border-top-style')).toBe('solid');

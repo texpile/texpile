@@ -26,6 +26,7 @@ import { mathPointerCapture } from './mathPointer';
 import { anchorsOf } from './mathAnchors';
 import { completeTypedMacro, selectedMacroCall } from './mathMacroKeys';
 import { enterAtGoal } from './mathGoalEntry';
+import { commitTypedCommand } from './mathTypedCommand';
 
 /** how the session was entered: at an end, at a pressed point, or at the atom nearest a goal x (A5) */
 export type MathEntry = { kind: 'start' | 'end' } | { kind: 'vertical'; dir: -1 | 1; x: number };
@@ -39,7 +40,7 @@ export type MathSessionHooks = {
 	restart(): void;
 };
 
-export type MathEndReason = 'selection' | 'blur' | 'deleted' | 'replaced' | 'destroy';
+export type MathEndReason = 'selection' | 'blur' | 'deleted' | 'replaced' | 'picked' | 'destroy';
 
 /** the caret's look in em of the box it follows: MathLive's clamp(2px, .08em, 10px) by .76em, from .05em under its row's
  * baseline, .045em left (.019em in LaTeX entry, as tall as its box) */
@@ -435,6 +436,7 @@ export class CanvasMathSession implements MathSession {
 		const reason = this.hooks.leaving(this, asked);
 		if (!reason) return;
 		this.ended = true;
+		commitTypedCommand(this);
 		const empty = this.isEmpty();
 		this.field.selection = { ranges: [[0, 0]] };
 		this.field.onBlur();

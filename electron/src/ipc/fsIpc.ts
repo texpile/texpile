@@ -6,7 +6,7 @@ import * as fsService from '../fs/fsService';
 import { probe } from '../fs/binaryProbe';
 import { scan, tree, treeScan } from '../fs/fsWalk';
 import { search } from '../fs/fsSearch';
-import { synctex } from '../fs/synctexCli';
+import { synctex } from '../fs/synctex/synctexCli';
 import { formatLatex } from '../fs/formatLatex';
 import { backupForUndo } from '../fs/undoBackup';
 import { resolveRealRelative } from '../fs/resolveRealRelative';

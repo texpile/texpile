@@ -30,7 +30,7 @@
 	pointer-events: none;
 	z-index: 30;
 	opacity: 0;
-	transition: opacity 0.15s ease;
+	transition: opacity var(--motion-fast) ease;
 	/* visible on arrival, then fades; hovering the caret brings it back */
 	animation: pm-remote-label-linger 3s ease;
 }

@@ -46,7 +46,9 @@ A meaning can also be what a letter stands for in a field: `stress` finds σ and
 
 ## Format Document
 
-Format › Format Document tidies the indentation. Only spacing changes.
+Format › Format Document tidies the indentation. By default only spacing changes.
+
+Preferences › LaTeX › **latexindent arguments** adds arguments to latexindent. `-l` reads the `localSettings.yaml` beside the file, and `-m` lets that file change line breaks too.
 
 ## Keyboard shortcuts
 

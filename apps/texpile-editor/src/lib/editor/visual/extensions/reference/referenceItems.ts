@@ -62,33 +62,27 @@ export function extractSectionReferences(view: EditorView): ReferenceItem[] {
 	const numbers = projectIntelStore.current.auxNumbers;
 	const sections: ReferenceItem[] = [];
 	let heading: string | null = null;
-	view.state.doc.descendants((node, pos) => {
-		if (node.type.name === 'heading') {
-			if (node.attrs.numbered !== false) heading = node.textContent;
-			return false;
-		}
-		if (heading !== null) {
-			for (const label of chipLabelsOfKind(view, node, 'section')) {
-				sections.push({
-					type: 'section',
-					id: label,
-					displayText: `${numbers[label] ?? ''} ${heading}`.trim(),
-					subtitle: label,
-					payload: { label, number: 0, position: pos, section: heading }
-				});
-			}
-		}
-		if (node.type.name !== 'label' || heading === null) return;
-		const $pos = view.state.doc.resolve(pos);
-		for (let d = $pos.depth; d > 0; d--) if ($pos.node(d).type.name === 'list') return;
-		const label = String(node.attrs.name ?? '');
+	function sectionAt(label: string, position: number): void {
+		const section = heading ?? '';
 		sections.push({
 			type: 'section',
 			id: label,
-			displayText: `${numbers[label] ?? ''} ${heading}`.trim(),
+			displayText: `${numbers[label] ?? ''} ${section}`.trim(),
 			subtitle: label,
-			payload: { label, number: 0, position: pos, section: heading }
+			payload: { label, number: 0, position, section }
 		});
+	}
+	view.state.doc.descendants((node, pos) => {
+		if (node.type.name === 'heading') {
+			if (node.attrs.numbered !== false) heading = node.textContent;
+			if (heading !== null && typeof node.attrs.label === 'string' && node.attrs.label) sectionAt(node.attrs.label, pos);
+			return false;
+		}
+		if (heading !== null) for (const label of chipLabelsOfKind(view, node, 'section')) sectionAt(label, pos);
+		if (node.type.name !== 'label' || heading === null) return;
+		const $pos = view.state.doc.resolve(pos);
+		for (let d = $pos.depth; d > 0; d--) if ($pos.node(d).type.name === 'list') return;
+		sectionAt(String(node.attrs.name ?? ''), pos);
 	});
 	return sections;
 }

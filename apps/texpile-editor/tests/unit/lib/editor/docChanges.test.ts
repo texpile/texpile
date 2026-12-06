@@ -227,8 +227,8 @@ describe('docChanges', () => {
 
 	// ── changes that live in attributes, which the default token encoder cannot see ──
 
-	it('sees a figure pointed at a different file', () => {
-		expect(markedNodes('\\includegraphics{a.png}', '\\includegraphics{b.png}')).toEqual(['image']);
+	it('sees a picture pointed at a different file', () => {
+		expect(markedNodes('\\includegraphics{a.png}', '\\includegraphics{b.png}')).toEqual(['inline_image']);
 	});
 
 	it('sees a section demoted to a subsection, where only the level changed', () => {

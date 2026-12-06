@@ -9,7 +9,8 @@
 	// channel between us is postMessage, and the bridge on the far side is one we injected. That is
 	// what lets the zoom control below drive a viewer we cannot otherwise touch.
 	import { tip } from '$lib/components/tooltip.svelte';
-	import { Crosshair, FileOutput, PictureInPicture2 } from '@lucide/svelte';
+	import { Crosshair, FileOutput } from '@lucide/svelte';
+	import PreviewPaneButtons from '$lib/preview/PreviewPaneButtons.svelte';
 	import { PreviewFrameView } from './toolbar/previewFrameView.svelte';
 	import PreviewPageGroup from './toolbar/PreviewPageGroup.svelte';
 	import PreviewZoomGroup from './toolbar/PreviewZoomGroup.svelte';
@@ -38,12 +39,14 @@
 		paneDragging: boolean;
 		/** move the preview into its own OS window; null (already popped out) hides the button */
 		onPopout?: (() => void) | null;
+		/** hide the docked pane */
+		onClose?: (() => void) | null;
 		/** docked in the pane, where this row stands in for a tab strip; false in the popped-out window */
 		asTabStrip?: boolean;
 		/** the project's controls, at the start of the bar as on the PDF's; the status then gives way first */
 		controls?: Snippet;
 	};
-	let { host, paneDragging, onPopout = null, asTabStrip = true, controls }: Props = $props();
+	let { host, paneDragging, onPopout = null, onClose = null, asTabStrip = true, controls }: Props = $props();
 
 	let frameBox = $state<HTMLDivElement | null>(null);
 	/**
@@ -302,11 +305,8 @@
 	{#snippet vision(place: PreviewToolbarPlace)}
 		<ColorVisionMenu {place} />
 	{/snippet}
-	<!-- no close button: Layout closes it docked, the OS window popped out -->
 	{#snippet popout()}
-		<button onclick={() => onPopout?.()} use:tip={m.wsview_popout_preview()} aria-label={m.wsview_popout_preview()}>
-			<PictureInPicture2 size={16} />
-		</button>
+		{#if onPopout}<PreviewPaneButtons {onPopout} {onClose} />{/if}
 	{/snippet}
 	<PreviewToolbar
 		leading={controls ?? status}

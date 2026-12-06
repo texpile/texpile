@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { motionMs } from '$lib/motion';
 	// the focused editor's format toolbar, floating at the top of its pane, with the word count at its right end; gone
 	// while a code block in the visual editor has the caret, where no formatting applies
 	import { setContext } from 'svelte';
@@ -44,7 +45,7 @@
 
 <!-- local: a global fade kept a slot that went from the layout on the page, held there by its bar -->
 {#if props.shown && !(mode === 'visual' && rawEditorActiveStore.current)}
-	<div {@attach hangFindBelow} data-format-bar transition:fade={{ duration: 200 }} class={floatingBarClass}>
+	<div {@attach hangFindBelow} data-format-bar transition:fade={{ duration: motionMs() }} class={floatingBarClass}>
 		{#if mode === 'visual'}
 			{#if kind === 'md'}
 				<MarkdownToolbar />

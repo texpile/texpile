@@ -13,6 +13,8 @@ import { endCanvasCrop, finishCanvasCrop, noteCropHeight, startCanvasCrop, type 
 import type { Picture } from './imagePicture';
 import { dragResize, resizeAt } from './imageResize';
 import type { ResizeDirection } from '../types';
+import { imageLayoutAction } from '../layout/imageLayoutAction';
+import { pictureColumnWidth } from './pictureNodeUtils';
 
 export type ImageOverlayParts = {
 	view: VisualView;
@@ -28,12 +30,11 @@ function startCrop({ view, getPos, settings, picture }: ImageOverlayParts): void
 	const format = settings.cropFormat;
 	if (pos === undefined || !format || picture.state !== 'ready') return;
 	const shown = view.canvas.geometry.partRect(pos, 'picture');
-	const block = view.canvas.geometry.nodeRect(pos)?.rect;
 	startCanvasCrop(view, {
 		pos,
 		url: picture.url,
 		shownWidth: shown?.width ?? picture.width,
-		maxWidth: block?.width ?? picture.width,
+		maxWidth: pictureColumnWidth(view, pos) ?? picture.width,
 		height: shown?.height ?? picture.height,
 		format
 	});
@@ -83,6 +84,11 @@ export function imageOverlays(parts: ImageOverlayParts): (ui: FaceUiState) => re
 
 /** Crop, in the bar over the selected image, while the crop options are ones the cropper can read back */
 export function imageActions(parts: ImageOverlayParts): readonly BlockAction[] {
+	const layout = parts.crop ? null : imageLayoutAction(parts.view, parts.getPos());
+	return [...cropActions(parts), ...(layout ? [layout] : [])];
+}
+
+function cropActions(parts: ImageOverlayParts): readonly BlockAction[] {
 	const { node, settings, picture, crop } = parts;
 	if (!settings.cropFormat || crop || picture.state !== 'ready') return [];
 	const options = typeof node.attrs.options === 'string' ? node.attrs.options : null;

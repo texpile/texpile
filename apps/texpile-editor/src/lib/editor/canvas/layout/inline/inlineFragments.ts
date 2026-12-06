@@ -25,6 +25,7 @@ export type PlacedLine = {
 	readonly forced: boolean;
 	/** its spaces were stretched to the measure */
 	readonly justified?: boolean;
+	readonly emptyX?: number;
 	/** a block-level object on a line of its own, or a line chip alone in its paragraph (blockInInline.ts) */
 	readonly own?: 'block' | 'alone';
 };

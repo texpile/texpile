@@ -37,7 +37,8 @@ type RowspanCoverage = Map<number, Map<number, { colspan: number }>>;
 /** Dispatch entry: only table_wrapper and table need real handling. */
 export function serializeTable(node: Node, serializeNode: SerializeNodeFn): string {
 	if (node.type.name === 'table_wrapper') return wrapper(node, serializeNode);
-	if (node.type.name === 'table') return assembleTable(node, serializeNode);
+	if (node.type.name === 'table')
+		return `${String(node.attrs.boxBefore ?? '')}${assembleTable(node, serializeNode)}${String(node.attrs.boxAfter ?? '')}`;
 	if (node.type.name === 'table_caption' || node.type.name === 'table_notes') return renderInline(node, serializeNode);
 	return ''; // rows/cells are consumed by their parents
 }

@@ -21,5 +21,9 @@ export function headingLatex(node: Node, _ctx: Ctx, core: LatexSaveCore): string
 	// a `]` in the short title needs the argument braced
 	const shortTitle = typeof node.attrs.shortTitle === 'string' ? node.attrs.shortTitle : '';
 	const short = shortTitle ? `[${shortTitle.includes(']') ? `{${shortTitle}}` : shortTitle}]` : '';
-	return `${cmd}${star}${short}{${text}}\n`;
+	const label = typeof node.attrs.label === 'string' && node.attrs.label ? `\\label{${node.attrs.label}}` : '';
+	const at = label ? node.attrs.labelAt : null;
+	const title = at === 'start' ? label + String(node.attrs.labelGap ?? '') + text : at === 'end' ? text + label : text;
+	const after = at === 'after' ? String(node.attrs.labelGap ?? '\n') + label : '';
+	return `${cmd}${star}${short}{${title}}${after}${String(node.attrs.labelTail ?? '')}\n`;
 }

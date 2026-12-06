@@ -68,6 +68,8 @@
 		paneDragging: boolean;
 		/** move the preview into its own OS window; null (the popped-out body) hides the button */
 		onPopout?: (() => void) | null;
+		/** hide the docked pane */
+		onClose?: (() => void) | null;
 		/** the docked pane, sitting beside the editor column: its bar stands in for a tab strip and
 		 *  takes that band and height. The popped-out window has no column beside it, so its bar is
 		 *  an ordinary toolbar, like ProseMirror's and CodeMirror's. */
@@ -98,6 +100,7 @@
 		typstPreviewWanted,
 		paneDragging,
 		onPopout = null,
+		onClose = null,
 		docked = false,
 		onPdfRef,
 		onPageClick,
@@ -158,14 +161,14 @@
 
 <div class="relative flex h-full w-full flex-col">
 	{#if !ownsItsBar}
-		<PreviewHeader label={previewLabel} {controls} {onPopout} asTabStrip={strip} />
+		<PreviewHeader label={previewLabel} {controls} {onPopout} {onClose} asTabStrip={strip} />
 	{/if}
 	<div class="min-h-0 flex-1">
 		{#if body === 'typst-remote'}
 			<!-- a streamed Typst preview outranks the pushed PDF for the same reason the local
 			     preview outranks the compiled file: same document, and it is ahead of it -->
 			{#if TypstPreviewRemoteComp}
-				<TypstPreviewRemoteComp {paneDragging} {onPopout} asTabStrip={strip} {controls} />
+				<TypstPreviewRemoteComp {paneDragging} {onPopout} {onClose} asTabStrip={strip} {controls} />
 			{/if}
 		{:else if body === 'pdf' && guest}
 			<!-- the host pushes its compiled PDF over the session; no local compile/synctex -->
@@ -175,6 +178,7 @@
 				filename={m.wsview_pdf_preview_label()}
 				label={m.wsview_pdf_preview_label()}
 				{onPopout}
+				{onClose}
 				{onPageClick}
 				placement={docked ? 'pane' : 'window'}
 				{controls}
@@ -201,7 +205,7 @@
 			     it is the same document and it is ahead of it, since it needs no save. Rendered on
 			     `wanted` rather than on the host so the PDF never flashes up while it starts. -->
 			{#if TypstPreviewComp}
-				<TypstPreviewComp host={typstPreviewHost} {paneDragging} {onPopout} asTabStrip={strip} {controls} />
+				<TypstPreviewComp host={typstPreviewHost} {paneDragging} {onPopout} {onClose} asTabStrip={strip} {controls} />
 			{/if}
 		{:else if body === 'draft'}
 			{#if DraftViewComp}
@@ -211,6 +215,7 @@
 						bind:this={draftView}
 						asTabStrip={strip}
 						{onPopout}
+						{onClose}
 						{controls}
 						root={draft.root}
 						mainFile={draft.mainRel}
@@ -230,6 +235,7 @@
 				filename={pdfFilename}
 				label={previewLabel}
 				{onPopout}
+				{onClose}
 				{onPageClick}
 				placement={docked ? 'pane' : 'window'}
 				{controls}

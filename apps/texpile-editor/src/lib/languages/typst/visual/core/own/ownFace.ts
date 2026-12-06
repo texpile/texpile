@@ -8,6 +8,7 @@ import { faceOfDrawing } from '../parts/drawingFace';
 import type { TypstDrawer } from '../plugin/typstPlugin';
 import { ownEnvironment } from './ownEnvironment';
 import { ownMarkup } from './ownExpansion';
+import { withoutLayoutEdges } from './layoutEdges';
 import { readOwnUse, type OwnUse } from './ownUse';
 
 const MOST_DEPTH = 6;
@@ -30,7 +31,7 @@ function drawOwn(written: string, drawer: TypstDrawer): ChipFace | null {
 		const expansion = { scope: use.own.scope, caller: scope, args: argumentsOf(use), body: textOf(use.body, use.own.source) };
 		const expanded = drawExpansion(expansion, () => {
 			const markup = ownMarkup(use);
-			return markup === null ? null : drawer.drawMarkup(markup);
+			return markup === null ? null : drawer.drawMarkup(withoutLayoutEdges(markup));
 		});
 		const drawing = expanded ?? ownEnvironment(use, drawer);
 		if (!drawing) return null;

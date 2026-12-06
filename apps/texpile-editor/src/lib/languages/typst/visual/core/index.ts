@@ -12,13 +12,11 @@ export * from './document';
 export type { BlockInsertItem, InsertItem } from '$lib/editor/visual/insert/insertItem';
 export { typGridNode, typTableNode } from '../typstTableNodes';
 
-export { domOf, sourceHint, tippedFace, type ChipFace } from '$lib/editor/visual/extensions/drawnChips/chipFace';
+export { sourceHint, tippedFace, type ChipFace } from '$lib/editor/visual/extensions/drawnChips/chipFace';
 export { chipHost, quietTemplateSpaces } from '$lib/editor/visual/extensions/chipHost';
 export type { ChipSettingsProps } from '$lib/editor/visual/extensions/drawnChips/chipPanel/chipPanel.svelte';
 export * as Panel from '$lib/editor/visual/extensions/drawnChips/panel';
 export { dividerFace } from '$lib/editor/visual/extensions/drawnChips/faces/dividerFace';
-export { labelFace } from '$lib/editor/visual/extensions/drawnChips/faces/labelFace';
-export { typedInParagraph } from '$lib/editor/visual/extensions/nodeNumbers';
 export { ownNumbersOf, type LabelNumber } from '../extensions/numbers/ownNumbers';
 export { alignSideOf } from '../extensions/layout/layoutDrawing';
 export { partLabelFace } from '$lib/editor/visual/extensions/drawnChips/faces/partLabelFace';
@@ -30,6 +28,7 @@ export { horizontalSpaceFace, verticalSpaceFace, type DrawnLength } from '$lib/e
 export { tip } from '$lib/components/tooltip.svelte';
 export { inEditorPane } from '$lib/editor/visual/editorPanePositioning';
 export { settingsPanelOffer, type PanelProps } from '$lib/editor/visual/extensions/blockHandle/settingsPanelOffer.svelte';
+export { HEADING_SETTINGS } from '$lib/editor/visual/extensions/heading/headingSettingsOffer';
 export { referenceStore } from '$lib/stores/editorStore';
 export { isReadOnly } from '$lib/stores/permissionStore';
 export { jumpToLabel } from '$lib/editor/visual/extensions/reference/jumpToLabel';

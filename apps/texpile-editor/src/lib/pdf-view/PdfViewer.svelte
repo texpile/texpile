@@ -7,7 +7,7 @@
 	import { openPdfContextMenu } from './pdfContextMenu';
 	import { untrack } from 'svelte';
 	import type { Snippet } from 'svelte';
-	import { setPdfViewerContext, type PdfViewerActions, type PdfSource } from './pdf-viewer/context';
+	import { setPdfViewerContext, type PdfViewerActions, type PdfSource, type PdfZoom } from './pdf-viewer/context';
 	import { PdfViews } from './pdfViews.svelte';
 
 	type Props = {
@@ -15,8 +15,10 @@
 		src: PdfSource;
 		/** logical-document id: unchanged across a src change keeps scroll (recompile), changed resets it */
 		documentKey?: string | number;
-		/** Initial scale (default: 1.0) */
-		scale?: number;
+		/** the zoom a first view opens at (default: 1.0) */
+		zoom?: PdfZoom;
+		/** every zoom change, to remember it for the next viewer */
+		onzoom?: (zoom: PdfZoom) => void;
 		/** Default filename offered when saving (default: extracted from URL or 'document.pdf') */
 		downloadFilename?: string;
 		/**
@@ -35,7 +37,8 @@
 	let {
 		src,
 		documentKey,
-		scale: initialScale = 1.0,
+		zoom: initialZoom = 1.0,
+		onzoom,
 		downloadFilename,
 		onSavePdf,
 		onerror,
@@ -48,7 +51,7 @@
 	let srcDataForDownload = $state<ArrayBuffer | null>(null);
 
 	const views = new PdfViews(
-		untrack(() => initialScale),
+		untrack(() => initialZoom),
 		untrack(() => !!onSavePdf)
 	);
 
@@ -130,6 +133,7 @@
 		},
 		_attachView: () => views.attach(),
 		_onerror: untrack(() => onerror),
+		_onzoom: untrack(() => onzoom),
 		_setSrcDataForDownload: (bytes: ArrayBuffer | null) => {
 			srcDataForDownload = bytes;
 		}

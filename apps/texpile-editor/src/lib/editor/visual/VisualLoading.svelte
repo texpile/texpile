@@ -101,7 +101,7 @@
 			{#if mounting}
 				<div class="bg-primary-500 indeterminate h-full w-1/4 rounded-full"></div>
 			{:else}
-				<div class="bg-primary-500 h-full rounded-full transition-[width] duration-200 ease-out" style="width: {pct}%"></div>
+				<div class="bg-primary-500 h-full rounded-full transition-[width] duration-(--motion-normal) ease-out" style="width: {pct}%"></div>
 			{/if}
 		</div>
 		<p class="text-muted mt-3 text-sm">{label}</p>

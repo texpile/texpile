@@ -19,6 +19,8 @@ export type FaceDrag = {
 	move(event: MouseEvent, hit: CanvasHit | null): void;
 	release(event: MouseEvent, hit: CanvasHit | null): void;
 	readonly cursor?: CursorKind;
+	/** a move that leaves the face for the text: the node it selects whole, from which the drag goes on as the text's */
+	handOff?(event: MouseEvent): { from: number; to: number } | null;
 };
 
 export type FaceEventContext = {
@@ -128,8 +130,22 @@ export type FaceUiState = {
 export type BlockAction = {
 	readonly key: string;
 	readonly label: string;
-	readonly icon: Component<{ class?: string }>;
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- an icon with its own props, given in iconProps
+	readonly icon: Component<any>;
+	readonly iconProps?: Record<string, unknown>;
+	/** a menu of choices in place of a plain button; the label names the checked one */
+	readonly menu?: readonly BlockActionChoice[];
+	pick?(value: string): void;
 	run(): void;
+};
+
+export type BlockActionChoice = {
+	readonly value: string;
+	readonly label: string;
+	readonly checked: boolean;
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- as BlockAction.icon
+	readonly icon: Component<any>;
+	readonly iconProps?: Record<string, unknown>;
 };
 
 export type OverlaySpec = {

@@ -96,10 +96,10 @@ export function cellLook({ printed, header, edges, guide }: CellOptions): StyleL
 		return base;
 	}
 	const rules: Record<(typeof SIDES)[number], RuleWeight | null> = {
-		Top: edges?.top ?? null,
-		Bottom: edges?.bottom ?? null,
-		Left: edges?.left ? 'light' : null,
-		Right: edges?.right ? 'light' : null
+		Top: edges?.topTrim ? null : (edges?.top ?? null),
+		Bottom: edges?.bottomTrim ? null : (edges?.bottom ?? null),
+		Left: edges?.left ?? null,
+		Right: edges?.right ?? null
 	};
 	for (const side of SIDES) {
 		const weight = rules[side] && WEIGHTS[rules[side]];
@@ -108,8 +108,34 @@ export function cellLook({ printed, header, edges, guide }: CellOptions): StyleL
 		base[`border${side}Color`] = weight ? RULE : guide ? GUIDE : 'transparent';
 	}
 	base.fontWeight = 'inherit';
-	if (edges?.align) base.textAlign = edges.align;
+	if (edges?.fill) base.backgroundColor = edges.fill;
+	// a header cell takes the side of the text around it too, where a th would center
+	base.textAlign = edges?.align ?? 'inherit';
 	return base;
+}
+
+// booktabs' \cmidrulekern
+const TRIM = '0.5em';
+
+/** a trimmed rule over the cell's top edge, or its bottom one under the table's last row */
+export function trimmedRuleLook(edges: CellEdges | null): StyleLook | null {
+	const top = edges?.topTrim && edges.top ? { trim: edges.topTrim, weight: WEIGHTS[edges.top] } : null;
+	const bottom = edges?.bottomTrim && edges.bottom ? { trim: edges.bottomTrim, weight: WEIGHTS[edges.bottom] } : null;
+	const rule = top ?? bottom;
+	if (!rule) return null;
+	const side = top ? 'Top' : 'Bottom';
+	return {
+		position: 'absolute',
+		[side.toLowerCase()]: `-${rule.weight.width}`,
+		// an untrimmed end reaches over the cell's side to meet the next cell's part of the rule
+		left: rule.trim === 'end' ? '-1px' : TRIM,
+		right: rule.trim === 'start' ? '-1px' : TRIM,
+		height: '0px',
+		pointerEvents: 'none',
+		[`border${side}Width`]: rule.weight.width,
+		[`border${side}Style`]: rule.weight.style,
+		[`border${side}Color`]: RULE
+	};
 }
 
 /** the guide under the pointer: the sides that print no rule, as the hover delta of a cell */

@@ -20,7 +20,7 @@ const PAPER = [
 
 const texpile = useTexpile({ files: { 'paper.typ': PAPER } });
 
-test('a Typst file draws its heading with its label, formula, table, figure and columns, and takes typing', async () => {
+test('a Typst file draws its heading without its label, formula, table, figure and columns, and takes typing', async () => {
 	const visual = new VisualEditor(texpile().page, texpile().root);
 	const { page } = visual;
 	await visual.open('paper.typ');
@@ -29,13 +29,15 @@ test('a Typst file draws its heading with its label, formula, table, figure and 
 		const heading = probe.query('h1, h2')[0];
 		const label = probe.query('.text-chip, .typ-label, [data-label]').find((el) => el.text.includes('results'));
 		return {
-			labelBeside: !!heading && !!label && Math.abs(label.rect.top - heading.rect.top) < heading.rect.height,
+			heading: !!heading,
+			label: !!label,
 			formulas: probe.query('.math-formula').length,
 			figure: probe.query('.typ-figure').length,
 			caption: probe.query('.typ-figure-caption')[0]?.text ?? ''
 		};
 	});
-	expect(drawn.labelBeside, 'the label chip stands on the heading line').toBe(true);
+	expect(drawn.heading).toBe(true);
+	expect(drawn.label, 'the label lives in the heading settings').toBe(false);
 	expect(drawn.formulas).toBe(1);
 	expect(drawn.figure).toBe(1);
 	expect(drawn.caption).toContain('A box.');

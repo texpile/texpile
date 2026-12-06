@@ -10,7 +10,11 @@
 	import GlobalSearch from '$lib/search/GlobalSearch.svelte';
 	import type { ReplaceSpec } from '$lib/search/replaceInFiles';
 	import SourceControlPanel from '$lib/workspace/scm/ui/SourceControlPanel.svelte';
-	import TableOfContents from './TableOfContents.svelte';
+	import ContentsSection from './ContentsSection.svelte';
+	import ScratchPadSection from '$lib/scratchPad/ScratchPadSection.svelte';
+	import { scratchPadText } from '$lib/scratchPad/scratchPadText.svelte';
+	import { layout } from '$lib/storage/layout';
+	import { settings } from '$lib/settings';
 	import SidebarIconButton from './SidebarIconButton.svelte';
 	import { isBuildArtifact } from '$lib/workspace/buildArtifacts';
 	import { collabHost } from '$lib/collab/hostStore.svelte';
@@ -420,24 +424,21 @@
 					readOnly={treeReadOnly}
 				/>
 			</div>
-			<!-- arrow keys resize when focused: the WAI-ARIA window-splitter pattern (role=separator + tabindex) -->
-			<!-- eslint-disable-next-line svelte/valid-compile -->
-			<div
-				class="hover:bg-primary-wash active:bg-primary-flood relative z-20 -my-[3px] h-1.5 shrink-0 cursor-row-resize bg-transparent transition-colors"
-				onmousedown={onStartTocResize}
-				onkeydown={onResizeTocByKey}
-				role="separator"
-				aria-orientation="horizontal"
-				aria-label={m.wsview_resize_toc_aria()}
-				tabindex="0"
-			></div>
-			<!-- scroll-inset-r moves the scrollbar, not the box, so border-t reaches the divider; whole pixels keep rows on the grid -->
-			<div
-				class="border-surface-200-800 scroll-inset-r min-h-0 overflow-y-auto border-t p-2"
-				style="flex: 0 1 round({tocFraction * 100}%, 1px)"
-			>
-				<TableOfContents list={toc} onOpenFile={onOpenFileAt} />
-			</div>
+			{#if layout.current.contentsOpen}
+				<!-- arrow keys resize when focused: the WAI-ARIA window-splitter pattern (role=separator + tabindex) -->
+				<!-- eslint-disable-next-line svelte/valid-compile -->
+				<div
+					class="hover:bg-primary-wash active:bg-primary-flood relative z-20 -my-[3px] h-1.5 shrink-0 cursor-row-resize bg-transparent transition-colors"
+					onmousedown={onStartTocResize}
+					onkeydown={onResizeTocByKey}
+					role="separator"
+					aria-orientation="horizontal"
+					aria-label={m.wsview_resize_toc_aria()}
+					tabindex="0"
+				></div>
+			{/if}
+			<ContentsSection list={toc} fraction={tocFraction} onOpenFile={onOpenFileAt} />
 		</div>
+		{#if scratchPadText.available && settings.current.scratchPad !== false}<ScratchPadSection />{/if}
 	{/if}
 </aside>

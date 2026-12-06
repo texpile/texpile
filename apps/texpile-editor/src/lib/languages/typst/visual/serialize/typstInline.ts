@@ -44,7 +44,7 @@ type InlineRun = TypstRun;
 function buildRuns(parent: Node, startOfLine: boolean, extra: string, singleLine: boolean): InlineRun[] {
 	const runs: InlineRun[] = [];
 	let atLineStart = startOfLine;
-	const core: TypstRunCore = { shadowed: (node, text) => typstShadow.shadowed(node, text), marks: orderedMarks, singleLine };
+	const core: TypstRunCore = { parent, shadowed: (node, text) => typstShadow.shadowed(node, text), marks: orderedMarks, singleLine };
 	parent.forEach((node) => {
 		const own = node.isText ? null : inlineSaves.get(node.type.name);
 		if (own) {

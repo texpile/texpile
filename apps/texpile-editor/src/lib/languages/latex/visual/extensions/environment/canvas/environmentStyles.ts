@@ -17,12 +17,13 @@ const HEADER_LOOKS: Record<EnvironmentLook['kind'], StyleLook> = {
 	theorem: { float: 'left', marginRight: '0.35em' },
 	proof: { float: 'left', marginRight: '0.35em' },
 	align: { position: 'absolute', right: '0px', top: '0px', zIndex: '1', marginRight: '0.35em', opacity: '0' },
+	layout: { position: 'absolute', right: '0px', top: '0px', zIndex: '1', marginRight: '0.35em', opacity: '0' },
 	box: { float: 'none', marginBottom: 'calc(var(--spacing) * 1)' }
 };
 
 /** directly in the editor the block handle's gear opens the alignment, so the head stays out of the way */
 export function headerLook(kind: EnvironmentLook['kind'], topLevel: boolean): StyleLook {
-	return kind === 'align' && topLevel ? { ...HEADER_LOOKS.align, display: 'none' } : HEADER_LOOKS[kind];
+	return (kind === 'align' || kind === 'layout') && topLevel ? { ...HEADER_LOOKS[kind], display: 'none' } : HEADER_LOOKS[kind];
 }
 
 /** the head's button; a gear and a label tint on hover as the app's buttons do */
@@ -33,6 +34,7 @@ export function headButtonLook(look: EnvironmentLook): { look: StyleLook; hover:
 		case 'proof':
 			return { look: look.kind === 'proof' ? { ...button, fontStyle: 'italic' } : button, hover: { backgroundColor: HOVER_WASH } };
 		case 'align':
+		case 'layout':
 			return {
 				look: {
 					display: 'flex',
@@ -65,6 +67,8 @@ export function headNameLook(style: string): StyleLook {
 /** the body's text: a plain-style theorem sets it in italics, center and right set the text of an aligned environment; a float caption among the children stacks them */
 export function bodyLook(look: EnvironmentLook): StyleLook {
 	if (look.kind === 'theorem' && look.style === 'plain') return { fontStyle: 'italic' };
+	if (look.kind === 'layout')
+		return { ...(look.width ? { width: look.width } : {}), ...(look.align === 'left' ? {} : { textAlign: look.align }) };
 	if (look.kind === 'align' && look.align !== 'left') return { textAlign: look.align };
 	return {};
 }

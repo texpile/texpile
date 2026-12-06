@@ -7,6 +7,7 @@ import { faceElement, setLook } from '$lib/editor/canvas';
 import { templateFeaturesStore } from '$lib/stores/editorStore';
 import { environmentLook } from '../environmentLook';
 import { environmentHead } from './environmentHead';
+import { leadingAlignOf, withLeadingAlign } from './leadingAlign';
 import { ENVIRONMENT_SETTINGS, openEnvironmentHead } from './environmentSettings';
 import {
 	BODY_AFTER_LOOK,
@@ -37,7 +38,7 @@ function environmentView(
 	const number = numberOf(decorations);
 	const name = String(node.attrs.name ?? 'environment');
 	const heads = read({ kind: 'store', name: 'drawnInputs' }, () => templateFeaturesStore.current.environmentHeads);
-	const look = environmentLook(name, String(node.attrs.args ?? ''), heads);
+	const look = withLeadingAlign(environmentLook(name, String(node.attrs.args ?? ''), heads), node);
 	const dom = el('div', 'tex-environment');
 	dom.setAttribute('data-env', name);
 	setLook(dom, look.kind === 'box' ? { ...ENVIRONMENT_LOOK, ...BOX_ENVIRONMENT_LOOK } : ENVIRONMENT_LOOK);
@@ -60,6 +61,7 @@ function environmentView(
 		// a new number builds the head again
 		update(next, nextDecorations) {
 			if (!next.sameMarkup(current) || numberOf(nextDecorations) !== number) return false;
+			if (leadingAlignOf(next) !== leadingAlignOf(current)) return false;
 			current = next;
 			if (holdsFloatCaption(next) !== captioned) {
 				captioned = !captioned;

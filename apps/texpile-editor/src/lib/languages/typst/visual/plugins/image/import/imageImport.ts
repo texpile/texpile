@@ -18,7 +18,7 @@ import {
 	type TypstSeg
 } from '$lib/languages/typst/visual/core/document';
 
-type ImageParts = { src: string; options: string | null; crop?: TypstCrop | null };
+export type ImageParts = { src: string; options: string | null; crop?: TypstCrop | null };
 type FigureAttrs = { label: string | null; labelGap: string | null; typIndent: string | null };
 
 function imageCallParts(call: SyntaxNode, src: string): ImageParts | null {
@@ -53,7 +53,7 @@ function croppedImageParts(call: SyntaxNode, src: string): ImageParts | null {
 	return image && crop ? { ...image, crop } : null;
 }
 
-function anyImageParts(call: SyntaxNode, src: string): ImageParts | null {
+export function anyImageParts(call: SyntaxNode, src: string): ImageParts | null {
 	return imageCallParts(call, src) ?? croppedImageParts(call, src);
 }
 
@@ -70,16 +70,17 @@ function figureImage(im: TypstImport, fig: FigureCall, attrs: FigureAttrs): PmNo
 	return im.core.node('image', { ...imageAttrs, ...attrs, typFigure: fig.args }, caption);
 }
 
-export function imageSeg(im: TypstImport, kids: SyntaxNode[], i: number): { seg: TypstSeg; next: number } | null {
+/** `#image(..) <label>`: a picture typst can only label as a block of its own */
+export function labelledImageSeg(im: TypstImport, kids: SyntaxNode[], i: number): { seg: TypstSeg; next: number } | null {
 	const hash = kids[i];
 	const call = kids[i + 1];
 	const bare = anyImageParts(call, im.src);
 	const alone = bare ? aloneWithLabel(kids, i + 2, im.src) : null;
-	if (!bare || !alone) return null;
-	const labelNode = alone.label;
-	const label = labelNode ? im.src.slice(labelNode.from + 1, labelNode.to - 1) : null;
+	const labelNode = alone?.label;
+	if (!bare || !labelNode) return null;
+	const label = im.src.slice(labelNode.from + 1, labelNode.to - 1);
 	const node = bareImage(im, bare, label, labelGapOf(im.src, call.to, labelNode));
-	return { seg: { blocks: [node], from: hash.from, to: (labelNode ?? call).to }, next: alone.next };
+	return { seg: { blocks: [node], from: hash.from, to: labelNode.to }, next: alone.next };
 }
 
 export function imageFigureSeg(im: TypstImport, kids: SyntaxNode[], i: number): { seg: TypstSeg; next: number } | null {
