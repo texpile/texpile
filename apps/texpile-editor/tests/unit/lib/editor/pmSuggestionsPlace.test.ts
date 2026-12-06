@@ -373,7 +373,7 @@ it('strikes the paragraph a figure took in as its caption after the figure it wa
 		'\\documentclass{article}\n\\begin{document}\nSome words.\n\n\\begin{figure}[h]\n\\centering\n\\includegraphics[width=40pt]{plot.png}\n\\caption{Now the caption words.}\n\\end{figure}\n\nTail words.\n\\end{document}\n';
 	const { doc, ranges, partial } = placed(source, [
 		mark(source, 'open', '\\begin{figure}[h]\n\\centering\n', ''),
-		mark(source, 'caption', '\n\\caption{Now', ' Now'),
+		mark(source, 'caption', '\n\\caption{Now', '\n\nNow'),
 		mark(source, 'close', '}\n\\end{figure}', '')
 	]);
 	expect([...partial]).toEqual([]);
