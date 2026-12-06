@@ -14,12 +14,14 @@ export function measurePmAnchors(view: ProseMirrorView, rail: HTMLElement, pendi
 	const { state } = view;
 	const comments = pmCommentsKey.getState(state);
 	const size = state.doc.content.size;
-	const starts: { id: string; from: number }[] = [
+	const starts: { id: string; from: number; to: number }[] = [
 		...(comments?.ranges ?? []).filter((r) => !r.resolved && r.to > r.from && r.to <= size),
 		...(pmSuggestionsKey.getState(state)?.ranges ?? [])
 	].sort((a, b) => a.from - b.from);
 	const out = new Map<string, number>();
-	for (const { id, from } of starts) if (!out.has(id)) out.set(id, Math.round(view.canvas.rangeTop(from).top - top));
+	// a point is where old words stand struck, drawn before it
+	for (const { id, from, to } of starts)
+		if (!out.has(id)) out.set(id, Math.round(view.canvas.rangeTop(from, from === to ? -1 : 1).top - top));
 	// the composer by the selected text's own top, a posted thread by its line's, as the DOM editor placed them
 	const at = pendingWanted || comments?.pending ? caretCoords(view, comments?.pending?.from ?? view.state.selection.from) : null;
 	if (at) out.set(PENDING_ANCHOR, Math.round(at.top - top));

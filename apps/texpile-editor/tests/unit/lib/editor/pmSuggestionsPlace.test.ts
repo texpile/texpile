@@ -631,3 +631,15 @@ it('draws a replacement to its own edges, not the letters typed against it', () 
 		expect(ranges.map((r) => [doc.textBetween(r.from, r.to), oldOf(r)])).toEqual([['quick', [['lazy', []]]]]);
 	}
 });
+
+it('strikes words taken out of a code block in the block, though they held its end', () => {
+	const kept = '\\begin{document}\n\\begin{verbatim}\nint a;\nint b;\n\\end{verbatim}\n\nAfter.\n\\end{document}\n';
+	const at = kept.indexOf('int b;');
+	const { doc, ranges } = placed(kept, [mark(kept, 'cut', '', 'x\n\\end{verbatim}\nPasted.\n', at)]);
+	expect(ranges).toHaveLength(1);
+	const [cut] = ranges;
+	expect(doc.resolve(cut.from).parent.type.name).toBe('code_block');
+	expect(oldOf(cut)).toEqual([['x\n\\end{verbatim}\nPasted.\n', []]]);
+	expect(cut.gone).toBeUndefined();
+	expect(cut.was).toBeUndefined();
+});

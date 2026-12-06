@@ -54,6 +54,7 @@ const GONE_LOOK: StyleLook = {
 	lineHeight: 'var(--leading-relaxed, 1.625)',
 	userSelect: 'none'
 };
+const CODE_LINES_LOOK: StyleLook = { padding: '0', backgroundColor: 'transparent' };
 const WAS_LOOK: StyleLook = { display: 'block', margin: '0 0 0.3em', opacity: '0.75', textDecoration: 'line-through', userSelect: 'none' };
 
 function oldBlocksForm(blocks: readonly PMNode[], className: string, look: StyleLook, id: string, focused: boolean): CanvasWidget {
@@ -64,6 +65,8 @@ function oldBlocksForm(blocks: readonly PMNode[], className: string, look: Style
 			setLook(holder, { ...look, backgroundColor: suggestionTint('old', focused) });
 			holder.setAttribute('data-comment', id);
 			holder.appendChild(ctx.serializeFragment(Fragment.from([...blocks]), false));
+			// a code block's lines, which its toDOM wraps as inline code
+			for (const code of holder.querySelectorAll('pre > code')) setLook(code, CODE_LINES_LOOK);
 			return holder;
 		}
 	};

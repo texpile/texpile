@@ -102,8 +102,8 @@ export function createCanvasExtras(parts: CanvasExtrasParts): CanvasExtras {
 		},
 		nodeText: (pos) => nodeText(queries, pos),
 		rangeClientRects: (from, to, reach = 'text') => parts.geometry().rangeRects(from, to, reach).map(clientRect),
-		rangeTop(pos) {
-			const { y, estimated } = parts.geometry().rangeTop(pos);
+		rangeTop(pos, affinity) {
+			const { y, estimated } = parts.geometry().rangeTop(pos, affinity);
 			return { top: clientRect({ x: 0, y, width: 0, height: 0 }).top, estimated };
 		},
 		columnWidths(tablePos) {
