@@ -3,16 +3,15 @@ import type { Node as PMNode } from 'prosemirror-model';
 import type { VisualView } from '../../contracts/viewTypes';
 import { runDomHandlers } from '../../view/domEvents';
 import { startDrag } from './dragStart';
+import { DragAutoscroll } from './dragAutoscroll';
 import { DropIndicator, dropBarAt } from './dropIndicator';
 import { dropPosAt, dropSlice } from './dropSlice';
 
 export type DragSourceHost = {
 	/** what the current press may drag */
 	dragSource(): { node: PMNode; pos: number } | 'range' | null;
-	/** the browser took over the press */
-	startNativeDrag(): void;
-	/** the press is over: its element is no longer draggable */
-	endDrag(): void;
+	/** the drag took over the press */
+	startDrag(): void;
 };
 
 const TYPES = ['dragstart', 'dragend', 'dragenter', 'dragover', 'dragleave', 'drop'] as const;
@@ -20,14 +19,24 @@ const DRAG_END_DELAY = 50;
 
 export class DragDropListeners {
 	private readonly indicator: DropIndicator;
+	private readonly autoscroll: DragAutoscroll;
 
 	constructor(
 		private readonly view: VisualView,
 		private readonly dom: HTMLElement,
-		private readonly source: DragSourceHost
+		private readonly source: DragSourceHost,
+		private readonly scroller: () => HTMLElement
 	) {
 		this.indicator = new DropIndicator(dom.ownerDocument);
+		this.autoscroll = new DragAutoscroll(dom.ownerDocument, scroller, (point) => this.showDropAt(point));
 		for (const type of TYPES) dom.addEventListener(type, this.listener, true);
+	}
+
+	/** a drag the canvas runs itself (pointerDrag.ts) */
+	play(event: DragEvent): void {
+		this.listener(event);
+		if (event.type === 'dragover') this.autoscroll.update({ x: event.clientX, y: event.clientY });
+		else if (event.type === 'drop' || event.type === 'dragend') this.autoscroll.stop();
 	}
 
 	private readonly listener = (event: Event): void => {
@@ -56,7 +65,7 @@ export class DragDropListeners {
 
 	private dragStart(event: DragEvent): void {
 		const source = this.source.dragSource();
-		this.source.startNativeDrag();
+		this.source.startDrag();
 		if (source) this.view.dragging = startDrag(this.view, event, source);
 		else event.preventDefault();
 	}
@@ -65,7 +74,6 @@ export class DragDropListeners {
 		const { view } = this;
 		const dragging = view.dragging;
 		this.indicator.hide();
-		this.source.endDrag();
 		setTimeout(() => {
 			if (view.dragging === dragging) view.dragging = null;
 		}, DRAG_END_DELAY);
@@ -74,7 +82,14 @@ export class DragDropListeners {
 	private dragOver(event: DragEvent): void {
 		if (!this.view.editable) return;
 		event.preventDefault();
-		const at = dropPosAt(this.view, { x: event.clientX, y: event.clientY });
+		this.autoscroll.follow();
+		this.showDropAt({ x: event.clientX, y: event.clientY });
+	}
+
+	// a point past the pane, while it scrolls, shows the drop at the edge
+	private showDropAt(point: { x: number; y: number }): void {
+		const box = this.scroller().getBoundingClientRect();
+		const at = dropPosAt(this.view, { x: point.x, y: Math.min(Math.max(point.y, box.top), box.bottom - 1) });
 		const slice = at === null ? null : (this.view.dragging?.slice ?? null);
 		const refused = this.dom.ownerDocument.documentElement.classList.contains('pm-drop-refused');
 		this.indicator.show(at === null || refused ? null : dropBarAt(this.view, at, slice));
@@ -88,12 +103,12 @@ export class DragDropListeners {
 			if (at !== null) dropSlice(view, event, view.dragging, at);
 		} finally {
 			view.dragging = null;
-			this.source.endDrag();
 		}
 	}
 
 	destroy(): void {
 		for (const type of TYPES) this.dom.removeEventListener(type, this.listener, true);
+		this.autoscroll.stop();
 		this.indicator.hide();
 	}
 }

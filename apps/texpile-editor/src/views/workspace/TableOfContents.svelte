@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { motionMs } from '$lib/motion';
 	import { tip } from '$lib/components/tooltip.svelte';
 	import {
 		tocStore,
@@ -13,7 +14,7 @@
 	import { TextSelection } from 'prosemirror-state';
 	import { glideSourceTo, glideVisualTo } from '$lib/editor/visual/extensions/tableofcontents/tocGlide';
 	import { m } from '$lib/paraglide/messages';
-	import { ChevronDown, ChevronRight } from '@lucide/svelte';
+	import { ChevronRight } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import {
@@ -59,7 +60,6 @@
 	let rows = $state<HTMLButtonElement[]>([]);
 	// rows slide open and shut. The scroll waits the slide out: before then it aims at where the row sat while the
 	// rows above it were still opening
-	const SLIDE_MS = 150;
 	// a long outline glides to the caret's row as it moves, unless the reader asked the system for less motion. Drawn
 	// anew (the sidebar shut and opened again) it is at that row at once
 	let scrolledTo: number | null = null;
@@ -72,7 +72,7 @@
 		const settled = setTimeout(() => {
 			const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 			row.scrollIntoView?.({ block: 'nearest', behavior });
-		}, SLIDE_MS);
+		}, motionMs());
 		return () => clearTimeout(settled);
 	});
 
@@ -127,7 +127,6 @@
 </script>
 
 <nav class="text-sm">
-	<div class="text-faint mb-2 text-xs font-semibold tracking-wide uppercase">{m.toc_heading()}</div>
 	{#if items.length === 0}
 		<p class="text-faint text-xs">{emptyText}</p>
 	{:else}
@@ -137,7 +136,7 @@
 				{#if visible[i]}
 					<!-- the chevron's slot is kept on every row, so a heading's text lines up whether it folds or not -->
 					<div
-						transition:slide={{ duration: SLIDE_MS }}
+						transition:slide={{ duration: motionMs() }}
 						class="hover:preset-tonal rounded-base flex w-full max-w-full items-center transition-colors {item.kind ? 'opacity-80' : ''}"
 						class:bg-primary-tint={i === active}
 						style="padding-left: {(Math.max(1, item.level) - 1) * 0.7}rem"
@@ -150,7 +149,11 @@
 								aria-label={item.text}
 								onclick={() => toggle(keys[i])}
 							>
-								{#if foldedNow.has(keys[i])}<ChevronRight class="size-3.5" />{:else}<ChevronDown class="size-3.5" />{/if}
+								<ChevronRight
+									class="size-3.5 transition-transform duration-(--motion-normal) ease-(--motion-ease) {foldedNow.has(keys[i])
+										? ''
+										: 'rotate-90'}"
+								/>
 							</button>
 						{:else}
 							<span class="size-4 shrink-0"></span>

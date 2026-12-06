@@ -25,6 +25,7 @@ const DEFAULT_SETTINGS = {
 	checkForUpdates: true,
 	uiZoom: 1, // whole-window zoom factor (webContents.setZoomFactor); the View menu adjusts it
 	transparentWindow: false, // the window's grounds let the blurred desktop through (windowGlass.ts)
+	scratchPad: true, // the Scratch pad section under Contents
 	mathPreview: true, // live math preview tooltip in source mode
 	globalSnippets: true, // load the snippets.json in the data folder
 	autoFraction: false, // in source math, a/ becomes \frac{a}{}
@@ -32,10 +33,12 @@ const DEFAULT_SETTINGS = {
 	matrixKeys: false, // in source matrices, Tab adds a column and Shift+Enter a row
 	sourceLineWrap: true, // soft-wrap long lines in Source mode
 	visualJustify: true, // paragraphs in the visual editor fill the column edge to edge
-	visualHyphenate: true, // long words may split at line ends in justified text
+	visualHyphenate: false, // long words may split at line ends in justified text
 	textFont: '', // family of the visual editor's text; '' follows the theme
 	smartPaste: true, // formatting, tables and Markdown from other apps come in converted on paste
 	typstPreviewFollow: false,
+	latexindentArgs: '', // added before the file when Format Document runs latexindent
+	tinymistSettings: '', // a JSON object of tinymist server settings
 	editorKeymap: 'default', // modal keybindings for the source editor: 'default' | 'vim' | 'emacs'
 	foldOnOpen: 'off', // what the source editor folds when a file first opens: 'off' | 'floats' | 'equations' | 'environments' | 'everything'
 	uiLocale: 'en', // UI display language, not the LaTeX document language. Overridden per-read by
@@ -60,6 +63,7 @@ const DEFAULT_SETTINGS = {
 	proofreadAddTerms: true, // names and field terms the model recognizes go into the dictionary
 	mathFromWords: true, // a phrase typed in the math search goes to the agent
 	openFolders: [] as string[], // folders open across windows; maintained here for session restore
+	windowBounds: null as null | { x: number; y: number; width: number; height: number; maximized: boolean }, // the last window closed
 	toolDirs: [] as string[], // searched before PATH by every program Texpile starts; see shell/toolDirs.ts
 	checkForNewVersions: true, // fetch co-authors' versions every few minutes while focused (renderer scmAutoCheck)
 	localHistory: true // keep a copy of each file as it is saved (localHistory.ts); the renderer asks before each save

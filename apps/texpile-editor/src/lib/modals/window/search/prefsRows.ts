@@ -16,6 +16,7 @@ const SECTIONS = {
 	visual: () => m.prefs_group_visual(),
 	completion: () => m.prefs_group_completion(),
 	checks: () => m.prefs_group_checks(),
+	format: () => m.wsview_format_modal_title(),
 	folderChecks: () => m.prefs_checks_this_folder(),
 	packages: () => m.prefs_group_packages(),
 	spellFolder: () => m.prefs_spell_this_folder(),
@@ -65,6 +66,7 @@ const STATIC_ROWS = [
 	{ id: 'custom-themes', tab: 'appearance', label: () => m.prefs_custom_themes(), note: () => m.prefs_custom_themes_note() },
 	{ id: 'text-font', tab: 'appearance', label: () => m.prefs_text_font(), note: () => m.prefs_text_font_note() },
 	{ id: 'window-transparency', tab: 'appearance', label: () => m.prefs_window_transparency() },
+	{ id: 'scratch-pad', tab: 'appearance', label: () => m.prefs_scratch_pad(), note: () => m.prefs_scratch_pad_note() },
 	{ id: 'ui-language', tab: 'appearance', label: () => m.prefs_language() },
 
 	{ id: 'comment-pill', tab: 'editor', label: () => m.prefs_comment_pill(), note: () => m.prefs_comment_pill_note() },
@@ -168,11 +170,15 @@ const STATIC_ROWS = [
 	},
 
 	{
-		id: 'typst-preview-follow',
-		tab: 'typst',
-		label: () => m.prefs_typst_preview_follow(),
-		note: () => m.prefs_typst_preview_follow_note()
+		id: 'latexindent-args',
+		tab: 'latex',
+		section: 'format',
+		label: () => m.prefs_latexindent_args(),
+		note: () => m.prefs_latexindent_args_note(),
+		shown: isDesktop
 	},
+
+	{ id: 'tinymist-settings', tab: 'typst', label: () => m.prefs_tinymist_settings(), note: () => m.prefs_tinymist_settings_note() },
 
 	{ id: 'snippets-folder', tab: 'snippets', label: () => m.prefs_snippets_project(), note: () => m.prefs_snippets_project_note() },
 	{ id: 'snippets-global', tab: 'snippets', label: () => m.prefs_snippets_global(), note: () => m.prefs_snippets_global_note() },

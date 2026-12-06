@@ -1,4 +1,4 @@
-import type { SyncBox } from '$lib/workspace/synctex';
+import type { ForwardResult } from '$lib/workspace/synctex';
 
 // bp from the page's top left
 export type PageRegion = { page: number; x: number; y: number; w: number; h: number };
@@ -13,7 +13,8 @@ function lineAt(text: string, offset: number): number {
 	return text.slice(0, offset).split('\n').length;
 }
 
-export function regionFromBoxes(boxes: readonly SyncBox[], pad = REGION_PAD): PageRegion | null {
+export function regionFromBoxes(found: readonly ForwardResult[], pad = REGION_PAD): PageRegion | null {
+	const boxes = found.filter((b) => b.ok);
 	const page = boxes[0]?.page;
 	if (page === undefined) return null;
 	let left = Infinity;
@@ -22,12 +23,10 @@ export function regionFromBoxes(boxes: readonly SyncBox[], pad = REGION_PAD): Pa
 	let bottom = -Infinity;
 	for (const b of boxes) {
 		if (b.page !== page) continue;
-		const x = b.bl ?? b.x;
-		const baseline = b.bv ?? b.y;
-		left = Math.min(left, x);
-		right = Math.max(right, x + b.W);
-		top = Math.min(top, baseline - b.H);
-		bottom = Math.max(bottom, baseline);
+		left = Math.min(left, b.h);
+		right = Math.max(right, b.h + b.width);
+		top = Math.min(top, b.v - b.height);
+		bottom = Math.max(bottom, b.v);
 	}
 	if (![left, top, right, bottom].every(Number.isFinite) || right <= left || bottom <= top) return null;
 	return { page, x: left - pad, y: top - pad, w: right - left + 2 * pad, h: bottom - top + 2 * pad };

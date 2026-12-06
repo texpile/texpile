@@ -5,6 +5,7 @@ import { imageBridge } from './images/imagePreload';
 import './preloadSnippets';
 import './preloadTexLive';
 import './preloadKeybindings';
+import './preloadScratchPad';
 import './preloadThemes';
 
 // main pushes open-path/open-folder on did-finish-load, which can beat the renderer's

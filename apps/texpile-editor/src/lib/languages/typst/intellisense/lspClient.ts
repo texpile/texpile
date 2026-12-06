@@ -18,6 +18,7 @@ import { mainFile } from '$lib/workspace/workspaceStore';
 import { applyTextEdits, type LspTextEdit } from './textEdits';
 import { normalizeCompletionJson } from './completion/completionNormalize';
 import { TypstWorkspace } from './typstWorkspace';
+import { allTinymistSettings, pushTinymistSettings, setExportOutputPath, tinymistIndent } from './tinymistSettings';
 
 // @codemirror/lsp-client caps its SIGNATURE tooltips but not its hover tooltips, and tinymist's
 // hover for a builtin is the function's whole documentation page - unconstrained, that renders
@@ -101,7 +102,7 @@ function withInitializationOptions(message: string): string {
 	if (!message.includes('"initialize"')) return message;
 	const msg = JSON.parse(message) as { method?: string; params?: Record<string, unknown> };
 	if (msg.method !== 'initialize') return message;
-	return JSON.stringify({ ...msg, params: { ...msg.params, initializationOptions: serverSettings } });
+	return JSON.stringify({ ...msg, params: { ...msg.params, initializationOptions: allTinymistSettings() } });
 }
 
 type Session = {
@@ -177,40 +178,21 @@ function retryUnstartedSession(): void {
 	});
 }
 
-// the folders in Preferences moved PATH: the running server is the old pick, the next start is the new one.
+// the folders in Preferences moved PATH, or the tinymist settings changed: the running server is the old one, the next
+// start is the new one. A pushed font or root setting rebuilt tinymist's project and the preview stopped updating.
 // at module level on purpose: created inside an editor effect it went away with that effect
-let seenDirs = settings.current.toolDirs;
+let seenServer = `${settings.current.toolDirs}\n${settings.current.tinymistSettings}`;
 observe(
-	() => settings.current.toolDirs,
-	(dirs) => {
-		if (dirs === seenDirs) return;
-		seenDirs = dirs;
+	() => `${settings.current.toolDirs}\n${settings.current.tinymistSettings}`,
+	(server) => {
+		if (server === seenServer) return;
+		seenServer = server;
 		if (!session) return;
 		dropSession();
 		bridge()?.stopLsp();
 		typstServerGen.current += 1;
 	}
 );
-
-/**
- * Texpile's tinymist settings, sent WHOLE on every push.
- *
- * tinymist does not merge a didChangeConfiguration into what it has: every key a push leaves out
- * goes back to its default (config.rs, `update_by_map`). A push of the export path alone turned the
- * formatter off, and one of the formatter alone forgot the export path - so every push goes through
- * pushSettings, with all of them.
- */
-const serverSettings: {
-	/** tinymist ships with the formatter disabled; typstyle is the one its VS Code extension binds */
-	formatterMode: 'typstyle';
-	// no lint: in tinymist 0.15 its jobs deadlock the thread pool and compiles stop until a restart (issue 166)
-	/** where an export writes; set per export (see typstClientForExport) */
-	outputPath?: string;
-} = { formatterMode: 'typstyle' };
-
-function pushSettings(client: LSPClient): void {
-	client.notification('workspace/didChangeConfiguration', { settings: serverSettings });
-}
 
 /**
  * Make the folder's main file tinymist's entry, whichever file is open.
@@ -356,7 +338,7 @@ export async function formatTypstDocument(root: string | null, file: string, tex
 		// worded as main words a missing program, so Format offers the install rather than an error
 		if (!client) throw new Error((await tinymistResolved()) ? 'tinymist is not available' : 'tinymist was not found on PATH.');
 		await client.initializing;
-		pushSettings(client);
+		pushTinymistSettings(client);
 		const uri = fileUri(file);
 		// the server formats its own copy of the document, so a copy no source editor keeps in step is given the text first
 		const workspace = workspaceOf(client);
@@ -368,7 +350,7 @@ export async function formatTypstDocument(root: string | null, file: string, tex
 			const edits = await client.request<
 				{ textDocument: { uri: string }; options: { tabSize: number; insertSpaces: boolean } },
 				LspTextEdit[] | null
-			>('textDocument/formatting', { textDocument: { uri }, options: { tabSize: 2, insertSpaces: true } });
+			>('textDocument/formatting', { textDocument: { uri }, options: { tabSize: tinymistIndent(), insertSpaces: true } });
 			// null/empty means "already formatted", which is a success, not a failure
 			if (!Array.isArray(edits) || edits.length === 0) return text;
 			return applyTextEdits(text, edits);
@@ -446,8 +428,8 @@ export async function renameTypstSymbol(
 export async function typstClientForExport(root: string | null, outputPath: string): Promise<LSPClient | null> {
 	const client = await typstClient(root);
 	if (!client) return null;
-	serverSettings.outputPath = outputPath;
-	pushSettings(client);
+	setExportOutputPath(outputPath);
+	pushTinymistSettings(client);
 	client.sync(); // the last keystrokes may still be waiting on a sync debounce
 	return client;
 }

@@ -131,6 +131,7 @@ class Count {
 			else if (event.type === 'form') this.reform(event.counter, event.form);
 			else if (event.type === 'within') this.rewithin(event.change);
 			else if (event.type === 'hidden') this.counters[event.counter].sure = false;
+			else if (event.type === 'step') this.next(event.counter);
 			else this.number(event.item);
 		}
 	}
@@ -269,7 +270,11 @@ class Count {
 	}
 
 	private number(item: Item): void {
-		if (item.kind === 'heading') return this.heading(item);
+		if (item.kind === 'heading') {
+			this.heading(item);
+			const label = typeof item.node.attrs.label === 'string' ? item.node.attrs.label : null;
+			return this.note(label, this.current?.number ?? null, this.current?.kind ?? '');
+		}
 		if (item.kind === 'equation') {
 			const numbers = this.equation(item);
 			if (numbers.length) this.show(item.pos, numbers);

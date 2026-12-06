@@ -65,3 +65,60 @@ export function textHeadToward(view: VisualView, $anchor: ResolvedPos, $head: Re
 	}
 	return $head;
 }
+
+/** the text places either side of a node a drag selects whole: a block's are the text before and after it */
+export function wholeNodeEnds(doc: PMNode, from: number, to: number): { from: number; to: number } {
+	const $from = doc.resolve(from);
+	if ($from.parent.inlineContent) return { from, to };
+	const before = Selection.findFrom($from, -1, true)?.$head.pos ?? from;
+	const after = Selection.findFrom(doc.resolve(to), 1, true)?.$head.pos ?? to;
+	return { from: before, to: after };
+}
+
+function textAt(doc: PMNode, pos: number, dir: -1 | 1): number | null {
+	return Selection.findFrom(doc.resolve(pos), dir, true)?.$head.pos ?? null;
+}
+
+function tableDepth($pos: ResolvedPos): number | null {
+	for (let depth = $pos.depth; depth > 0; depth--) {
+		if ($pos.node(depth).type.spec.tableRole !== 'table') continue;
+		return depth > 1 && $pos.node(depth - 1).type.name === 'table_wrapper' ? depth - 1 : depth;
+	}
+	return null;
+}
+
+/** the text place beside a table, past any table right next to it; the table's own first or last where there is none */
+function textBeside(doc: PMNode, edge: number, dir: -1 | 1): number | null {
+	const found = textAt(doc, edge, dir);
+	if (found === null) return null;
+	const $found = doc.resolve(found);
+	const depth = tableDepth($found);
+	if (depth === null) return found;
+	return textBeside(doc, dir < 0 ? $found.before(depth) : $found.after(depth), dir) ?? found;
+}
+
+/** the table around a place, caption too: its node's edges and the text places either side of it */
+function tableAround(doc: PMNode, pos: number): { start: number; end: number; from: number; to: number } | null {
+	const $pos = doc.resolve(pos);
+	const depth = tableDepth($pos);
+	if (depth === null) return null;
+	const start = $pos.before(depth);
+	const end = $pos.after(depth);
+	const from = textBeside(doc, start, -1) ?? textAt(doc, start, 1) ?? pos;
+	const to = textBeside(doc, end, 1) ?? textAt(doc, end, -1) ?? pos;
+	return { start, end, from, to };
+}
+
+/** a drag from a cell to past its table: the table whole, which the drag goes on from */
+export function tableLeftBy(doc: PMNode, anchor: number, head: number): { from: number; to: number } | null {
+	const table = tableAround(doc, anchor);
+	if (!table || (head >= table.start && head <= table.end)) return null;
+	return { from: table.from, to: table.to };
+}
+
+/** a drag from outside a table that reaches into it takes the whole table, so a delete never leaves part of one */
+export function pastReachedTable(doc: PMNode, anchor: number, head: CaretPlace): CaretPlace {
+	const table = tableAround(doc, head.pos);
+	if (!table || (anchor >= table.start && anchor <= table.end)) return head;
+	return { pos: head.pos > anchor ? table.to : table.from, affinity: 1 };
+}

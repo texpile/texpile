@@ -29,6 +29,7 @@ import { registerNativeAppearanceIpc } from './nativeAppearance';
 import { registerSurfacesIpc } from './ipc/surfacesIpc';
 import { registerClipboardIpc } from './ipc/clipboardIpc';
 import { registerKeybindingsIpc } from './ipc/keybindingsIpc';
+import { registerScratchPadIpc } from './ipc/scratchPadIpc';
 import { registerThemesIpc } from './themes/themesIpc';
 import { registerDeferredIpc, registerDeferredReadyIpc, shutdownDeferred } from './ipc/deferredIpc';
 import { registerWindowChrome } from './windowChrome';
@@ -56,6 +57,7 @@ registerNativeAppearanceIpc();
 registerSurfacesIpc();
 registerClipboardIpc();
 registerKeybindingsIpc();
+registerScratchPadIpc();
 registerThemesIpc();
 
 // .tex handed over by the OS before any window exists; consumed at whenReady

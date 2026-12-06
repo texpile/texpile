@@ -48,7 +48,7 @@ function sideDecorations(doc: PMNode): DecorationSet {
 			const side = sideOf(spec[map.colCount(at)]);
 			if (!side) continue;
 			const from = pos + 1 + at;
-			const edges: TableRuleSpec = { edgeTop: null, edgeBottom: null, edgeLeft: false, edgeRight: false, edgeAlign: side };
+			const edges: TableRuleSpec = { edgeTop: null, edgeBottom: null, edgeLeft: null, edgeRight: null, edgeAlign: side };
 			out.push(Decoration.node(from, from + table.nodeAt(at)!.nodeSize, {}, edges));
 		}
 		return false;

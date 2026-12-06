@@ -1,6 +1,5 @@
-import { FIG_CAP_SLOT, FIG_LAB_SLOT } from '$lib/languages/latex/visual/core/document';
+import { buildIncludegraphics, FIG_CAP_SLOT, FIG_LAB_SLOT } from '$lib/languages/latex/visual/core/document';
 import type { Node } from 'prosemirror-model';
-import { buildIncludegraphics } from './includegraphics';
 import { floatCaptionOf, type Render } from './floatCaption';
 import { PANEL_SLOTS, panelBox } from '../import/figureGroupTree';
 import { PICTURE_SLOT } from '../import/pictureFloatTree';

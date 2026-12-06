@@ -11,7 +11,6 @@
 	import { DEFAULT_FIGURE_FRACTION, FIGURE_SIZE_STEP } from './figureDefaults';
 	import { labelTaken } from '$lib/editor/visual/labelTaken';
 	import { announceLabelRenamed, repointRefs } from '$lib/editor/visual/repointRefs';
-	import { templateFeaturesStore } from '$lib/stores/editorStore';
 	import { m } from '$lib/paraglide/messages';
 
 	type Props = {
@@ -26,10 +25,7 @@
 	let { node, view, getPos, dialect, measure }: Props = $props();
 	// markdown has no width or figure-numbering syntax to write back, so those controls hide
 	const latexControls = $derived(dialect === 'latex');
-
-	// figure* spanning both columns is a LaTeX two-column-template feature; markdown has no
-	// counterpart, and templateFeatures is never populated for an md doc anyway
-	const columnSpanningEnabled = $derived(latexControls && (templateFeaturesStore.current?.columnSpanningFigures ?? false));
+	const figure = $derived(node.type.name !== 'inline_image');
 
 	let showAdvanced = $state(false);
 	// first-paint snapshot by design: the $effect below re-syncs on node changes
@@ -38,7 +34,6 @@
 	let labelInput = $state(initialAttrs.label || '');
 	let numberedInput = $state(initialAttrs.numbered !== false);
 	let showCaptionInput = $state(initialAttrs.showCaption !== false);
-	let spanningInput = $state(initialAttrs.spanning === true);
 
 	let originalTexpileLabel = $derived(node.attrs.label || '');
 
@@ -47,7 +42,6 @@
 		labelInput = node.attrs.label || '';
 		numberedInput = node.attrs.numbered !== false;
 		showCaptionInput = node.attrs.showCaption !== false;
-		spanningInput = node.attrs.spanning === true;
 	});
 
 	function isTexpileManagedLabel(label: string | null): boolean {
@@ -194,28 +188,30 @@
 		</div>
 	{/if}
 
-	<div class="settings-row flex items-center justify-between">
-		<div class="flex items-center gap-2">
-			<span class="text-sm">{m.imageoverlay_show_caption_label()}</span>
-			<button type="button" class="inline-flex items-center" use:tip={m.imageoverlay_show_caption_tooltip()}>
-				<Info class="text-muted h-3.5 w-3.5" />
+	{#if figure}
+		<div class="settings-row flex items-center justify-between">
+			<div class="flex items-center gap-2">
+				<span class="text-sm">{m.imageoverlay_show_caption_label()}</span>
+				<button type="button" class="inline-flex items-center" use:tip={m.imageoverlay_show_caption_tooltip()}>
+					<Info class="text-muted h-3.5 w-3.5" />
+				</button>
+			</div>
+			<button
+				type="button"
+				class="toggle-button {showCaptionInput ? 'active' : ''}"
+				aria-label={m.imageoverlay_show_caption_aria()}
+				aria-pressed={showCaptionInput}
+				onclick={() => {
+					showCaptionInput = !showCaptionInput;
+					updateAttrs({ showCaption: showCaptionInput });
+				}}
+			>
+				<span class="toggle-thumb"></span>
 			</button>
 		</div>
-		<button
-			type="button"
-			class="toggle-button {showCaptionInput ? 'active' : ''}"
-			aria-label={m.imageoverlay_show_caption_aria()}
-			aria-pressed={showCaptionInput}
-			onclick={() => {
-				showCaptionInput = !showCaptionInput;
-				updateAttrs({ showCaption: showCaptionInput });
-			}}
-		>
-			<span class="toggle-thumb"></span>
-		</button>
-	</div>
+	{/if}
 
-	{#if latexControls}
+	{#if latexControls && figure}
 		<div class="settings-row flex items-center justify-between">
 			<div class="flex items-center gap-2">
 				<span class="text-sm">{m.imageoverlay_numbered_label()}</span>
@@ -238,34 +234,11 @@
 		</div>
 	{/if}
 
-	{#if columnSpanningEnabled}
-		<div class="settings-row flex items-center justify-between">
-			<div class="flex items-center gap-2">
-				<span class="text-sm">{m.imageoverlay_span_columns_label()}</span>
-				<button type="button" class="inline-flex items-center" use:tip={m.imageoverlay_span_columns_tooltip()}>
-					<Info class="text-muted h-3.5 w-3.5" />
-				</button>
-			</div>
-			<button
-				type="button"
-				class="toggle-button {spanningInput ? 'active' : ''}"
-				aria-label={m.imageoverlay_span_columns_aria()}
-				aria-pressed={spanningInput}
-				onclick={() => {
-					spanningInput = !spanningInput;
-					updateAttrs({ spanning: spanningInput });
-				}}
-			>
-				<span class="toggle-thumb"></span>
-			</button>
-		</div>
-	{/if}
-
 	<!-- the only thing under Advanced is the label for references, so the whole disclosure is
 	     LaTeX and typst only; gated on the dialect as well as on numbering, so an image carrying
 	     numbered=true (pasted from a tex doc) still can't offer it in markdown. A typst image
 	     offers it numbered or not: labeling a bare #image makes it a figure -->
-	{#if (latexControls && numberedInput) || dialect === 'typst'}
+	{#if (latexControls && figure && numberedInput) || (dialect === 'typst' && figure)}
 		<button
 			type="button"
 			class="btn btn-sm hover:preset-tonal my-3 w-full justify-start gap-2"
@@ -325,7 +298,7 @@
 		border: none;
 		background: var(--color-surface-300);
 		cursor: pointer;
-		transition: background-color 0.2s ease;
+		transition: background-color var(--motion-normal) ease;
 		padding: 0;
 		flex-shrink: 0;
 	}
@@ -342,7 +315,7 @@
 		height: calc(var(--spacing) * 4);
 		border-radius: 50%;
 		background: var(--color-surface-50);
-		transition: transform 0.2s ease;
+		transition: transform var(--motion-normal) ease;
 		box-shadow: 0 1px 3px color-mix(in srgb, var(--color-surface-950) 20%, transparent);
 	}
 

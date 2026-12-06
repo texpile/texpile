@@ -61,22 +61,24 @@ export class WorkspaceNav {
 		});
 	}
 
-	/** the visual caret as a zero-based source line/character, through the source map. Never
-	 *  returns column 0: it resolves to the line's first word end instead, or null. */
-	visualCaretSourcePos(): { line: number; character: number } | null {
+	/** the visual caret as a zero-based source line/character, through the source map */
+	private visualCaretRowCol(): { line: number; character: number; offset: number } | null {
 		const v = editorViewStore.current;
 		if (!v) return null;
 		const off = offsetAtPm(this.d.doc.sourceMap, v.state.selection.head);
 		if (off == null) return null;
-		const source = this.d.doc.texSource;
-		const upto = source.slice(0, Math.min(off, source.length));
-		const nl = upto.lastIndexOf('\n');
-		const character = upto.length - nl - 1;
-		const line = (upto.match(/\n/g) ?? []).length;
-		if (character > 0) return { line, character };
+		const upto = this.d.doc.texSource.slice(0, off);
+		return { line: (upto.match(/\n/g) ?? []).length, character: upto.length - upto.lastIndexOf('\n') - 1, offset: off };
+	}
+
+	/** the visual caret as a zero-based source line/character. Never returns column 0: it resolves
+	 *  to the line's first word end instead, or null. */
+	visualCaretSourcePos(): { line: number; character: number } | null {
+		const at = this.visualCaretRowCol();
+		if (!at || at.character > 0) return at && { line: at.line, character: at.character };
 		// column 0: `off` is the line start, so rescue the jump onto the same line's first word
-		const rescued = firstWordEndOnLine(source, off);
-		return rescued == null ? null : { line, character: rescued };
+		const rescued = firstWordEndOnLine(this.d.doc.texSource, at.offset);
+		return rescued == null ? null : { line: at.line, character: rescued };
 	}
 
 	/**
@@ -193,11 +195,9 @@ export class WorkspaceNav {
 			void this.d.typstSyncForward();
 			return;
 		}
-		// SyncTeX from the visual editor: the PM caret's block-map line feeds the line-based
-		// forward search (SyncTeX is line-granular anyway)
 		if (this.d.modes.mode === 'visual') {
-			const pos = this.visualCaretSourcePos();
-			if (pos) void this.syncTex.forwardToLine(pos.line + 1);
+			const at = this.visualCaretRowCol();
+			if (at) void this.syncTex.forwardToLine(at.line + 1, at.character);
 			return;
 		}
 		void this.syncTex.forwardFromCursor();

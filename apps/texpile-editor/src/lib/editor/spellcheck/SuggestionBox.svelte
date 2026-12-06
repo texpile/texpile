@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { motionMs } from '$lib/motion';
 	import { onWindowOf } from '$lib/childWindows/childWindowRegistry.svelte';
 	import { tip } from '$lib/components/tooltip.svelte';
 	import IconBookText from '@lucide/svelte/icons/book-text';
@@ -224,7 +225,7 @@
 	role="dialog"
 	aria-label={m.harper_suggestion_dialog_aria_label()}
 	tabindex="-1"
-	transition:fly={{ y: 8, duration: 200, easing: quintOut }}
+	transition:fly={{ y: 8, duration: motionMs(), easing: quintOut }}
 	style="transform-origin: top center;"
 >
 	<div class="flex items-center justify-between gap-2">

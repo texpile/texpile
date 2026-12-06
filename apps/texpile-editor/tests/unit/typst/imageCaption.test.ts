@@ -12,7 +12,7 @@ const FIGURE = 'Before.\n\n#figure(\n  image("a.png", width: 60%),\n  caption: [
 function firstImage(doc: Node): { node: Node; pos: number } {
 	let found: { node: Node; pos: number } | null = null;
 	doc.descendants((node, pos) => {
-		if (!found && node.type.name === 'image') found = { node, pos };
+		if (!found && /^(inline_)?image$/.test(node.type.name)) found = { node, pos };
 	});
 	return found!;
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { motionMs } from '$lib/motion';
 	// the editor's find bar, dropped over the pages from the toolbar's search switch, driving the
 	// viewer's text search as you type; Enter and Shift+Enter step, Escape closes
 	import { slide } from 'svelte/transition';
@@ -31,7 +32,7 @@
 
 {#if open}
 	<div
-		transition:slide={{ duration: 180 }}
+		transition:slide={{ duration: motionMs() }}
 		class="pdf-find absolute top-(--find-top,calc(var(--spacing)*3)) right-(--find-right) z-20 max-w-[calc(100%-var(--find-right)-var(--spacing)*3)]"
 	>
 		<FindBar

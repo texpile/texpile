@@ -1,5 +1,9 @@
+import type { SyntaxNode } from '@lezer/common';
 import type { Node } from 'prosemirror-model';
-import type { TreeImport } from '$lib/languages/latex/parser/tree/importCore/treeImport';
+import type { Span, TreeImport } from '$lib/languages/latex/parser/tree/importCore/treeImport';
+import type { Stretch } from '$lib/languages/latex/parser/tree/walk/stretch';
+import type { ConversionContext, PmNode } from '$lib/languages/latex/parser/builders';
+import type { ImportCall } from '$lib/languages/latex/parser/tree/convert/treeCalls';
 import { latexDocumentPlugins } from '../../latexDocumentPlugins';
 import type { LatexCommandImport, LatexDocumentPlugin, LatexEnvironmentImport, LatexMarkSave, LatexNodeSave } from './latexDocumentPlugin';
 
@@ -46,8 +50,28 @@ export function readByPlugin(name: string): boolean {
 
 const blockers = latexDocumentPlugins.flatMap((p) => (p.import?.blocks ? [p.import.blocks] : []));
 
-export function blockByPlugin(name: string, im: TreeImport): boolean {
-	return blockers.some((blocks) => blocks(name, im));
+export function blockByPlugin(call: ImportCall, im: TreeImport): boolean {
+	return blockers.some((blocks) => blocks(call.name, im, call));
+}
+
+const boxers = latexDocumentPlugins.flatMap((p) => (p.import?.boxes ? [p.import.boxes] : []));
+
+export function boxBlocks(im: TreeImport, outer: Span, inner: Stretch, ctx: ConversionContext): PmNode[] | null {
+	for (const boxes of boxers) {
+		const blocks = boxes(im, outer, inner, ctx);
+		if (blocks) return blocks;
+	}
+	return null;
+}
+
+const groupReaders = latexDocumentPlugins.flatMap((p) => (p.import?.groups ? [p.import.groups] : []));
+
+export function groupInlines(im: TreeImport, group: SyntaxNode, ctx: ConversionContext): PmNode[] | null {
+	for (const read of groupReaders) {
+		const nodes = read(im, group, ctx);
+		if (nodes) return nodes;
+	}
+	return null;
 }
 
 const holders = latexDocumentPlugins.flatMap((p) => (p.save?.frameHolds ? [p.save.frameHolds] : []));

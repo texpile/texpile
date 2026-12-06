@@ -38,6 +38,11 @@ describe('typstSourceOutline', () => {
 		]);
 	});
 
+	it('nests a figure under the section it is in', async () => {
+		const src = '= Notes\n== Water\n#figure(rect(), caption: [Pic])\n== Results\n';
+		expect((await typstSourceOutline(src)).map((i) => i.level)).toEqual([1, 2, 3, 2]);
+	});
+
 	it('is empty for a document without headings', async () => {
 		expect(await typstSourceOutline('Just a paragraph.\n')).toEqual([]);
 	});

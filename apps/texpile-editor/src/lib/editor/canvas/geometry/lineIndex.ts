@@ -124,6 +124,7 @@ export function lineStartX(textblock: PlacedTextblock, index: number): number {
 	const line = textblock.lines[index];
 	const positioned = line.fragments.find((fragment) => fragment.kind !== 'hyphen');
 	if (positioned) return positioned.x;
+	if (line.emptyX !== undefined) return line.emptyX;
 	const style = textblock.box.style.layout;
 	const left = style.borderWidth.left + style.padding.left.px;
 	const right = style.borderWidth.right + style.padding.right.px;

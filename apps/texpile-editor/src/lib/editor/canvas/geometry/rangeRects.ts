@@ -40,8 +40,8 @@ function spansOnLine(block: BlockOnModel, line: LineBox, range: RangeQuery, tool
 	return merged;
 }
 
-/** the boxes that clip a textblock's overflow, intersected, block space; null when none does */
-export function clipOf(textblock: PlacedTextblock, top: number): DocRect | null {
+/** the boxes that clip a box's overflow, intersected, block space; null when none does */
+export function clipOf(textblock: PlacedBox, top: number): DocRect | null {
 	let clip: DocRect | null = null;
 	for (let at = textblock.parent; at; at = at.parent) {
 		if (!at.box.clip) continue;

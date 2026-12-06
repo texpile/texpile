@@ -14,6 +14,7 @@ describe('environment look', () => {
 
 	it('draws what it has no head for as a box', () => {
 		expect(environmentLook('center', '', heads)).toEqual({ kind: 'align', align: 'center' });
-		expect(environmentLook('minipage', '{0.5\\textwidth}', heads)).toEqual({ kind: 'box', label: 'minipage' });
+		expect(environmentLook('mynote', '', heads)).toEqual({ kind: 'box', label: 'mynote' });
+		expect(environmentLook('minipage', '{0.5\\textwidth}', heads)).toEqual({ kind: 'layout', align: 'left', width: '50%' });
 	});
 });

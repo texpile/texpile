@@ -64,7 +64,10 @@
 			/>
 		{:else if u.phase === 'downloading'}
 			<div class="bg-surface-200-800 mb-2 h-2 w-full overflow-hidden rounded-full">
-				<div class="bg-primary-500 h-full rounded-full transition-[width] duration-300" style="width: {Math.max(2, u.percent)}%"></div>
+				<div
+					class="bg-primary-500 h-full rounded-full transition-[width] duration-(--motion-slow)"
+					style="width: {Math.max(2, u.percent)}%"
+				></div>
 			</div>
 			<p class="text-muted mb-4 text-sm">
 				{#if u.total > 0}

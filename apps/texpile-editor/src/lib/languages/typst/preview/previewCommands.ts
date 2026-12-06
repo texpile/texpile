@@ -133,7 +133,7 @@ export async function startTypstPreview(root: string | null, file: string): Prom
  * server computes edits against ITS copy, and applying them to anything else would splice at the
  * wrong offsets. The caller gates this to a live source editor, whose LSP binding keeps the two
  * identical via didChange. formatterMode rides ahead with the rest of the server settings (see
- * pushSettings) - tinymist ships with the formatter disabled, and this is the one switch that
+ * pushTinymistSettings) - tinymist ships with the formatter disabled, and this is the one switch that
  * turns it on. Idempotent, so pushing it per call costs nothing.
  *
  * Returns the formatted document; errors propagate (the caller shows them - a formatter the user

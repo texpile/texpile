@@ -23,7 +23,7 @@ import {
 } from '$lib/languages/latex/intellisense/packages/loadedPackages';
 import { documentHyphenationLanguage } from '$lib/editor/canvas/layout/linebreak/documentHyphenationLanguage';
 import { crossRefNamesFromPreamble } from '$lib/languages/latex/visual/core/references/crossRefNames';
-import { environmentHeadsFor } from '$lib/languages/latex/visual/extensions/environment/environmentHeads';
+import { environmentHeadsFor, environmentNamesIn } from '$lib/languages/latex/visual/extensions/environment/environmentHeads';
 import type { InsertSource } from '$lib/workspace/document/menuOffers/fileInserts';
 import { bibliographyName } from '$lib/languages/latex/visual/extensions/bibliography/bibliographyName';
 import type { MacroDef } from '$lib/editor/source/extensions/math-preview/macroScan';
@@ -153,6 +153,8 @@ export class DocumentBuffer {
 	/** the editor's current body doc; needed to re-serialize when an inline preamble-frontmatter
 	 * field rewrites the preamble without touching the body */
 	lastDoc = $state<PMNode | null>(null);
+	/** the environments the printed heads were read for */
+	private headNames = new Set<string>();
 	/** the text `lastDoc` serializes to; null once the text moved on without it */
 	lastDocSource = $state.raw<string | null>(null);
 	/** where every run and block of `lastDoc` sits in texSource; empty until a parse has landed */
@@ -404,7 +406,8 @@ export class DocumentBuffer {
 		const preamble = this.docMeta?.preamble;
 		if (preamble == null) return;
 		const loaded = filePackagesNow(preamble);
-		templateFeaturesStore.current = { ...templateFeaturesStore.current, ...packageFeatures(preamble, loaded) };
+		const typst = this.kind === 'typ' ? this.texSource : null;
+		templateFeaturesStore.current = { ...templateFeaturesStore.current, ...packageFeatures(preamble, loaded, typst) };
 		if (!loaded) void filePackages(preamble).then(() => this.narrowMenus());
 	}
 
@@ -424,16 +427,12 @@ export class DocumentBuffer {
 
 	private headEnvironments(): void {
 		const preamble = this.docMeta?.preamble;
-		const doc = this.visualDoc;
+		const doc = this.lastDoc ?? this.visualDoc;
 		if (preamble == null || !doc) return;
-		const names = new Set<string>();
-		doc.descendants((node) => void (node.type.name === 'environment' && names.add(String(node.attrs.name))));
+		this.headNames = environmentNamesIn(doc);
 		const loaded = documentPackagesNow(preamble);
-		const heads = environmentHeadsFor(
-			(this.deps.projectMacros?.() ?? '') + preamble,
-			names,
-			loaded && !isDegraded(loaded) ? loaded : undefined
-		);
+		const usable = loaded && !isDegraded(loaded) ? loaded : undefined;
+		const heads = environmentHeadsFor((this.deps.projectMacros?.() ?? '') + preamble, this.headNames, usable);
 		templateFeaturesStore.current = { ...templateFeaturesStore.current, environmentHeads: heads };
 		if (!loaded) void documentPackages(preamble).then(() => this.headEnvironments());
 	}
@@ -448,6 +447,8 @@ export class DocumentBuffer {
 		this.write(text, before);
 		this.sourceMap = map;
 		this.lastDocSource = text;
+		// an environment inserted in the editor (a proof) takes its printed head as one read from the file does
+		if ([...environmentNamesIn(doc)].some((name) => !this.headNames.has(name))) this.headEnvironments();
 		// nodeviews settling on load (or an edit undone back to the saved bytes) fire a docChanged
 		// transaction that serializes right back to disk: that isn't an unsaved change, and the
 		// writer leaves a text equal to disk alone

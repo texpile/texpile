@@ -129,6 +129,7 @@ describe('a rename, saved', () => {
 		const tr = state.tr;
 		state.doc.descendants((n, pos) => {
 			if (n.type.name === 'label' && n.attrs.name === from) tr.setNodeMarkup(pos, null, { ...n.attrs, name: to });
+			else if (n.attrs.label === from) tr.setNodeMarkup(pos, null, { ...n.attrs, label: to });
 		});
 		repointRefs(tr, state.doc, from, to);
 		return serializeLatexFile(parsed, state.apply(tr).doc);
@@ -141,7 +142,7 @@ describe('a rename, saved', () => {
 		expect(await saved(src, 'fig:a', 'fig:b')).toBe(src.replaceAll('fig:a', 'fig:b'));
 	});
 
-	it('keeps the line break after a label chip that starts a paragraph', async () => {
+	it("keeps the line break after a heading's label", async () => {
 		const src = doc('\\section{Introduction}\\label{sec:a}', 'The first line,', 'and a second.', '', 'Next.');
 		expect(await saved(src, 'sec:a', 'sec:b')).toBe(src.replace('sec:a', 'sec:b'));
 	});

@@ -1,3 +1,4 @@
+import { motionMs } from '$lib/motion';
 import type { EditorView, Panel, ViewUpdate } from '@codemirror/view';
 import { flushSync, mount, unmount } from 'svelte';
 import {
@@ -138,7 +139,6 @@ class TexpileSearchPanel implements Panel {
 }
 
 /** drop-in for `search()`, with the shared find bar as its panel */
-const CLOSE_MS = 180; // the visual editor's bar slides for 180ms; the panel matches it both ways
 
 /** slides the panel out, then lets CodeMirror remove it */
 export function closeSearchPanelAnimated(view: EditorView): boolean {
@@ -146,7 +146,7 @@ export function closeSearchPanelAnimated(view: EditorView): boolean {
 	const panel = view.dom.querySelector('.cm-panels-top');
 	if (!panel || panel.classList.contains('closing')) return true;
 	panel.classList.add('closing');
-	setTimeout(() => closeSearchPanel(view), CLOSE_MS);
+	setTimeout(() => closeSearchPanel(view), motionMs());
 	view.focus();
 	return true;
 }
