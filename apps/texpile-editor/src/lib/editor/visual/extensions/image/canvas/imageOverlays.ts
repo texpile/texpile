@@ -14,6 +14,7 @@ import type { Picture } from './imagePicture';
 import { dragResize, resizeAt } from './imageResize';
 import type { ResizeDirection } from '../types';
 import { imageLayoutAction } from '../layout/imageLayoutAction';
+import { pictureColumnWidth } from './pictureNodeUtils';
 
 export type ImageOverlayParts = {
 	view: VisualView;
@@ -29,12 +30,11 @@ function startCrop({ view, getPos, settings, picture }: ImageOverlayParts): void
 	const format = settings.cropFormat;
 	if (pos === undefined || !format || picture.state !== 'ready') return;
 	const shown = view.canvas.geometry.partRect(pos, 'picture');
-	const block = view.canvas.geometry.nodeRect(pos)?.rect;
 	startCanvasCrop(view, {
 		pos,
 		url: picture.url,
 		shownWidth: shown?.width ?? picture.width,
-		maxWidth: block?.width ?? picture.width,
+		maxWidth: pictureColumnWidth(view, pos) ?? picture.width,
 		height: shown?.height ?? picture.height,
 		format
 	});

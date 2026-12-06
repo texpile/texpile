@@ -3,7 +3,8 @@
 import { expect, it } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { imagePlugin } from '$lib/editor/visual/extensions/image/plugin';
-import { imageViews, pictureLook } from '$lib/editor/visual/extensions/image/canvas/imageView';
+import { imageViews } from '$lib/editor/visual/extensions/image/canvas/imageView';
+import { pictureLook } from '$lib/editor/visual/extensions/image/canvas/pictureLooks';
 import { createLocalImageSettings } from '$lib/editor/visual/extensions/image/imageplugin.svelte';
 import { schema } from '$lib/languages/latex/schema/latexPMSchema';
 import { createTestCanvasView } from '../../../../canvas/testing/testCanvasView';

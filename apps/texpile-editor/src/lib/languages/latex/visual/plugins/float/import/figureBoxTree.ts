@@ -85,8 +85,7 @@ export function figureBoxBlocks(im: TreeImport, outer: Span, inner: Stretch, ctx
 				label,
 				figureTemplate,
 				captionOpt: short && short !== words ? argText(im.src, short) : null,
-				numbered: !hasStar(caption),
-				bareOriginal: false
+				numbered: !hasStar(caption)
 			},
 			captionNodes.length > 0 ? captionNodes : null
 		)

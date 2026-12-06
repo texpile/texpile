@@ -5,6 +5,7 @@ import { windowInvalidation } from '$lib/editor/canvas';
 import { FIGURE_SIZE_STEP } from '../figureDefaults';
 import { clamp } from '../imagepluginutils';
 import { ResizeDirection, type ImagePluginSettings } from '../types';
+import { isPictureNode, keepSelected, pictureColumnWidth } from './pictureNodeUtils';
 
 export type ImageSizing = { width: number; height: number };
 /** the size a drag draws: a side handle sets the width, the top and bottom the height, a corner both */
@@ -27,18 +28,19 @@ function snapWidth(width: number, maxWidth: number): number {
 	return Math.round(Math.min(1, Math.max(FIGURE_SIZE_STEP, Math.round(fraction / FIGURE_SIZE_STEP) * FIGURE_SIZE_STEP)) * maxWidth);
 }
 
-/** the size a drag of `dx`, `dy` from `start` makes: the picture is centered, so a side follows the pointer at twice the pace */
+/** the size a drag of `dx`, `dy` from `start` makes: a side of a centered picture follows the pointer at twice the pace */
 export function draggedSize(
 	direction: ResizeDirection,
 	start: ImageSizing,
 	dx: number,
 	dy: number,
 	maxWidth: number,
-	settings: Pick<ImagePluginSettings, 'minSize' | 'maxSize'>
+	settings: Pick<ImagePluginSettings, 'minSize' | 'maxSize'>,
+	centered = true
 ): { width: number | null; height: number | null } {
 	const vertical = direction === ResizeDirection.TOP || direction === ResizeDirection.BOTTOM;
 	const corner = !vertical && direction !== ResizeDirection.LEFT && direction !== ResizeDirection.RIGHT;
-	const pace = vertical ? 1 : 2;
+	const pace = vertical || !centered ? 1 : 2;
 	function grow(delta: number, toward: RegExp): number {
 		return delta * (toward.test(direction) ? -1 : 1) * pace;
 	}
@@ -67,15 +69,16 @@ export function dragResize(
 	settings: ImagePluginSettings
 ): void {
 	const shown = view.canvas.geometry.partRect(pos, 'picture');
-	const block = view.canvas.geometry.nodeRect(pos)?.rect;
-	if (!shown || !block) return;
+	const column = pictureColumnWidth(view, pos);
+	if (!shown || column === null) return;
 	const start = { width: shown.width || settings.minSize, height: shown.height || settings.minSize };
-	const maxWidth = Math.min(Math.max(block.width, settings.minSize), settings.maxSize);
+	const maxWidth = Math.min(Math.max(column, settings.minSize), settings.maxSize);
+	const centered = view.state.doc.nodeAt(pos)?.type.name === 'image';
 	let drawn = start;
 	const doc = view.dom.ownerDocument;
 	function move(event: MouseEvent): void {
 		event.preventDefault();
-		const size = draggedSize(direction, start, event.clientX - press.x, event.clientY - press.y, maxWidth, settings);
+		const size = draggedSize(direction, start, event.clientX - press.x, event.clientY - press.y, maxWidth, settings, centered);
 		drawn = { width: size.width ?? start.width, height: size.height ?? start.height };
 		sessions.set(view, { pos, ...size });
 		relay(view);
@@ -86,8 +89,8 @@ export function dragResize(
 		sessions.delete(view);
 		relay(view);
 		const node = view.state.doc.nodeAt(pos);
-		if (node?.type.name === 'image' && drawn !== start)
-			view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, resizedAttrs(node, drawn, maxWidth)));
+		if (node && isPictureNode(node.type.name) && drawn !== start)
+			view.dispatch(keepSelected(view, view.state.tr.setNodeMarkup(pos, undefined, resizedAttrs(node, drawn, maxWidth)), pos));
 	}
 	doc.addEventListener('mousemove', move);
 	doc.addEventListener('mouseup', release, { once: true });

@@ -1,4 +1,4 @@
-// the bar over a block selected whole: its own actions (Crop, Edit figure) and its settings
+// the bar over a block or picture selected whole: its own actions (Crop, Edit figure) and its settings
 import { mount, tick, unmount } from 'svelte';
 import { NodeSelection, Plugin, type Selection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
@@ -60,7 +60,8 @@ class BlockBarView implements BlockBarModel {
 		const { selection } = view.state;
 		// a chip's open panel holds the block's source and its actions already
 		if (!view.editable || (view as unknown as EditorView).dragging || view.canvas.nested() || chipPanel.request) return null;
-		if (!(selection instanceof NodeSelection) || selection.node.isInline) return null;
+		// a picture in the line is the one inline node with a bar: a chip's panel holds its actions
+		if (!(selection instanceof NodeSelection) || (selection.node.isInline && selection.node.type.name !== 'inline_image')) return null;
 		if (this.dismissed?.eq(selection)) return null;
 		this.dismissed = null;
 		return selection.from;

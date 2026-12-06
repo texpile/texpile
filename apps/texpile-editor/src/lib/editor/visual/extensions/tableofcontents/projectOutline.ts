@@ -130,7 +130,7 @@ const CAPTION_OF = /\\captionof\s*\*?\s*\{\s*(figure|table)\s*\}/g;
 export function visualFloats(doc: Node): TocItem[] {
 	const out: TocItem[] = [];
 	doc.descendants((node, pos) => {
-		if (node.type.name === 'image' && !node.attrs.bareOriginal) out.push({ level: 0, kind: 'figure', text: node.textContent, pos });
+		if (node.type.name === 'image') out.push({ level: 0, kind: 'figure', text: node.textContent, pos });
 		else if (node.type.name === 'inline_latex' || node.type.name === 'raw_latex')
 			for (const m of node.textContent.matchAll(CAPTION_OF)) out.push({ level: 0, kind: m[1], text: '', pos });
 		else if (node.type.name === 'table_wrapper') out.push({ level: 0, kind: 'table', text: node.firstChild?.textContent ?? '', pos });

@@ -1,10 +1,11 @@
-import type { Node as PMNode, Schema } from 'prosemirror-model';
+import { Fragment, type Node as PMNode, type Schema } from 'prosemirror-model';
 import type { EditorState, Transaction } from 'prosemirror-state';
 import { NodeSelection } from 'prosemirror-state';
+import { figureOf, inTextOf, isPictureBlock, lonePicture, type ImageLayout } from './pictureForms';
 
-export type ImageLayout = 'inText' | 'figure' | 'spanColumns' | 'sideBySide';
+export type { ImageLayout } from './pictureForms';
 
-type Neighbor = { pos: number; node: PMNode };
+type Placed = { pos: number; node: PMNode };
 
 function panelWidth(count: number): string {
 	return (Math.floor(96 / count) / 100).toFixed(2);
@@ -26,40 +27,58 @@ function panelTemplate(images: PMNode[]): string {
 export function imageLayoutAt(state: EditorState, pos: number): ImageLayout {
 	const $pos = state.doc.resolve(pos);
 	const node = $pos.nodeAfter;
+	if (node?.type.name === 'inline_image') return 'inText';
 	if ($pos.parent.type.name === 'figure_group') return 'sideBySide';
-	// the serializer keeps a bare picture bare until its caption has words
-	if (node?.attrs.bareOriginal && !(node.attrs.showCaption !== false && node.content.size)) return 'inText';
 	return node?.attrs.spanning ? 'spanColumns' : 'figure';
 }
 
-function isPicture(node: PMNode | null | undefined): boolean {
-	return !!node && (node.type.name === 'image' || node.type.name === 'figure_group');
-}
-
-/** the picture or figure group right before or after the image, the next one first */
-function neighborOf(state: EditorState, pos: number): Neighbor | null {
+/** the block the picture at `pos` stands as: the figure, or the paragraph a picture in the line has to itself */
+function blockOf(state: EditorState, pos: number): Placed | null {
 	const $pos = state.doc.resolve(pos);
 	const node = $pos.nodeAfter;
-	if (!node || $pos.parent.type.name === 'figure_group') return null;
+	if (node?.type.name !== 'inline_image') return node ? { pos, node } : null;
+	return lonePicture($pos.parent) ? { pos: $pos.before(), node: $pos.parent } : null;
+}
+
+/** the picture or figure group right before or after the picture, the next one first */
+function neighborOf(state: EditorState, pos: number): Placed | null {
+	const own = blockOf(state, pos);
+	if (!own) return null;
+	const $pos = state.doc.resolve(own.pos);
+	if ($pos.parent.type.name === 'figure_group') return null;
 	const after = $pos.parent.maybeChild($pos.index() + 1);
-	if (isPicture(after)) return { pos: pos + node.nodeSize, node: after! };
+	if (isPictureBlock(after)) return { pos: own.pos + own.node.nodeSize, node: after! };
 	const before = $pos.index() > 0 ? $pos.parent.child($pos.index() - 1) : null;
-	if (isPicture(before)) return { pos: pos - before!.nodeSize, node: before! };
+	if (isPictureBlock(before)) return { pos: own.pos - before!.nodeSize, node: before! };
 	return null;
+}
+
+/** whether the place of the picture's line or figure takes a block of `type` */
+function takes(state: EditorState, pos: number, type: string): boolean {
+	const $pos = state.doc.resolve(pos);
+	const inLine = $pos.nodeAfter?.type.name === 'inline_image';
+	const $block = inLine ? state.doc.resolve($pos.before()) : $pos;
+	return $block.parent.canReplaceWith($block.index(), $block.index() + 1, state.schema.nodes[type]);
 }
 
 export function imageLayoutsOffered(state: EditorState, pos: number, twoColumn: boolean): ImageLayout[] {
 	const current = imageLayoutAt(state, pos);
-	const layouts: ImageLayout[] = ['inText', 'figure'];
-	if (twoColumn) layouts.push('spanColumns');
+	const layouts: ImageLayout[] = [];
+	if (current === 'inText' || current === 'sideBySide' || takes(state, pos, 'paragraph')) layouts.push('inText');
+	if (current !== 'inText' || takes(state, pos, 'image')) layouts.push('figure', ...(twoColumn ? (['spanColumns'] as const) : []));
 	if (current === 'sideBySide' || neighborOf(state, pos)) layouts.push('sideBySide');
 	return layouts;
 }
 
-function standalone(image: PMNode, layout: ImageLayout): PMNode {
+function standalone(schema: Schema, image: PMNode, layout: ImageLayout): PMNode {
+	if (layout === 'inText') return inTextOf(schema, image);
 	const attrs = { ...image.attrs, figureTemplate: null, spanning: layout === 'spanColumns' };
-	if (layout === 'inText') return image.type.create({ ...attrs, bareOriginal: true, showCaption: false }, image.content, image.marks);
-	return image.type.create({ ...attrs, bareOriginal: false, showCaption: true, numbered: true }, image.content, image.marks);
+	return image.type.create({ ...attrs, showCaption: true, numbered: true }, image.content, image.marks);
+}
+
+/** the picture at `pos` selected whole: a paragraph made for it holds it */
+function selectPicture(tr: Transaction, pos: number): Transaction {
+	return tr.setSelection(NodeSelection.create(tr.doc, tr.doc.nodeAt(pos)?.type.name === 'paragraph' ? pos + 1 : pos));
 }
 
 function panel(image: PMNode): PMNode {
@@ -67,7 +86,6 @@ function panel(image: PMNode): PMNode {
 		{
 			...image.attrs,
 			figureTemplate: null,
-			bareOriginal: false,
 			spanning: false,
 			numbered: false,
 			showCaption: image.content.size > 0,
@@ -85,13 +103,19 @@ function groupOf(schema: Schema, images: PMNode[], caption: PMNode | null, label
 	]);
 }
 
-function join(state: EditorState, pos: number, image: PMNode): Transaction | null {
+function asFigure(schema: Schema, block: PMNode): PMNode {
+	return figureOf(schema, lonePicture(block) ?? block, 'figure');
+}
+
+function join(state: EditorState, pos: number): Transaction | null {
+	const own = blockOf(state, pos);
 	const near = neighborOf(state, pos);
-	if (!near) return null;
+	if (!own || !near) return null;
 	const { schema } = state;
-	const before = near.pos < pos;
-	const from = Math.min(pos, near.pos);
-	const to = Math.max(pos + image.nodeSize, near.pos + near.node.nodeSize);
+	const image = asFigure(schema, own.node);
+	const before = near.pos < own.pos;
+	const from = Math.min(own.pos, near.pos);
+	const to = Math.max(own.pos + own.node.nodeSize, near.pos + near.node.nodeSize);
 	let group: PMNode;
 	if (near.node.type.name === 'figure_group') {
 		const images: PMNode[] = [];
@@ -100,7 +124,8 @@ function join(state: EditorState, pos: number, image: PMNode): Transaction | nul
 		group = groupOf(schema, before ? [...images, image] : [image, ...images], caption, near.node.attrs.label);
 	} else {
 		// each picture keeps its caption as its own (a) and (b), and the figure's caption starts empty
-		group = groupOf(schema, before ? [near.node, image] : [image, near.node], null, near.node.attrs.label ?? image.attrs.label);
+		const other = asFigure(schema, near.node);
+		group = groupOf(schema, before ? [other, image] : [image, other], null, other.attrs.label ?? image.attrs.label);
 	}
 	const tr = state.tr.replaceWith(from, to, group);
 	return tr.setSelection(NodeSelection.create(tr.doc, from));
@@ -118,7 +143,7 @@ function leave(state: EditorState, pos: number, image: PMNode, layout: ImageLayo
 		if (child.type.name === 'image') rest.push(child);
 		else caption = child;
 	});
-	const out = standalone(image, layout);
+	const out = standalone(state.schema, image, layout);
 	let kept: PMNode;
 	if (rest.length === 1) {
 		const last = rest[0];
@@ -132,14 +157,45 @@ function leave(state: EditorState, pos: number, image: PMNode, layout: ImageLayo
 		kept = groupOf(state.schema, rest, caption, group.attrs.label);
 	}
 	const tr = state.tr.replaceWith(groupPos, groupPos + group.nodeSize, [kept, out]);
-	return tr.setSelection(NodeSelection.create(tr.doc, groupPos + kept.nodeSize));
+	return selectPicture(tr, groupPos + kept.nodeSize);
+}
+
+/** the words without the space that stood between them and the picture */
+function trimmed(words: Fragment, side: 'start' | 'end'): Fragment {
+	const edge = side === 'start' ? words.firstChild : words.lastChild;
+	if (!edge?.isText) return words;
+	const text = side === 'start' ? edge.text!.trimStart() : edge.text!.trimEnd();
+	const kept = text ? [edge.type.schema.text(text, edge.marks)] : [];
+	const rest: PMNode[] = [];
+	words.forEach((child, _offset, i) => void ((side === 'start' ? i > 0 : i < words.childCount - 1) && rest.push(child)));
+	return Fragment.fromArray(side === 'start' ? [...kept, ...rest] : [...rest, ...kept]);
+}
+
+/** the picture in the line becomes a figure where it stands, its paragraph's words before and after it kept apart */
+function lift(state: EditorState, pos: number, picture: PMNode, layout: ImageLayout): Transaction {
+	const $pos = state.doc.resolve(pos);
+	const paragraph = $pos.parent;
+	function part(words: Fragment): PMNode | null {
+		return words.size ? paragraph.type.create(paragraph.attrs, words) : null;
+	}
+	const before = part(trimmed(paragraph.content.cut(0, $pos.parentOffset), 'end'));
+	const after = part(trimmed(paragraph.content.cut($pos.parentOffset + picture.nodeSize), 'start'));
+	const figure = figureOf(state.schema, picture, layout);
+	const at = $pos.before() + (before?.nodeSize ?? 0);
+	const tr = state.tr.replaceWith(
+		$pos.before(),
+		$pos.after(),
+		[before, figure, after].filter((n): n is PMNode => !!n)
+	);
+	return tr.setSelection(NodeSelection.create(tr.doc, at));
 }
 
 export function imageLayoutChange(state: EditorState, pos: number, layout: ImageLayout): Transaction | null {
 	const image = state.doc.nodeAt(pos);
 	if (!image || layout === imageLayoutAt(state, pos)) return null;
-	if (layout === 'sideBySide') return join(state, pos, image);
+	if (layout === 'sideBySide') return join(state, pos);
+	if (image.type.name === 'inline_image') return lift(state, pos, image, layout);
 	if (state.doc.resolve(pos).parent.type.name === 'figure_group') return leave(state, pos, image, layout);
-	const tr = state.tr.replaceWith(pos, pos + image.nodeSize, standalone(image, layout));
-	return tr.setSelection(NodeSelection.create(tr.doc, pos));
+	const tr = state.tr.replaceWith(pos, pos + image.nodeSize, standalone(state.schema, image, layout));
+	return selectPicture(tr, pos);
 }

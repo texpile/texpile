@@ -25,6 +25,7 @@
 	let { node, view, getPos, dialect, measure }: Props = $props();
 	// markdown has no width or figure-numbering syntax to write back, so those controls hide
 	const latexControls = $derived(dialect === 'latex');
+	const figure = $derived(node.type.name !== 'inline_image');
 
 	let showAdvanced = $state(false);
 	// first-paint snapshot by design: the $effect below re-syncs on node changes
@@ -187,28 +188,30 @@
 		</div>
 	{/if}
 
-	<div class="settings-row flex items-center justify-between">
-		<div class="flex items-center gap-2">
-			<span class="text-sm">{m.imageoverlay_show_caption_label()}</span>
-			<button type="button" class="inline-flex items-center" use:tip={m.imageoverlay_show_caption_tooltip()}>
-				<Info class="text-muted h-3.5 w-3.5" />
+	{#if figure}
+		<div class="settings-row flex items-center justify-between">
+			<div class="flex items-center gap-2">
+				<span class="text-sm">{m.imageoverlay_show_caption_label()}</span>
+				<button type="button" class="inline-flex items-center" use:tip={m.imageoverlay_show_caption_tooltip()}>
+					<Info class="text-muted h-3.5 w-3.5" />
+				</button>
+			</div>
+			<button
+				type="button"
+				class="toggle-button {showCaptionInput ? 'active' : ''}"
+				aria-label={m.imageoverlay_show_caption_aria()}
+				aria-pressed={showCaptionInput}
+				onclick={() => {
+					showCaptionInput = !showCaptionInput;
+					updateAttrs({ showCaption: showCaptionInput });
+				}}
+			>
+				<span class="toggle-thumb"></span>
 			</button>
 		</div>
-		<button
-			type="button"
-			class="toggle-button {showCaptionInput ? 'active' : ''}"
-			aria-label={m.imageoverlay_show_caption_aria()}
-			aria-pressed={showCaptionInput}
-			onclick={() => {
-				showCaptionInput = !showCaptionInput;
-				updateAttrs({ showCaption: showCaptionInput });
-			}}
-		>
-			<span class="toggle-thumb"></span>
-		</button>
-	</div>
+	{/if}
 
-	{#if latexControls}
+	{#if latexControls && figure}
 		<div class="settings-row flex items-center justify-between">
 			<div class="flex items-center gap-2">
 				<span class="text-sm">{m.imageoverlay_numbered_label()}</span>
@@ -235,7 +238,7 @@
 	     LaTeX and typst only; gated on the dialect as well as on numbering, so an image carrying
 	     numbered=true (pasted from a tex doc) still can't offer it in markdown. A typst image
 	     offers it numbered or not: labeling a bare #image makes it a figure -->
-	{#if (latexControls && numberedInput) || dialect === 'typst'}
+	{#if (latexControls && figure && numberedInput) || dialect === 'typst'}
 		<button
 			type="button"
 			class="btn btn-sm hover:preset-tonal my-3 w-full justify-start gap-2"

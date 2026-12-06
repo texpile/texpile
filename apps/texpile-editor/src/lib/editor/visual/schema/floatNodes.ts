@@ -75,10 +75,6 @@ export const imageNodes = {
 			// (\centerline, \captionsetup, placement, custom macros) round-trips untouched.
 			// null = editor-created (standard figure generator)
 			figureTemplate: { default: null },
-			// true for a bare \includegraphics that was NOT inside a figure float (common inside
-			// minipage layouts using \captionof). without it the serializer would wrap the image in a
-			// synthesized \begin{figure}, and a float nested in a minipage is often a compile error
-			bareOriginal: { default: false },
 			// verbatim short-caption arg of \caption[short]{long}, brackets excluded. the slot
 			// mechanism replaces the whole \caption, and dropping [short] makes the caption package's
 			// argument scanner choke fatally on the next bracket-less \caption. not editable
