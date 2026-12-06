@@ -3,6 +3,8 @@
 	import { tip } from '$lib/components/tooltip.svelte';
 	import ModalActions from '$lib/modals/ModalActions.svelte';
 	import { userData } from '$lib/storage/userData';
+	import { updateSettings } from '$lib/settings';
+	import { toaster } from '$lib/modals/toaster-svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { overleafErrorText } from './overleafErrorText';
 	import { DEFAULT_OVERLEAF_SERVER } from './overleafProjectList';
@@ -14,9 +16,16 @@
 	let serverOpen = $state(!!userData.current.overleafServer && userData.current.overleafServer !== DEFAULT_OVERLEAF_SERVER);
 	const waiting = $derived(picker.phase === 'signing-in');
 	const checking = $derived(picker.phase === 'checking');
+
+	function turnOff() {
+		updateSettings({ overleafEnabled: false });
+		toaster.info({ title: m.overleaf_turned_off() });
+		onCancel();
+	}
 </script>
 
-<p class="text-muted mb-4 text-sm">{m.overleaf_signin_desc()}</p>
+<p class="text-muted mb-2 text-sm">{m.overleaf_signin_desc()}</p>
+<p class="text-warning-ink mb-4 text-sm">{m.overleaf_signin_unsupported()}</p>
 
 {#if !checking}
 	<button
@@ -66,6 +75,7 @@
 <ModalActions
 	class="mt-5"
 	buttons={[
+		{ label: m.overleaf_turn_off(), role: 'secondary', disabled: waiting, onclick: turnOff },
 		{ label: m.session_cancel(), role: 'cancel', onclick: onCancel },
 		{ label: m.overleaf_signin_button(), role: 'primary', busy: waiting, disabled: checking, onclick: () => void picker.signIn() }
 	]}
