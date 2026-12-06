@@ -24,6 +24,7 @@ import { islandFrameColor, islandFrameRects } from './islandFrame';
 import { jumpFlashColor, jumpFlashesIn, type JumpFlashPaint } from './jumpFlash';
 import { selectionShade, shadedRange } from './paintSelection';
 import { joinedShade } from './joinedShade';
+import { keptInFrames, shadeFramesOf } from './shadeFrames';
 import { INK_OVERFLOW } from '../frame/tiles/tileContent';
 import type { TextPaintTools } from './paintText';
 
@@ -196,7 +197,11 @@ export function createCanvasPainter(model: DocumentModel, repaintCarets: () => v
 			paintBlockDecorations(ctx, onBlock, frame.decorations.inline, { styles, measure: host.measure, metrics: host.metrics }, px);
 			const held = frame.focus !== 'editor' && heldPassageShown(frame.decorations.inline);
 			const range = held ? null : shadedRange(frame.state.selection);
-			const shade = joinedShade(selectionShade(onBlock, range, host, frame.decorations.widgets), reachOf(block, node, range));
+			const own = selectionShade(onBlock, range, host, frame.decorations.widgets);
+			const shade =
+				own.under.length || own.over.length
+					? keptInFrames(own, joinedShade(own, reachOf(block, node, range)), shadeFramesOf(onBlock))
+					: own;
 			const formula = frame.focus === 'editor' ? formulaRectsIn(model, block, 'selectionRects') : [];
 			const selection = shade.under.length || shade.over.length || formula.length ? canvasFill(styles.token(SELECTION_FILL_TOKEN)) : '';
 			fillRects(ctx, shade.under, selection, px);

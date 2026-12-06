@@ -30,7 +30,7 @@ function isCommandPiece(p: Piece): boolean {
 export function isBlockUnit(im: TreeImport, piece: Piece, call: ImportCall | null, inParagraph: boolean): boolean {
 	if (!call) return piece.kind === 'node' && BLOCK_NODES.has(piece.node.name);
 	if (call.raw != null) return true;
-	if (blockByPlugin(call.name, im)) return true;
+	if (blockByPlugin(call, im)) return true;
 	// three or more arguments at a block boundary is likely a preamble or config command; mid-sentence it is a chip
 	return !inParagraph && mandatoryArgs(call).length >= 3;
 }

@@ -34,6 +34,8 @@ export const baseNodes = {
 		group: 'block',
 		// as context only: text dragged or pasted out of the quote travels as a paragraph, the quote stays
 		definingAsContext: true,
+		// arrows stop beside it as beside a table, so a paragraph can go between two boxes
+		createGapCursor: true,
 		// env: 'quotation' when the source used that environment rather than quote
 		attrs: { env: { default: null } },
 		parseDOM: [{ tag: 'blockquote' }],

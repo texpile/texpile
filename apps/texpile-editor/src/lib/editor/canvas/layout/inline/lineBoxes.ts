@@ -120,7 +120,8 @@ export function stackLines(lines: readonly PlacedLine[], request: LineStackReque
 			hyphen: line.hyphen,
 			// a justified line already reaches the column's edge: a range past it stops there
 			endExtension: index < lines.length - 1 && line.justified !== true ? request.spaceWidth : 0,
-			justified: line.justified === true
+			justified: line.justified === true,
+			...(line.emptyX === undefined ? {} : { emptyX: line.emptyX })
 		});
 		y += height;
 	});

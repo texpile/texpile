@@ -1,5 +1,6 @@
 import type { Node } from 'prosemirror-model';
 import type { TreeImport } from '$lib/languages/latex/parser/tree/importCore/treeImport';
+import type { ImportCall } from '$lib/languages/latex/parser/tree/convert/treeCalls';
 import { latexDocumentPlugins } from '../../latexDocumentPlugins';
 import type { LatexCommandImport, LatexDocumentPlugin, LatexEnvironmentImport, LatexMarkSave, LatexNodeSave } from './latexDocumentPlugin';
 
@@ -46,8 +47,8 @@ export function readByPlugin(name: string): boolean {
 
 const blockers = latexDocumentPlugins.flatMap((p) => (p.import?.blocks ? [p.import.blocks] : []));
 
-export function blockByPlugin(name: string, im: TreeImport): boolean {
-	return blockers.some((blocks) => blocks(name, im));
+export function blockByPlugin(call: ImportCall, im: TreeImport): boolean {
+	return blockers.some((blocks) => blocks(call.name, im, call));
 }
 
 const holders = latexDocumentPlugins.flatMap((p) => (p.save?.frameHolds ? [p.save.frameHolds] : []));

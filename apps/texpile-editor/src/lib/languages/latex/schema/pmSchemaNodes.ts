@@ -12,6 +12,8 @@ export const coreNodes: Record<string, NodeSpec> = {
 		group: 'block',
 		paragraphSpacing: 'body',
 		definingAsContext: true,
+		// arrows stop beside it as beside a table, so a paragraph can go between two boxes
+		createGapCursor: true,
 		allowGapCursor: true,
 		attrs: {
 			name: { default: 'environment' },

@@ -1,8 +1,11 @@
+import type { SyntaxNode } from '@lezer/common';
 import {
 	TABLE_ENVS,
 	environmentNameOf,
 	isBlankUnit,
+	type ImportCall,
 	type Stretch,
+	type TreeEnvironment,
 	type TreeImport,
 	type Unit
 } from '$lib/languages/latex/visual/core/document';
@@ -42,4 +45,19 @@ export function boxedTabularOf(im: TreeImport, u: Unit): BoxedTabular | null {
 
 export function holdsTabularIn(im: TreeImport, s: Stretch): boolean {
 	return im.core.containsTabular(s) || im.core.unitsIn(s).some((u) => boxedTabularOf(im, u) !== null);
+}
+
+// the boxes a tabular standing alone is scaled to the page with
+export const TABLE_BOXES = new Set(['adjustbox', 'resizebox', 'scalebox']);
+
+function unitOf(node: SyntaxNode, call: ImportCall | null, from: number, to: number): Unit {
+	return { piece: { kind: 'node', node, from, to }, call, from, to };
+}
+
+export function boxedTabularOfCall(im: TreeImport, call: ImportCall): BoxedTabular | null {
+	return TABLE_BOXES.has(call.name) ? boxedTabularOf(im, unitOf(call.node, call, call.from, call.to)) : null;
+}
+
+export function boxedTabularOfEnvironment(im: TreeImport, env: TreeEnvironment): BoxedTabular | null {
+	return TABLE_BOXES.has(env.name) ? boxedTabularOf(im, unitOf(env.node, null, env.from, env.to)) : null;
 }

@@ -28,6 +28,8 @@ const tableNodeSpecs = tableNodes({
 // \hline/\bottomrule rules) so a parsed table round-trips render-identically instead of being
 // reflowed into the default tabularx style. DOM copy/paste falls back to defaults
 tableNodeSpecs.table_cell.paragraphSpacing = 'cell';
+// arrows stop between two tables as beside a box, where a paragraph can go
+tableNodeSpecs.table.createGapCursor = true;
 tableNodeSpecs.table_header.paragraphSpacing = 'cell';
 tableNodeSpecs.table.attrs = {
 	...(tableNodeSpecs.table.attrs ?? {}),
@@ -36,7 +38,10 @@ tableNodeSpecs.table.attrs = {
 	tabularxWidth: { default: null },
 	// the tabular's [t]/[b] position, a longtable's [l]/[c]/[r]
 	position: { default: null },
-	bottomRules: { default: '' }
+	bottomRules: { default: '' },
+	// the box a table standing alone is fitted with, as written: `\adjustbox{width=\textwidth}{` and its `}`
+	boxBefore: { default: null },
+	boxAfter: { default: null }
 };
 tableNodeSpecs.table_row.attrs = {
 	...(tableNodeSpecs.table_row.attrs ?? {}),

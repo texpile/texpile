@@ -53,7 +53,7 @@ export type LatexDocumentPlugin = {
 		verbatimEnvironments?: Readonly<Record<string, LatexEnvironmentImport>>;
 		environmentBody?: { reads(name: string): boolean; blocks(im: TreeImport, name: string, body: Stretch): PmNode[] };
 		roles?: { math?: LatexEnvironmentImport; items?: LatexEnvironmentImport };
-		blocks?(name: string, im: TreeImport): boolean;
+		blocks?(name: string, im: TreeImport, call: ImportCall): boolean;
 		reads?(name: string): boolean;
 	};
 	schema?(spec: LatexSchemaSpec): LatexSchemaSpec;

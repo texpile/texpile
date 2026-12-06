@@ -1,3 +1,4 @@
+import type { Node as PMNode } from 'prosemirror-model';
 import { callsIn, rolesOf, type CommandCall } from '$lib/languages/latex/knowledge/calls/commandCalls';
 import { commonFacts } from '$lib/languages/latex/knowledge/commands/commandFacts';
 import type { LoadedFile } from '$lib/languages/latex/knowledge/loadedFiles';
@@ -80,6 +81,15 @@ export function definedHeads(preamble: string, loaded?: LoadedFile[]): Environme
 export function printedName(name: string, loaded: LoadedFile[] | undefined): string | null {
 	const value = (loaded ? stackedCommands(loaded).get(`${name}name`)?.value : undefined) ?? commonFacts(`${name}name`).value;
 	return value && !value.includes('\\') && /\p{L}/u.test(value) ? value : null;
+}
+
+export function environmentNamesIn(doc: PMNode): Set<string> {
+	const names = new Set<string>();
+	doc.descendants((node) => {
+		if (node.type.name === 'environment') names.add(String(node.attrs.name));
+		return !node.isTextblock;
+	});
+	return names;
 }
 
 export function environmentHeadsFor(definitions: string, names: Iterable<string>, loaded: LoadedFile[] | undefined): EnvironmentHeads {

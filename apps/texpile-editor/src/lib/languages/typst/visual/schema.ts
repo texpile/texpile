@@ -71,6 +71,8 @@ nodes.typ_env = {
 	group: 'block',
 	paragraphSpacing: 'tight',
 	definingAsContext: true,
+	// arrows stop beside it as beside a table, so a paragraph can go between two boxes
+	createGapCursor: true,
 	allowGapCursor: true,
 	attrs: {
 		name: { default: 'block' },

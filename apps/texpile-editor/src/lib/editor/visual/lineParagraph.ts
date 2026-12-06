@@ -35,7 +35,9 @@ function closedNode(node: Node): boolean | null {
 	if ((node.childCount === 0 && !node.inlineContent) || node.isAtom || node.type.spec.isolating || node.type.spec.createGapCursor)
 		return true;
 	if (isLineParagraph(node)) return true;
-	return node.inlineContent ? false : null;
+	if (node.inlineContent) return false;
+	// a box is closed, so the caret can stand beside one that starts or ends the document; Enter on an empty item leaves a list
+	return node.type.spec.group?.split(' ').includes('flatList') ? null : true;
 }
 
 function closedSide($pos: ResolvedPos, dir: -1 | 1): boolean {
