@@ -6,6 +6,8 @@ import { jumpRevealEffect } from './cmJumpReveal';
 
 function stepFileHistory(key: KeyBinding) {
 	return (view: CMView): boolean => {
+		// the step reaches the file's history, which a read-only view (Viewing, a read-only project) has no say over
+		if (view.state.readOnly) return true;
 		const before = view.state.doc.toString();
 		key.run?.(view);
 		const span = changedSpan(before, view.state.doc.toString());

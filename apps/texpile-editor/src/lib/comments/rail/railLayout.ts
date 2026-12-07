@@ -42,6 +42,8 @@ export function stackRailItems(
 		tops[last] = Math.max(bounds.floor, bounds.ceiling - sorted[last].height);
 		for (let i = last - 1; i >= 0; i--) tops[i] = Math.max(bounds.floor, Math.min(tops[i], tops[i + 1] - gap - sorted[i].height));
 	}
+	// a column too short for them all spills past the bottom: a card drawn over another hides its Accept and Reject
+	for (let i = 1; i < sorted.length; i++) tops[i] = Math.max(tops[i], tops[i - 1] + sorted[i - 1].height + gap);
 	sorted.forEach((it, i) => out.set(it.id, tops[i]));
 	return out;
 }
