@@ -22,6 +22,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: select all and delete in Suggesting showing no suggestion (by @louisqli)
 - fix: undo in Suggesting merging earlier suggestions into one (by @louisqli)
 - fix: editing a Markdown table cell rewriting its divider row (by @louisqli)
+- fix: a session guest's suggestion shrinking to its first letter (by @louisqli)
+- fix: session host and guest writing the comments file without end (by @louisqli)
 - fix: live preview failing with EPERM in OneDrive folders (by @louisqli)
 - fix: Sync to PDF highlighting the wrong place (by @louisqli)
 - fix: visual editor tables now match the PDF, including cell colors, rules and Typst headers (by @louisqli)

@@ -121,7 +121,8 @@ export class CommentsController {
 	private readonly verdicts = new PlacementVerdicts({
 		store: this.store,
 		author: () => this.author(),
-		commit: (...events) => this.commit(...events)
+		commit: (...events) => this.commit(...events),
+		recordsSuggestions: () => this.deps.compares?.() ?? true
 	});
 
 	constructor(private readonly deps: Deps) {

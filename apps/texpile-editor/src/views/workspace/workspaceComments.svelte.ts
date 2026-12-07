@@ -90,7 +90,7 @@ export class WorkspaceComments {
 			liveAnchors: (text) => this.liveAnchors(text),
 			mode,
 			// Overleaf records the suggestions of an Overleaf folder, as the host does a guest's
-			compares: () => !d.guest() && mirrorStatus.kind !== 'overleaf',
+			compares: () => !d.guest() && !mirrorStatus.kind,
 			rewraps: () => d.modes.mode === 'visual' && hasVisualMode(d.kind()),
 			applyEdit: (edit) => this.applyEdit(edit),
 			markDecision: (seq) => this.markDecision(seq),

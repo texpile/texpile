@@ -7,6 +7,8 @@ type PlacementVerdictsDeps = {
 	store: CommentStore;
 	author: () => Promise<string>;
 	commit: (...events: CommentEvent[]) => Promise<void>;
+	/** false where another side records the suggestions (a session host, Overleaf): it alone says where they are */
+	recordsSuggestions: () => boolean;
 };
 
 /**
@@ -25,7 +27,8 @@ export class PlacementVerdicts {
 
 	async detached(file: string, lost: Set<string>): Promise<void> {
 		if (!this.deps.store.writable) return;
-		const stale = this.deps.store.forFile(file).filter((t) => asFlag(t.detached) !== lost.has(t.id));
+		const ours = this.deps.recordsSuggestions();
+		const stale = this.deps.store.forFile(file).filter((t) => (ours || !isSuggestion(t)) && asFlag(t.detached) !== lost.has(t.id));
 		await this.write('d:', stale, lost, (t) => ({ thread: t.id, detached: lost.has(t.id) }));
 	}
 
