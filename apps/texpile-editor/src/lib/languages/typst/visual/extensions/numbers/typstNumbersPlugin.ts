@@ -76,6 +76,7 @@ function decorate(doc: PMNode, path: string | null): NumbersState {
 export function typstNumbersPlugin(setup: TypstNumbersSetup): Plugin<NumbersState> {
 	return new Plugin<NumbersState>({
 		key: typstNumbersKey,
+		decorateDetached: (doc: PMNode) => decorate(doc, setup.filePath()).set,
 		state: {
 			init: (_, state) => decorate(state.doc, setup.filePath()),
 			apply: (tr, state) => {
