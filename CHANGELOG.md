@@ -38,6 +38,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: pictures, TikZ figures, `adjustbox` and `minipage` drawn as on the page (by @louisqli)
 - fix: selecting and dragging across formulas, tables and paragraphs (by @louisqli)
 - fix: tabs of two files with the same name looking the same (by @louisqli)
+- fix: comment cards drawn over each other hiding their Accept and Reject (by @louisqli)
+- fix: undo and redo changing the file in Viewing mode (by @louisqli)
 - fix: animations missing when Windows animation effects are off (by @louisqli)
 - fix: various math editing bugfixes (by @louisqli)
 - fix: various visual editor bugfixes (by @louisqli)
