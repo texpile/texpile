@@ -1,7 +1,11 @@
+import { relativeTo } from '$lib/workspace/fileSystem';
+
 type SplitPath = { path: string; folders: string[] };
 
-function splitPath(path: string): SplitPath & { name: string } {
-	const segments = path.split(/[\\/]/).filter(Boolean);
+// folders inside the open folder, so a hint never names one above it; a file from elsewhere keeps its own path
+function splitPath(path: string, root: string | null): SplitPath & { name: string } {
+	const within = root ? relativeTo(root, path) : path;
+	const segments = within.split(/[\\/]/).filter(Boolean);
 	return { path, name: segments.at(-1) ?? path, folders: segments.slice(0, -1) };
 }
 
@@ -17,10 +21,10 @@ function shortestFolderSuffixes(group: SplitPath[]): Map<string, string> {
 }
 
 /** for each open path whose file name another tab shares, the folders to show after its name, as `…/chapters` */
-export function tabFolderHints(paths: string[]): Map<string, string> {
+export function tabFolderHints(paths: string[], root: string | null = null): Map<string, string> {
 	const byName = new Map<string, SplitPath[]>();
 	for (const path of new Set(paths)) {
-		const split = splitPath(path);
+		const split = splitPath(path, root);
 		byName.set(split.name, [...(byName.get(split.name) ?? []), split]);
 	}
 	const hints = new Map<string, string>();

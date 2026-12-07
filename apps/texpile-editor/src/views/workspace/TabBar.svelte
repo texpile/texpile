@@ -17,6 +17,7 @@
 	import { editorGroups } from '$lib/workspace/groups/editorGroups.svelte';
 	import { figureTabLabel } from '$lib/draw/host/anchor/openFigures.svelte';
 	import { tabFolderHints } from './tabFolderHints';
+	import { workspaceRoot } from '$lib/workspace/workspaceStore';
 
 	type Props = {
 		tabs: Tab[];
@@ -53,7 +54,12 @@
 	}: Props = $props();
 
 	/** files both sides changed, by the key the tree's badges use */
-	const folderHints = $derived(tabFolderHints(tabs.map((t) => t.path)));
+	const folderHints = $derived(
+		tabFolderHints(
+			tabs.map((t) => t.path),
+			workspaceRoot.current
+		)
+	);
 
 	const conflicted = $derived(new Set(gitChanges.current.filter((c) => isConflicted(c.x, c.y)).map((c) => gitKey(c.path))));
 
