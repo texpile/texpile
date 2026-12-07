@@ -19,11 +19,13 @@ import {
 	setMainFile,
 	effectiveCompileFormat,
 	mainFile,
+	workspaceRoot,
 	isCommandTrusted,
 	trustCommand,
 	type CompileOutputs
 } from '$lib/workspace/workspaceStore';
 import { joinPath } from '$lib/workspace/fileSystem';
+import { fileService } from '$lib/files/service/fileService';
 import { ensureTexpileIgnore } from '$lib/workspace/texpileDir';
 import { folderKey } from '$lib/storage/workspaces';
 import { readMigrationStash, writeMigrationStash } from '$lib/migration/migrate';
@@ -117,7 +119,12 @@ export class ProjectConfigSync {
 		void ensureTexpileIgnore(root);
 		// back to absolute: setMainFile takes a real path and re-relativises it against the root.
 		// This is also what settles the typesetter - the extension decides it.
-		if (cfg.main !== undefined) setMainFile(root, cfg.main ? joinPath(root, cfg.main) : null);
+		const main = cfg.main ? joinPath(root, cfg.main) : null;
+		// a main renamed or deleted outside Texpile, or a config copied from another project, would make the folder
+		// preview a file it does not have; the scan's pick stands instead
+		const mainThere = !main || (await fileService.exists(main));
+		if (workspaceRoot.current !== root) return;
+		if (cfg.main !== undefined && mainThere) setMainFile(root, main);
 
 		// pending is computed into a local and assigned ONCE at the end: this runs on every save
 		// (the fs watcher reports our own writes), and clearing the field up front made the
