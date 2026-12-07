@@ -1,5 +1,5 @@
 // a textblock's inline content in document order (5.3)
-import type { Mark, Node as PMNode } from 'prosemirror-model';
+import type { Node as PMNode } from 'prosemirror-model';
 import type { FrameDecorations, InlineDecorationView, WidgetDecorationView } from '../../contracts/decorationTypes';
 import type { PositionMap } from '../../contracts/layoutTypes';
 import type { ComputedStyle, RunStyle, CanvasStyles, StyleLook } from '../../contracts/styleTypes';
@@ -7,7 +7,7 @@ import { changesLayout, decorationLevel } from '../../decorations/decorationRuns
 import { islandHighlighterOf, tokenLookOf } from '../../islands/islandHighlight';
 import { FaceElement } from '../../tree/faceElement';
 import { chainOf, levelOfElement, type LevelOfChain, type MarkViewDescs } from '../../tree/markViewDesc';
-import { struckWordsIn } from '../linebreak/struckWords';
+import { struckWordsIn, type StruckWords } from '../linebreak/struckWords';
 import { canvasFontOf } from '../text/fontStrings';
 
 export type InlineText = {
@@ -22,6 +22,8 @@ export type InlineText = {
 	readonly edgeEnd: number;
 	/** the widget key of a suggestion's struck words */
 	readonly struck: string | null;
+	/** struck words: their widget's side, below 0 drawn before the caret */
+	readonly struckSide?: number;
 };
 export type InlineObject = {
 	readonly kind: 'object';
@@ -184,7 +186,7 @@ function eventsOf(source: TextblockSource, contentStart: number, contentEnd: num
 			events.push({ at, side: words.side, pieces: () => [{ kind: 'break', at, size: 0 }] });
 			continue;
 		}
-		events.push({ at, side: words.side, pieces: () => struckPieces(source, at, words.key, words.runs, words.tint) });
+		events.push({ at, side: words.side, pieces: () => struckPieces(source, at, words) });
 	}
 	return events.sort((a, b) => a.at - b.at || a.side - b.side);
 }
@@ -198,20 +200,15 @@ function struckLook(tint: string): StyleLook {
 	return look;
 }
 
-function struckPieces(
-	source: TextblockSource,
-	at: number,
-	key: string,
-	runs: readonly { text: string; marks: readonly Mark[] }[],
-	tint: string
-): InlinePiece[] {
+function struckPieces(source: TextblockSource, at: number, words: StruckWords): InlinePiece[] {
+	const { key, runs, tint, side } = words;
 	const look: LevelOfChain = {
 		key: `struck ${tint}`,
 		level: { tag: 'span', classes: ['pm-suggest-old'], attrs: {}, hovered: false, look: struckLook(tint) }
 	};
 	return runs.map((part) => {
 		const run = source.styles.runStyle(source.hole, chainOf([look, ...part.marks.flatMap((mark) => source.marks.levelsOf(mark))]));
-		return { kind: 'text', from: at, to: at, text: part.text, run, edgeStart: 0, edgeEnd: 0, struck: key };
+		return { kind: 'text', from: at, to: at, text: part.text, run, edgeStart: 0, edgeEnd: 0, struck: key, struckSide: side };
 	});
 }
 

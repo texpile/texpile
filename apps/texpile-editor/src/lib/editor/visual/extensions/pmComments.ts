@@ -20,7 +20,6 @@ import { indexStartingBy, pmToSource, type Segment, type SourceMap } from '../so
 
 import { threadAtPointer } from '$lib/comments/threadAtPointer';
 import { focusPmSuggestionMeta, pmSuggestions, pmSuggestionsKey } from './pmSuggestions';
-import { refuseDropOnGoneBlocks } from './goneBlocksRefuseDrop';
 import { revealPosInCenter } from '../jumpReveal';
 import { pmSelectionToolbar } from './pmSelectionToolbar';
 
@@ -282,10 +281,5 @@ export function pmComments({ onSelect, onAdd, sourceAnchor, addLabel = 'Comment'
 			}
 		}
 	});
-	return [
-		state,
-		pmSuggestions(),
-		refuseDropOnGoneBlocks(),
-		...(onAdd && sourceAnchor ? [pmSelectionToolbar(onAdd, addLabel, sourceAnchor)] : [])
-	];
+	return [state, pmSuggestions(), ...(onAdd && sourceAnchor ? [pmSelectionToolbar(onAdd, addLabel, sourceAnchor)] : [])];
 }

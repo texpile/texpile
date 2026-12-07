@@ -16,7 +16,17 @@ type DrawNodes = (fragment: PMFragment) => FaceElement;
 function widgetDom(form: CanvasWidget | null, place: WidgetPlace, scope: FaceBuildScope, drawNodes?: DrawNodes): FaceElement | null {
 	if (form?.kind !== 'inline' && form?.kind !== 'block' && form?.kind !== 'tableRow') return null;
 	const ctx = createFaceBuildContext(scope, { pos: () => place.base() + place.offset, decorations: [], inner: DecorationSet.empty });
-	return form.build(drawNodes ? { ...ctx, drawNodes } : ctx);
+	if (!drawNodes) return form.build(ctx);
+	let drew = false;
+	const dom = form.build({
+		...ctx,
+		drawNodes: (fragment) => {
+			drew = true;
+			return drawNodes(fragment);
+		}
+	});
+	dom.placeholder = drew;
+	return dom;
 }
 
 export class WidgetViewDesc {

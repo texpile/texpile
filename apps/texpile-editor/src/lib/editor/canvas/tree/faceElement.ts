@@ -127,6 +127,8 @@ export class FaceElement implements ViewElementRef {
 	generatedMarker: FaceElement | null = null;
 	/** a generated part: no positions, no caret stops, left out of copy; a hit on it answers its host */
 	generated = false;
+	/** a widget drawing nodes no document holds (a suggestion's removed blocks): a press on it goes past its edge */
+	placeholder = false;
 	/** how far a box that scrolls sideways (layout/scrollBox.ts) is scrolled; set it with noteMutation, which lays it out again */
 	scrollLeft = 0;
 	/** style deltas while a state is on, in place of :hover, :focus-within and :active rules */

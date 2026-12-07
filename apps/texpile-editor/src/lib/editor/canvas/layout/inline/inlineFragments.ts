@@ -62,7 +62,8 @@ function spaceCount(text: string): number {
 
 function textFragment(piece: InlinePiece & { kind: 'text' }, slice: string, offset: number, width: number, level: number): LineFragment {
 	const text = transformedText(slice, piece.run.textTransform) ?? slice;
-	if (piece.struck) return { kind: 'struck', x: 0, width, text, run: piece.run, widget: piece.struck, at: piece.from };
+	if (piece.struck)
+		return { kind: 'struck', x: 0, width, text, run: piece.run, widget: piece.struck, at: piece.from, side: piece.struckSide ?? 0 };
 	const from = piece.to > piece.from ? piece.from + offset : piece.from;
 	const to = piece.to > piece.from ? from + slice.length : piece.from;
 	return { kind: 'text', x: 0, width, text, run: piece.run, from, to, level, advances: null };
