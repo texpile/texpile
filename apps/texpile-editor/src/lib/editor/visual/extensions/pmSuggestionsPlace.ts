@@ -239,5 +239,28 @@ export function placePmSuggestions(doc: PMNode, marks: SuggestionMark[], source:
 			ranges.push({ id: s.id, from: at.from, to: at.from, restore: s.restore, mine: s.mine, old: [], partial: false, format: true });
 		}
 	}
+	oldBlocksOf(ranges, marks, source);
 	return { ranges, partial, hidden, stale };
+}
+
+// the blocks a partial range covers, parsed with every suggestion in them put back; one drawing per stretch
+function oldBlocksOf(ranges: PmSuggestionRange[], marks: SuggestionMark[], { text, map, parse }: SuggestionSource): void {
+	const done = new Set<string>();
+	for (const r of ranges) {
+		const key = `${r.from}:${r.to}`;
+		if (!r.partial || done.has(key)) continue;
+		done.add(key);
+		const blocks = map.blocks.filter((b) => b.pmFrom >= r.from && b.pmTo <= r.to);
+		if (blocks.length === 0) continue;
+		let from = Math.min(...blocks.map((b) => b.srcFrom));
+		let to = Math.max(...blocks.map((b) => b.srcTo));
+		const inside = marks.filter((m) => m.from <= to && m.to >= from && text.slice(m.from, m.to) === m.anchor.quote);
+		from = Math.min(from, ...inside.map((m) => m.from));
+		to = Math.max(to, ...inside.map((m) => m.to));
+		let old = text.slice(from, to);
+		for (const m of [...inside].sort((x, y) => y.from - x.from)) old = old.slice(0, m.from - from) + m.restore + old.slice(m.to - from);
+		const was: PMNode[] = [];
+		parse(old).doc.forEach((node) => was.push(node));
+		r.wasBlocks = { blocks: was, source: old };
+	}
 }

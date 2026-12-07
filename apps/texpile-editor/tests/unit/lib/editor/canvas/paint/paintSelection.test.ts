@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { schema } from '$lib/languages/latex/schema/latexPMSchema';
 import { blockOnModel } from '$lib/editor/canvas/geometry/lineIndex';
 import { selectionShade } from '$lib/editor/canvas/paint/paintSelection';
-import { oldWordsForm } from '$lib/editor/visual/extensions/pmSuggestionForms';
+import { oldWordsForms } from '$lib/editor/visual/extensions/pmSuggestionForms';
 import { monoMeasure } from '../testing/monoMeasure';
 import { testMetrics } from '../layout/layoutFixture';
 import { testModel } from '../geometry/geometryFixture';
@@ -43,7 +43,7 @@ describe('selection shade over old words', () => {
 	const doc = schema.nodes.doc.create(null, [schema.nodes.paragraph.create(null, [schema.text('ab cd')])]);
 	const tools = { measure: monoMeasure, metrics: testMetrics };
 	function shadeOver(side: number, range: { from: number; to: number }) {
-		const canvas = oldWordsForm(schema, [{ text: 'old ', marks: [] }], 's', false);
+		const [canvas] = oldWordsForms(schema, [{ text: 'old ', marks: [] }], 's', false);
 		const widgets = [{ pos: 3, side, key: 'w', spec: { canvas }, marks: null, ignoreSelection: true }];
 		const { model } = testModel(doc, { frameDecorations: { inline: [], nodes: new Map(), widgets } });
 		// the words and their trailing space are two pieces of the line

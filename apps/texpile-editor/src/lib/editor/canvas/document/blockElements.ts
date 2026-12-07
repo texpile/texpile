@@ -14,6 +14,7 @@ import { copyDecoration, isWidget, localDecorations } from '../decorations/decor
 import { FaceElement, watchFaceMutations } from '../tree/faceElement';
 import { groupDecorationSources } from '../tree/decorationElements';
 import { MarkViewDescs } from '../tree/markViewDesc';
+import { drawLeading } from '../tree/leadingWidgets';
 import {
 	descAt,
 	descHolding,
@@ -184,6 +185,12 @@ export class BlockElements {
 			unit = null;
 		}
 		if (!unit) unit = NodeViewDesc.create(entry.node, outer, inner, placement, build);
+		drawLeading(
+			unit,
+			this.between.filter((widget) => this.leads(entry, widget)),
+			build,
+			() => entry.pos
+		);
 		this.adoptSelected(entry, unit, selectedPos);
 		if (reads.length) entry.noteCounterReads(reads);
 		entry.hold(unit);
@@ -196,14 +203,20 @@ export class BlockElements {
 		return unit;
 	}
 
+	/** a widget before the block drawn above it: a block of its own, or anything before a node with no content to hold it */
+	private leads(entry: IndexedBlock, widget: Decoration): boolean {
+		return widget.from === entry.pos && (entry.node.isAtom || widget.spec.canvas?.kind === 'block');
+	}
+
 	/** the block's own decorations; a widget standing before it, or after the last block, is drawn inside it at that edge */
 	private innerOf(entry: IndexedBlock): DecorationSource {
 		const inner = this.source.forChild(entry.pos, entry.node);
 		const end = entry.pos + entry.node.nodeSize;
 		const { docEnd } = this;
+		const size = entry.node.content.size;
 		const moved = this.between.flatMap((widget) => {
-			if (widget.from === entry.pos) return [copyDecoration(widget, 0, 0)];
-			if (widget.from === docEnd && end === docEnd) return [copyDecoration(widget, entry.node.content.size, entry.node.content.size)];
+			if (widget.from === entry.pos && !this.leads(entry, widget)) return [copyDecoration(widget, 0, 0)];
+			if (widget.from === docEnd && end === docEnd) return [copyDecoration(widget, size, size)];
 			return [];
 		});
 		return moved.length ? groupDecorationSources([inner, DecorationSet.create(entry.node, moved)]) : inner;

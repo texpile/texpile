@@ -34,7 +34,7 @@ function textblockBeside(doc: PMNode, pos: number, dir: Side): number | null {
 
 // a change of nesting alone: the item beside it whose block sits at another depth than it did
 // eslint-disable-next-line @typescript-eslint/naming-convention -- A and B are the comparison's old and new sides, as in Piece
-function movedItem(doc: PMNode, from: number, to: number, a: PMNode, A: Span, b: PMNode, B: Span): Span | null {
+function movedItem(doc: PMNode, from: number, to: number, a: PMNode, A: Span, b: PMNode, B: Span): (Span & { was?: PMNode }) | null {
 	for (const dir of [1, -1] as Side[]) {
 		const was = textblockBeside(a, dir > 0 ? A.to : A.from, dir);
 		const now = textblockBeside(b, dir > 0 ? B.to : B.from, dir);
@@ -42,7 +42,9 @@ function movedItem(doc: PMNode, from: number, to: number, a: PMNode, A: Span, b:
 		const at = textblockBeside(doc, dir > 0 ? to : from, dir);
 		if (at === null) continue;
 		const $at = doc.resolve(at);
-		return $at.depth > 0 ? { from: $at.before(), to: $at.after() } : { from: at, to: at + doc.nodeAt(at)!.nodeSize };
+		const span = $at.depth > 0 ? { from: $at.before(), to: $at.after() } : { from: at, to: at + doc.nodeAt(at)!.nodeSize };
+		const $was = a.resolve(was);
+		return $was.depth > 0 ? { ...span, was: $was.parent } : span;
 	}
 	return null;
 }
@@ -145,7 +147,11 @@ export function placeChange(
 		if (blocksB > blocksA)
 			return { ranges: [{ ...base, from, to: from, brk: 'added', old: oldContent(before.doc, A.from, A.to).runs }], partial: false };
 		if (blocksA > blocksB) return { ranges: [{ ...base, from, to, brk: 'removed' }], partial: false };
-		const block = movedItem(doc, from, to, before.doc, A, after.doc, B) ?? kindChanged(doc, from, to);
+		const moved = movedItem(doc, from, to, before.doc, A, after.doc, B);
+		const block = moved ?? {
+			...kindChanged(doc, from, to),
+			was: before.doc.nodeAt(kindChanged(before.doc, A.from, A.to).from) ?? undefined
+		};
 		return { ranges: [{ ...base, ...block, node: true, format: true }], partial: false };
 	}
 	const old = oldContent(before.doc, A.from, A.to);

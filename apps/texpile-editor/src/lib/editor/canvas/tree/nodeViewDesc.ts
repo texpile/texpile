@@ -13,6 +13,7 @@ import { patchOuterDecorations, sameOuterDecorations, walkDecoratedChildren, typ
 import { FaceElement, type FaceChild } from './faceElement';
 import type { MarkViewDescs } from './markViewDesc';
 import { WidgetViewDesc } from './widgetViewDesc';
+import { drawDetached } from './detachedNodes';
 
 export type ViewDesc = NodeViewDesc | WidgetViewDesc;
 
@@ -167,6 +168,13 @@ export class NodeViewDesc {
 		this.dom.marks = chain;
 	}
 
+	/** a wrapper of the canvas's own around the node's element, for what stands before it (leadingWidgets) */
+	wrapDom(wrapper: FaceElement): void {
+		wrapper.appendChild(this.nodeDOM);
+		this.dom = wrapper;
+		this.dom.viewDesc = this;
+	}
+
 	selectNode(marker: SelectedNodeMarker): void {
 		if (this.selected) return;
 		this.selected = true;
@@ -237,7 +245,9 @@ export class NodeViewDesc {
 				next.push(
 					reused >= 0
 						? oldWidgets.splice(reused, 1)[0].moved(item.decoration, offset, base)
-						: WidgetViewDesc.create(item.decoration, offset, base, build.scope)
+						: WidgetViewDesc.create(item.decoration, offset, base, build.scope, (fragment) =>
+								drawDetached(fragment, build, () => base() + offset)
+							)
 				);
 				continue;
 			}

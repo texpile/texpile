@@ -1,13 +1,13 @@
 // the canvas forms of a suggestion's widgets (9.4): old words struck in the line, a break as a bar, gone blocks in a block of their own
 import { Fragment, type Node as PMNode, type Schema } from 'prosemirror-model';
-import type { CanvasWidget, StyleLook } from '$lib/editor/canvas';
+import type { CanvasWidget, FaceBuildContext, FaceElement, StyleLook } from '$lib/editor/canvas';
 import { setLook } from '$lib/editor/canvas';
+import { isSelfRendered } from '../diff/selfRendered';
 import type { OldRun } from './pmSuggestionTypes';
 
 const SUGGESTION_TINTS = {
 	new: ['var(--diff-insert-tint)', 18, 34],
-	old: ['var(--diff-delete-tint)', 16, 30],
-	partial: ['var(--color-warning-500)', 10, 20]
+	old: ['var(--diff-delete-tint)', 16, 30]
 } as const;
 
 /** a suggestion's colour at two strengths, so a focused one stands out of its neighbours */
@@ -38,55 +38,146 @@ function runsOf(schema: Schema, runs: readonly OldRun[]): Fragment {
 	return Fragment.from(runs.filter((run) => run.node || run.text).map((run) => run.node ?? schema.text(run.text, run.marks)));
 }
 
-export function oldWordsForm(schema: Schema, runs: readonly OldRun[], id: string, focused: boolean): CanvasWidget {
+function oldWordsForm(schema: Schema, runs: readonly OldRun[], id: string, focused: boolean): CanvasWidget {
 	return { kind: 'struck', runs: runsOf(schema, runs), look: 'oldWords', id, tint: suggestionTint('old', focused) };
 }
 
-// gone blocks take a block's room as the diff view's removed block does, in body text whatever block the cut joined
-const GONE_LOOK: StyleLook = {
-	display: 'block',
-	margin: '0.35em 0',
-	padding: '0.15em 0.3em',
-	whiteSpace: 'break-spaces',
-	borderRadius: 'calc(var(--radius-base) * 0.5)',
-	fontSize: 'calc(1rem * var(--text-scaling))',
-	fontWeight: 'normal',
-	lineHeight: 'var(--leading-relaxed, 1.625)',
-	userSelect: 'none'
+const OLD_NODE_LOOK: StyleLook = {
+	display: 'inline-block',
+	position: 'relative',
+	userSelect: 'none',
+	borderRadius: 'calc(var(--radius-base) * 0.5)'
 };
-const CODE_LINES_LOOK: StyleLook = { padding: '0', backgroundColor: 'transparent' };
-const WAS_LOOK: StyleLook = { display: 'block', margin: '0 0 0.3em', opacity: '0.75', textDecoration: 'line-through', userSelect: 'none' };
+const STRIKE_LOOK: StyleLook = { position: 'absolute', left: '0', right: '0', top: '50%', height: '1px', backgroundColor: 'currentColor' };
 
-function oldBlocksForm(blocks: readonly PMNode[], className: string, look: StyleLook, id: string, focused: boolean): CanvasWidget {
+function drawnOrNull(ctx: FaceBuildContext, node: PMNode): FaceElement | null {
+	try {
+		return ctx.drawNodes?.(Fragment.from(node)) ?? null;
+	} catch {
+		return null;
+	}
+}
+
+/** a formula or chip among old words, drawn as the document draws it */
+function oldNodeForm(node: PMNode, id: string, focused: boolean): CanvasWidget {
 	return {
-		kind: 'block',
+		kind: 'inline',
 		build(ctx) {
-			const holder = ctx.el('div', `pm-suggest-old ${className}${focused ? ' pm-suggest-focused' : ''}`);
-			setLook(holder, { ...look, backgroundColor: suggestionTint('old', focused) });
+			const holder = ctx.el('span', `pm-suggest-old${focused ? ' pm-suggest-focused' : ''}`);
+			setLook(holder, { ...OLD_NODE_LOOK, backgroundColor: suggestionTint('old', focused) });
 			holder.setAttribute('data-comment', id);
-			holder.appendChild(ctx.serializeFragment(Fragment.from([...blocks]), false));
-			// a code block's lines, which its toDOM wraps as inline code
-			for (const code of holder.querySelectorAll('pre > code')) setLook(code, CODE_LINES_LOOK);
+			const drawn = drawnOrNull(ctx, node);
+			if (drawn) {
+				holder.appendChild(drawn);
+				// a formula draws no text decoration of its own
+				const line = ctx.el('span');
+				setLook(line, STRIKE_LOOK);
+				holder.appendChild(line);
+			} else {
+				holder.textContent = node.textContent;
+				struck(holder);
+			}
 			return holder;
 		}
 	};
 }
 
-/** a node's old form: a block in its own block, an inline one struck in the line as its source */
-export function wasNodeForm(schema: Schema, was: PMNode, id: string, focused: boolean): CanvasWidget {
-	const tint = suggestionTint('old', focused);
-	if (was.isBlock) return oldBlocksForm([was], 'pm-suggest-was', WAS_LOOK, id, focused);
+/** old words in the line, struck, as one form per stretch of words and one per formula among them */
+export function oldWordsForms(schema: Schema, runs: readonly OldRun[], id: string, focused: boolean): CanvasWidget[] {
+	const forms: CanvasWidget[] = [];
+	let words: OldRun[] = [];
+	for (const run of runs) {
+		if (!run.node?.isInline || !isSelfRendered(run.node)) {
+			words.push(run);
+			continue;
+		}
+		if (words.length) forms.push(oldWordsForm(schema, words, id, focused));
+		words = [];
+		forms.push(oldNodeForm(run.node, id, focused));
+	}
+	if (words.length) forms.push(oldWordsForm(schema, words, id, focused));
+	return forms;
+}
+
+// gone blocks take a block's room, drawn as the document draws them, struck, with a minus in the gutter as a diff marks them
+const GONE_LOOK: StyleLook = {
+	display: 'block',
+	margin: '0.35em 0',
+	padding: '0.15em 0.3em',
+	borderRadius: 'calc(var(--radius-base) * 0.5)',
+	userSelect: 'none'
+};
+const MINUS_LOOK: StyleLook = {
+	position: 'absolute',
+	right: '100%',
+	paddingRight: '0.4em',
+	color: 'var(--diff-delete-tint)',
+	fontWeight: 'bold',
+	textDecoration: 'none'
+};
+const RAW_LOOK: StyleLook = { margin: '0', whiteSpace: 'pre-wrap', backgroundColor: 'transparent' };
+const RAW_CODE_LOOK: StyleLook = { padding: '0', backgroundColor: 'transparent' };
+
+// the source as written, where the editor cannot draw the blocks
+function rawSource(ctx: FaceBuildContext, source: string): FaceElement {
+	const pre = ctx.el('pre');
+	setLook(pre, RAW_LOOK);
+	const code = ctx.el('code');
+	setLook(code, RAW_CODE_LOOK);
+	code.textContent = source;
+	pre.appendChild(code);
+	return pre;
+}
+
+function struck(el: FaceElement): FaceElement {
+	setLook(el, { textDecoration: 'line-through' });
+	for (const child of el.children) struck(child);
+	return el;
+}
+
+// a minus in the gutter of each block, as a diff marks each line it takes out
+function minusRow(ctx: FaceBuildContext, content: FaceElement): FaceElement {
+	const row = ctx.el('div');
+	setLook(row, { position: 'relative' });
+	const minus = ctx.el('span');
+	setLook(minus, MINUS_LOOK);
+	minus.textContent = '\u2212';
+	row.appendChild(minus);
+	row.appendChild(content);
+	return row;
+}
+
+function drawnRows(ctx: FaceBuildContext, blocks: readonly PMNode[], source: string): FaceElement[] {
+	const draw = ctx.drawNodes;
+	if (!draw) return [minusRow(ctx, rawSource(ctx, source))];
+	try {
+		return blocks.map((block) => minusRow(ctx, struck(draw(Fragment.from(block)))));
+	} catch {
+		return [minusRow(ctx, rawSource(ctx, source))];
+	}
+}
+
+function oldBlocksForm(blocks: readonly PMNode[], source: string, id: string, focused: boolean): CanvasWidget {
 	return {
-		kind: 'struck',
-		runs: was.textContent ? Fragment.from(schema.text(was.textContent)) : Fragment.from(was),
-		look: 'oldWords',
-		id,
-		tint
+		kind: 'block',
+		build(ctx) {
+			const holder = ctx.el('div', `pm-suggest-old pm-suggest-gone${focused ? ' pm-suggest-focused' : ''}`);
+			setLook(holder, { ...GONE_LOOK, backgroundColor: suggestionTint('old', focused) });
+			holder.setAttribute('data-comment', id);
+			for (const row of drawnRows(ctx, blocks, source)) holder.appendChild(row);
+			return holder;
+		}
 	};
 }
 
-export function goneBlocksForm(blocks: readonly PMNode[], id: string, focused: boolean): CanvasWidget {
-	return oldBlocksForm(blocks, 'pm-suggest-gone', GONE_LOOK, id, focused);
+/** blocks a change took out, in a block of their own; `source` is what they were written as */
+export function goneBlocksForm(blocks: readonly PMNode[], source: string, id: string, focused: boolean): CanvasWidget {
+	return oldBlocksForm(blocks, source, id, focused);
+}
+
+/** a node's old form: a block in its own block, an inline one in the line */
+export function wasNodeForm(was: PMNode, source: string, id: string, focused: boolean): CanvasWidget {
+	return was.isBlock ? oldBlocksForm([was], source, id, focused) : oldNodeForm(was, id, focused);
 }
 
 /** a bar where a break is put in or taken out, the way a diff marks one */
@@ -97,6 +188,43 @@ export function breakForm(way: 'added' | 'removed', focused: boolean): CanvasWid
 			const bar = ctx.el('span', `pm-suggest-break pm-suggest-break-${way}${focused ? ' pm-suggest-focused' : ''}`);
 			setLook(bar, { ...BREAK_LOOK, backgroundColor: BREAK_COLORS[way] });
 			return bar;
+		}
+	};
+}
+
+const PLUS_HOLDER_LOOK: StyleLook = { display: 'inline-block', position: 'relative', width: '0', height: '1em' };
+const PLUS_LOOK: StyleLook = { ...MINUS_LOOK, top: '0', lineHeight: '1em', color: 'var(--diff-insert-tint)', paddingRight: '0.5em' };
+
+/** a plus in the gutter of a block the change put in whole, lined up with the minus of blocks it took out */
+export function plusForm(): CanvasWidget {
+	return {
+		kind: 'inline',
+		build(ctx) {
+			const holder = ctx.el('span');
+			setLook(holder, PLUS_HOLDER_LOOK);
+			const plus = ctx.el('span');
+			setLook(plus, PLUS_LOOK);
+			plus.textContent = '+';
+			holder.appendChild(plus);
+			return holder;
+		}
+	};
+}
+
+const PLUS_BLOCK_LOOK: StyleLook = { display: 'block', position: 'relative', height: '0' };
+
+/** the plus of a block that draws its own content, standing in the gutter at its top */
+export function plusBlockForm(): CanvasWidget {
+	return {
+		kind: 'block',
+		build(ctx) {
+			const holder = ctx.el('div');
+			setLook(holder, PLUS_BLOCK_LOOK);
+			const plus = ctx.el('span');
+			setLook(plus, { ...PLUS_LOOK, lineHeight: 'var(--leading-relaxed)' });
+			plus.textContent = '+';
+			holder.appendChild(plus);
+			return holder;
 		}
 	};
 }

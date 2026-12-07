@@ -19,8 +19,10 @@ export type PmSuggestionRange = {
 	mine: boolean;
 	/** what stood at `from`, struck out there */
 	old: OldRun[];
-	/** the blocks the change is in, tinted whole: the map places it no closer */
+	/** the blocks the change is in, marked whole: the map places it no closer */
 	partial: boolean;
+	/** a partial range's blocks as they were, drawn removed above them */
+	wasBlocks?: { blocks: PMNode[]; source: string };
 	/** the same words with other formatting: the tint says it all, nothing is struck */
 	format?: boolean;
 	/** a node that draws its own content, tinted whole */
