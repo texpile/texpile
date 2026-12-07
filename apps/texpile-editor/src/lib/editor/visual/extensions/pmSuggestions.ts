@@ -83,7 +83,7 @@ function build(doc: PMNode, ranges: PmSuggestionRange[], focused: string | null,
 	const size = doc.content.size;
 	const schema = doc.type.schema;
 	const decos: Decoration[] = [];
-	// a block that only changed kind is tinted when nothing else shows the suggestion, and none is under blocks taken out
+	// a block that only changed kind is tinted when nothing else shows the suggestion; one left empty by blocks taken out is not
 	const shown = new Set(ranges.filter((r) => !r.format).map((r) => r.id));
 	const took = new Set(ranges.filter((r) => r.gone).map((r) => r.id));
 	for (const r of ranges) {
@@ -95,7 +95,7 @@ function build(doc: PMNode, ranges: PmSuggestionRange[], focused: string | null,
 			const now = doc.nodeAt(r.from);
 			if (now?.nodeSize !== r.to - r.from) continue;
 			const { was, old } = r;
-			const marked = (!r.format || !shown.has(id)) && !took.has(id);
+			const marked = (!r.format || !shown.has(id)) && (!took.has(id) || (!r.format && now.content.size > 0));
 			if (was && (!r.format || marked)) {
 				decos.push(
 					Decoration.widget(r.from, widgetHolder, {

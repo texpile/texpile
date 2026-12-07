@@ -97,6 +97,7 @@ export function numbersPlugin(setup: NumbersSetup): Plugin<Numbers> {
 	let countedAt = -Infinity;
 	return new Plugin<Numbers>({
 		key: numbersKey,
+		decorateDetached: (doc: PMNode) => decorate(doc, setup),
 		state: {
 			init: () => ({ set: DecorationSet.empty, counted: false }),
 			apply: (tr, numbers) => {

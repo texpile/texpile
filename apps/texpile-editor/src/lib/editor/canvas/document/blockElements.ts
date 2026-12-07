@@ -14,7 +14,7 @@ import { copyDecoration, isWidget, localDecorations } from '../decorations/decor
 import { FaceElement, watchFaceMutations } from '../tree/faceElement';
 import { groupDecorationSources } from '../tree/decorationElements';
 import { MarkViewDescs } from '../tree/markViewDesc';
-import { drawLeading } from '../tree/leadingWidgets';
+import { drawBlockEdges } from '../tree/edgeWidgets';
 import {
 	descAt,
 	descHolding,
@@ -185,11 +185,15 @@ export class BlockElements {
 			unit = null;
 		}
 		if (!unit) unit = NodeViewDesc.create(entry.node, outer, inner, placement, build);
-		drawLeading(
+		drawBlockEdges(
 			unit,
-			this.between.filter((widget) => this.leads(entry, widget)),
+			{
+				before: this.between.filter((widget) => this.leads(entry, widget)),
+				after: this.between.filter((widget) => this.trails(entry, widget))
+			},
 			build,
-			() => entry.pos
+			() => entry.pos,
+			() => entry.pos + entry.node.nodeSize
 		);
 		this.adoptSelected(entry, unit, selectedPos);
 		if (reads.length) entry.noteCounterReads(reads);
@@ -208,6 +212,15 @@ export class BlockElements {
 		return widget.from === entry.pos && (entry.node.isAtom || widget.spec.canvas?.kind === 'block');
 	}
 
+	/** a widget after the last block drawn below it, as one before a block is drawn above it */
+	private trails(entry: IndexedBlock, widget: Decoration): boolean {
+		return (
+			widget.from === this.docEnd &&
+			entry.pos + entry.node.nodeSize === this.docEnd &&
+			(entry.node.isAtom || widget.spec.canvas?.kind === 'block')
+		);
+	}
+
 	/** the block's own decorations; a widget standing before it, or after the last block, is drawn inside it at that edge */
 	private innerOf(entry: IndexedBlock): DecorationSource {
 		const inner = this.source.forChild(entry.pos, entry.node);
@@ -216,7 +229,7 @@ export class BlockElements {
 		const size = entry.node.content.size;
 		const moved = this.between.flatMap((widget) => {
 			if (widget.from === entry.pos && !this.leads(entry, widget)) return [copyDecoration(widget, 0, 0)];
-			if (widget.from === docEnd && end === docEnd) return [copyDecoration(widget, size, size)];
+			if (widget.from === docEnd && end === docEnd && !this.trails(entry, widget)) return [copyDecoration(widget, size, size)];
 			return [];
 		});
 		return moved.length ? groupDecorationSources([inner, DecorationSet.create(entry.node, moved)]) : inner;
