@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { tip } from '$lib/components/tooltip.svelte';
 	import { Search, X, ChevronDown, ChevronRight, FileText } from '@lucide/svelte';
+	import FoldChevron from '$lib/components/fold/FoldChevron.svelte';
+	import { treeFold } from '$lib/components/fold/treeFold';
 	import ReplaceAll from '@lucide/svelte/icons/replace-all';
 	import { basename, type SearchFileResult } from '$lib/workspace/fileSystem';
 	import { fileService } from '$lib/files/service/fileService';
@@ -251,29 +253,30 @@
 					class="hover:preset-tonal-surface flex w-full items-center gap-1 px-2 py-1 text-left text-sm"
 					onclick={() => (collapsed[r.file] = !collapsed[r.file])}
 				>
-					{#if collapsed[r.file]}<ChevronRight class="text-faint size-3.5 shrink-0" />{:else}<ChevronDown
-							class="text-faint size-3.5 shrink-0"
-						/>{/if}
+					<FoldChevron open={!collapsed[r.file]} class="text-faint size-3.5 shrink-0" />
 					<FileText class="text-faint size-3.5 shrink-0" />
 					<span class="shrink-0 font-medium">{basename(r.rel)}</span>
 					<span class="text-faint truncate text-xs" use:tip={r.rel}>{r.rel}</span>
 					<span class="text-faint ml-auto shrink-0 text-xs">{r.matches.length}</span>
 				</button>
 				{#if !collapsed[r.file]}
-					{#each r.matches as match (match.line)}
-						<button
-							class="hover:preset-tonal flex w-full items-baseline gap-2 py-0.5 pr-2 pl-7 text-left text-xs"
-							onclick={() => onOpen(r.file, match.line)}
-							use:tip={m.globalsearch_line_title({ line: match.line })}
-						>
-							<span class="text-faint w-8 shrink-0 text-right tabular-nums">{match.line}</span>
-							<span class="truncate font-mono"
-								>{#each parts(match.text.trim()) as p, i (i)}{#if p.hit && previewing}<del class="replace-old rounded-base">{p.s}</del><ins
-											class="replace-new rounded-base">{p.with}</ins
-										>{:else}<span class={p.hit ? 'bg-warning-wash rounded-base' : ''}>{p.s}</span>{/if}{/each}</span
+					<div transition:treeFold>
+						{#each r.matches as match (match.line)}
+							<button
+								class="hover:preset-tonal flex w-full items-baseline gap-2 py-0.5 pr-2 pl-7 text-left text-xs"
+								onclick={() => onOpen(r.file, match.line)}
+								use:tip={m.globalsearch_line_title({ line: match.line })}
 							>
-						</button>
-					{/each}
+								<span class="text-faint w-8 shrink-0 text-right tabular-nums">{match.line}</span>
+								<span class="truncate font-mono"
+									>{#each parts(match.text.trim()) as p, i (i)}{#if p.hit && previewing}<del class="replace-old rounded-base">{p.s}</del
+											><ins class="replace-new rounded-base">{p.with}</ins>{:else}<span class={p.hit ? 'bg-warning-wash rounded-base' : ''}
+												>{p.s}</span
+											>{/if}{/each}</span
+								>
+							</button>
+						{/each}
+					</div>
 				{/if}
 			</div>
 		{/each}

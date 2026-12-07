@@ -14,9 +14,9 @@
 	import { TextSelection } from 'prosemirror-state';
 	import { glideSourceTo, glideVisualTo } from '$lib/editor/visual/extensions/tableofcontents/tocGlide';
 	import { m } from '$lib/paraglide/messages';
-	import { ChevronRight } from '@lucide/svelte';
+	import FoldChevron from '$lib/components/fold/FoldChevron.svelte';
+	import { treeFold } from '$lib/components/fold/treeFold';
 	import { untrack } from 'svelte';
-	import { slide } from 'svelte/transition';
 	import {
 		tocElsewhere,
 		tocFoldedNow,
@@ -24,7 +24,9 @@
 		tocKeys,
 		tocLineage,
 		tocShownActive,
-		tocVisible
+		tocTree,
+		tocVisible,
+		type TocBranch
 	} from '$lib/editor/visual/extensions/tableofcontents/tocFolding';
 
 	// source mode reads headings parsed from the raw text (char offsets); visual reads the PM plugin's.
@@ -56,6 +58,7 @@
 	const elsewhere = $derived(tocElsewhere(items, keys, parents));
 	const foldedNow = $derived(tocFoldedNow(new Set([...folded, ...[...elsewhere].filter((k) => !opened.has(k))]), caretIn, shut));
 	const visible = $derived(tocVisible(items, keys, foldedNow));
+	const tree = $derived(tocTree(items));
 	const active = $derived(tocShownActive(items, visible, caretAt));
 	let rows = $state<HTMLButtonElement[]>([]);
 	// rows slide open and shut. The scroll waits the slide out: before then it aims at where the row sat while the
@@ -126,51 +129,50 @@
 	}
 </script>
 
+{#snippet branches(list: TocBranch[])}
+	{#each list as { index: i, children } (i)}
+		{@const item = items[i]}
+		<!-- the chevron's slot is kept on every row, so a heading's text lines up whether it folds or not -->
+		<div
+			class="hover:preset-tonal rounded-base mb-0.5 flex w-full max-w-full items-center transition-colors {item.kind ? 'opacity-80' : ''}"
+			class:bg-primary-tint={i === active}
+			style="padding-left: {(Math.max(1, item.level) - 1) * 0.7}rem"
+		>
+			{#if parents[i]}
+				<button
+					type="button"
+					class="text-muted hover:text-surface-950-50 flex size-4 shrink-0 items-center justify-center"
+					aria-expanded={!foldedNow.has(keys[i])}
+					aria-label={item.text}
+					onclick={() => toggle(keys[i])}
+				>
+					<FoldChevron open={!foldedNow.has(keys[i])} class="size-3.5" />
+				</button>
+			{:else}
+				<span class="size-4 shrink-0"></span>
+			{/if}
+			<button
+				type="button"
+				class="min-w-0 flex-1 truncate py-0.5 pr-1 pl-0.5 text-left"
+				class:font-medium={i === active}
+				bind:this={rows[i]}
+				use:tip={item.text}
+				onclick={() => goTo(item)}
+			>
+				{display(item)}
+			</button>
+		</div>
+		{#if children.length && !foldedNow.has(keys[i])}
+			<div transition:treeFold>{@render branches(children)}</div>
+		{/if}
+	{/each}
+{/snippet}
+
 <nav class="text-sm">
 	{#if items.length === 0}
 		<p class="text-faint text-xs">{emptyText}</p>
 	{:else}
-		<!-- space between rows as margins, not gap: a slide takes a row's margin with it, a gap would snap at the end -->
-		<div class="flex flex-col space-y-0.5">
-			{#each items as item, i (i)}
-				{#if visible[i]}
-					<!-- the chevron's slot is kept on every row, so a heading's text lines up whether it folds or not -->
-					<div
-						transition:slide={{ duration: motionMs() }}
-						class="hover:preset-tonal rounded-base flex w-full max-w-full items-center transition-colors {item.kind ? 'opacity-80' : ''}"
-						class:bg-primary-tint={i === active}
-						style="padding-left: {(Math.max(1, item.level) - 1) * 0.7}rem"
-					>
-						{#if parents[i]}
-							<button
-								type="button"
-								class="text-muted hover:text-surface-950-50 flex size-4 shrink-0 items-center justify-center"
-								aria-expanded={!foldedNow.has(keys[i])}
-								aria-label={item.text}
-								onclick={() => toggle(keys[i])}
-							>
-								<ChevronRight
-									class="size-3.5 transition-transform duration-(--motion-normal) ease-(--motion-ease) {foldedNow.has(keys[i])
-										? ''
-										: 'rotate-90'}"
-								/>
-							</button>
-						{:else}
-							<span class="size-4 shrink-0"></span>
-						{/if}
-						<button
-							type="button"
-							class="min-w-0 flex-1 truncate py-0.5 pr-1 pl-0.5 text-left"
-							class:font-medium={i === active}
-							bind:this={rows[i]}
-							use:tip={item.text}
-							onclick={() => goTo(item)}
-						>
-							{display(item)}
-						</button>
-					</div>
-				{/if}
-			{/each}
-		</div>
+		<!-- space between rows as margins, not gap: a fold takes its rows' margins with it, a gap would snap at the end -->
+		<div class="flex flex-col">{@render branches(tree)}</div>
 	{/if}
 </nav>

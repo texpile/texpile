@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { tip } from '$lib/components/tooltip.svelte';
 	import type { Snippet } from 'svelte';
-	import { ChevronRight, ChevronDown, MoreHorizontal, Star } from '@lucide/svelte';
+	import { MoreHorizontal, Star } from '@lucide/svelte';
+	import FoldChevron from '$lib/components/fold/FoldChevron.svelte';
+	import { treeFold } from '$lib/components/fold/treeFold';
 	import FileIcon from './FileIcon.svelte';
 	import FileTreeRow from './FileTreeRow.svelte';
 	import type { TreeEntry } from '$lib/workspace/fileSystem';
@@ -71,9 +73,7 @@
 			ondblclick={() => entry.type === 'file' && onOpen(entry)}
 		>
 			{#if entry.type === 'dir'}
-				{#if sel.expanded[entry.path]}<ChevronDown class="text-faint size-3.5 shrink-0" />{:else}<ChevronRight
-						class="text-faint size-3.5 shrink-0"
-					/>{/if}
+				<FoldChevron open={!!sel.expanded[entry.path]} class="text-faint size-3.5 shrink-0" />
 				<FileIcon name={entry.name} folder={sel.expanded[entry.path] ? 'open' : 'closed'} class="size-4 shrink-0" />
 			{:else}
 				<!-- the slot a directory puts its chevron in; for a file it holds the main-file star, so
@@ -157,22 +157,24 @@
 	</div>
 
 	{#if entry.type === 'dir' && sel.expanded[entry.path]}
-		{#if editor.creatingIn === entry.path}{@render createInput(depth + 1)}{/if}
-		{#each entry.children ?? [] as child (child.path)}
-			<FileTreeRow
-				entry={child}
-				depth={depth + 1}
-				{sel}
-				{dnd}
-				{editor}
-				{focused}
-				{gitStatus}
-				{isActive}
-				{isMain}
-				{onOpen}
-				{openCtx}
-				{createInput}
-			/>
-		{/each}
+		<div transition:treeFold>
+			{#if editor.creatingIn === entry.path}{@render createInput(depth + 1)}{/if}
+			{#each entry.children ?? [] as child (child.path)}
+				<FileTreeRow
+					entry={child}
+					depth={depth + 1}
+					{sel}
+					{dnd}
+					{editor}
+					{focused}
+					{gitStatus}
+					{isActive}
+					{isMain}
+					{onOpen}
+					{openCtx}
+					{createInput}
+				/>
+			{/each}
+		</div>
 	{/if}
 </div>
