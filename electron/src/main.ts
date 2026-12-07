@@ -31,6 +31,7 @@ import { registerClipboardIpc } from './ipc/clipboardIpc';
 import { registerKeybindingsIpc } from './ipc/keybindingsIpc';
 import { registerScratchPadIpc } from './ipc/scratchPadIpc';
 import { registerThemesIpc } from './themes/themesIpc';
+import { registerMcpStateIpc } from './ipc/mcpStateIpc';
 import { registerDeferredIpc, registerDeferredReadyIpc, shutdownDeferred } from './ipc/deferredIpc';
 import { registerWindowChrome } from './windowChrome';
 import { installInFlight, launchedMidInstall } from './updates/midInstallLaunch';
@@ -59,6 +60,7 @@ registerClipboardIpc();
 registerKeybindingsIpc();
 registerScratchPadIpc();
 registerThemesIpc();
+registerMcpStateIpc();
 
 // .tex handed over by the OS before any window exists; consumed at whenReady
 let initialOpenPath: string | null = null;
