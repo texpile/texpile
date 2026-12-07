@@ -16,7 +16,7 @@
 	import { jumpRevealEffect } from './cmJumpReveal';
 	import { bindModalKeymap, modalKeymapCompartment } from '$lib/editor/source/extensions/keybindings/modalKeymap';
 	import { typstServerGen } from '$lib/languages/typst/intellisense/lspClient';
-	import { addPackageElsewhere, sourceCmView } from '$lib/stores/editorStore';
+	import { addPackageElsewhere, sourceCaretMoves, sourceCmView } from '$lib/stores/editorStore';
 	import { showSourceEditor } from '$lib/editor/editorsOnScreen.svelte';
 	import { docText } from '$lib/editor/source/docText';
 	import { countedByEditor, setSourceDocCount, setSourceSelectionCount, sourceCounting } from '$lib/stores/countStore.svelte';
@@ -140,6 +140,7 @@
 		if (!view) return;
 		const s = view.state.selection.main;
 		setSourceSelectionCount(s.empty ? null : view.state.sliceDoc(s.from, s.to), counting);
+		sourceCaretMoves.current++;
 	});
 	// held at component scope so onDestroy can tear it down (else its doc observer leaks across
 	// every file switch / mode toggle that remounts this editor)

@@ -137,9 +137,7 @@
 		}
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.indeterminate {
-			animation-duration: 2.4s;
-		}
+	:global([data-reduce-motion]) .indeterminate {
+		animation-duration: 2.4s;
 	}
 </style>

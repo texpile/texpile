@@ -27,7 +27,9 @@ export type WindowState = {
 	 *  the PDF is _draft/draft.pdf, and diagnostics come from that engine's own log */
 	livePreview: boolean;
 	/** what Compile runs: the live LaTeX engine, the Typst preview, or the project's command in a terminal */
-	compileMode: 'live' | 'typst-preview' | 'terminal';
+	compileMode: 'live' | 'typst-preview' | 'terminal' | 'remote';
+	/** Viewing locks the window's editors and comments; Suggesting turns edits into suggestions */
+	editMode: 'editing' | 'suggesting' | 'viewing';
 	/** when the renderer last pushed; exposed so a stale window is visible rather than silently old */
 	updatedAt: number;
 };
@@ -58,6 +60,7 @@ const EMPTY: WindowState = {
 	selection: null,
 	livePreview: false,
 	compileMode: 'terminal',
+	editMode: 'editing',
 	updatedAt: 0
 };
 

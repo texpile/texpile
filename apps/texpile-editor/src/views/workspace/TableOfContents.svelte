@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { motionMs } from '$lib/motion';
+	import { motionMs, motionReduced } from '$lib/motion';
 	import { tip } from '$lib/components/tooltip.svelte';
 	import {
 		tocStore,
@@ -70,7 +70,7 @@
 		scrolledTo = active;
 		if (!moved) return void row.scrollIntoView?.({ block: 'nearest' });
 		const settled = setTimeout(() => {
-			const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+			const behavior = motionReduced() ? 'auto' : 'smooth';
 			row.scrollIntoView?.({ block: 'nearest', behavior });
 		}, motionMs());
 		return () => clearTimeout(settled);

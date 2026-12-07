@@ -1,3 +1,5 @@
+import { motionReduced } from '$lib/motion';
+
 // sliding the pane sideways to the margin cards and back
 type RailGlideParts = {
 	rail: HTMLElement | null;
@@ -7,7 +9,7 @@ type RailGlideParts = {
 };
 
 function behavior(): ScrollBehavior {
-	return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+	return motionReduced() ? 'auto' : 'smooth';
 }
 
 function slideCardsIntoView(el: HTMLElement, box: HTMLElement, afterJump: boolean): void {

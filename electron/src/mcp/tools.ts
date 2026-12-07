@@ -4,7 +4,8 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { snapshotWindows, type WorkspaceSnapshot } from './windowState';
-import { askRenderer, sendCommand } from './bridge';
+import { askRenderer } from './bridge';
+import { relayer } from './relay';
 import { registerCommentTools } from './commentTools';
 import { registerSuggestTools } from './suggestTools';
 import { fail, ok } from './toolReply';
@@ -81,8 +82,10 @@ export function buildServer(currentHost: () => McpHost | null): McpServer {
 				'directory over the focused one, since focus changes when the user clicks another window. ' +
 				"The tabs are the focused editor group's. compileMode says what compile does: terminal runs the " +
 				'project command; live is LaTeX live mode, an engine that rebuilds on each change into ' +
-				'_draft/draft.pdf; typst-preview renders the Typst main in the Preview pane and writes no PDF. ' +
-				'In the last two, diagnostics come from that engine as it goes.',
+				'_draft/draft.pdf; typst-preview renders the Typst main in the Preview pane and writes no PDF; ' +
+				'remote compiles an online project where it is hosted. ' +
+				'In the last two, diagnostics come from that engine as it goes. editMode viewing refuses comment and ' +
+				'suggestion writes.',
 			inputSchema: {}
 		},
 		async () => {
@@ -100,6 +103,7 @@ export function buildServer(currentHost: () => McpHost | null): McpServer {
 	function target(root?: string) {
 		return currentHost()?.windowFor(root) ?? null;
 	}
+	const relay = relayer(target);
 
 	server.registerTool(
 		'get_unsaved',
@@ -192,15 +196,8 @@ export function buildServer(currentHost: () => McpHost | null): McpServer {
 				root: z.string().optional().describe('workspace root; defaults to the focused window')
 			}
 		},
-		async ({ path: p, line, root }) => {
-			const t = target(root);
-			if (!t) return fail('no matching Texpile window');
-			// The renderer resolves this against the workspace tree, not the filesystem. That is the
-			// whole containment story for this server: it is the only tool taking a path, and the path
-			// never reaches the fs service.
-			sendCommand(t.win, { kind: 'open_file', path: p, line });
-			return ok({ opened: p, line: line ?? null, switchedToSource: line !== undefined });
-		}
+		// resolved against the open tree, never the filesystem: a path this workspace does not hold is refused
+		({ path: p, line, root }) => relay(root, 'open_file', { path: p, line })
 	);
 
 	server.registerTool(

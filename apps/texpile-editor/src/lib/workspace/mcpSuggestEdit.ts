@@ -4,7 +4,8 @@ import { workspaceRoot } from './workspaceStore';
 import { relativeTo } from '$lib/comments/store.svelte';
 import { dialectOfPath } from '$lib/comments/anchor';
 import { lineOf } from '$lib/comments/anchorLocate';
-import { collabHost } from '$lib/collab/hostStore.svelte';
+import { collabGuest } from '$lib/collab/guestStore.svelte';
+import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
 import { mirrorSuggest } from '$lib/mirror/mirrorSuggest';
 import { projectIntelStore } from '$lib/stores/projectIntel';
 import { agentEditProblem, knownCiteKeys } from '$lib/ai/agentEditGuard';
@@ -15,8 +16,9 @@ export async function suggestEditPayload(deps: McpCommentDeps, a: Args) {
 	const root = workspaceRoot.current;
 	if (!root) return fail('no folder is open');
 	if (!ctl.store.writable) return fail(NO_LOG);
-	// suggesting is off while a session is hosted, see WorkspaceComments
-	if (collabHost.active) return fail('suggestions are off while this window hosts a shared session');
+	if (collabGuest.joined || mirrorStatus.kind === 'session')
+		return fail("a session guest takes no agent suggestions. The host's agent can make them");
+	if (mirrorStatus.noReview) return fail('this Overleaf server keeps no tracked changes, so it takes no suggestions');
 	const rel = relOf(a.path);
 	if (!rel) return fail('path is required');
 	const replacement = str(a.replacement);
