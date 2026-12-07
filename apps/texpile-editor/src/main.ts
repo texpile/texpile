@@ -14,6 +14,7 @@ import { watchUserKeybindings } from '$lib/keybindings/user/userKeybindingsFile'
 import { registerKeybindingCommands } from '$lib/keybindings/keybindingCommands';
 import { watchWindowGlass } from '$lib/chrome/windowGlass.svelte';
 import { watchEditorTextFont } from '$lib/chrome/editorTextFont.svelte';
+import { watchReduceMotion } from '$lib/chrome/reduceMotion.svelte';
 import { adoptBootOpen, bootOpen } from '$lib/workspace/openWorkspace';
 import { focusDoctor } from '$lib/debug/focusDoctor';
 import { mark, startupDoctor } from '$lib/debug/startupDoctor';
@@ -59,6 +60,7 @@ loadSettings().then(() => {
 	mark('settings');
 	void watchWindowGlass();
 	watchEditorTextFont();
+	watchReduceMotion();
 	mount(App, { target: document.getElementById('app')! });
 	if (!bootOpen()) warmEditor(); // a restored folder opens a file at once; EditorPane warms after it
 });

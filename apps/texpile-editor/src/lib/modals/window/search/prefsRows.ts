@@ -66,7 +66,12 @@ const STATIC_ROWS = [
 	{ id: 'custom-themes', tab: 'appearance', label: () => m.prefs_custom_themes(), note: () => m.prefs_custom_themes_note() },
 	{ id: 'text-font', tab: 'appearance', label: () => m.prefs_text_font(), note: () => m.prefs_text_font_note() },
 	{ id: 'window-transparency', tab: 'appearance', label: () => m.prefs_window_transparency() },
-	{ id: 'scratch-pad', tab: 'appearance', label: () => m.prefs_scratch_pad(), note: () => m.prefs_scratch_pad_note() },
+	{
+		id: 'reduce-motion',
+		tab: 'appearance',
+		label: () => m.prefs_reduce_motion(),
+		note: () => m.prefs_reduce_motion_note()
+	},
 	{ id: 'ui-language', tab: 'appearance', label: () => m.prefs_language() },
 
 	{ id: 'comment-pill', tab: 'editor', label: () => m.prefs_comment_pill(), note: () => m.prefs_comment_pill_note() },
@@ -287,6 +292,7 @@ const STATIC_ROWS = [
 	{ id: 'zotero', tab: 'integrations', label: () => m.prefs_zotero(), note: () => m.prefs_zotero_note() },
 	{ id: 'cite-doi', tab: 'integrations', label: () => m.prefs_cite_doi(), note: () => m.prefs_cite_doi_note() },
 	{ id: 'overleaf', tab: 'integrations', label: () => m.prefs_overleaf(), note: () => m.prefs_overleaf_note() },
+	{ id: 'scratch-pad', tab: 'integrations', label: () => m.prefs_scratch_pad(), note: () => m.prefs_scratch_pad_note() },
 
 	{ id: 'reopen-last-folder', tab: 'startup', label: () => m.prefs_reopen_last_folder() },
 	{ id: 'check-updates', tab: 'startup', label: () => m.prefs_check_updates() },

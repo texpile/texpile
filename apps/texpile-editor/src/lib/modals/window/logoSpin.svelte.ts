@@ -1,3 +1,5 @@
+import { motionReduced } from '$lib/motion';
+
 // a wheel: every click is a push, friction slows it, and it comes to rest upright
 export class LogoSpin {
 	angle = $state(0);
@@ -6,7 +8,7 @@ export class LogoSpin {
 	private last = 0;
 
 	kick = () => {
-		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (motionReduced()) return;
 		this.velocity = Math.min(this.velocity + 600, 4000);
 		if (!this.frame) {
 			this.last = performance.now();
