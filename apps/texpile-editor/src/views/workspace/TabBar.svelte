@@ -16,6 +16,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { editorGroups } from '$lib/workspace/groups/editorGroups.svelte';
 	import { figureTabLabel } from '$lib/draw/host/anchor/openFigures.svelte';
+	import { tabFolderHints } from './tabFolderHints';
 
 	type Props = {
 		tabs: Tab[];
@@ -52,6 +53,8 @@
 	}: Props = $props();
 
 	/** files both sides changed, by the key the tree's badges use */
+	const folderHints = $derived(tabFolderHints(tabs.map((t) => t.path)));
+
 	const conflicted = $derived(new Set(gitChanges.current.filter((c) => isConflicted(c.x, c.y)).map((c) => gitKey(c.path))));
 
 	// lit from the moment focus lands, not once the slot's file is drawn: until then it is still drawn as parked
@@ -138,7 +141,15 @@
 	}
 </script>
 
-{#snippet tabName(tab: Tab)}{tab.figure !== undefined ? figureTabLabel(tab.figure, basename(tab.path)) : basename(tab.path)}{/snippet}
+{#snippet tabName(tab: Tab, italic: boolean)}
+	{@const hint = folderHints.get(tab.path)}
+	<span class="flex min-w-0 items-baseline gap-1.5">
+		<span class="truncate" class:italic
+			>{tab.figure !== undefined ? figureTabLabel(tab.figure, basename(tab.path)) : basename(tab.path)}</span
+		>
+		{#if hint}<span class="text-faint min-w-0 shrink-[100] truncate text-xs">{hint}</span>{/if}
+	</span>
+{/snippet}
 
 {#if tabs.length > 0}
 	<div
@@ -188,7 +199,7 @@
 					<!-- the file holds places a merge marked: visible from any tab, as the tree's C is -->
 					<span class="shrink-0" use:tip={m.tabs_conflicted()}><GitMerge class="text-warning-ink size-3.5" /></span>
 				{/if}
-				<span class="truncate" class:italic={previewKey === key}>{@render tabName(tab)}</span>
+				{@render tabName(tab, previewKey === key)}
 				<!-- fixed-size trailing slot, so the close button never changes the tab's width.
 				     ml-auto keeps it on the right edge when the name leaves slack -->
 				<span class="-mr-1 ml-auto flex size-5 shrink-0 items-center justify-center">
@@ -241,7 +252,7 @@
 										onclick={() => chooseFromMenu(tab)}
 									>
 										{#if tab.compare}<GitCompare class="text-primary-ink size-3.5 shrink-0" />{/if}
-										<span class="truncate" class:italic={previewKey === key}>{@render tabName(tab)}</span>
+										{@render tabName(tab, previewKey === key)}
 										<!-- in the menu there IS room for the version, and without it two comparisons of
 										     the same file would be two identical rows -->
 										{#if tab.compare}

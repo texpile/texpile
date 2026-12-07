@@ -29,6 +29,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: visual editor tables now match the PDF, including cell colors, rules and Typst headers (by @louisqli)
 - fix: pictures, TikZ figures, `adjustbox` and `minipage` drawn as on the page (by @louisqli)
 - fix: selecting and dragging across formulas, tables and paragraphs (by @louisqli)
+- fix: tabs of two files with the same name looking the same (by @louisqli)
 - fix: various math editing bugfixes (by @louisqli)
 - fix: various visual editor bugfixes (by @louisqli)
 - fix: various smaller bugfixes (by @louisqli)
