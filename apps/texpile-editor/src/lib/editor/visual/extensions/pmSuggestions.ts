@@ -47,6 +47,9 @@ function build(doc: PMNode, ranges: PmSuggestionRange[], focused: string | null,
 	const size = doc.content.size;
 	const schema = doc.type.schema;
 	const decos: Decoration[] = [];
+	// a block that only changed kind is tinted when nothing else shows the suggestion, and none is under blocks taken out
+	const shown = new Set(ranges.filter((r) => !r.format).map((r) => r.id));
+	const took = new Set(ranges.filter((r) => r.gone).map((r) => r.id));
 	for (const r of ranges) {
 		if (r.from < 0 || r.to > size || r.to < r.from) continue;
 		const on = r.id === focused;
@@ -76,7 +79,8 @@ function build(doc: PMNode, ranges: PmSuggestionRange[], focused: string | null,
 						key: `old-${id}-${on}-node-${oldKey(r)}`
 					})
 				);
-			decos.push(...nodeTint(doc, r.from, r.to, suggestionTint('new', on), `pm-suggest-new${focus}`, id));
+			if ((!r.format || !shown.has(id)) && !took.has(id))
+				decos.push(...nodeTint(doc, r.from, r.to, suggestionTint('new', on), `pm-suggest-new${focus}`, id));
 			continue;
 		}
 		if (r.partial) {
@@ -205,7 +209,12 @@ function build(doc: PMNode, ranges: PmSuggestionRange[], focused: string | null,
 			// a formula or a chip keeps its source as content, so an inline decoration lands on text nobody draws
 			doc.nodesBetween(r.from, r.to, (node, pos) => {
 				if (!node.isLeaf && isSelfRendered(node)) {
-					decos.push(...nodeTint(doc, pos, pos + node.nodeSize, suggestionTint('new', on), `pm-suggest-new${focus}`, id));
+					decos.push(
+						Decoration.node(pos, pos + node.nodeSize, {
+							...rangeAttrs(suggestionTint('new', on), `pm-suggest-new${focus}`),
+							'data-comment': id
+						})
+					);
 					return false;
 				}
 				return true;
