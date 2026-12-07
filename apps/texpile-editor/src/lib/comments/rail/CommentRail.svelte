@@ -123,10 +123,12 @@
 		inflow,
 		showing
 	}));
-	const showing: boolean = $derived(placed.length > 0 || composing || glide.leaving);
+	// threads replaced before the editor's next frame measures them keep the column open, which the page would widen into
+	const awaiting = $derived(geometry.measuring && anchors.size > 0);
+	const showing: boolean = $derived(placed.length > 0 || composing || awaiting || glide.leaving);
 	let hadCards = false;
 	$effect.pre(() => {
-		const cards = placed.length > 0 || composing;
+		const cards = placed.length > 0 || composing || awaiting;
 		if (hadCards && !cards) untrack(() => glide.closeColumn());
 		hadCards = cards;
 	});
