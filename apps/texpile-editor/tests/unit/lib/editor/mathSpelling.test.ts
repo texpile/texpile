@@ -12,4 +12,9 @@ describe('keepSourceSpelling', () => {
 	it('keeps a space typed inside text, which TeX prints', () => {
 		expect(keepSourceSpelling('0 & \\text{otherwise}', '0 & \\text{other wise}')).toBe('0 & \\text{other wise}');
 	});
+
+	it('drops the space a new formula held once something is typed in it', () => {
+		expect(keepSourceSpelling(' ', 'k')).toBe('k');
+		expect(keepSourceSpelling('k ', 'k^2')).toBe('k^2');
+	});
 });

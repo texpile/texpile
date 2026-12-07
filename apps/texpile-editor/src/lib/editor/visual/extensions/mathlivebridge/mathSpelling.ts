@@ -63,8 +63,10 @@ export function keepSourceSpelling(stored: string, written: string): string {
 	let done = '';
 	let i = 0;
 	let j = 0;
+	let endKept = false;
 	for (const part of parts) {
 		const count = part.count ?? part.value.length;
+		endKept = !part.added && !part.removed;
 		if (part.added) {
 			for (const token of after.slice(j, j + count)) done = spellToken(done, token);
 			j += count;
@@ -75,5 +77,6 @@ export function keepSourceSpelling(stored: string, written: string): string {
 			j += count;
 		}
 	}
-	return done + tail;
+	// the space after the last token stays only with that token: a new formula holds a lone space until typed in
+	return done + (endKept ? tail : '');
 }
