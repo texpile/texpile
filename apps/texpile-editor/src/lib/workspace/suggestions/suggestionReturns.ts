@@ -83,7 +83,10 @@ export class SuggestionReturns {
 	/** `after` is the file as it stood on one side of a noted edit: its suggestions as they were there, and the events
 	 *  that put the log back. A thread withdrawn since comes back under a new id, since the log never reopens a delete */
 	back(file: string, now: FileState, after: string, threads: CommentThread[], by: string): ReturnedState | null {
-		const edit = this.edits.findLast((e) => e.file === file && e.sides.some((s) => s.text === after));
+		// straight from one side to the other: the same words typed again later are a new change
+		const edit = this.edits.findLast(
+			(e) => e.file === file && e.sides.some((s) => s.text === after) && e.sides.some((s) => s.text === now.text && s.text !== after)
+		);
 		if (!edit) return null;
 		const target = edit.sides.find((s) => s.text === after)!;
 		const at = new Date().toISOString();

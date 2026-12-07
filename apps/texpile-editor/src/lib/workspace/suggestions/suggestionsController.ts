@@ -12,6 +12,7 @@ import { carryGestures, carryGesturesThrough, type TextSpan } from '$lib/comment
 import { commonEnds, dialectWhitespace } from '$lib/comments/suggestHunks';
 import { activeSuggestions, takeEditedPlaces, takeTypedSides, viewing, type EditedPlaces } from '$lib/comments/activeSuggestions.svelte';
 import type { CommentStore } from '$lib/comments/store.svelte';
+import { takeHistoryStep } from '$lib/comments/decisionHistory';
 import { changeEvents, movedAnchorEvents } from './suggestionEvents';
 import { readsAsCommitted } from '../scm/gitCommitted';
 import { outsideEdit } from './outsideEdit';
@@ -42,6 +43,9 @@ type Deps = {
 };
 
 /** an Accept the editors' undo can take back, and where the suggestion stood */
+/** a change as the reader made it: where, which side of old words, and whether an undo or a redo made it */
+type ComparedChange = { gestures: TextSpan[]; sides: Record<string, TypingSide>; whitespace: WhitespaceChanges; stepped: boolean };
+
 type UndoableAccept = { file: string; thread: CommentThread; at?: PlacedSuggestion };
 
 /** an edit recorded for someone other than the reader: `gestures` is where it landed, `opened` the suggestions it made or revised */
@@ -342,28 +346,23 @@ export class SuggestionsController {
 		const measured = this.seen?.file === file && this.seen.text === after;
 		const gestures = agent ? agent.gestures : measured ? this.gestures : [];
 		const sides = active && !agent ? this.sides : {};
+		const stepped = active && !agent && takeHistoryStep();
 		if (measured) this.gestures = [];
 		if (active) this.sides = {};
-		this.chain = this.chain.then(() => this.compare(file, after, mode, gestures, sides, whitespace, agent)).catch(() => undefined);
+		const how = { gestures, sides, whitespace, stepped };
+		this.chain = this.chain.then(() => this.compare(file, after, mode, how, agent)).catch(() => undefined);
 		return this.chain;
 	}
 
-	private async compare(
-		file: string,
-		after: string,
-		mode: EditMode,
-		gestures: TextSpan[],
-		sides: Record<string, TypingSide>,
-		whitespace: WhitespaceChanges,
-		agent?: AgentEdit
-	): Promise<void> {
+	private async compare(file: string, after: string, mode: EditMode, how: ComparedChange, agent?: AgentEdit): Promise<void> {
+		const { gestures, sides, whitespace, stepped } = how;
 		const state = this.states.get(file);
 		if (!state || state.text === after) return;
 		const rejectedElsewhere = this.returns.rejectedElsewhere(file, state, after);
 		if (rejectedElsewhere) return this.land(file, rejectedElsewhere, []);
 		// a guest suggesting reopens nothing: the recorder takes the returning words as a new suggestion of theirs
 		if ((this.deps.compares() || mode === 'editing') && (await this.revisitReject(file, state, after))) return;
-		if (this.deps.compares() && (await this.revisitEdit(file, state, after))) return;
+		if (this.deps.compares() && stepped && (await this.revisitEdit(file, state, after))) return;
 		if (mode === 'editing' && state.placed.length === 0) {
 			this.states.set(file, { text: after, placed: [] });
 			if (!this.deps.compares()) this.refit(file);
