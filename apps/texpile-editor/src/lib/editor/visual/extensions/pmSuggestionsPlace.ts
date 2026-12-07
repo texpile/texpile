@@ -7,6 +7,7 @@ import { blockAtSource } from '../sourceMap';
 import { diffDocs } from './pmSuggestionDiff';
 import { placeChange } from './pmSuggestionChange';
 import { placeInCode } from './pmSuggestionInCode';
+import { oldContent } from './pmSuggestionOldContent';
 import { joinAcrossNodes, shareOut, splitAtNodes, stretchesOf, type MarkBytes } from './pmSuggestionShare';
 import type { Piece, PmSuggestionRange, Shown, Span } from './pmSuggestionTypes';
 
@@ -102,6 +103,18 @@ function clustersOf(marks: SuggestionMark[], map: SourceMap, body: Span): Cluste
 	return out;
 }
 
+function emptiedDocument(text: string, region: Span, group: SuggestionMark[], parse: RegionParser): PmSuggestionRange[] {
+	let beforeSrc = text.slice(region.from, region.to);
+	for (const s of [...group].reverse())
+		beforeSrc = beforeSrc.slice(0, s.from - region.from) + s.restore + beforeSrc.slice(s.to - region.from);
+	const before = parse(beforeSrc).doc;
+	const gone = oldContent(before, 0, before.content.size).gone;
+	return group.map((s, i) => {
+		const base = { id: s.id, from: 0, to: 0, restore: s.restore, mine: s.mine, old: [], partial: false };
+		return i === 0 && gone ? { ...base, gone } : { ...base, format: true };
+	});
+}
+
 export function placePmSuggestions(doc: PMNode, marks: SuggestionMark[], source: SuggestionSource): PlacedSuggestions {
 	const ranges: PmSuggestionRange[] = [];
 	const partial = new Set<string>();
@@ -140,6 +153,11 @@ export function placePmSuggestions(doc: PMNode, marks: SuggestionMark[], source:
 	for (const { region, marks: group } of clustersOf(live, map, body)) {
 		const after = parse(text.slice(region.from, region.to));
 		const inRegion = bySource(map.blocks).filter((b) => b.srcFrom >= region.from && b.srcTo <= region.to);
+		// everything taken out (select all, delete): the document writes no block to set the change beside
+		if (inRegion.every((b) => b.srcTo === b.srcFrom)) {
+			ranges.push(...emptiedDocument(text, region, group, parse));
+			continue;
+		}
 		// a node no block covers wrote nothing (an empty paragraph), so the stretch parsed has no node for it
 		const tops = topNodes(doc, Math.min(...inRegion.map((b) => b.pmFrom)), Math.max(...inRegion.map((b) => b.pmTo)), (from, to) =>
 			inRegion.some((b) => b.pmFrom <= from && to <= b.pmTo)

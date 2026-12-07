@@ -16,9 +16,10 @@ import { changeEvents, movedAnchorEvents } from './suggestionEvents';
 import { readsAsCommitted } from '../scm/gitCommitted';
 import { outsideEdit } from './outsideEdit';
 import { fitSuggestions, type Carried } from './suggestionFit';
-import { placedAgain, placedBehind, rejectedAgain, renamedFile, restoredOver } from './suggestionStates';
-import { sameFileState, sameMark, sameSuggestions, suggestionMarks, withoutRejected } from './suggestionStates';
-import type { ExpectedReject, FileState, RemoteEdit } from './suggestionStates';
+import { SuggestionReturns } from './suggestionReturns';
+import { placedAgain, renamedFile, restoredOver } from './suggestionStates';
+import { sameMark, sameSuggestions, suggestionMarks, withoutRejected } from './suggestionStates';
+import type { FileState, RemoteEdit } from './suggestionStates';
 
 const SPACE_WAIT_MS = 1000;
 
@@ -40,12 +41,6 @@ type Deps = {
 	markDecision?: (seq: number) => void;
 };
 
-// as deep as the editors' own undo history
-const REJECTS_KEPT = 100;
-
-/** the file just before (`open`) and just after (`rejected`) a Reject, or a version from Local History that rejected several */
-type UndoableReject = { file: string; threads: CommentThread[]; open: FileState; rejected: FileState };
-
 /** an Accept the editors' undo can take back, and where the suggestion stood */
 type UndoableAccept = { file: string; thread: CommentThread; at?: PlacedSuggestion };
 
@@ -65,10 +60,9 @@ export class SuggestionsController {
 	private caughtUp = false;
 	// the suggestions such a reader drew from its own typing, which the recorder answers under its own ids
 	private drawnHere = new Set<string>();
-	private rejects: UndoableReject[] = [];
 	private accepts = new Map<number, UndoableAccept>();
 	private acceptSeq = 0;
-	private expected: ExpectedReject[] = [];
+	private returns = new SuggestionReturns();
 
 	constructor(private readonly deps: Deps) {}
 
@@ -102,7 +96,8 @@ export class SuggestionsController {
 		this.states = new Map([...this.states].map(([file, state]) => [renamedFile(file, from, to), state]));
 		if (this.placedFile) this.placedFile = renamedFile(this.placedFile, from, to);
 		if (this.seen?.file) this.seen = { ...this.seen, file: renamedFile(this.seen.file, from, to) };
-		for (const decided of [...this.rejects, ...this.accepts.values(), ...this.expected]) decided.file = renamedFile(decided.file, from, to);
+		for (const decided of this.accepts.values()) decided.file = renamedFile(decided.file, from, to);
+		this.returns.moved(from, to);
 	}
 
 	/** an event from the recorder arrived */
@@ -176,7 +171,7 @@ export class SuggestionsController {
 	expectReject(id: string): void {
 		for (const [file, state] of this.states) {
 			const s = state.placed.find((x) => x.id === id);
-			if (s) this.expected = [...this.expected.slice(1 - REJECTS_KEPT), { file, s, text: state.text, behind: placedBehind(state, s) }];
+			if (s) this.returns.expectReject(file, state, s);
 		}
 	}
 
@@ -221,7 +216,7 @@ export class SuggestionsController {
 		this.deps.store.stage(...changeEvents(file, text, r, by, '', this.deps.store.threads), ...rejected);
 		const restored = { text, placed: r.placed };
 		this.states.set(file, restored);
-		if (threads.length) this.rejects = [...this.rejects.slice(1 - REJECTS_KEPT), { file, threads, open, rejected: restored }];
+		if (threads.length) this.returns.noteReject(file, threads, open, restored);
 		if (file === this.deps.activeFile()) this.show(text, r.placed);
 		if (this.deps.store.hasStaged) await this.deps.store.append();
 		this.deps.store.saved(file);
@@ -251,9 +246,8 @@ export class SuggestionsController {
 		this.sides = {};
 		this.placedFile = null;
 		this.me = null;
-		this.rejects = [];
-		this.expected = [];
 		this.accepts.clear();
+		this.returns.clear();
 	}
 
 	/** `by` names an agent deciding through MCP; the reader otherwise */
@@ -302,7 +296,7 @@ export class SuggestionsController {
 		await recorded;
 		await this.run(file, this.deps.activeText(), 'editing');
 		const rejected = this.states.get(file);
-		if (rejected) this.rejects = [...this.rejects.slice(1 - REJECTS_KEPT), { file, threads: [t], open: state, rejected }];
+		if (rejected) this.returns.noteReject(file, [t], state, rejected);
 		this.show(this.states.get(file)?.text ?? next, this.states.get(file)?.placed ?? rest);
 		this.deps.saveNow();
 		return true;
@@ -365,9 +359,11 @@ export class SuggestionsController {
 	): Promise<void> {
 		const state = this.states.get(file);
 		if (!state || state.text === after) return;
-		if (this.rejectedElsewhere(file, state, after)) return;
+		const rejectedElsewhere = this.returns.rejectedElsewhere(file, state, after);
+		if (rejectedElsewhere) return this.land(file, rejectedElsewhere, []);
 		// a guest suggesting reopens nothing: the recorder takes the returning words as a new suggestion of theirs
 		if ((this.deps.compares() || mode === 'editing') && (await this.revisitReject(file, state, after))) return;
+		if (this.deps.compares() && (await this.revisitEdit(file, state, after))) return;
 		if (mode === 'editing' && state.placed.length === 0) {
 			this.states.set(file, { text: after, placed: [] });
 			if (!this.deps.compares()) this.refit(file);
@@ -399,38 +395,36 @@ export class SuggestionsController {
 		for (const c of r.changes)
 			if (agent && (c.t === 'open' || c.t === 'revise') && r.placed.some((s) => s.id === c.id && s.author === author))
 				agent.opened.push(c.id);
+		if (r.changes.some((c) => c.t === 'close' || c.t === 'withdraw'))
+			this.returns.note(file, current, { text: after, placed: r.placed }, this.deps.store.threads);
 		this.deps.store.stage(...changeEvents(file, after, r, author, agent?.note ?? '', this.deps.store.threads));
 		if (file === this.deps.activeFile()) this.show(after, r.placed);
 	}
 
-	private rejectedElsewhere(file: string, state: FileState, after: string): boolean {
-		const r = this.expected.find((x) => x.file === file && x.text === state.text && withoutRejected(state, x.s).text === after);
-		if (!r) return false;
-		this.expected = this.expected.filter((x) => x !== r);
-		// not from `state`: the refit on the resolve event has already dropped `r.s` from it
-		const now = withoutRejected(state, r.s, r.behind);
-		this.states.set(file, now);
-		if (file === this.deps.activeFile()) this.show(now.text, now.placed);
+	// an undo of an edit that took suggestions in lands on the file as it was, and brings those suggestions back
+	// rather than making the words one new change; its redo takes them in again
+	private async revisitEdit(file: string, state: FileState, after: string): Promise<boolean> {
+		const by = await this.deps.author();
+		if (this.states.get(file) !== state) return true;
+		const back = this.returns.back(file, state, after, this.deps.store.threads, by);
+		if (back) this.land(file, back.state, back.events);
+		return !!back;
+	}
+
+	private async revisitReject(file: string, state: FileState, after: string): Promise<boolean> {
+		const back = this.returns.rejectBack(file, state, after);
+		if (!back) return false;
+		const events = await Promise.all(back.threads.map((t) => this.decision(t, back.undone ? undefined : 'rejected')));
+		if (this.states.get(file) !== state) return true;
+		back.land();
+		this.land(file, back.now, events);
 		return true;
 	}
 
-	// an undo of a Reject lands exactly on the file as it was before it, and brings the same threads back
-	// rather than making the words a new change; a redo lands on the file after it and rejects it again
-	private async revisitReject(file: string, state: FileState, after: string): Promise<boolean> {
-		const mine = this.rejects.filter((r) => r.file === file);
-		const undo = mine.findLast((r) => after === r.open.text && sameFileState(state, r.rejected));
-		// by the thread a redo rejects, not by the whole file: typing undone and redone around it gets new ids
-		const r = undo ?? mine.findLast((r) => r.threads.length === 1 && rejectedAgain(state, r.threads[0].id, after));
-		if (!r) return false;
-		const undone = r === undo;
-		const events = await Promise.all(r.threads.map((t) => this.decision(t, undone ? undefined : 'rejected')));
-		if (this.states.get(file) !== state) return true;
-		const now = undone ? r.open : rejectedAgain(state, r.threads[0].id, after)!;
-		if (!undone) Object.assign(r, { open: state, rejected: now });
-		this.states.set(file, now);
+	private land(file: string, state: FileState, events: CommentEvent[]): void {
+		this.states.set(file, state);
 		this.deps.store.stage(...events);
-		if (file === this.deps.activeFile()) this.show(now.text, now.placed);
-		return true;
+		if (file === this.deps.activeFile()) this.show(state.text, state.placed);
 	}
 
 	private refit(file: string): void {

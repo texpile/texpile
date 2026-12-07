@@ -6,7 +6,7 @@ import type { Node as PMNode } from 'prosemirror-model';
 import type { PmSuggestionRange } from './pmSuggestionsPlace';
 import { editMode, mapSuggestionEdges, noteTypedSide, typingSide } from '$lib/comments/activeSuggestions.svelte';
 import type { CaretSide } from '$lib/comments/oldWordsCaret';
-import { rangeAttrs, rangeSpec } from '$lib/editor/visual/highlight/paintRange';
+import { paintRange, rangeAttrs, rangeSpec } from '$lib/editor/visual/highlight/paintRange';
 import { isSelfRendered } from '../diff/selfRendered';
 import { liftPosition } from './liftPosition';
 import { breakForm, goneBlocksForm, LINE_END, oldWordsForm, suggestionTint, wasNodeForm, widgetHolder } from './pmSuggestionForms';
@@ -36,6 +36,11 @@ function onlyRemoved(tr: Transaction): boolean {
 
 function oldKey(r: PmSuggestionRange): string {
 	return r.old.map((run) => `${run.text}|${run.marks.map((m) => m.type.name).join(',')}`).join('\n');
+}
+
+// a block wears the tint as its background, which the canvas paints; a class alone draws nothing
+function nodeTint(doc: PMNode, from: number, to: number, tint: string, className: string, id: string): Decoration[] {
+	return paintRange(doc, { from, to, tint, reach: 'text', whole: true, class: className, attrs: { 'data-comment': id } });
 }
 
 function build(doc: PMNode, ranges: PmSuggestionRange[], focused: string | null, caret: CaretSide | null): DecorationSet {
@@ -71,17 +76,12 @@ function build(doc: PMNode, ranges: PmSuggestionRange[], focused: string | null,
 						key: `old-${id}-${on}-node-${oldKey(r)}`
 					})
 				);
-			decos.push(Decoration.node(r.from, r.to, { ...rangeAttrs(suggestionTint('new', on), `pm-suggest-new${focus}`), 'data-comment': id }));
+			decos.push(...nodeTint(doc, r.from, r.to, suggestionTint('new', on), `pm-suggest-new${focus}`, id));
 			continue;
 		}
 		if (r.partial) {
 			doc.nodesBetween(r.from, r.to, (node, pos) => {
-				decos.push(
-					Decoration.node(pos, pos + node.nodeSize, {
-						...rangeAttrs(suggestionTint('partial', on), `pm-suggest-partial${focus}`),
-						'data-comment': id
-					})
-				);
+				decos.push(...nodeTint(doc, pos, pos + node.nodeSize, suggestionTint('partial', on), `pm-suggest-partial${focus}`, id));
 				return false;
 			});
 			continue;
@@ -205,12 +205,7 @@ function build(doc: PMNode, ranges: PmSuggestionRange[], focused: string | null,
 			// a formula or a chip keeps its source as content, so an inline decoration lands on text nobody draws
 			doc.nodesBetween(r.from, r.to, (node, pos) => {
 				if (!node.isLeaf && isSelfRendered(node)) {
-					decos.push(
-						Decoration.node(pos, pos + node.nodeSize, {
-							...rangeAttrs(suggestionTint('new', on), `pm-suggest-new${focus}`),
-							'data-comment': id
-						})
-					);
+					decos.push(...nodeTint(doc, pos, pos + node.nodeSize, suggestionTint('new', on), `pm-suggest-new${focus}`, id));
 					return false;
 				}
 				return true;
