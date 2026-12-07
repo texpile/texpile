@@ -18,6 +18,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: latexindent arguments and tinymist settings in Preferences (by @louisqli)
 - fix: visual editor hyphenation off by default (by @louisqli)
 - fix: Linux dock showing a second generic icon for the open window (by @louisqli)
+- fix: preview following a main file that no longer exists (by @louisqli)
 - fix: AI suggestions writing math as literal `$` text and proofreading straightening apostrophes (by @louisqli)
 - fix: math with `\ket` or `\bra` writing `\mathinner` into the file (by @louisqli)
 - fix: typing in Suggesting showing unmarked for a moment (by @louisqli)
