@@ -4,6 +4,7 @@
 	import { ChevronDown, Eye, Pencil, SquarePen } from '@lucide/svelte';
 	import { tip } from '$lib/components/tooltip.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
 
 	export type PickedMode = 'editing' | 'suggesting' | 'viewing';
 
@@ -21,13 +22,17 @@
 					icon: Pencil,
 					checked: props.mode === 'editing'
 				},
-				{
-					value: 'suggesting',
-					label: m.suggest_mode_suggesting(),
-					note: m.suggest_mode_suggesting_note(),
-					icon: SquarePen,
-					checked: props.mode === 'suggesting'
-				},
+				...(mirrorStatus.noReview
+					? []
+					: [
+							{
+								value: 'suggesting',
+								label: m.suggest_mode_suggesting(),
+								note: m.suggest_mode_suggesting_note(),
+								icon: SquarePen,
+								checked: props.mode === 'suggesting'
+							}
+						]),
 				{
 					value: 'viewing',
 					label: m.suggest_mode_viewing(),

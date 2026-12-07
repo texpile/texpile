@@ -51,6 +51,7 @@ export class OverleafRemote implements MirrorRemote {
 	private unsent: UnsentReviewLines | null = null;
 	private unwatchUnsent: (() => void) | null = null;
 	private onReviewError: (code: string) => void = () => {};
+	private reviewless = false;
 
 	constructor(
 		readonly projectId: string,
@@ -84,6 +85,7 @@ export class OverleafRemote implements MirrorRemote {
 
 	/** `path`'s `from`..`to` becomes `insert` as a tracked change; false when the doc is not open here */
 	suggestEdit(path: string, from: number, to: number, insert: string): boolean {
+		if (this.reviewless) return false;
 		const id = this.idOfPath(path);
 		return !!id && (this.links.get(id)?.suggestEdit(from, to, insert) ?? false);
 	}
@@ -108,6 +110,9 @@ export class OverleafRemote implements MirrorRemote {
 
 	/** another window changed the project's main document; `path` is where it sits */
 	onRootDocChanged: (path: string) => void = () => {};
+
+	/** the server keeps no comments or tracked changes, so typing goes out plain */
+	onNoReview: () => void = () => {};
 
 	/** every local edit has reached Overleaf, so a compile there builds what the folder holds */
 	async settled(): Promise<void> {
@@ -183,7 +188,14 @@ export class OverleafRemote implements MirrorRemote {
 			}),
 			this.joined.project,
 			(code) => this.onReviewError(code),
-			{ takes: takesLocalLines, unsent: this.unsent ?? undefined }
+			{
+				takes: takesLocalLines,
+				unsent: this.unsent ?? undefined,
+				onNoReview: () => {
+					this.reviewless = true;
+					this.onNoReview();
+				}
+			}
 		);
 		this.unsubscribe.push(...this.review.listen(connection));
 		this.stopUnsentWatch();
@@ -216,8 +228,9 @@ export class OverleafRemote implements MirrorRemote {
 			base,
 			readOnly: () => this.readOnly,
 			tracked: () =>
-				this.trackEdits() ||
-				(!!this.joined && isTracking(this.joined.project.trackChangesState, this.userId, this.joined.permissionsLevel)),
+				!this.reviewless &&
+				(this.trackEdits() ||
+					(!!this.joined && isTracking(this.joined.project.trackChangesState, this.userId, this.joined.permissionsLevel))),
 			userId: this.userId,
 			onRanges: () => this.review?.rangesChanged(),
 			onSynced: (server) => this.events?.onSynced(entry.id, server),
