@@ -254,9 +254,10 @@ export function createCanvasGeometry(model: DocumentModel, host: GeometryHost): 
 			if (!block || !owner) return null;
 			for (const placed of block.placement.boxes) {
 				if (placed.box.element?.anchor !== part) continue;
+				// the node's old form a suggestion draws beside it has the same parts
 				let at: typeof placed.parent = placed;
-				while (at && at !== owner) at = at.parent;
-				if (at) return { x: placed.x, y: block.frame.top + placed.y, width: placed.box.width, height: placed.box.height };
+				while (at && at !== owner && !at.box.element?.placeholder) at = at.parent;
+				if (at === owner) return { x: placed.x, y: block.frame.top + placed.y, width: placed.box.width, height: placed.box.height };
 			}
 			return null;
 		},

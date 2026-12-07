@@ -21,6 +21,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: AI suggestions writing math as literal `$` text and proofreading straightening apostrophes (by @louisqli)
 - fix: math with `\ket` or `\bra` writing `\mathinner` into the file (by @louisqli)
 - fix: typing in Suggesting showing unmarked for a moment (by @louisqli)
+- fix: caret drawn on the wrong side of deleted words in Suggesting (by @louisqli)
 - fix: an edited formula in Suggesting hiding what it was (by @louisqli)
 - fix: editing a formula rewriting its spacing and showing as a whole formula replaced in Suggesting (by @louisqli)
 - fix: a table removed at the end of the document drawn inside the block above it in Suggesting (by @louisqli)

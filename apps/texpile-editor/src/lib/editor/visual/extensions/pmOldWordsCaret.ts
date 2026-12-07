@@ -34,6 +34,25 @@ function stepAtOldWords(view: EditorView, forward: boolean): boolean {
 	return true;
 }
 
+// a line of nothing but old words has no place of its own: Up or Down onto it crosses to their other side
+function crossOldWordsLine(view: EditorView, down: boolean): boolean {
+	const { state } = view;
+	const sel = state.selection;
+	if (!(sel instanceof TextSelection) || !sel.empty) return false;
+	const struck = struckAt(state, sel.head);
+	const want: TypingSide = down ? 'after' : 'before';
+	const side = sideAtOldWords(pmSuggestionsKey.getState(state)?.caret ?? null, sel.head, struck.map(typingSide));
+	if (struck.length === 0 || side === want) return false;
+	const { geometry } = view.canvas;
+	const head = view.canvas.head();
+	const line = geometry.lineOf(head);
+	const next = line && geometry.adjacentLine(line.ref, down ? 1 : -1);
+	const x = geometry.caretRect(head)?.x;
+	if (!next || x === undefined || geometry.placeOnLine(next, x).pos !== sel.head) return false;
+	setCaret(view, { at: sel.head, side: want }, state.tr.scrollIntoView());
+	return true;
+}
+
 /** old words at the caret that an arrow the given way steps across before anything else moves */
 export function oldWordsAhead(state: EditorState, forward: boolean): boolean {
 	const sel = state.selection;
@@ -54,24 +73,12 @@ function oldWordsKeyDown(view: EditorView, event: KeyboardEvent): boolean {
 	if (event.shiftKey) return false;
 	if (event.key === 'ArrowLeft') return stepAtOldWords(view, false);
 	if (event.key === 'ArrowRight') return stepAtOldWords(view, true);
+	if (event.key === 'ArrowUp' || event.key === 'ArrowDown') return crossOldWordsLine(view, event.key === 'ArrowDown');
 	return false;
-}
-
-// a click on blocks a suggestion took out whole: the caret goes to the join they were taken from
-function clickOnGoneBlocks(view: EditorView, event: MouseEvent): boolean {
-	const target = event.target as { closest?(selector: string): { dataset: Record<string, string | undefined> } | null } | null;
-	const box = target?.closest?.('.pm-suggest-gone') ?? null;
-	if (!box) return false;
-	const range = pmSuggestionsKey.getState(view.state)?.ranges.find((r) => r.gone && r.id === box.dataset.comment);
-	if (!range) return false;
-	view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(range.from))));
-	view.focus();
-	return true;
 }
 
 /** a click on old words puts the caret on the side of them it fell on, as the hit test halves the struck words */
 export function oldWordsClick(view: EditorView, _pos: number, event: MouseEvent): boolean {
-	if (clickOnGoneBlocks(view, event)) return true;
 	const target = view.canvas.geometry.hit(view.canvas.docPoint({ x: event.clientX, y: event.clientY }))?.target;
 	if (target?.kind !== 'widget' || struckAt(view.state, target.pos).length === 0) return false;
 	const side = target.side < 0 ? 'before' : 'after';

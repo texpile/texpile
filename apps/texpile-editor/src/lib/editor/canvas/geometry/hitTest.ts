@@ -14,6 +14,7 @@ import { stopOffsets } from './caretStops';
 import { blockOnModel, lineEnd, type BlockOnModel, type PlacedBox, type PlacedTextblock } from './lineIndex';
 import { offsetNearX, textX, type TextFragment } from './positionMap';
 import { caretPath, pmPos } from './posFromCaret';
+import { sideOfStruck } from './struckCaret';
 
 /** the run a text hit stands in, for the elements text would have had in the DOM (C1's inlineHitChain) */
 export type InlineChainRun = {
@@ -36,7 +37,7 @@ type Terminal =
 	| { kind: 'text'; textblock: PlacedTextblock; index: number; fragment: LineFragment | null }
 	| { kind: 'leaf'; placed: PlacedBox }
 	| { kind: 'box'; placed: PlacedBox };
-type Descent = { path: PlacedBox[]; deepest: PlacedBox | null; terminal: Terminal };
+type Descent = { path: PlacedBox[]; deepest: PlacedBox | null; terminal: Terminal; placeholder?: PlacedBox };
 
 /** a line box's leading splits unevenly by a pixel: a click there goes to the nearer caret, not the nearer box edge */
 const SAME_LINE_PX = 1;
@@ -97,6 +98,8 @@ function fragmentUnder(fragments: readonly LineFragment[], x: number): LineFragm
 	return fragments.find((fragment) => x >= fragment.x && x < fragment.x + fragment.width) ?? null;
 }
 
+const FIRST_LINE_PX = 10;
+
 const DRAWN_WHOLE: ReadonlySet<CaretPolicy> = new Set(['formula', 'atom', 'character', 'ownLine', 'drawnBlock']);
 
 function clipsOverflow(placed: PlacedBox): boolean {
@@ -130,7 +133,7 @@ function deepestInFace(placement: BlockOnModel['placement'], face: PlacedBox, q:
 	return under(face);
 }
 
-function descend(block: BlockOnModel, q: Point, view: VisualView): Descent {
+function descend(block: BlockOnModel, q: Point, view: VisualView, past = false): Descent {
 	const { placement } = block;
 	const path: PlacedBox[] = [];
 	let deepest: PlacedBox | null = null;
@@ -138,6 +141,11 @@ function descend(block: BlockOnModel, q: Point, view: VisualView): Descent {
 	for (;;) {
 		if (current.box.node) path.push(current);
 		if (contains(current, q)) deepest = current;
+		// a node's edge widgets are its own box's children, before anything stops at the node
+		const placeholder = past
+			? undefined
+			: [current, ...(placement.children.get(current) ?? [])].find((b) => b.box.element?.placeholder && contains(b, q));
+		if (placeholder) return { path, deepest, terminal: { kind: 'box', placed: placeholder }, placeholder };
 		const node = current.box.node?.node;
 		// a node drawn whole (a display formula, a drawn chip): the hit stops at it, not at the elements inside its face
 		if (
@@ -316,14 +324,11 @@ function targetOf(descent: Descent, q: Point, caret: CaretPlace, pos: number, bl
 	const part = partTarget(deepest, block);
 	if (part) return part;
 	if (terminal.kind === 'text') {
-		const { textblock, fragment } = terminal;
-		if (fragment?.kind === 'struck')
-			return {
-				kind: 'widget',
-				key: fragment.widget,
-				pos: block.frame.pos + fragment.at,
-				side: q.x - textblock.x < fragment.x + fragment.width / 2 ? -1 : 1
-			};
+		const { textblock, fragment, index } = terminal;
+		// on the old words, or past the end of a line they end
+		const at = fragment?.kind === 'struck' ? fragment.at : caret.pos - block.frame.pos;
+		const struck = !fragment || fragment.kind === 'struck' ? sideOfStruck(textblock, index, at, q.x - textblock.x) : null;
+		if (struck) return { kind: 'widget', key: struck.key, pos: block.frame.pos + at, side: struck.side };
 		if (!contains(textblock, q)) return boundaryTarget(view, pos);
 		const textblockPos = block.frame.pos + textblock.offset;
 		return caretPolicyOf(view, textblock.node) === 'island'
@@ -389,8 +394,18 @@ function detailsOf(descent: Descent, caret: CaretPlace, q: Point, block: BlockOn
 	return { chain, cursor: cursorOf(kind, editableText), marks, decorations, hint: chain.find((el) => el.hint)?.hint ?? null };
 }
 
-/** any doc point (7.4); null only for an empty model */
-export function hitAt(model: DocumentModel, tools: HitTools, p: DocPoint): CanvasHit | null {
+/** where a press on a placeholder goes: into the first line of what follows a block, past the end of an inline one */
+function pastPlaceholder(placed: PlacedBox, block: BlockOnModel, p: DocPoint): DocPoint {
+	const { box } = placed;
+	if (box.style.layout.display.startsWith('inline')) return { x: placed.x + box.width + 1, y: p.y };
+	const siblings = placed.parent ? (block.placement.children.get(placed.parent) ?? []) : [];
+	const next = siblings[siblings.indexOf(placed) + 1];
+	const y = next ? next.y + Math.min(next.box.height / 2, FIRST_LINE_PX) : placed.y + box.height + 1;
+	return { x: p.x, y: block.frame.top + y };
+}
+
+/** any doc point (7.4); null only for an empty model; `past` answers a placeholder's own boxes */
+export function hitAt(model: DocumentModel, tools: HitTools, p: DocPoint, past = false): CanvasHit | null {
 	if (!model.count) return null;
 	const { view } = tools;
 	const last = model.count - 1;
@@ -405,7 +420,8 @@ export function hitAt(model: DocumentModel, tools: HitTools, p: DocPoint): Canva
 	if (!above && !below && p.y >= block.frame.top + block.layout.height && index < last) block = blockOnModel(model, index + 1)!;
 	const q = { x: p.x, y: p.y - block.frame.top };
 	const clamped = { x, y: q.y };
-	const descent = descend(block, clamped, view);
+	const descent = descend(block, clamped, view, past);
+	if (descent.placeholder) return hitAt(model, tools, pastPlaceholder(descent.placeholder, block, p), true);
 	const { terminal, path } = descent;
 	let caret: CaretPlace;
 	if (above || below) caret = edgeCaret(model, below);
@@ -416,13 +432,14 @@ export function hitAt(model: DocumentModel, tools: HitTools, p: DocPoint): Canva
 			nearestTextCaret(model, block, clamped, tools, cellBoxOf(path));
 	const caretWalk = terminal.kind === 'box' ? (caretPath(block, caret.pos) ?? path) : path;
 	const pos = above ? 0 : below ? view.state.doc.content.size : pmPos(caretWalk, q, caret.pos, block);
-	const atPoint = x === p.x ? descent : descend(block, q, view);
+	const atPoint = x === p.x ? descent : descend(block, q, view, past);
 	const insideBox = above || below ? null : nodeBoxAbove(atPoint.deepest);
 	let target = targetOf(descent, clamped, caret, pos, block, view);
 	const cell = cellOf(path, block);
 	if (cell) target = { kind: 'cell', ...cell, inner: target };
 	if (above || below) target = { kind: 'margin', side: above ? 'above' : 'below' };
-	else if (side) target = { kind: 'margin', side };
+	// beside a line that ends in struck words, the click still says which side of them
+	else if (side && target.kind !== 'widget') target = { kind: 'margin', side };
 	return {
 		pos,
 		inside: insideBox ? block.frame.pos + insideBox.box.node!.offset : -1,

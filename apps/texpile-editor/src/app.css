@@ -718,10 +718,6 @@ html .cm-comment-add-card .cm-comment-add:hover {
 	width: 20px;
 }
 
-/* nothing is dropped on it (goneBlocksRefuseDrop.ts), so no drop cursor shows over it either */
-html.pm-drop-refused .pm-drop-cursor {
-	display: none;
-}
 /* Where a paragraph break is being put in or taken out. A bar, the way a diff marks one, rather
    than a pilcrow or a ↵: those are characters the document does not contain and nobody explains. */
 .cm-suggest-break {
