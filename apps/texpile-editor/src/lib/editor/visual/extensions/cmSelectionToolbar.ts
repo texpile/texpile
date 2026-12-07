@@ -5,6 +5,7 @@ import { settings } from '$lib/settings';
 import { observe } from '$lib/runes/observe.svelte';
 import { selectionToolbarRow, type SelectionToolbarRow } from '$lib/editor/selectionToolbarRow';
 import { viewing } from '$lib/comments/activeSuggestions.svelte';
+import { sourceTooltipSpace } from '$lib/editor/source/toolbar/tooltipSpace';
 import { visibleBox } from '../visibleBox';
 
 /** the row fades in rather than flashing under the pointer for every drag it passes through */
@@ -92,6 +93,8 @@ export function cmSelectionToolbar(onAdd: (from: number, to: number) => void, la
 						// the PANE, not the window: the row is fixed, so nothing clips it, and a selection
 						// scrolled out of the pane would otherwise park the row over the sidebar
 						const pane = visibleBox(view.contentDOM);
+						// below the format bar floating over the pane's top, which would take the clicks
+						pane.top = Math.max(pane.top, sourceTooltipSpace(view).top);
 						if (head.bottom < pane.top || head.top > pane.bottom || cx < pane.left || cx > pane.right) return null;
 						return {
 							// above the line, else below it when the selection starts at the top of the pane
