@@ -27,6 +27,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: live preview failing with EPERM in OneDrive folders (by @louisqli)
 - fix: Sync to PDF highlighting the wrong place (by @louisqli)
 - fix: the agent's compile and editor tools timing out (by @louisqli)
+- fix: agent tools editing and commenting in Viewing mode (by @louisqli)
+- fix: turning off the MCP server hanging while a client is connected (by @louisqli)
 - fix: visual editor tables now match the PDF, including cell colors, rules and Typst headers (by @louisqli)
 - fix: pictures, TikZ figures, `adjustbox` and `minipage` drawn as on the page (by @louisqli)
 - fix: selecting and dragging across formulas, tables and paragraphs (by @louisqli)

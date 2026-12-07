@@ -87,6 +87,12 @@ export class SuggestionsController {
 		return lost;
 	}
 
+	/** the file's suggestions where the editor placed them, when it placed them in exactly `text` */
+	placedIn(file: string, text: string): PlacedSuggestion[] | null {
+		const state = this.states.get(file);
+		return state?.text === text ? state.placed : null;
+	}
+
 	private fit(file: string, against: string, carried: Carried) {
 		const reader = { compares: this.deps.compares(), caughtUp: this.caughtUp, drawnHere: this.drawnHere };
 		const r = fitSuggestions(this.deps.store.forFile(file), against, carried, reader);

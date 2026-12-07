@@ -2,7 +2,7 @@
 import { it, expect, vi } from 'vitest';
 import { attachMcpCommands, type McpCommandDeps } from '$lib/workspace/mcpCommands';
 import { isGitRepo } from '$lib/workspace/scm/gitStore';
-import { workspaceRoot } from '$lib/workspace/workspaceStore';
+import { fileTree, workspaceRoot } from '$lib/workspace/workspaceStore';
 
 it('reports a diff as the comparison tab it opens, not as a refused switch', async () => {
 	let ask: (req: { id: number; kind: string; args?: Record<string, unknown> }) => void = () => {};
@@ -40,6 +40,7 @@ it('diffs a named file once it has loaded, not the file open before', async () =
 		showDiff: () => diffed.push(loaded)
 	} as unknown as McpCommandDeps;
 	workspaceRoot.current = '/w';
+	fileTree.current = [{ name: 'chapter2.tex', path: '/w/chapter2.tex', type: 'file' }] as never;
 	isGitRepo.current = true;
 	const detach = attachMcpCommands(deps);
 	ask({ id: 1, kind: 'show_diff', args: { path: 'chapter2.tex' } });

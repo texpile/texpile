@@ -166,15 +166,6 @@ contextBridge.exposeInMainWorld('texpileNative', {
 	},
 	mcpRespond: (id: number, data: unknown) => ipcRenderer.send('mcp:response', { id, data }),
 
-	/** an MCP tool steering this window (open a file, show a diff, change view mode). */
-	onMcpCommand: (cb: (cmd: Record<string, unknown>) => void) => {
-		function h(_e: unknown, cmd: Record<string, unknown>) {
-			cb(cmd);
-		}
-		ipcRenderer.on('mcp:command', h);
-		return () => ipcRenderer.removeListener('mcp:command', h);
-	},
-
 	/** recursively scan a folder for files of the given extensions (CSV, default 'tex'). */
 	fsScan: (root: string, exts?: string) => invokeFs('fs:scan', root, exts),
 	/** read a text file -> { content }. */

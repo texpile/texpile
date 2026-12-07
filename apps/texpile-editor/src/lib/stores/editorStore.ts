@@ -23,6 +23,8 @@ export const rawEditorActiveStore = box(false);
 export const viewMode = box<'visual' | 'source'>('visual');
 // the SourceEditor's CodeMirror view while source mode is active; used by Insert/Format
 export const sourceCmView = box<CodeMirrorView | null>(null);
+// bumped when the source caret or selection settles, for what reads them off the view
+export const sourceCaretMoves = box(0);
 // renames a label, citation key or glossary entry in the open document and its files; set while the workspace is mounted
 export const renameEverywhere = box<((kind: UseKind, from: string, to: string) => Promise<void>) | null>(null);
 // adds a \usepackage line to a file of the document, the main file for a chapter; set while the workspace is mounted

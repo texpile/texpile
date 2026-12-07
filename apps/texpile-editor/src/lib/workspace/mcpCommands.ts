@@ -1,5 +1,5 @@
-// Renderer end of the MCP tools: answering requests main cannot serve from its state cache, and
-// carrying out the steer commands. The comment tools (mcpComments.ts) write the comment log only; the one
+// Renderer end of the MCP tools: answering requests main cannot serve from its state cache, steering the
+// view included. The comment tools (mcpComments.ts) write the comment log only; the one
 // change to a document is suggest_edit (mcpSuggestEdit.ts), which lands as a suggestion.
 import { memoryFiles } from '$lib/files/service/memoryFiles';
 import { browser } from '$lib/runtime';
@@ -11,6 +11,7 @@ import { compileConfig, projectConfigSync } from './projectConfigSync.svelte';
 import { compileLane } from './compileLane';
 import { relativeTo, samePath } from './fileSystem';
 import { collabHost } from '$lib/collab/hostStore.svelte';
+import { viewing } from '$lib/comments/activeSuggestions.svelte';
 import { inOpenTree, resolveInWorkspace } from './mcpWorkspacePath';
 import {
 	addCommentPayload,
@@ -68,7 +69,6 @@ export type McpCommandDeps = {
 type NativeMcp = {
 	onMcpRequest?: (cb: (req: { id: number; kind: string; args?: Record<string, unknown> }) => void) => () => void;
 	mcpRespond?: (id: number, payload: unknown) => void;
-	onMcpCommand?: (cb: (cmd: Record<string, unknown>) => void) => () => void;
 };
 function nativeBridge(): NativeMcp | undefined {
 	if (!browser) return undefined;
@@ -313,10 +313,23 @@ function setOutputPathsPayload(deps: McpCommandDeps, a: Record<string, unknown>)
 	return { ok: true, ...compileConfigPayload(deps) };
 }
 
+function openFilePayload(deps: McpCommandDeps, path: unknown, line: unknown) {
+	const rel = typeof path === 'string' ? path : '';
+	const abs = resolveInWorkspace(rel);
+	if (!abs) return { ok: false, reason: 'path is outside this workspace' };
+	if (!inOpenTree(abs)) return { ok: false, reason: 'no such file in this workspace' };
+	const at = typeof line === 'number' && line > 0 ? Math.floor(line) : null;
+	if (at) deps.openFileAtLine(abs, at);
+	else deps.openFile(abs);
+	return { ok: true, opened: rel, line: at, switchedToSource: at !== null };
+}
+
 function syncTexPayload(deps: McpCommandDeps, line: unknown) {
 	const n = Number(line);
 	if (!Number.isInteger(n) || n < 1) return { ok: false, reason: 'line must be a positive integer' };
-	if (!deps.getLoadedPath()) return { ok: false, reason: 'no file is open' };
+	const path = deps.getLoadedPath();
+	if (!path) return { ok: false, reason: 'no file is open' };
+	if (!/\.(tex|typ)$/i.test(path)) return { ok: false, reason: 'only .tex and .typ files have an output to sync to' };
 	// Needs a compiled PDF with a .synctex to resolve against, and the pane opens itself. Failure is
 	// reported by SyncTexNav through its own toast rather than surfacing here, so this only confirms
 	// the request was dispatched.
@@ -326,7 +339,7 @@ function syncTexPayload(deps: McpCommandDeps, line: unknown) {
 
 /** wire the MCP request/command channels; returns the detach function */
 // a lone file is no project: nothing that reads or changes the folder around it, or compiles it
-const PROJECT_REQUESTS = new Set(['set_output_paths', 'main_file', 'compile', 'show_diff', 'live_preview']);
+const PROJECT_REQUESTS = new Set(['open_file', 'set_output_paths', 'main_file', 'compile', 'show_diff', 'live_preview']);
 
 const COMPILE_NOTES = {
 	live: 'Live mode: no terminal and no compile command. The live engine recompiles on its own as files change, and this asked it for a full pass. Its diagnostics reach get_diagnostics as each pass ends, and compiling stays false; the PDF is the pdfPath get_compile_config reports.',
@@ -338,6 +351,10 @@ const COMPILE_NOTES = {
 		'Terminal mode: runs the configured compile command in the Compile shell. Poll get_diagnostics until compiling is false; that same reply already contains the results of this run (even when latexmk found the build up to date and re-ran nothing).'
 } as const;
 const LONE_FILE = 'a single file is open in this window, not a folder: open it in a workspace first';
+// what the window's own editors refuse while it is read-only
+const EDIT_REQUESTS = new Set(['suggest_edit', 'suggestion_decide', 'comment_add', 'comment_reply', 'comment_resolve', 'comment_reanchor']);
+const VIEWING = 'the window is in Viewing, which locks editing and comments. Ask the user to switch to Editing or Suggesting';
+const READ_ONLY = 'this project is read-only for this account';
 
 export function attachMcpCommands(deps: McpCommandDeps): () => void {
 	const api = nativeBridge();
@@ -348,6 +365,8 @@ export function attachMcpCommands(deps: McpCommandDeps): () => void {
 		}
 		if (fileMode.current && (PROJECT_REQUESTS.has(req.kind) || (req.kind === 'view_mode' && a.mode === 'diff')))
 			return reply({ ok: false, reason: LONE_FILE });
+		if (EDIT_REQUESTS.has(req.kind) && collabHost.readOnly) return reply({ ok: false, reason: viewing.current ? VIEWING : READ_ONLY });
+		if (req.kind === 'open_file') return reply(openFilePayload(deps, a.path, a.line));
 		if (req.kind === 'unsaved') return reply(unsavedPayload(deps));
 		if (req.kind === 'diagnostics') return reply(diagnosticsPayload(deps));
 		if (req.kind === 'problems') return reply(problemsPayload(a));
@@ -382,6 +401,7 @@ export function attachMcpCommands(deps: McpCommandDeps): () => void {
 			if (rel) {
 				const abs = resolveInWorkspace(rel);
 				if (!abs) return reply({ ok: false, reason: 'path is outside this workspace' });
+				if (!inOpenTree(abs)) return reply({ ok: false, reason: 'no such file in this workspace' });
 				deps.openFile(abs);
 				// the tab opens at once and its document later: diffing now compared the file open before
 				return void loadedNow(deps, abs)
@@ -395,23 +415,5 @@ export function attachMcpCommands(deps: McpCommandDeps): () => void {
 		reply({ error: 'unknown request' });
 	});
 
-	const offCommand = api?.onMcpCommand?.((cmd) => {
-		const kind = String(cmd.kind ?? '');
-		// set_view_mode / show_diff / synctex / compile arrive as REQUESTS, not commands: each can be
-		// refused, and the caller needs to hear that rather than assume it worked.
-		if (kind === 'open_file') {
-			if (fileMode.current) return; // the window holds its one file; the folder around it is not open
-			const rel = typeof cmd.path === 'string' ? cmd.path : '';
-			const abs = resolveInWorkspace(rel);
-			if (!abs) return; // outside the workspace: ignore rather than reach for it
-			const line = typeof cmd.line === 'number' && cmd.line > 0 ? Math.floor(cmd.line) : null;
-			if (line) deps.openFileAtLine(abs, line);
-			else deps.openFile(abs);
-		}
-	});
-
-	return () => {
-		offRequest?.();
-		offCommand?.();
-	};
+	return () => offRequest?.();
 }
