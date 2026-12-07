@@ -131,7 +131,7 @@ export function createWorkspacePipelines(d: PipelineDeps) {
 		syncDraftTo: (page, x, y, w, h) => draftCtl.view?.syncTo(page, x, y, w, h),
 		expectedPdfPath: () => compiler.expectedPdfPath(),
 		typstSyncForward: () => typstPreview.syncForward(),
-		typstSyncToLine: (line) => typstPreview.syncToLine(line),
+		typstSyncToLine: (line, ask) => typstPreview.syncToLine(line, ask),
 		statFile
 	});
 	return { cc, draftCtl, typstPreview, typstStream, compiler, nav };

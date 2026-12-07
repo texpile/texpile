@@ -274,7 +274,8 @@ export class WorkspaceIntegrations {
 				showDiff: () => modes.set('diff'),
 				setViewMode: (mode) => modes.set(mode),
 				getViewMode: () => modes.mode,
-				syncToLine: (line) => d.nav().syncToLine(line),
+				// an agent's jump never opens the setup window over the reader's folder
+				syncToLine: (line) => d.nav().syncToLine(line, false),
 				runCompile: () => d.compiler().runCompile(),
 				setMainFile: (abs) => d.files().applyMainFile(abs),
 				isCompiling: () => d.compiler().busy,

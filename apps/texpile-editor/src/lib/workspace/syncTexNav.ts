@@ -44,8 +44,9 @@ export function normSyncPath(p: string): string {
 export class SyncTexNav {
 	constructor(private deps: SyncTexDeps) {}
 
-	/** forward: a source line -> the matching place in the PDF (scroll + flash a highlight) */
-	async forwardToLine(line: number, column = 0): Promise<void> {
+	/** forward: a source line -> the matching place in the PDF (scroll + flash a highlight).
+	 *  `ask` opens the setup window for a missing program; an agent's jump reports instead */
+	async forwardToLine(line: number, column = 0, ask = true): Promise<void> {
 		const d = this.deps;
 		if (d.isGuest() || d.hostPdf()) {
 			const root = workspaceRoot.current;
@@ -80,7 +81,7 @@ export class SyncTexNav {
 		console.debug('[synctex] forward', { tex: path, line, column, pdf, res });
 		if (!res.ok) {
 			const missing = programNotFound(res.error);
-			if (missing && askForProgram(missing)) return;
+			if (missing && ask && askForProgram(missing)) return;
 			toaster.error({ title: 'SyncTeX', description: res.error ?? m.wsview_toast_synctex_no_match() });
 			return;
 		}
