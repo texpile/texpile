@@ -21,6 +21,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: math with `\ket` or `\bra` writing `\mathinner` into the file (by @louisqli)
 - fix: typing in Suggesting showing unmarked for a moment (by @louisqli)
 - fix: an edited formula in Suggesting hiding what it was (by @louisqli)
+- fix: Comment grayed out in the right-click menu of a formula (by @louisqli)
+- fix: a comment on a formula made in source mode showing no highlight in the visual editor (by @louisqli)
 - fix: select all and delete in Suggesting showing no suggestion (by @louisqli)
 - fix: undo in Suggesting merging earlier suggestions into one (by @louisqli)
 - fix: editing a Markdown table cell rewriting its divider row (by @louisqli)

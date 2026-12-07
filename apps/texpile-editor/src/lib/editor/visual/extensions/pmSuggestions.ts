@@ -111,12 +111,7 @@ function build(doc: PMNode, ranges: PmSuggestionRange[], focused: string | null,
 			if (marked) {
 				const tint = suggestionTint('new', on);
 				decos.push(...nodeTint(doc, r.from, r.to, tint, `pm-suggest-new${focus}`, id));
-				// an inline formula takes the line band the words do
-				if (now.isInline)
-					decos.push(
-						Decoration.inline(r.from, r.to, { ...rangeAttrs(tint, `pm-suggest-new${focus}`), 'data-comment': id }, rangeSpec(tint))
-					);
-				else
+				if (now.isBlock)
 					decos.push(
 						Decoration.widget(r.from, widgetHolder, { side: -1, ignoreSelection: true, canvas: plusBlockForm(), key: `plus-${r.from}` })
 					);

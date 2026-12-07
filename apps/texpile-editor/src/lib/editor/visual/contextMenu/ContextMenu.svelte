@@ -6,7 +6,7 @@
 	import { CellSelection, mergeCells, splitCell } from 'prosemirror-tables';
 	import { ArrowRight, BookMarked, BookPlus, MessageSquarePlus, Settings } from '@lucide/svelte';
 	import { blockSettingsUnder } from '$lib/editor/visual/extensions/blockHandle/blockSettings';
-	import { TextSelection } from 'prosemirror-state';
+	import { NodeSelection, TextSelection } from 'prosemirror-state';
 	import { setPmCommentPending, type SourceAnchorFn } from '$lib/editor/visual/extensions/pmComments';
 	import type { CommentAnchor } from '$lib/comments/anchor';
 	import { buildMenuItems, buildTableMenuItems, type ContextMenuEntry } from './contextMenuItems';
@@ -137,6 +137,8 @@
 		}
 		const sel = editorViewStore.current!.state.selection;
 		const hasTextSelection = sel instanceof TextSelection && !sel.empty;
+		// a formula or figure selected whole takes a comment too
+		const commentable = hasTextSelection || sel instanceof NodeSelection;
 
 		const items: ContextMenuItem[] = menuItems.map(entry);
 		const copyAs = formulaCopyAsItem(editorViewStore.current!);
@@ -153,12 +155,12 @@
 				{
 					label: m.comments_add(),
 					icon: MessageSquarePlus,
-					disabled: !hasTextSelection,
+					disabled: !commentable,
 					onclick: () =>
 						run(() => {
 							const view = editorViewStore.current!;
 							const s = view.state.selection;
-							if (!(s instanceof TextSelection) || s.empty) return;
+							if (s.empty) return;
 							const anchor = sourceAnchor?.(view.state.doc, s.from, s.to) ?? null;
 							onAddComment(anchor);
 							// keep the commented text visible once the composer takes focus
