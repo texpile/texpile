@@ -99,9 +99,9 @@ describe('prose escaping', () => {
 
 	// M3
 	it('escapes pipes inside every kind of table cell content', () => {
-		expect(gen('| a |\n|---|\n| `x\\|y` |\n')).toBe('| a |\n| --- |\n| `x\\|y` |');
-		expect(gen('| a |\n|---|\n| $\\|x\\|$ |\n')).toBe('| a |\n| --- |\n| $\\|x\\|$ |');
-		expect(gen('| a |\n|---|\n| [l](u\\|v) |\n')).toBe('| a |\n| --- |\n| [l](u\\|v) |');
+		expect(gen('| a |\n|---|\n| `x\\|y` |\n')).toBe('| a |\n|---|\n| `x\\|y` |');
+		expect(gen('| a |\n|---|\n| $\\|x\\|$ |\n')).toBe('| a |\n|---|\n| $\\|x\\|$ |');
+		expect(gen('| a |\n|---|\n| [l](u\\|v) |\n')).toBe('| a |\n|---|\n| [l](u\\|v) |');
 		const cell = mdSchema.nodes.table_cell.create(null, para('x', mdSchema.nodes.hard_break.create({ lineBreak: true }), 'y'));
 		const table = mdSchema.nodes.table.create(null, [mdSchema.nodes.table_row.create(null, [cell])]);
 		expect(serializeToMarkdown(docOf(table))).toBe('|  |\n| --- |\n| x<br>y |');

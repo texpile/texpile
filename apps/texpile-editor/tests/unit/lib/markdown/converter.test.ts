@@ -96,7 +96,7 @@ describe('markdownToProseMirror', () => {
 		const { doc } = markdownToProseMirror('| a | b |\n|:--|--:|\n| 1 | 2 |\n');
 		const table = doc.child(0);
 		expect(table.type.name).toBe('table');
-		expect(table.attrs.colspec).toBe(':---|---:');
+		expect(table.attrs.colspec).toBe(':--|--:');
 		expect(table.child(0).child(0).type.name).toBe('table_header');
 		expect(table.child(1).child(0).type.name).toBe('table_cell');
 		expect(table.child(1).child(1).textContent).toBe('2');

@@ -1,13 +1,6 @@
 import type { SyntaxNode } from '@lezer/common';
 import { childrenOf, LineState, type PmNode, type Reader } from '$lib/languages/markdown/visual/core';
 
-function alignmentOf(cell: string): string {
-	const left = cell.startsWith(':');
-	const right = cell.endsWith(':');
-	if (left && right) return ':---:';
-	return left ? ':---' : right ? '---:' : '---';
-}
-
 function cellsOf(row: SyntaxNode): (SyntaxNode | null)[] {
 	const cells: (SyntaxNode | null)[] = [];
 	let pending: SyntaxNode | null = null;
@@ -40,9 +33,10 @@ export function readTable(r: Reader, node: SyntaxNode): PmNode[] {
 	const header = kids.find((k) => k.name === 'TableHeader')!;
 	const delimiter = kids.find((k) => k.name === 'TableDelimiter');
 	const width = cellsOf(header).length;
+	// kept as written, spacing too, so an edit to a cell leaves the delimiter row as it was
 	const written = delimiter ? r.src.text.slice(delimiter.from, delimiter.to).trim().replace(/^\|/, '').replace(/\|$/, '').split('|') : [];
 	const aligns: string[] = [];
-	for (let i = 0; i < width; i++) aligns.push(alignmentOf((written[i] ?? '').trim()));
+	for (let i = 0; i < width; i++) aligns.push(written[i]?.trim() ? written[i] : '---');
 	const rows = [rowNode(r, header, width, 'table_header')];
 	for (const row of kids.filter((k) => k.name === 'TableRow')) rows.push(rowNode(r, row, width, 'table_cell'));
 	return [r.node('table', { env: null, colspec: aligns.join('|') || null }, rows)];
