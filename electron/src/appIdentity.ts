@@ -28,10 +28,9 @@ function packagedFlag(name: string): boolean {
 /**
  * Must run before anything reads app.getPath('userData') and before whenReady.
  *
- * The display name feeds menus/notifications and the Linux WM_CLASS (GNOME matches it against the
- * .desktop file's StartupWMClass=Texpile; without this the dock shows "Texpile-desktop").
- * package.json's `name` also names the settings dir on every existing install, so the paths are
- * pinned BEFORE the rename can move them.
+ * The display name feeds menus and notifications. The Linux WM_CLASS comes from package.json
+ * desktopName instead. package.json's `name` also names the settings dir on every existing install,
+ * so the paths are pinned BEFORE the rename can move them.
  */
 export function applyAppIdentity(): void {
 	const dataDirName = devChannel ? 'texpile-desktop-dev' : 'texpile-desktop';
