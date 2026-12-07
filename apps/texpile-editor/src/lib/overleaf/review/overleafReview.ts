@@ -20,6 +20,8 @@ export type OverleafReviewOptions = {
 	takes: (transaction: Y.Transaction) => boolean;
 	/** kept beside the log, so lines not yet sent survive a restart */
 	unsent?: UnsentReviewLines;
+	/** the server keeps no comments or tracked changes (Community Edition) */
+	onNoReview?: () => void;
 };
 
 /** a guest's change reached the host's doc from outside */
@@ -42,6 +44,7 @@ export class OverleafReview {
 	private threads: Record<string, OverleafThread> = {};
 	private stale = true;
 	private listed = true;
+	private reviewless = false;
 	private chain: Promise<void> = Promise.resolve();
 	private timer: ReturnType<typeof setTimeout> | null = null;
 	private stopped = false;
@@ -177,7 +180,7 @@ export class OverleafReview {
 	}
 
 	private async reconcile(): Promise<void> {
-		if (this.stopped) return;
+		if (this.stopped || this.reviewless) return;
 		if (this.stale) {
 			this.stale = false;
 			// a read-only link is refused the comment threads and sees the text alone
@@ -187,12 +190,20 @@ export class OverleafReview {
 					this.listed = false;
 					return {};
 				}
+				// a joined project with no threads route is a server without review
+				if (error instanceof Error && error.message === 'not-found') {
+					this.reviewless = true;
+					this.options.onNoReview?.();
+					return {};
+				}
 				this.stale = true;
 				throw error;
 			});
 			// Overleaf answers, so what waited for a joined doc or a connection goes out now
 			this.flushHeld();
 		}
+		// ranges such a server still holds have no way to be accepted
+		if (this.reviewless) return;
 		const docs = this.docs.all();
 		const remoteChanges = await remoteSuggestions(docs, this.names);
 		if (this.stopped) return;

@@ -127,6 +127,10 @@ export function attachWorkspaceMirror(d: WorkspaceMirrorDeps): void {
 			mirrorLeave.unconfirmed = () => made.unconfirmed();
 			mirrorDownloads.whenIdle = () => made.whenDownloaded();
 			remote.onRootDocChanged = (path) => void d.files().applyMainFile(joinPath(root, path));
+			remote.onNoReview = () => {
+				mirrorStatus.noReview = true;
+				suggesting.current = false;
+			};
 			remoteBuild.current = build;
 			if (compileConfig.current.latex.liveMode) projectConfigSync.setLiveMode(root, false);
 			active = remote;

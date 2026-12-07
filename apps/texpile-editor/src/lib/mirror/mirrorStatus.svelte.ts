@@ -10,6 +10,8 @@ class MirrorStatus {
 	/** why the connection is down, an error code of the remote's */
 	error = $state('');
 	readOnly = $state(false);
+	/** the remote keeps no suggestions, so Suggesting leaves the mode menu */
+	noReview = $state(false);
 	/** the address of the remote the folder follows */
 	server = $state('');
 	/** the remote's own page for what the folder follows, '' when it has none */
@@ -23,6 +25,7 @@ class MirrorStatus {
 		this.connection = 'connecting';
 		this.error = '';
 		this.readOnly = false;
+		this.noReview = false;
 		this.peers = [];
 		this.projectUrl = '';
 	}
@@ -31,6 +34,7 @@ class MirrorStatus {
 		this.kind = null;
 		this.signIn = null;
 		this.readOnly = false;
+		this.noReview = false;
 		this.peers = [];
 	}
 }
