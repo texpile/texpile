@@ -141,33 +141,81 @@ export function stripSuggestions(doc: PMNode, version: SuggestionVersion = 'new'
 	return { doc: tr.doc, mapping: tr.mapping };
 }
 
-function mapSpan(s: Segment, back: Mapping): Segment {
+function mapSpan(s: Segment, back: BackMap): Segment {
 	const pmFrom = back.map(s.pmFrom, 1);
 	return { ...s, pmFrom, pmTo: Math.max(pmFrom, back.map(s.pmTo, -1)) };
 }
 
 // a run of text the cut words sat inside is two runs in the editor, either side of them
-function mapLeaf(s: Segment, back: Mapping, out: Segment[]): void {
+function mapLeaf(s: Segment, back: BackMap, gaps: number[], out: Segment[]): void {
 	const mapped = mapSpan(s, back);
 	if (s.kind !== 'text' || mapped.pmTo - mapped.pmFrom === s.pmTo - s.pmFrom) {
 		out.push(mapped);
 		return;
 	}
 	let start = s.pmFrom;
-	for (let p = s.pmFrom + 1; p <= s.pmTo; p++) {
-		if (p < s.pmTo && back.map(p, -1) === back.map(p, 1)) continue;
-		const src = s.srcFrom + (start - s.pmFrom);
-		out.push({ ...s, pmFrom: back.map(start, 1), pmTo: back.map(p, -1), srcFrom: src, srcTo: src + (p - start) });
-		start = p;
+	for (let i = firstAbove(gaps, s.pmFrom); i < gaps.length && gaps[i] < s.pmTo; i++) {
+		pushRun(s, back, start, gaps[i], out);
+		start = gaps[i];
 	}
+	pushRun(s, back, start, s.pmTo, out);
+}
+
+function pushRun(s: Segment, back: BackMap, from: number, to: number, out: Segment[]): void {
+	const src = s.srcFrom + (from - s.pmFrom);
+	out.push({ ...s, pmFrom: back.map(from, 1), pmTo: back.map(to, -1), srcFrom: src, srcTo: src + (to - from) });
+}
+
+function firstAbove(sorted: number[], at: number): number {
+	let lo = 0;
+	let hi = sorted.length;
+	while (lo < hi) {
+		const mid = (lo + hi) >> 1;
+		if (sorted[mid] <= at) lo = mid + 1;
+		else hi = mid;
+	}
+	return lo;
+}
+
+/** a stripped position back in the editor's document; the cut content sits at gaps of the stripped one */
+type BackMap = { map(pos: number, assoc?: number): number };
+
+/** strip only deletes, so the way back is the cut sizes summed before a position: a binary search, where a Mapping
+ *  walks every step for every leaf */
+function backMapOf(mapping: Mapping): { back: BackMap; gaps: number[] } {
+	const cut = new Map<number, number>();
+	let inserts = false;
+	mapping.maps.forEach((map, i) => {
+		map.forEach((oldStart, oldEnd, newStart, newEnd) => {
+			if (newEnd > newStart) inserts = true;
+			if (oldEnd > oldStart) {
+				const at = mapping.slice(i + 1).map(newStart, -1);
+				cut.set(at, (cut.get(at) ?? 0) + oldEnd - oldStart);
+			}
+		});
+	});
+	const gaps = [...cut.keys()].sort((x, y) => x - y);
+	if (inserts) return { back: mapping.invert(), gaps };
+	const before: number[] = [0];
+	for (const g of gaps) before.push(before[before.length - 1] + cut.get(g)!);
+	return {
+		gaps,
+		back: {
+			map(pos, assoc = 1) {
+				const i = firstAbove(gaps, pos - 1);
+				const atGap = gaps[i] === pos;
+				return pos + before[i] + (atGap && assoc > 0 ? cut.get(pos)! : 0);
+			}
+		}
+	};
 }
 
 /** a map of the stripped document's text, as positions of the editor's document */
 export function mapToEditor(map: SourceMap, stripped: StrippedDoc): SourceMap {
 	if (!stripped.mapping) return map;
-	const back = stripped.mapping.invert();
+	const { back, gaps } = backMapOf(stripped.mapping);
 	const leaves: Segment[] = [];
-	for (const s of map.leaves) mapLeaf(s, back, leaves);
+	for (const s of map.leaves) mapLeaf(s, back, gaps, leaves);
 	return {
 		leaves,
 		blocks: map.blocks.map((s) => mapSpan(s, back)),

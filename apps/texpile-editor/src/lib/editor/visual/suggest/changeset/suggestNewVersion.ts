@@ -2,6 +2,7 @@
 import { Fragment, type Node as PMNode } from 'prosemirror-model';
 import { holdsSuggestions, stripSuggestions, type SuggestionVersion } from '../suggestStrip';
 import { suggestionOf } from '../suggestSchema';
+import { adoptParse, parseOf } from '../../parseOrigins';
 
 const stripped: Record<SuggestionVersion, WeakMap<PMNode, Fragment>> = { new: new WeakMap(), old: new WeakMap() };
 
@@ -21,5 +22,8 @@ function blockAs(block: PMNode, doc: PMNode, version: SuggestionVersion): Fragme
 export function versionOf(doc: PMNode, version: SuggestionVersion = 'new'): PMNode {
 	const parts: PMNode[] = [];
 	doc.forEach((block) => blockAs(block, doc, version).forEach((n) => parts.push(n)));
-	return doc.type.create(doc.attrs, parts);
+	const out = doc.type.create(doc.attrs, parts);
+	const parse = parseOf(doc);
+	if (parse && version === 'new') adoptParse(out, parse);
+	return out;
 }
