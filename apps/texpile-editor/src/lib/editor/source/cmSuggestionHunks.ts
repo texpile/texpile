@@ -1,6 +1,6 @@
 // a suggestion that adds or takes out a line break, drawn as a diff draws a hunk: its old lines above, its new ones marked
 import type { Text } from '@codemirror/state';
-import { GutterMarker, ViewPlugin, WidgetType, type EditorView, type ViewUpdate } from '@codemirror/view';
+import { WidgetType } from '@codemirror/view';
 
 export type SuggestionHunk = {
 	/** the lines as they were, that differ from the lines now */
@@ -63,32 +63,3 @@ export class OldLines extends WidgetType {
 		return false;
 	}
 }
-
-// the line number stays: the plus rides its cell as a class
-export const addedSign = new (class extends GutterMarker {
-	override elementClass = 'cm-suggest-sign-added';
-})();
-
-// a gutter marker does not follow a row that wraps, so each old row draws its own minus at the line numbers' column
-export const signColumn = ViewPlugin.fromClass(
-	class {
-		constructor(readonly view: EditorView) {
-			this.measure();
-		}
-		update(u: ViewUpdate) {
-			if (u.geometryChanged) this.measure();
-		}
-		measure() {
-			this.view.requestMeasure({
-				key: this,
-				read: (view) => {
-					const numbers = view.dom.querySelector('.cm-lineNumbers');
-					return numbers ? numbers.getBoundingClientRect().left - view.contentDOM.getBoundingClientRect().left : null;
-				},
-				write: (x, view) => {
-					if (x !== null) view.scrollDOM.style.setProperty('--cm-suggest-sign-x', `${x}px`);
-				}
-			});
-		}
-	}
-);

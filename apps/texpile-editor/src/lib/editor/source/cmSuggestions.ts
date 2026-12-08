@@ -1,5 +1,5 @@
 // suggestions drawn in the source editor
-import { Decoration, EditorView, GutterMarker, WidgetType, keymap, lineNumberMarkers, type DecorationSet } from '@codemirror/view';
+import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from '@codemirror/view';
 import {
 	EditorSelection,
 	Prec,
@@ -22,7 +22,7 @@ import {
 import type { TextChange } from '$lib/comments/editGestures';
 import { drawTypedChange, typedSuggestionId } from '$lib/comments/typedSuggestion';
 import { docText } from './docText';
-import { addedSign, OldLines, signColumn, suggestionHunk } from './cmSuggestionHunks';
+import { OldLines, suggestionHunk } from './cmSuggestionHunks';
 import { clickedSide, sideAtOldWords, type CaretSide } from '$lib/comments/oldWordsCaret';
 import type { EditMode, TypingSide } from '$lib/comments/suggestCompare';
 
@@ -184,7 +184,7 @@ class SuggestedWords extends WidgetType {
 	}
 }
 
-type DrawnSuggestions = { set: DecorationSet; signs: RangeSet<GutterMarker>; mode: EditMode };
+type DrawnSuggestions = { set: DecorationSet; mode: EditMode };
 
 const decorations = StateField.define<DrawnSuggestions>({
 	create: (state) => build(state),
@@ -195,14 +195,13 @@ const decorations = StateField.define<DrawnSuggestions>({
 			tr.startState.field(caretSide, false) !== tr.state.field(caretSide, false);
 		return changed || drawn.mode !== editMode.current ? build(tr.state) : drawn;
 	},
-	provide: (f) => [EditorView.decorations.from(f, (drawn) => drawn.set), lineNumberMarkers.from(f, (drawn) => drawn.signs)]
+	provide: (f) => EditorView.decorations.from(f, (drawn) => drawn.set)
 });
 
 function build(state: EditorState): DrawnSuggestions {
 	const focus = state.field(focused, false) ?? null;
 	const caret = state.field(caretSide, false) ?? null;
 	const out = [];
-	const signs: Range<GutterMarker>[] = [];
 	for (const r of state.field(ranges, false) ?? []) {
 		const on = r.id === focus;
 		const side = caret?.at === r.from ? caret.side : typingSide(r);
@@ -212,7 +211,6 @@ function build(state: EditorState): DrawnSuggestions {
 				out.push(Decoration.widget({ widget: new OldLines(hunk.old, r.id, on), block: true, side: hunk.below ? 1 : -1 }).range(hunk.at));
 			for (const line of hunk.added) {
 				out.push(Decoration.line({ class: `cm-suggest-added-line${on ? ' cm-suggest-focused' : ''}` }).range(line));
-				signs.push(addedSign.range(line));
 			}
 			if (r.to > r.from && /\S/.test(state.doc.sliceString(r.from, r.to)))
 				out.push(
@@ -253,7 +251,7 @@ function build(state: EditorState): DrawnSuggestions {
 			}
 		}
 	}
-	return { set: RangeSet.of(out, true), signs: RangeSet.of(signs, true), mode: editMode.current };
+	return { set: RangeSet.of(out, true), mode: editMode.current };
 }
 
 const NONE: SuggestionRange[] = [];
@@ -351,7 +349,7 @@ const editedPlaces = EditorView.updateListener.of((u) => {
 });
 
 export function cmSuggestions(): Extension {
-	return [focused, caretSide, ranges, decorations, signColumn, caretControls, editedPlaces, theme];
+	return [focused, caretSide, ranges, decorations, caretControls, editedPlaces, theme];
 }
 
 const theme = EditorView.baseTheme({
@@ -377,28 +375,11 @@ const theme = EditorView.baseTheme({
 	'.cm-suggest-old-lines.cm-suggest-focused': {
 		backgroundColor: 'color-mix(in srgb, var(--diff-delete-tint) 30%, transparent)'
 	},
-	'.cm-suggest-old-line': { position: 'relative', padding: '0 2px 0 6px', whiteSpace: 'pre-wrap' },
-	// above the gutters, which are sticky over the text
-	'.cm-suggest-old-line::before': {
-		content: '"\\2212"',
-		position: 'absolute',
-		left: 'calc(var(--cm-suggest-sign-x, -2em) + 2px)',
-		zIndex: '201',
-		color: 'var(--diff-delete-tint)',
-		fontWeight: 'bold'
-	},
+	'.cm-suggest-old-line': { padding: '0 2px 0 6px', whiteSpace: 'pre-wrap' },
 	'.cm-suggest-added-line': {
 		backgroundColor: 'color-mix(in srgb, var(--diff-insert-tint) 10%, transparent)'
 	},
 	'.cm-suggest-added-line.cm-suggest-focused': {
 		backgroundColor: 'color-mix(in srgb, var(--diff-insert-tint) 20%, transparent)'
-	},
-	'.cm-gutterElement.cm-suggest-sign-added': { position: 'relative' },
-	'.cm-gutterElement.cm-suggest-sign-added::before': {
-		content: '"+"',
-		position: 'absolute',
-		left: '2px',
-		color: 'var(--diff-insert-tint)',
-		fontWeight: 'bold'
 	}
 });
