@@ -80,13 +80,15 @@ export function suggestionsInDoc(doc: PMNode, now: WrittenVersion, was: WrittenV
 	const ids = new Set(extent.keys());
 	joinNested(extent);
 	const lines = new Map<string, Line>();
+	const chips = new Map<string, { before: boolean; after: boolean }>();
 	for (const [id, { from, to }] of extent) {
 		const $from = doc.resolve(from);
 		if (from < to && $from.parent.isTextblock && $from.parent === doc.resolve(to).parent)
 			lines.set(id, { start: $from.start(), end: $from.end() });
+		chips.set(id, { before: chipAt($from.nodeBefore), after: chipAt(doc.resolve(to).nodeAfter) });
 	}
 	let wide = new Set<string>();
-	let entries = readEntries(extent, lines, now, was, wide);
+	let entries = readEntries(extent, lines, chips, now, was, wide);
 	// rejecting every suggestion gives the old version back, or a suggestion is read by its blocks instead
 	for (let tries = 0; tries < extent.size; tries++) {
 		const off = firstMismatch(now.text, entries, was.text);
@@ -95,7 +97,7 @@ export function suggestionsInDoc(doc: PMNode, now: WrittenVersion, was: WrittenV
 		const culprit = entries.find((e) => !wide.has(e.id) && e.oldFrom - 2 <= off && off <= e.oldTo + 2);
 		if (!culprit) break;
 		wide = new Set([...wide, culprit.id]);
-		entries = readEntries(extent, lines, now, was, wide);
+		entries = readEntries(extent, lines, chips, now, was, wide);
 	}
 	entries = foldStray(entries, now.text, was.text);
 	return { entries: entries.map(({ id, from, to, restore }) => ({ id, from, to, restore })), ids };
@@ -149,6 +151,10 @@ function foldStray(read: ReadEntry[], text: string, old: string): ReadEntry[] {
 	return entries;
 }
 
+function chipAt(node: PMNode | null | undefined): boolean {
+	return !!node && node.isInline && !node.isText;
+}
+
 function distance(e: ReadEntry, from: number, to: number): number {
 	return Math.max(e.oldFrom - to, from - e.oldTo, 0);
 }
@@ -194,6 +200,7 @@ function firstMismatch(text: string, entries: ReadEntry[], old: string): number 
 function readEntries(
 	extent: Map<string, { from: number; to: number }>,
 	lines: Map<string, Line>,
+	chips: Map<string, { before: boolean; after: boolean }>,
 	now: WrittenVersion,
 	was: WrittenVersion,
 	wide: Set<string>
@@ -201,10 +208,14 @@ function readEntries(
 	const entries: DocSuggestion[] = [];
 	for (const [id, { from, to }] of extent) {
 		const line = lines.get(id);
-		let a = offsetBefore(now.map, from, line);
-		let b = offsetAfter(now.map, to, line);
-		let c = offsetBefore(was.map, from, line);
-		let d = offsetAfter(was.map, to, line);
+		// beside a formula or chip, a version may place the node or only its text: the byte read is the one on this side
+		const chip = chips.get(id);
+		const start = chip?.before ? offsetAfter : offsetBefore;
+		const end = chip?.after ? offsetBefore : offsetAfter;
+		let a = start(now.map, from, line);
+		let b = end(now.map, to, line);
+		let c = start(was.map, from, line);
+		let d = end(was.map, to, line);
 		if (wide.has(id) || a === null || b === null || c === null || d === null || b < a || d < c) {
 			const o = blockBytes(was.map, from, to);
 			const n = blockBytes(now.map, from, to) ?? emptyBody(now.map, was.map);

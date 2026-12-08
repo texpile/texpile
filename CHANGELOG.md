@@ -33,6 +33,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: a comment on a formula made in source mode showing no highlight in the visual editor (by @louisqli)
 - fix: select all and delete in Suggesting showing no suggestion (by @louisqli)
 - fix: undo in Suggesting merging earlier suggestions into one (by @louisqli)
+- fix: Reject all putting two deleted passages back in the wrong order after an outside change (by @louisqli)
 - fix: editing a Markdown table cell rewriting its divider row (by @louisqli)
 - fix: a session guest's suggestion shrinking to its first letter (by @louisqli)
 - fix: session host and guest writing the comments file without end (by @louisqli)

@@ -301,6 +301,21 @@ export function createLeafSplice(options: BlockAssemblyOptions): Splice {
 			}
 			d += delta;
 		}
+		// a run no text leaf holds (a formula or chip written whole) moves with the changes before it
+		const heldRuns = new Set([...(held ?? runsByPair(pairs, origin)).values()].flat());
+		for (const s of origin.leaves) {
+			if (heldRuns.has(s)) continue;
+			const rel = s.pmFrom - origin.pmFrom;
+			let pmShift = 0;
+			for (const p of pairs) if (p.thenPm + p.then.nodeSize <= rel) pmShift += p.now.nodeSize - p.then.nodeSize;
+			leaves.push({
+				...s,
+				pmFrom: rel + pmShift,
+				pmTo: s.pmTo - origin.pmFrom + pmShift,
+				srcFrom: shifted(s.srcFrom) - base,
+				srcTo: shifted(s.srcTo) - base
+			});
+		}
 		leaves.sort((a, b) => a.pmFrom - b.pmFrom);
 		return { text, leaves, inner: [] };
 	}

@@ -89,7 +89,10 @@ export function newVersion(doc: PMNode, kids: readonly Kid[], regions: readonly 
 		const region = regions[r];
 		const now = region?.now;
 		if (region && i === region.first && now) {
-			now.parse.origins.forEach((o, k) => blocks.push({ origin: o, shift: now.from, ...(k === 0 ? { pre: now.pre } : {}) }));
+			// right after another region, the gap is that one's tail and the file's bytes it reaches, then this one's lead
+			const lead = now.parse.origins[0]?.pre ?? null;
+			const pre = post !== null && lead !== null ? post + lead : now.pre;
+			now.parse.origins.forEach((o, k) => blocks.push({ origin: o, shift: now.from, ...(k === 0 ? { pre } : {}) }));
 			if (region.last === kids.length - 1) tail = now.post;
 			i = region.last;
 			r++;

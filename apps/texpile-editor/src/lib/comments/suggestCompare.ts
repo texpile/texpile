@@ -312,6 +312,9 @@ export function compareSuggestions(o: CompareInput): ComparedSuggestions {
 			entries.push({ id: o.newId(), restore: '', author: me, fresh: true, from: h.aFrom, to: h.aFrom });
 			m = entries.length - 1;
 		}
+		// the spots after it at the same place gave back their words after its own, so they stay after what is typed
+		if (typed && isPoint(m))
+			for (const i of points) if (i > m && entries[i].from === h.aFrom && entries[i].point === undefined) entries[i].point = h.bTo;
 		const parts: { at: number; text: string; rank: number; n: number }[] = [];
 		if (!entries[m].fresh) parts.push({ at: entries[m].from, text: entries[m].restore, rank: isPoint(m) ? 0 : 1, n: m });
 		const stops = new Set(entries.flatMap((e, i) => (isPoint(i) && !e.fate && e.from > h.aFrom && e.from < h.aTo ? [e.from] : [])));

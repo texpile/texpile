@@ -302,6 +302,12 @@ describe('an edit meeting a suggestion', () => {
 		expect(shown(after, run(before, after, [pending], mode, { s1: side }))).toEqual(placed);
 	});
 
+	it('takes back two deletions at one place in their order when the text comes back', () => {
+		const before = 'one two three';
+		const pending = [point(before, 'two', 'AAA ', 'me', 'a'), point(before, 'two', 'BBB ', 'me', 'b')];
+		expect(run(before, 'one AAA BBB two three', pending, 'suggesting').placed).toEqual([]);
+	});
+
 	it('suggests a paragraph break made or taken away, and with exact whitespace every space', () => {
 		const suggest = (before: string, after: string, whitespace?: 'exact') =>
 			compareSuggestions({ before, after, pending: [], mode: 'suggesting', author: 'me', newId: () => 'n', whitespace }).placed.map((s) => [
