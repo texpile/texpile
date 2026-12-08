@@ -1,6 +1,6 @@
 // a formula or a raw block a suggestion changes inside: drawn as its old self taken out and its new self put in, as the
 // editor's own edit leaves it, because what draws it has no place for marks in its words
-import { Fragment, type Node as PMNode } from 'prosemirror-model';
+import { Fragment, type Mark, type Node as PMNode } from 'prosemirror-model';
 import type { Transform } from 'prosemirror-transform';
 import type { Segment } from '../sourceSpans';
 import { isSelfRendered } from '../diff/selfRendered';
@@ -47,7 +47,8 @@ export function splitSelfRendered(tr: Transform): void {
 	tr.doc.descendants((node, pos) => {
 		if (node.isLeaf || !isSelfRendered(node)) return true;
 		const inside = suggestionOf(node) || suggestionMarkOf(node.marks) ? null : suggestionInside(node);
-		if (inside) found.push({ pos, node, ...inside });
+		// a chip whose words are all one kind keeps them marked, as the editor's own edit leaves it
+		if (inside && !(inside.only && node.isInline)) found.push({ pos, node, ...inside });
 		return false;
 	});
 	for (const { pos, node, id, only } of found.reverse()) {
@@ -77,4 +78,23 @@ export function cutsDelimiter(leaf: Segment, words: Segment, pieces: { from: num
 			!(p.from <= leaf.srcFrom && leaf.srcTo <= p.to) &&
 			((p.from < words.srcFrom && p.to > leaf.srcFrom) || (p.to > words.srcTo && p.from < leaf.srcTo))
 	);
+}
+
+// a chip or formula whose words are all one suggestion carries it on itself, as the editor's own edit leaves it
+export function marksOnChips(tr: Transform): void {
+	const whole: { pos: number; size: number; mark: Mark }[] = [];
+	tr.doc.descendants((node, pos) => {
+		if (node.isText || !node.isInline) return true;
+		const marks: (Mark | undefined)[] = [];
+		node.descendants((child) => {
+			if (child.isText) marks.push(child.marks.find((m) => m.type.name === 'suggest_added' || m.type.name === 'suggest_removed'));
+		});
+		const first = marks[0];
+		if (first && marks.every((m) => m && m.eq(first))) whole.push({ pos, size: node.nodeSize, mark: first });
+		return false;
+	});
+	for (const w of whole) {
+		tr.removeMark(w.pos + 1, w.pos + w.size - 1, w.mark.type);
+		tr.addNodeMark(w.pos, w.mark);
+	}
 }

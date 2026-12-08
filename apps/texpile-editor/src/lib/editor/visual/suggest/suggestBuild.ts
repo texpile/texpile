@@ -10,7 +10,8 @@ import { rememberParseMap, type ParseOrigins } from '../parseOrigins';
 import { newVersion, oldVersion, type RegionNow, type RegionOld } from './suggestOldVersion';
 import { attrsEqualExceptStamps, blockEq } from '../blockPatch';
 import { dropEdgeSpaces } from './suggestEdgeSpaces';
-import { cutsDelimiter, splitSelfRendered, wordsAsBytes } from './suggestSelfRendered';
+import { cutsDelimiter, marksOnChips, splitSelfRendered, wordsAsBytes } from './suggestSelfRendered';
+import { asWords, changeOwner } from './suggestInlineDiff';
 import { childrenOf, emptyLine, regionsOf, srcRange, type Child, type Region } from './suggestRegions';
 
 export type SuggestionSource = {
@@ -185,6 +186,7 @@ function marked(doc: PMNode, map: SourceMap, pieces: Piece[], merged: string): P
 		}
 	}
 	splitSelfRendered(tr);
+	marksOnChips(tr);
 	return tr.doc;
 }
 
@@ -312,6 +314,14 @@ function regionNodes(
 		sameWordsAll(topNodes(stripSuggestions(shown, 'old').doc), before)
 	)
 		return { nodes: topNodes(shown), old: regionOld, now: regionNow };
+	const words = asWords(writtenOf(before), writtenOf(plain), (removed, added) => changeOwner(marks, text, removed, added));
+	if (
+		words &&
+		sameWordsAll(writtenOf(topNodes(stripSuggestions(kidsDoc(words), 'new').doc)), writtenOf(plain)) &&
+		sameWordsAll(writtenOf(topNodes(stripSuggestions(kidsDoc(words), 'old').doc)), writtenOf(before))
+	)
+		return { nodes: words, old: regionOld, now: regionNow };
+	if (import.meta.env.DEV) console.warn('suggestions: a region is drawn whole', marks.map((m) => m.id).join(' '));
 	return { nodes: asBlocks(writtenOf(before), writtenOf(plain), marks[0].id), old: regionOld, now: regionNow };
 }
 

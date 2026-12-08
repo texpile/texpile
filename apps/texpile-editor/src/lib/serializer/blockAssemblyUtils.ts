@@ -56,40 +56,47 @@ export const WS_END = /[ \t\r\n]*$/;
 export const BLANK = /\n[ \t]*\n/;
 
 /**
- * A paragraph written afresh, wrapped as the file wrapped the paragraph it replaces: the file's
- * line breaks are gone with the bytes, but their width is not, and a paragraph filled to it
- * keeps the file's shape, so the change reads as the words that changed. A space becomes a line
- * break only before a word that begins with a letter, which no dialect reads as markup at a line
- * start; `breaks` are the offsets of the spaces so replaced. Null when the file's paragraph was
- * one line, or when the fresh text has line breaks of its own (a comment, a forced break). A
- * comment ending the paragraph (`endsLine` of the text before a space) keeps its words on its line
+ * A paragraph written afresh keeps the file's line breaks wherever the words beside them did not change, so an edit
+ * changes only the lines it touched. A break is found again by the end of its line or the start of the next one; it
+ * goes back only on a space, and before a word that begins with a letter unless the next line starts as it did;
+ * `breaks` are the offsets of the spaces so replaced. Null when the file's paragraph was one line, or when the fresh
+ * text has line breaks of its own (a comment, a forced break). A comment ending the paragraph (`endsLine` of the text
+ * before a space) keeps its words on its line
  */
 export function rewrapLike(was: string, fresh: string, endsLine?: (text: string) => boolean): { text: string; breaks: number[] } | null {
 	if (fresh.includes('\n')) return null;
-	const lines = was.split('\n');
+	const lines = was.split('\n').map((line, k) => (k === 0 ? line : line.replace(/^[ \t>]*/, '')).replace(/\s+$/, ''));
 	if (lines.length < 2) return null;
-	const width = Math.max(...lines.map((l, k) => (k === 0 ? l : l.replace(/^[ \t>]*/, '')).replace(/\s+$/, '').length));
-	if (width < 8) return null;
-	let out = '';
-	let lineLen = -1;
 	const breaks: number[] = [];
-	for (const word of fresh.split(' ')) {
-		if (lineLen < 0) {
-			out = word;
-			lineLen = word.length;
-			continue;
+	let from = 0;
+	for (let k = 1; k < lines.length; k++) {
+		const before = lines[k - 1].slice(-CONTEXT);
+		const after = lines[k].slice(0, CONTEXT);
+		if (!before || !after) continue;
+		const both = fresh.indexOf(`${before} ${after}`, from);
+		let at = both >= 0 ? both + before.length : fresh.indexOf(` ${after}`, from);
+		const startsAsBefore = at >= 0 && (after.includes(' ') || after === lines[k]);
+		if (at < 0) {
+			const end = fresh.indexOf(`${before} `, from);
+			at = end >= 0 ? end + before.length : -1;
 		}
-		if (lineLen > 0 && lineLen + 1 + word.length > width && /^\p{L}/u.test(word) && !endsLine?.(out)) {
-			breaks.push(out.length);
-			out += '\n' + word;
-			lineLen = word.length;
-		} else {
-			out += ' ' + word;
-			lineLen += 1 + word.length;
-		}
+		if (at <= 0 || endsLine?.(fresh.slice(0, at))) continue;
+		if (!startsAsBefore && !/^\p{L}/u.test(fresh.slice(at + 1))) continue;
+		breaks.push(at);
+		from = at + 1;
 	}
-	return breaks.length > 0 ? { text: out, breaks } : null;
+	if (breaks.length === 0) return null;
+	let text = '';
+	let at = 0;
+	for (const b of breaks) {
+		text += fresh.slice(at, b) + '\n';
+		at = b + 1;
+	}
+	return { text: text + fresh.slice(at), breaks };
 }
+
+// how much of a line's end and the next line's start find a break again
+const CONTEXT = 24;
 
 /** the runs of a text after spaces at `breaks` became line breaks: the character stands for a byte it no longer is */
 export function brokenRuns(runs: Segment[], breaks: number[]): Segment[] {

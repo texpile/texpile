@@ -2,6 +2,7 @@ import type { Node as PMNode } from 'prosemirror-model';
 import type { SuggestionMark } from '$lib/comments/activeSuggestions.svelte';
 import type { Segment, SourceMap } from '../sourceSpans';
 import { holdsSuggestions } from './suggestStrip';
+import { suggestionMarkOf, suggestionOf } from './suggestSchema';
 
 export type Child = { node: PMNode; pos: number; src: Segment | null };
 
@@ -19,8 +20,8 @@ export function childrenOf(doc: PMNode, map: SourceMap): Child[] {
 }
 
 /** the children a stretch of the text touches, one more each side, and the ones beside them that write nothing */
-function regionAround(kids: Child[], from: number, to: number): [number, number] | null {
-	const r = touchedAround(kids, from, to);
+function regionAround(kids: Child[], m: SuggestionMark): [number, number] | null {
+	const r = touchedAround(kids, m.from, m.to, m.id);
 	if (!r) return null;
 	return wholeConstructs(kids, r[0], r[1]);
 }
@@ -37,10 +38,12 @@ function wholeConstructs(kids: Child[], from: number, to: number): [number, numb
 // the items of one environment, even where an edit wrote them as bytes of their own
 function oneConstruct(a: Child, b: Child): boolean {
 	const key = a.node.attrs.envKey;
-	return (!!a.src && a.src === b.src) || (typeof key === 'string' && key !== '' && key === b.node.attrs.envKey);
+	if ((!!a.src && a.src === b.src) || (typeof key === 'string' && key !== '' && key === b.node.attrs.envKey)) return true;
+	// a display inside a paragraph: the prose either side is the same paragraph of the file
+	return (b.node.attrs.inParagraph === true && a.node.isTextblock) || (a.node.attrs.continuesAfter === true && b.node.isTextblock);
 }
 
-function touchedAround(kids: Child[], from: number, to: number): [number, number] | null {
+function touchedAround(kids: Child[], from: number, to: number, id: string): [number, number] | null {
 	let first = -1;
 	let last = -1;
 	kids.forEach((k, i) => {
@@ -58,16 +61,32 @@ function touchedAround(kids: Child[], from: number, to: number): [number, number
 		if (last < 0) last = first;
 		// nothing written at all (the whole body taken out): the whole document
 		if (first < 0) return kids.length && kids.every((k) => !k.src) ? [0, kids.length - 1] : null;
-		while (first > 0 && !kids[first - 1].src) first--;
-		while (last < kids.length - 1 && !kids[last + 1].src) last++;
+		while (first > 0 && silent(kids[first - 1], id)) first--;
+		while (last < kids.length - 1 && silent(kids[last + 1], id)) last++;
 		return [first, last];
 	}
 	// a stretch reaching into the gap beside its blocks takes the block across that gap too
 	if (first > 0 && from < kids[first].src!.srcFrom) first = prevWritten(kids, first);
 	if (last < kids.length - 1 && to > kids[last].src!.srcTo) last = nextWritten(kids, last);
-	while (first > 0 && !kids[first - 1].src) first--;
-	while (last < kids.length - 1 && !kids[last + 1].src) last++;
+	while (first > 0 && silent(kids[first - 1], id)) first--;
+	while (last < kids.length - 1 && silent(kids[last + 1], id)) last++;
 	return [first, last];
+}
+
+// a block that writes nothing, other than one another suggestion took out, which is that one's to build
+function silent(k: Child, id: string): boolean {
+	return !k.src && (!holdsSuggestions(k.node) || idsIn(k.node).has(id));
+}
+
+function idsIn(block: PMNode): Set<string> {
+	const ids = new Set<string>();
+	block.descendants((node) => {
+		for (const v of Object.values(suggestionOf(node) ?? {})) ids.add(v);
+		const mark = suggestionMarkOf(node.marks);
+		if (mark) ids.add(mark.id);
+	});
+	for (const v of Object.values(suggestionOf(block) ?? {})) ids.add(v);
+	return ids;
 }
 
 function prevWritten(kids: Child[], i: number): number {
@@ -91,7 +110,7 @@ export function srcRange(kids: Child[], first: number, last: number): { from: nu
 export function regionsOf(kids: Child[], marks: SuggestionMark[], hidden: Set<string>): Region[] {
 	const spans: Region[] = [];
 	for (const m of marks) {
-		const r = regionAround(kids, m.from, m.to);
+		const r = regionAround(kids, m);
 		if (!r) hidden.add(m.id);
 		else spans.push({ first: r[0], last: r[1], marks: [m] });
 	}
@@ -104,7 +123,7 @@ export function regionsOf(kids: Child[], marks: SuggestionMark[], hidden: Set<st
 	const out: Region[] = [];
 	for (const s of spans) {
 		const last = out[out.length - 1];
-		if (last && s.first <= last.last + 1) {
+		if (last && s.first <= last.last) {
 			last.last = Math.max(last.last, s.last);
 			last.marks.push(...s.marks);
 		} else out.push({ ...s, marks: [...s.marks] });

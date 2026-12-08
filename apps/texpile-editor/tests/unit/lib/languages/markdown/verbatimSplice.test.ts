@@ -98,13 +98,13 @@ describe('markdown: an edit keeps every block but its own', () => {
 		expect(serializeMarkdownFile(parsed, parsed.doc)).toBe(MD);
 	});
 
-	it('a word typed in a wrapped paragraph writes the paragraph whole at the file\u2019s width, the three blank lines above it kept', () => {
+	it('a word typed in a wrapped paragraph keeps the file\u2019s line breaks, the three blank lines above it kept', () => {
 		expect(
 			serializeMarkdownFile(
 				parsed,
 				retype(parsed.doc, [1], (t) => 'EDITED ' + t)
 			)
-		).toBe(MD.replace('Intro paragraph wrapped\nby hand here.', 'EDITED Intro paragraph\nwrapped by hand here.'));
+		).toBe(MD.replace('Intro paragraph wrapped\nby hand here.', 'EDITED Intro paragraph wrapped\nby hand here.'));
 	});
 
 	it('a word made bold writes its paragraph whole, wrapped as it was', () => {

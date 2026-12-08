@@ -27,24 +27,28 @@ function firstStartingAt(leaves: Segment[], pos: number): Segment | null {
 }
 
 // the byte at a place of the document: the end of the run before it (or inside it), else the start of the run after it
-function offsetBefore(map: SourceMap, pos: number): number | null {
+// a stretch inside one textblock never reads a run of another block: an insertion at a line's end is not the break after
+// it (a joined or split break is a place at the line's end, and is that break)
+type Line = { start: number; end: number } | undefined;
+
+function offsetBefore(map: SourceMap, pos: number, line: Line): number | null {
 	const leaf = lastEndingBy(map.leaves, pos);
-	if (leaf) {
+	if (leaf && (!line || leaf.pmTo > line.start)) {
 		if (leaf.pmTo <= pos) return leaf.srcTo;
 		return leaf.kind === 'text' ? leaf.srcFrom + (pos - leaf.pmFrom) : null;
 	}
 	const next = firstStartingAt(map.leaves, pos);
-	return next ? next.srcFrom : null;
+	return next && (!line || next.pmFrom < line.end) ? next.srcFrom : null;
 }
 
-function offsetAfter(map: SourceMap, pos: number): number | null {
+function offsetAfter(map: SourceMap, pos: number, line: Line): number | null {
 	const leaf = firstStartingAt(map.leaves, pos);
-	if (leaf) {
+	if (leaf && (!line || leaf.pmFrom < line.end)) {
 		if (leaf.pmFrom >= pos) return leaf.srcFrom;
 		return leaf.kind === 'text' ? leaf.srcFrom + (pos - leaf.pmFrom) : null;
 	}
 	const prev = lastEndingBy(map.leaves, pos);
-	return prev ? prev.srcTo : null;
+	return prev && (!line || prev.pmTo > line.start) ? prev.srcTo : null;
 }
 
 // the top-level blocks of a version around a stretch of the document, when its runs cannot place it; a version
@@ -75,8 +79,14 @@ export function suggestionsInDoc(doc: PMNode, now: WrittenVersion, was: WrittenV
 	}
 	const ids = new Set(extent.keys());
 	joinNested(extent);
+	const lines = new Map<string, Line>();
+	for (const [id, { from, to }] of extent) {
+		const $from = doc.resolve(from);
+		if (from < to && $from.parent.isTextblock && $from.parent === doc.resolve(to).parent)
+			lines.set(id, { start: $from.start(), end: $from.end() });
+	}
 	let wide = new Set<string>();
-	let entries = readEntries(extent, now, was, wide);
+	let entries = readEntries(extent, lines, now, was, wide);
 	// rejecting every suggestion gives the old version back, or a suggestion is read by its blocks instead
 	for (let tries = 0; tries < extent.size; tries++) {
 		const off = firstMismatch(now.text, entries, was.text);
@@ -85,7 +95,7 @@ export function suggestionsInDoc(doc: PMNode, now: WrittenVersion, was: WrittenV
 		const culprit = entries.find((e) => !wide.has(e.id) && e.oldFrom - 2 <= off && off <= e.oldTo + 2);
 		if (!culprit) break;
 		wide = new Set([...wide, culprit.id]);
-		entries = readEntries(extent, now, was, wide);
+		entries = readEntries(extent, lines, now, was, wide);
 	}
 	entries = foldStray(entries, now.text, was.text);
 	return { entries: entries.map(({ id, from, to, restore }) => ({ id, from, to, restore })), ids };
@@ -183,27 +193,34 @@ function firstMismatch(text: string, entries: ReadEntry[], old: string): number 
 
 function readEntries(
 	extent: Map<string, { from: number; to: number }>,
+	lines: Map<string, Line>,
 	now: WrittenVersion,
 	was: WrittenVersion,
 	wide: Set<string>
 ): ReadEntry[] {
 	const entries: DocSuggestion[] = [];
 	for (const [id, { from, to }] of extent) {
-		let a = offsetBefore(now.map, from);
-		let b = offsetAfter(now.map, to);
-		let c = offsetBefore(was.map, from);
-		let d = offsetAfter(was.map, to);
+		const line = lines.get(id);
+		let a = offsetBefore(now.map, from, line);
+		let b = offsetAfter(now.map, to, line);
+		let c = offsetBefore(was.map, from, line);
+		let d = offsetAfter(was.map, to, line);
 		if (wide.has(id) || a === null || b === null || c === null || d === null || b < a || d < c) {
 			const o = blockBytes(was.map, from, to);
 			const n = blockBytes(now.map, from, to) ?? emptyBody(now.map, was.map);
 			if (!n || !o) continue;
 			[a, b, c, d] = [n.from, n.to, o.from, o.to];
 		}
-		// the serializer drops spaces a version leaves at a block's edge: the spaces beside the change go with it
-		while (a > 0 && SPACE.test(now.text[a - 1])) a--;
-		while (c > 0 && SPACE.test(was.text[c - 1])) c--;
-		while (b < now.text.length && SPACE.test(now.text[b])) b++;
-		while (d < was.text.length && SPACE.test(was.text[d])) d++;
+		// the serializer drops spaces a version leaves at a block's edge: the spaces beside the change go with it, except
+		// past the line's own edge, where they are the break to the next block
+		if (!line || from > line.start) {
+			while (a > 0 && SPACE.test(now.text[a - 1])) a--;
+			while (c > 0 && SPACE.test(was.text[c - 1])) c--;
+		}
+		if (!line || to < line.end) {
+			while (b < now.text.length && SPACE.test(now.text[b])) b++;
+			while (d < was.text.length && SPACE.test(was.text[d])) d++;
+		}
 		// the bytes both versions share at either end belong to neither
 		const old = was.text.slice(c, d);
 		const fresh = now.text.slice(a, b);

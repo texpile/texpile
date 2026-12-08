@@ -18,7 +18,7 @@ const BEFORE = [
 ].join('\n');
 const AFTER = BEFORE.replaceAll('color', 'colour');
 
-async function patched(carry: boolean): Promise<string> {
+async function patched(): Promise<string> {
 	const first = await parseLatexFile(BEFORE);
 	const state = EditorState.create({ doc: first.doc, plugins: [parseCarryPlugin] });
 	adoptParse(state.doc, first.origins);
@@ -26,17 +26,12 @@ async function patched(carry: boolean): Promise<string> {
 	const patch = computeBlockPatch(state.doc, next.doc)!;
 	const tr = state.tr.replaceWith(patch.from, patch.to, patch.nodes);
 	syncParseAttrs(tr, next.doc);
-	if (carry) tr.setMeta(parseCarryKey, next.origins);
+	tr.setMeta(parseCarryKey, next.origins);
 	return serializeLatexFile(next, state.apply(tr).doc);
 }
 
 describe('a patched-in source edit', () => {
 	it('writes out the edited text as it was, where the line got longer', async () => {
-		expect(await patched(true)).toBe(AFTER);
-	});
-
-	it('is rewrapped when the new document does not know the parse its blocks came from', async () => {
-		// what the patch did before it carried its parse: the serializer saw the old parse only
-		expect(await patched(false)).not.toBe(AFTER);
+		expect(await patched()).toBe(AFTER);
 	});
 });

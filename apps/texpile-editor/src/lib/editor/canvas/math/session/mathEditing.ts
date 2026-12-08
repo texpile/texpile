@@ -15,6 +15,7 @@ import { selectionUpdate } from '../../views/nestedEditors';
 import { anchorsOf } from './mathAnchors';
 import { leafMirrored } from '../../caret/mirroredLeaf';
 import { CanvasMathSession, type MathEndReason, type MathEntry } from './mathSession';
+import { isRemoved, suggestionOf } from '$lib/editor/visual/suggest/suggestSchema';
 
 /** the math view a session draws in */
 export type MathHolder = {
@@ -65,12 +66,25 @@ class MathEditing {
 	/** a view built again for the formula being edited takes over its session and draws it */
 	adopt(holder: MathHolder, pos: number, node: PMNode): boolean {
 		const { session } = this;
-		if (!session || this.holder === holder || session.node.type !== node.type || this.posNow() !== pos) return false;
+		if (!session || this.holder === holder || session.node.type !== node.type) return false;
+		if (this.posNow() !== pos && !this.pastOldCopy(pos)) return false;
 		this.holder?.hold(null);
 		this.holder = holder;
 		holder.hold(session);
 		session.attach(holder.formula, true);
 		return true;
+	}
+
+	/** a suggested edit put the formula's old copy where it stood: the edited one is right after it */
+	private pastOldCopy(pos: number): boolean {
+		const { session } = this;
+		const copy = session && this.view.state.doc.nodeAt(session.pos);
+		return (
+			!!copy &&
+			copy.type === session.node.type &&
+			session.pos + copy.nodeSize === pos &&
+			(!!suggestionOf(copy)?.removed || isRemoved(copy.marks))
+		);
 	}
 
 	/** where the session's formula stands in the state now, through the update being synced */

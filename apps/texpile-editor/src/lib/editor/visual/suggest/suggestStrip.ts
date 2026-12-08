@@ -91,7 +91,8 @@ function cutsOf(doc: PMNode, version: SuggestionVersion): { cuts: Cut[]; joins: 
 				cuts.push({ from: pos, to: pos + node.nodeSize });
 				return false;
 			}
-			if (node.isInline && node.marks.some((m) => m.type.name === gone)) {
+			// a chip whose words are all the other version's is the other version's whole
+			if (node.isInline && (node.marks.some((m) => m.type.name === gone) || (!node.isText && node.childCount > 0 && allGone(node, gone)))) {
 				const last = cuts[cuts.length - 1];
 				if (last && last.to === pos) last.to = pos + node.nodeSize;
 				else cuts.push({ from: pos, to: pos + node.nodeSize });
@@ -113,6 +114,12 @@ export function stripSuggestions(doc: PMNode, version: SuggestionVersion = 'new'
 	for (const s of spans) {
 		tr.removeMark(s.from, s.to, schema.marks[ADDED]);
 		tr.removeMark(s.from, s.to, schema.marks[REMOVED]);
+		// removeMark leaves the mark on an inline node that holds content (a ref chip read whole)
+		tr.doc.nodesBetween(s.from, s.to, (node, pos) => {
+			if (node.isText || !node.isInline) return true;
+			for (const m of node.marks) if (m.type.name === ADDED || m.type.name === REMOVED) tr.removeNodeMark(pos, m);
+			return true;
+		});
 	}
 	// whole blocks go first, so a break taken out joins the blocks either side of them
 	const blocks = cuts.filter((c) => doc.nodeAt(c.from)?.isBlock);

@@ -278,8 +278,21 @@ test('the marks draw in the colors the DOM editor computed for them', async () =
 				const to = from + 'enough words'.length;
 				send('texpile-comments', { type: 'set', ranges: [] });
 				send('texpile-comments', { type: 'focus', id: null });
-				send('texpile-suggestions', { type: 'set', ranges: [] });
 				send('texpile-suggestions', { type: 'focus', id: null });
+				const original = view.state.doc;
+				const { suggestionsLog: log } = (await import(/* @vite-ignore */ '/src/lib/comments/activeSuggestions.svelte.ts' as string)) as {
+					suggestionsLog: { current: { text: string; marks: unknown[] } | null };
+				};
+				const { activeFilePath } = (await import(/* @vite-ignore */ '/src/lib/workspace/workspaceStore.ts' as string)) as {
+					activeFilePath: { current: string };
+				};
+				const { textNow } = (await import(/* @vite-ignore */ '/src/lib/buffers/textNow.ts' as string)) as {
+					textNow(path: string): Promise<string>;
+				};
+				const text = await textNow(activeFilePath.current);
+				const schema = view.state.schema;
+				// as a build from the file and its log puts them, so no edit is recorded over them
+				const keep = (tr: typeof view.state.tr) => view.dispatch(tr.setMeta('suggest-keep', true).setMeta('addToHistory', false));
 				view.setProps({ decorations: undefined });
 				// the page's own prosemirror-view classes, read off a set the comments plugin made
 				const comments = view.state.plugins.find((each) =>
@@ -293,8 +306,6 @@ test('the marks draw in the colors the DOM editor computed for them', async () =
 				const DecorationSet = made.constructor as { create(doc: unknown, decorations: unknown[]): never };
 				const Decoration = made.find()[0].constructor as { inline(from: number, to: number, attrs: object, spec: object): unknown };
 				send('texpile-comments', { type: 'set', ranges: [] });
-				const suggestion = { id: 's1', from, to, restore: '', mine: true, old: [] as unknown[], partial: false };
-				const oldWords = [{ text: 'removed words', marks: [] }];
 				if (mark.startsWith('comment')) {
 					send('texpile-comments', { type: 'set', ranges: [{ id: 't1', from, to, resolved: false }] });
 					if (mark === 'comment-focused') send('texpile-comments', { type: 'focus', id: 't1' });
@@ -304,16 +315,27 @@ test('the marks draw in the colors the DOM editor computed for them', async () =
 						decorations: (state: typeof view.state) =>
 							DecorationSet.create(state.doc, [Decoration.inline(from, to, { class: `proofread-${kind}` }, { errors: [{ type: kind }] })])
 					});
-				} else if (mark === 'suggest-insert') send('texpile-suggestions', { type: 'set', ranges: [suggestion] });
-				else if (mark === 'suggest-delete')
-					send('texpile-suggestions', { type: 'set', ranges: [{ ...suggestion, to: from, restore: 'removed words', old: oldWords }] });
-				else {
-					send('texpile-suggestions', { type: 'set', ranges: [{ ...suggestion, restore: 'removed words', old: oldWords }] });
-					send('texpile-suggestions', { type: 'focus', id: 's1' });
+				} else {
+					// the file's log says the same, or the build from the file and its log takes the marks away
+					const at = text.indexOf('enough words');
+					const end = mark === 'suggest-delete' ? at : at + 'enough words'.length;
+					const anchor = { quote: text.slice(at, end), prefix: '', suffix: '', start: at, end };
+					const restore = mark === 'suggest-insert' ? '' : 'removed words';
+					log.current = { text, marks: [{ id: 's1', from: at, to: end, restore, mine: true, anchor }] };
+					const tr = view.state.tr;
+					if (mark !== 'suggest-delete') tr.addMark(from, to, schema.marks.suggest_added.create({ id: 's1' }));
+					if (mark !== 'suggest-insert') tr.insert(from, schema.text('removed words', [schema.marks.suggest_removed.create({ id: 's1' })]));
+					keep(tr);
+					if (mark === 'suggest-replace-focused') send('texpile-suggestions', { type: 'focus', id: 's1' });
 				}
 				await probe.settle();
 				const colors = probe.drawList(view.state.doc.resolve(from).before(1)).map((op) => (op as { color?: string }).color ?? '');
 				view.setProps({ decorations: undefined });
+				send('texpile-suggestions', { type: 'focus', id: null });
+				if (view.state.doc !== original) {
+					log.current = { text, marks: [] };
+					keep(view.state.tr.replaceWith(0, view.state.doc.content.size, original.content));
+				}
 				return colors.filter(Boolean);
 			},
 			id

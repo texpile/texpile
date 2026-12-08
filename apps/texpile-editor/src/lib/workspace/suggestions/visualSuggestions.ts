@@ -18,15 +18,25 @@ export function recordedVisually(
 	const byId = new Map(before.placed.map((s) => [s.id, s]));
 	const placed: PlacedSuggestion[] = [];
 	const changes: SuggestionChange[] = [];
+	const { start, end } = commonEnds(before.text, text);
+	const shift = text.length - before.text.length;
+	// one the edit did not reach stays as the log has it: reading it off the document again can only coarsen it
+	function untouched(s: PlacedSuggestion): PlacedSuggestion | null {
+		if (s.to < start) return s;
+		return s.from > before.text.length - end ? { ...s, from: s.from + shift, to: s.to + shift } : null;
+	}
 	for (const e of visual.entries) {
 		const was = byId.get(e.id);
+		const kept = was && untouched(was);
+		if (kept) {
+			placed.push(kept);
+			continue;
+		}
 		placed.push({ ...e, author: was?.author ?? me });
 		if (!was) changes.push({ t: 'open', id: e.id });
 		else if (was.restore !== e.restore || before.text.slice(was.from, was.to) !== text.slice(e.from, e.to))
 			changes.push({ t: 'revise', id: e.id });
 	}
-	const { start, end } = commonEnds(before.text, text);
-	const shift = text.length - before.text.length;
 	for (const s of before.placed) {
 		if (placed.some((p) => p.id === s.id)) continue;
 		if (!undrawn.has(s.id) || visual.ids.has(s.id)) changes.push({ t: 'withdraw', id: s.id });

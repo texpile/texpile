@@ -1,6 +1,7 @@
 // every edit in the visual editor goes through here: in Suggesting it becomes a suggestion in the document, and in
 // either mode the words a suggestion took out stay where they are
 import type { Node as PMNode } from 'prosemirror-model';
+import { caretAt, caretPlace } from '../suggestCaretPlace';
 import { Selection, TextSelection, type EditorState, type Transaction } from 'prosemirror-state';
 import { AddMarkStep, AttrStep, Mapping, RemoveMarkStep, ReplaceStep, type Step } from 'prosemirror-transform';
 import { isHistoryTransaction } from 'prosemirror-history';
@@ -9,7 +10,7 @@ import { hasSuggestionSpecs } from '../suggestSchema';
 import { docHoldsSuggestions } from '../suggestStrip';
 import { plainSlice, selfRenderedAt } from './suggestKinds';
 import { editReplace, inlineOrSiblings, suggestReplace, type RecordContext } from './suggestReplace';
-import { suggestAsBlocks, suggestAttr, suggestFormat, suggestInside, wholeRemovedBlocks } from './suggestBlocks';
+import { chipMarksWhole, suggestAsBlocks, suggestAttr, suggestFormat, suggestInside, wholeRemovedBlocks } from './suggestBlocks';
 import { avoidRemoved } from './suggestCaret';
 
 /** a transaction that is not the reader's edit: a parse patched in, a suggestion drawn, a collaborator's change */
@@ -62,8 +63,23 @@ function caretAfter(
 		const back = was.empty && was.head === step.to;
 		return TextSelection.create(out.doc, after.map(back ? result.removedFrom : result.removedTo, back ? -1 : 1));
 	}
+	// blocks taken out and put in again: the caret keeps its place in the new version's words
+	if (tr.selection.empty) {
+		const place = caretPlace(tr.doc, 0, tr.doc.content.size, tr.selection.head);
+		const at = place ? caretAt(out.doc, 0, out.doc.content.size, place) : -1;
+		if (at >= 0) return TextSelection.create(out.doc, at);
+	}
 	const base = tr.selection.map(tr.docs[0] ?? state.doc, tr.mapping.invert());
 	return base.map(out.doc, out.mapping);
+}
+
+/** a formula's editor writing its node keeps the caret where it put it, inside the node */
+function formulaCaret(tr: Transaction, out: Transaction): Selection | null {
+	const step = tr.steps.length === 1 ? tr.steps[0] : null;
+	const first = out.steps[0];
+	if (!(step instanceof ReplaceStep) || !(first instanceof ReplaceStep) || first.from !== step.from || first.to !== step.to) return null;
+	if (!selfRenderedAt(tr.doc.resolve(tr.selection.head))) return null;
+	return tr.selection.map(out.doc, out.mapping.slice(1));
 }
 
 /** the transaction as the editor records it: unchanged in Editing when nothing is suggested */
@@ -111,11 +127,15 @@ export function recordTransaction(state: EditorState, tr: Transaction, setup: Re
 		else if (step instanceof AddMarkStep || step instanceof RemoveMarkStep) suggestFormat(out, step, setup.newId());
 		else suggestAsBlocks(out, step, setup.newId());
 	});
-	if (mode === 'suggesting') wholeRemovedBlocks(out);
+	if (mode === 'suggesting') {
+		wholeRemovedBlocks(out);
+		chipMarksWhole(out);
+	}
 	copyMeta(tr, out);
 	if (tr.selectionSet || out.docChanged) {
 		try {
-			out.setSelection(avoidRemoved(out.doc, caretAfter(state, tr, out, last), 1));
+			const caret = formulaCaret(tr, out) ?? caretAfter(state, tr, out, last);
+			out.setSelection(avoidRemoved(out.doc, caret, 1));
 		} catch {
 			out.setSelection(Selection.near(out.doc.resolve(Math.min(out.doc.content.size, state.selection.head))));
 		}

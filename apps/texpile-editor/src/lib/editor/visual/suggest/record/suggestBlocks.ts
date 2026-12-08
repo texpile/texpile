@@ -2,7 +2,7 @@
 import type { Node as PMNode } from 'prosemirror-model';
 import type { Transaction } from 'prosemirror-state';
 import { AddMarkStep, AttrStep, RemoveMarkStep, type Step } from 'prosemirror-transform';
-import { addedMark, removedMark, suggestionOf } from '../suggestSchema';
+import { addedMark, isAdded, isRemoved, removedMark, suggestionOf } from '../suggestSchema';
 import { inlineKind, kindAround } from './suggestKinds';
 import { stripSuggestions } from '../suggestStrip';
 
@@ -134,32 +134,22 @@ export function suggestInside(tr: Transaction, step: Step, at: number, id: strin
 	const now = tr.doc.nodeAt(at);
 	if (!now) return true;
 	const marks = now.marks.filter((m) => m.type.name !== 'suggest_added');
-	const added = node.isInline
-		? now.type.create(now.attrs, now.content, addedMark(schema, id).addToSet(marks))
-		: now.type.create({ ...now.attrs, suggest: { added: id } }, now.content, marks);
 	const was = node.isInline
 		? node.type.create(node.attrs, node.content, removedMark(schema, id).addToSet(node.marks))
 		: node.type.create({ ...node.attrs, suggest: { removed: id } }, node.content, node.marks);
-	tr.replaceWith(at, at + now.nodeSize, [was, added]);
+	// the edited node stays where it is, so the caret and the formula's editor stay in it
+	if (node.isInline) tr.setNodeMarkup(at, undefined, now.attrs, addedMark(schema, id).addToSet(marks));
+	else tr.setNodeMarkup(at, undefined, { ...now.attrs, suggest: { added: id } }, marks);
+	tr.insert(at, was);
 	return true;
 }
 
 /** a textblock whose words are all one suggestion's taken-out words is that suggestion's removed block, as a rebuild
  *  from the file and its log draws it */
 export function wholeRemovedBlocks(tr: Transaction): void {
-	let from = Infinity;
-	let to = -Infinity;
-	tr.steps.forEach((step, i) => {
-		const rest = tr.mapping.slice(i + 1);
-		const at = step as unknown as { from?: number; to?: number; pos?: number };
-		const a = at.from ?? at.pos;
-		if (a === undefined) return;
-		const b = at.to ?? a;
-		const map = step.getMap();
-		from = Math.min(from, rest.map(map.map(a, -1), -1));
-		to = Math.max(to, rest.map(map.map(b, 1), 1));
-	});
-	if (from > to) return;
+	const range = changedRange(tr);
+	if (!range) return;
+	const { from, to } = range;
 	const found: { pos: number; id: string }[] = [];
 	tr.doc.nodesBetween(Math.max(0, from - 1), Math.min(tr.doc.content.size, to + 1), (node, pos) => {
 		if (!node.isTextblock) return true;
@@ -179,5 +169,39 @@ export function wholeRemovedBlocks(tr: Transaction): void {
 		const node = tr.doc.nodeAt(pos)!;
 		tr.removeMark(pos, pos + node.nodeSize, tr.doc.type.schema.marks.suggest_removed);
 		tr.setNodeAttribute(pos, 'suggest', { removed: id });
+	}
+}
+
+/** the stretch of the recorded document the transaction's steps touched */
+function changedRange(tr: Transaction): { from: number; to: number } | null {
+	let from = Infinity;
+	let to = -Infinity;
+	tr.steps.forEach((step, i) => {
+		const rest = tr.mapping.slice(i + 1);
+		const at = step as unknown as { from?: number; to?: number; pos?: number };
+		const a = at.from ?? at.pos;
+		if (a === undefined) return;
+		const b = at.to ?? a;
+		const map = step.getMap();
+		from = Math.min(from, rest.map(map.map(a, -1), -1));
+		to = Math.max(to, rest.map(map.map(b, 1), 1));
+	});
+	return from > to ? null : { from, to };
+}
+
+/** a formula chip marked whole holds no marks of its own inside, as a build from the file and its log draws it */
+export function chipMarksWhole(tr: Transaction): void {
+	const range = changedRange(tr);
+	if (!range) return;
+	const schema = tr.doc.type.schema;
+	const chips: { from: number; to: number }[] = [];
+	tr.doc.nodesBetween(Math.max(0, range.from - 1), Math.min(tr.doc.content.size, range.to + 1), (node, pos) => {
+		if (!node.isInline || node.isText) return true;
+		if (node.childCount && (isAdded(node.marks) || isRemoved(node.marks))) chips.push({ from: pos + 1, to: pos + node.nodeSize - 1 });
+		return false;
+	});
+	for (const c of chips) {
+		tr.removeMark(c.from, c.to, schema.marks.suggest_added);
+		tr.removeMark(c.from, c.to, schema.marks.suggest_removed);
 	}
 }
