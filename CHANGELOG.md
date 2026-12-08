@@ -28,7 +28,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: a table removed at the end of the document drawn inside the block above it in Suggesting (by @louisqli)
 - fix: removed headings and tables in Suggesting missing their numbers and rules (by @louisqli)
 - fix: the comment button in source mode hidden under the format bar (by @louisqli)
-- fix: comment marker in source mode running down the whole of a wrapped line (by @louisqli)
+- fix: comment and change markers in source mode running down the whole of a wrapped line (by @louisqli)
 - fix: the page widening for a moment when suggestions are replaced (by @louisqli)
 - fix: Comment grayed out in the right-click menu of a formula (by @louisqli)
 - fix: a comment on a formula made in source mode showing no highlight in the visual editor (by @louisqli)
