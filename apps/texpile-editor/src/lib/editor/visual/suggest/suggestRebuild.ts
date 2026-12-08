@@ -1,10 +1,9 @@
-// the editor's document is only ever what the file and its log make: after any change, the blocks that hold
-// suggestions are built again from them at once, so the document never holds a state of its own
+// the document is built from the file and its log when they change from outside; the editor's own edits write them
 import type { Node as PMNode } from 'prosemirror-model';
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import type { SuggestionMark, VisualSuggestions } from '$lib/comments/activeSuggestions.svelte';
-import { buildSuggestions, sameShownBlocks, type SuggestionSource } from './suggestBuild';
+import { buildSuggestions, type SuggestionSource } from './suggestBuild';
 import { KEEP_AS_IS } from './record/suggestRecord';
 import { parseOf } from '../parseOrigins';
 import { parseCarryKey } from '../parseCarry';
@@ -38,29 +37,18 @@ function knownAs(doc: PMNode, text: string, marks: SuggestionMark[]): { built: b
 	return same ? was : null;
 }
 
-function blocksOf(doc: PMNode, from: number, to: number): PMNode[] {
-	const out: PMNode[] = [];
-	doc.slice(from, to).content.forEach((n) => out.push(n));
-	return out;
-}
-
 /** builds the blocks that hold suggestions from the file and its log; the ids it could not draw */
 export function rebuildNow(view: EditorView, marks: SuggestionMark[], source: SuggestionSource): Set<string> {
 	const doc = view.state.doc;
 	const built = buildSuggestions(doc, marks, source);
 	const known = knownAs(doc, source.text, marks);
-	// a document that writes this file and log keeps its own spaces; a block the build reads otherwise is built again
-	const replacements = known
-		? built.replacements.filter((r) => !sameShownBlocks(blocksOf(doc, r.from, r.to), r.nodes))
-		: built.replacements;
+	// the editor's own edit is never built again, as in Editing: the file and log were written from it
+	const replacements = known ? [] : built.replacements;
 	if (!replacements.length) {
 		const own = parseOf(doc);
 		if (own) rememberOldVersion(own, built.old);
 		return built.hidden;
 	}
-	if (known && import.meta.env.DEV) console.error('suggestions: the document drifted from the file and its log');
-	// a build of what a build made changes nothing, or building again would never end
-	if (known?.built) return built.hidden;
 	const parse = built.now ?? parseOf(doc);
 	if (parse) rememberOldVersion(parse, built.old);
 	const tr = view.state.tr;

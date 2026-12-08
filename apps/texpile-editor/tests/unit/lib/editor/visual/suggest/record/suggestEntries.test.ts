@@ -1,0 +1,52 @@
+import { expect, it } from 'vitest';
+import { EditorState, TextSelection } from 'prosemirror-state';
+import { adoptParse } from '$lib/editor/visual/parseOrigins';
+import { parseLatexFile, parseLatexRegion } from '$lib/workspace/latexRoundtrip';
+import { recordTransaction } from '$lib/editor/visual/suggest/record/suggestRecord';
+import { writeVisualFile, noteRecordedSuggestions } from '$lib/workspace/suggestions/visualWrite';
+import { marksOf, rebuildNow } from '$lib/editor/visual/suggest/suggestRebuild';
+
+const FILE =
+	'\\documentclass{article}\n\\begin{document}\nWe observe that past activations recover a fraction of the error.\n\\end{document}\n';
+
+it('typing over a selection logs the old words and the typed ones as they were marked', () => {
+	const lp = parseLatexFile(FILE);
+	adoptParse(lp.doc, lp.origins);
+	let state = EditorState.create({ doc: lp.doc });
+	let from = -1;
+	state.doc.descendants((n, pos) => {
+		if (from < 0 && n.isText && n.text!.includes('past activations')) from = pos + n.text!.indexOf('past activations');
+	});
+	state = state.apply(state.tr.setSelection(TextSelection.create(state.doc, from, from + 'past activations'.length)));
+	let n = 0;
+	const setup = { mode: () => 'suggesting' as const, mine: () => true, newId: () => `s${++n}` };
+	let text = FILE;
+	let entries: { from: number; to: number; restore: string }[] = [];
+	for (const ch of 'past usually activations') {
+		state = state.apply(recordTransaction(state, state.tr.insertText(ch), setup));
+		const now = writeVisualFile('tex', lp as never, state.doc);
+		entries = noteRecordedSuggestions('tex', lp as never, state.doc, now)!.entries;
+		text = now.text;
+	}
+	expect(text).toContain('We observe that past usually activations recover');
+	expect(entries.map((e) => [text.slice(e.from, e.to), e.restore])).toEqual([['past usually activations', 'past activations']]);
+	// what the file and its log build writes the same file
+	const rebuilt = parseLatexFile(text);
+	adoptParse(rebuilt.doc, rebuilt.origins);
+	let built = EditorState.create({ doc: rebuilt.doc });
+	const view = {
+		get state() {
+			return built;
+		},
+		dispatch: (tr: never) => (built = built.apply(tr)),
+		isDestroyed: false
+	} as never;
+	const marks = marksOf({ after: text, entries: entries.map((e, i) => ({ id: `s${i}`, ...e })), ids: new Set() });
+	rebuildNow(view, marks, {
+		text,
+		map: rebuilt.map,
+		body: { from: rebuilt.preamble.length, to: text.length - rebuilt.postamble.length },
+		parse: (s: string) => parseLatexRegion(s, rebuilt.preamble, rebuilt.table)
+	});
+	expect(writeVisualFile('tex', rebuilt as never, built.doc).text).toBe(text);
+});

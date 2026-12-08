@@ -71,11 +71,6 @@ function sameWordsAll(a: readonly PMNode[], b: readonly PMNode[]): boolean {
 	return a.length === b.length && a.every((n, i) => sameWords(n, b[i]));
 }
 
-/** the same blocks and the same suggestions in them, read as words: spaces and empty lines aside */
-export function sameShownBlocks(a: PMNode[], b: PMNode[]): boolean {
-	return sameWordsAll(writtenOf(a), writtenOf(b));
-}
-
 /** the pieces a leaf's bytes fall in; null when a leaf that stands for its bytes whole is cut by a piece's edge */
 function overlaps(s: Segment, pieces: Piece[], merged: string): { piece: Piece; from: number; to: number }[] | null {
 	const out: { piece: Piece; from: number; to: number }[] = [];

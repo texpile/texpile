@@ -3,6 +3,8 @@ import type { Node as PMNode } from 'prosemirror-model';
 import { indexStartingBy, type Segment, type SourceMap } from '../../sourceSpans';
 import { commonEnds } from '$lib/comments/suggestHunks';
 import { suggestionSpans } from '../suggestView';
+import { suggestionOf } from '../suggestSchema';
+import { isSelfRendered } from '../../diff/selfRendered';
 
 /** one version of the file and where the editor's document sits in it */
 export type WrittenVersion = { text: string; map: SourceMap };
@@ -81,14 +83,19 @@ export function suggestionsInDoc(doc: PMNode, now: WrittenVersion, was: WrittenV
 	joinNested(extent);
 	const lines = new Map<string, Line>();
 	const chips = new Map<string, { before: boolean; after: boolean }>();
+	const byWords = new Set<string>();
 	for (const [id, { from, to }] of extent) {
+		doc.nodesBetween(from, to, (node) => {
+			if ((node.isInline && !node.isText) || isSelfRendered(node) || suggestionOf(node)) byWords.add(id);
+			return !byWords.has(id);
+		});
 		const $from = doc.resolve(from);
 		if (from < to && $from.parent.isTextblock && $from.parent === doc.resolve(to).parent)
 			lines.set(id, { start: $from.start(), end: $from.end() });
 		chips.set(id, { before: chipAt($from.nodeBefore), after: chipAt(doc.resolve(to).nodeAfter) });
 	}
 	let wide = new Set<string>();
-	let entries = readEntries(extent, lines, chips, now, was, wide);
+	let entries = readEntries(extent, lines, chips, now, was, wide, byWords);
 	// rejecting every suggestion gives the old version back, or a suggestion is read by its blocks instead
 	for (let tries = 0; tries < extent.size; tries++) {
 		const off = firstMismatch(now.text, entries, was.text);
@@ -97,7 +104,7 @@ export function suggestionsInDoc(doc: PMNode, now: WrittenVersion, was: WrittenV
 		const culprit = entries.find((e) => !wide.has(e.id) && e.oldFrom - 2 <= off && off <= e.oldTo + 2);
 		if (!culprit) break;
 		wide = new Set([...wide, culprit.id]);
-		entries = readEntries(extent, lines, chips, now, was, wide);
+		entries = readEntries(extent, lines, chips, now, was, wide, byWords);
 	}
 	entries = foldStray(entries, now.text, was.text);
 	return { entries: entries.map(({ id, from, to, restore }) => ({ id, from, to, restore })), ids };
@@ -203,7 +210,8 @@ function readEntries(
 	chips: Map<string, { before: boolean; after: boolean }>,
 	now: WrittenVersion,
 	was: WrittenVersion,
-	wide: Set<string>
+	wide: Set<string>,
+	byWords: Set<string>
 ): ReadEntry[] {
 	const entries: DocSuggestion[] = [];
 	for (const [id, { from, to }] of extent) {
@@ -232,14 +240,23 @@ function readEntries(
 			while (b < now.text.length && SPACE.test(now.text[b])) b++;
 			while (d < was.text.length && SPACE.test(was.text[d])) d++;
 		}
-		// the bytes both versions share at either end belong to neither
+		// the spaces both versions share at either end belong to neither; words the editor marked stay as marked, as typing
+		// over a selection is old struck and new added, except where the mark is on a whole node (a formula, a chip, a block
+		// joined or split), which is read by the words that changed
 		const old = was.text.slice(c, d);
 		const fresh = now.text.slice(a, b);
+		const shared = wide.has(id) || byWords.has(id) ? () => true : (ch: string) => SPACE.test(ch);
 		let head = 0;
-		while (head < old.length && head < fresh.length && old[head] === fresh[head]) head++;
+		while (head < old.length && head < fresh.length && old[head] === fresh[head] && shared(old[head])) head++;
 		while (head > 0 && WORD.test(old[head - 1]) && (WORD.test(old[head] ?? '') || WORD.test(fresh[head] ?? ''))) head--;
 		let tail = 0;
-		while (tail < old.length - head && tail < fresh.length - head && old[old.length - 1 - tail] === fresh[fresh.length - 1 - tail]) tail++;
+		while (
+			tail < old.length - head &&
+			tail < fresh.length - head &&
+			old[old.length - 1 - tail] === fresh[fresh.length - 1 - tail] &&
+			shared(old[old.length - 1 - tail])
+		)
+			tail++;
 		while (
 			tail > 0 &&
 			WORD.test(old[old.length - tail]) &&
