@@ -13,7 +13,6 @@ import { patchOuterDecorations, sameOuterDecorations, walkDecoratedChildren, typ
 import { FaceElement, type FaceChild } from './faceElement';
 import type { MarkViewDescs } from './markViewDesc';
 import { WidgetViewDesc } from './widgetViewDesc';
-import { drawDetached } from './detachedNodes';
 
 export type ViewDesc = NodeViewDesc | WidgetViewDesc;
 
@@ -245,9 +244,7 @@ export class NodeViewDesc {
 				next.push(
 					reused >= 0
 						? oldWidgets.splice(reused, 1)[0].moved(item.decoration, offset, base)
-						: WidgetViewDesc.create(item.decoration, offset, base, build.scope, (fragment) =>
-								drawDetached(fragment, build, () => base() + offset)
-							)
+						: WidgetViewDesc.create(item.decoration, offset, base, build.scope)
 				);
 				continue;
 			}

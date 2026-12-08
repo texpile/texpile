@@ -460,6 +460,8 @@ export function originsOf(doc: PMNode, parse: ParseOrigins | null = parseOf(doc)
 			let alike = b - a - 1 === m - k;
 			for (let q = k; alike && q < m; q++) alike = parse.origins[a + 1 + (q - k)].node.type === doc.child(q).type;
 			if (alike) for (let q = k; q < m; q++) was[q] = parse.origins[a + 1 + (q - k)];
+			// a block split or joined: the first one still stands where the file's first one did
+			else if (b - a > 1 && parse.origins[a + 1].node.type === doc.child(k).type) was[k] = parse.origins[a + 1];
 			k = m;
 		}
 		i = j;

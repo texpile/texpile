@@ -49,9 +49,7 @@ function samePiece(a: InlinePiece, b: InlinePiece, delta: number): boolean {
 				a.from === b.from + delta &&
 				a.to === b.to + delta &&
 				a.edgeStart === b.edgeStart &&
-				a.edgeEnd === b.edgeEnd &&
-				a.struck === b.struck &&
-				a.struckSide === b.struckSide
+				a.edgeEnd === b.edgeEnd
 			);
 		case 'object':
 			return (

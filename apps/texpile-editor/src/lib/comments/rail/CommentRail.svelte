@@ -124,7 +124,10 @@
 		showing
 	}));
 	// threads replaced before the editor's next frame measures them keep the column open, which the page would widen into
-	const awaiting = $derived(geometry.measuring && anchors.size > 0);
+	// and so does a suggestion the editor has drawn before its thread is in the log
+	const awaiting = $derived(
+		(geometry.measuring && anchors.size > 0) || [...anchors.keys()].some((id) => id !== PENDING_ANCHOR && !threads.some((t) => t.id === id))
+	);
 	const showing: boolean = $derived(placed.length > 0 || composing || awaiting || glide.leaving);
 	let hadCards = false;
 	$effect.pre(() => {
@@ -349,7 +352,6 @@
 			thread={t}
 			selected={t.id === ctl.selected}
 			unsure={ctl.weak.has(t.id)}
-			partial={ctl.partial.has(t.id)}
 			hovered={hovered === t.id}
 			top={topOf(t.id)}
 			onSelect={() => onSelect(t.id)}

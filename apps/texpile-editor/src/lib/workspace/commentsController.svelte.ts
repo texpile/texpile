@@ -147,10 +147,6 @@ export class CommentsController {
 		return this.visual && hidden.size ? new Set([...this.hiddenNow, ...hidden]) : this.hiddenNow;
 	}
 
-	get partial(): Set<string> {
-		return this.visual ? suggestionVisibility.current.partial : new Set();
-	}
-
 	get threads(): CommentThread[] {
 		return this.store.threads;
 	}

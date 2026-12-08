@@ -499,7 +499,6 @@
 	"comments_suggest_rejected": "Rejected",
 	"comments_suggest_closed": "Closed by an edit",
 	"comments_suggest_lost": "The words this suggestion changed were edited outside Texpile, so it can only be dismissed.",
-	"comments_suggest_partial": "Some changes cannot be shown here. Switch to source mode to see them.",
 	"comments_suggest_not_in_view": "This change cannot be shown in this view. Switch to source mode to see it.",
 	"comments_suggest_dismiss": "Dismiss",
 	"comments_suggest_reject_failed": "The old words could not be put back here.",

@@ -44,9 +44,7 @@ export function isForcedBreak(item: LineItem): boolean {
 }
 
 function sameSite(a: BreakSite, b: BreakSite): boolean {
-	if (a.from !== b.from || a.to !== b.to || a.kind !== b.kind) return false;
-	if (!a.inside || !b.inside) return a.inside === b.inside;
-	return a.inside.key === b.inside.key && a.inside.from === b.inside.from && a.inside.to === b.inside.to;
+	return a.from === b.from && a.to === b.to && a.kind === b.kind;
 }
 
 // the items the kept breaks sit on now, up to the first one the paragraph no longer offers (a word held whole, say)

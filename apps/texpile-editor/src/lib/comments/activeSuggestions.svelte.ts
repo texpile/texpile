@@ -17,7 +17,10 @@ export type DrawnSuggestion = { from: number; to: number; restore: string; mine:
 
 export const activeSuggestions = box<SuggestionMark[]>([]);
 
-export const suggestionVisibility = box<{ partial: Set<string>; hidden: Set<string> }>({ partial: new Set(), hidden: new Set() });
+/** the file text and the suggestions the editors stand on: the last log shown, or the editor's own record since */
+export const suggestionsLog = { current: null as { text: string; marks: SuggestionMark[] } | null };
+
+export const suggestionVisibility = box<{ hidden: Set<string> }>({ hidden: new Set() });
 
 export const suggesting = box(false);
 
@@ -75,5 +78,20 @@ export function noteEditedPlaces(edit: EditedPlaces): void {
 export function takeEditedPlaces(): EditedPlaces | null {
 	const out = edited;
 	edited = null;
+	return out;
+}
+
+/** the suggestions the visual editor's document holds after the reader's edit, read off it; `ids` are all it holds */
+export type VisualSuggestions = { after: string; entries: { id: string; from: number; to: number; restore: string }[]; ids: Set<string> };
+
+let visual: VisualSuggestions | null = null;
+
+export function noteVisualSuggestions(v: VisualSuggestions): void {
+	visual = v;
+}
+
+export function takeVisualSuggestions(): VisualSuggestions | null {
+	const out = visual;
+	visual = null;
 	return out;
 }

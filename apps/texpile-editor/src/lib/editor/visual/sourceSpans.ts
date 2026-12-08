@@ -181,6 +181,19 @@ export type SourceMap = {
 export type RegionParse = { doc: PMNode; map: SourceMap };
 export type RegionParser = (source: string) => RegionParse;
 
+const mapTexts = new WeakMap<SourceMap, string>();
+
+/** `map`, noted as the map of `text` */
+export function mapOfText(map: SourceMap, text: string): SourceMap {
+	mapTexts.set(map, text);
+	return map;
+}
+
+/** the text a map was noted for */
+export function textOfMap(map: SourceMap): string | undefined {
+	return mapTexts.get(map);
+}
+
 export function emptyMap(): SourceMap {
 	return { leaves: [], blocks: [], inner: [] };
 }

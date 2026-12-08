@@ -12,7 +12,6 @@
 		thread,
 		selected,
 		unsure = false,
-		partial = false,
 		hovered = false,
 		top,
 		onSelect,
@@ -27,7 +26,6 @@
 		thread: CommentThread;
 		selected: boolean;
 		unsure?: boolean;
-		partial?: boolean;
 		hovered?: boolean;
 		top: number;
 		onSelect: () => void;
@@ -61,7 +59,6 @@
 		lost={false}
 		hidden={false}
 		{unsure}
-		{partial}
 		{onReply}
 		{onEditMessage}
 		{onDeleteMessage}

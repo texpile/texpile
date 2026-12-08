@@ -1,6 +1,7 @@
 import { Schema, type NodeSpec, type MarkSpec } from 'prosemirror-model';
 import { baseNodes, baseMarks } from '$lib/editor/visual/schema/basePMSchema';
 import { markdownPlugins } from './markdownPlugins';
+import { withSuggestionSpecs } from '$lib/editor/visual/suggest/suggestSchema';
 
 const MD_NODES = [
 	'doc',
@@ -52,4 +53,4 @@ for (const name of MD_MARKS) marks[name] = (baseMarks as Record<string, MarkSpec
 const core = new Schema({ nodes, marks }).spec;
 const spec = markdownPlugins.reduce((was, plugin) => plugin.schema?.(was) ?? was, { nodes: core.nodes, marks: core.marks });
 
-export const mdSchema = new Schema({ nodes: spec.nodes, marks: spec.marks });
+export const mdSchema = new Schema(withSuggestionSpecs({ nodes: spec.nodes, marks: spec.marks }));

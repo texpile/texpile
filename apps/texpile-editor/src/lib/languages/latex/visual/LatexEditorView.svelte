@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { recordVisualEdit } from '$lib/editor/visual/suggest/record/suggestSetup';
 	import ContextMenu from '$lib/editor/visual/contextMenu/ContextMenu.svelte';
 	import type { ShowInOutput } from '$lib/editor/visual/contextMenu/showInOutput';
 	import type { SpellLanguage } from '$lib/editor/spellcheck/languages/spellLanguages';
@@ -174,9 +175,10 @@
 		});
 		editorState = padTablesInState(editorState);
 
-		function dispatchTransaction(this: EditorView, transaction: Transaction): void {
+		function dispatchTransaction(this: EditorView, incoming: Transaction): void {
 			// the spellchecker can finish into a view a tab switch destroyed: what it carries is for a document nobody sees
 			if (this.isDestroyed) return;
+			const transaction = recordVisualEdit(this.state, incoming);
 			const newState = this.state.apply(transaction);
 			this.updateState(newState);
 
@@ -237,6 +239,8 @@
 			mountedPath = path;
 			return;
 		}
+		// the document already in the view, edits and suggestions laid in since, stays
+		if (next === mountedDoc && path === mountedPath) return;
 		// a document held still while this one was parsed: it takes the keyboard the way a fresh build does
 		const takesFocus = wasHeld && untrack(() => live);
 		const kind = docSwapKind(next, editorView.state.doc, path, mountedPath);

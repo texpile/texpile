@@ -1,6 +1,5 @@
 // widgets before or after a top-level block, drawn in a wrapper around it, outside whatever the block wears
 import type { Decoration } from 'prosemirror-view';
-import { drawDetached } from './detachedNodes';
 import type { FaceElement } from './faceElement';
 import type { NodeViewDesc, ViewDescBuild } from './nodeViewDesc';
 import { WidgetViewDesc } from './widgetViewDesc';
@@ -17,11 +16,7 @@ function wrapped(desc: NodeViewDesc, build: ViewDescBuild): FaceElement {
 }
 
 function reuseWidgets(old: WidgetViewDesc[], widgets: readonly Decoration[], build: ViewDescBuild, base: () => number): WidgetViewDesc[] {
-	return widgets.map(
-		(widget) =>
-			old.find((one) => one.sameWidget(widget)) ??
-			WidgetViewDesc.create(widget, 0, base, build.scope, (fragment) => drawDetached(fragment, build, base))
-	);
+	return widgets.map((widget) => old.find((one) => one.sameWidget(widget)) ?? WidgetViewDesc.create(widget, 0, base, build.scope));
 }
 
 export function drawBlockEdges(

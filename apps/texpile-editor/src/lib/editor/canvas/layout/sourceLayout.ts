@@ -47,8 +47,7 @@ function sourcePieces(request: BlockLayoutRequest, style: ComputedStyle): Inline
 	request.node.descendants((node, offset) => {
 		const at = offset + 1;
 		if (node.isTextblock && pieces.length) pieces.push({ kind: 'break', at, size: 0 });
-		if (node.isText)
-			pieces.push({ kind: 'text', from: at, to: at + node.nodeSize, text: node.text!, run, edgeStart: 0, edgeEnd: 0, struck: null });
+		if (node.isText) pieces.push({ kind: 'text', from: at, to: at + node.nodeSize, text: node.text!, run, edgeStart: 0, edgeEnd: 0 });
 		return true;
 	});
 	return pieces;

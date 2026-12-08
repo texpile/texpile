@@ -11,10 +11,10 @@ const run: RunStyle = runStyleOf(styles.styleOf(faceElement('p'))!);
 
 function pieces(): InlinePiece[] {
 	return [
-		{ kind: 'text', from: 1, to: 5, text: 'see ', run, edgeStart: 0, edgeEnd: 0, struck: null },
-		{ kind: 'text', from: 5, to: 9, text: 'word', run, edgeStart: 0, edgeEnd: 0, struck: null },
+		{ kind: 'text', from: 1, to: 5, text: 'see ', run, edgeStart: 0, edgeEnd: 0 },
+		{ kind: 'text', from: 5, to: 9, text: 'word', run, edgeStart: 0, edgeEnd: 0 },
 		{ kind: 'object', at: 9, size: 1, element: atom, style: atomStyle, side: null },
-		{ kind: 'text', from: 10, to: 14, text: 'next', run, edgeStart: 0, edgeEnd: 0, struck: null }
+		{ kind: 'text', from: 10, to: 14, text: 'next', run, edgeStart: 0, edgeEnd: 0 }
 	];
 }
 
@@ -47,7 +47,7 @@ it('lets a line end on either side of an atomic inline in a greedy block', () =>
 it('measures a word that splits anywhere by its pieces, never by growing prefixes', () => {
 	const word = 'abcdefghij'.repeat(100);
 	const measured: string[] = [];
-	inlineItems([{ kind: 'text', from: 1, to: 1001, text: word, run, edgeStart: 0, edgeEnd: 0, struck: null }], {
+	inlineItems([{ kind: 'text', from: 1, to: 1001, text: word, run, edgeStart: 0, edgeEnd: 0 }], {
 		measureText: (_, text) => (measured.push(text), text.length * 10),
 		widthOf: () => 0,
 		hyphenator: null,

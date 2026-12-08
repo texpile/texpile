@@ -62,8 +62,6 @@ function spaceCount(text: string): number {
 
 function textFragment(piece: InlinePiece & { kind: 'text' }, slice: string, offset: number, width: number, level: number): LineFragment {
 	const text = transformedText(slice, piece.run.textTransform) ?? slice;
-	if (piece.struck)
-		return { kind: 'struck', x: 0, width, text, run: piece.run, widget: piece.struck, at: piece.from, side: piece.struckSide ?? 0 };
 	const from = piece.to > piece.from ? piece.from + offset : piece.from;
 	const to = piece.to > piece.from ? from + slice.length : piece.from;
 	return { kind: 'text', x: 0, width, text, run: piece.run, from, to, level, advances: null };
@@ -238,7 +236,7 @@ function sizeTabs(parts: readonly LinePart[], lineLeft: number, tabAdvance: (x: 
 function runBefore(parts: readonly LinePart[]): RunStyle | null {
 	for (let i = parts.length - 1; i >= 0; i--) {
 		const fragment = parts[i].fragment;
-		if (fragment.kind === 'text' || fragment.kind === 'struck') return fragment.run;
+		if (fragment.kind === 'text') return fragment.run;
 	}
 	return null;
 }

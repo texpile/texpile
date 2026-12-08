@@ -1,0 +1,180 @@
+// the document as the file has it (new) or as it was before the suggestions (old)
+import type { Node as PMNode } from 'prosemirror-model';
+import { Transform, type Mapping } from 'prosemirror-transform';
+import { adoptParse, parseOf, type ParseOrigins } from '../parseOrigins';
+
+// the old version's bytes, by the parse of the editor's document they were put together for
+const oldParses = new WeakMap<ParseOrigins, ParseOrigins>();
+
+export function rememberOldVersion(parse: ParseOrigins, old: ParseOrigins | null): void {
+	if (old) oldParses.set(parse, old);
+	else oldParses.delete(parse);
+}
+import type { Segment, SourceMap } from '../sourceSpans';
+import { ADDED, REMOVED, suggestionOf } from './suggestSchema';
+
+export type SuggestionVersion = 'new' | 'old';
+
+/** `mapping` takes a position of the editor's document to the stripped one */
+export type StrippedDoc = { doc: PMNode; mapping: Mapping | null };
+
+const holds = new WeakMap<PMNode, boolean>();
+
+/** whether a block has any suggestion in it */
+export function holdsSuggestions(block: PMNode): boolean {
+	let known = holds.get(block);
+	if (known !== undefined) return known;
+	known = !!suggestionOf(block);
+	if (!known)
+		block.descendants((node) => {
+			if (known) return false;
+			if (node.isText) known = node.marks.some((m) => m.type.name === ADDED || m.type.name === REMOVED);
+			else if (suggestionOf(node) || node.marks.some((m) => m.type.name === ADDED || m.type.name === REMOVED)) known = true;
+			return !known;
+		});
+	holds.set(block, known);
+	return known;
+}
+
+export function docHoldsSuggestions(doc: PMNode): boolean {
+	for (let i = 0; i < doc.childCount; i++) if (holdsSuggestions(doc.child(i))) return true;
+	return false;
+}
+
+type Cut = { from: number; to: number };
+
+function nextTextblockStart(doc: PMNode, from: number): number | null {
+	let found: number | null = null;
+	doc.nodesBetween(from, doc.content.size, (node, pos) => {
+		if (found !== null) return false;
+		if (pos < from) return true;
+		if (node.isTextblock) found = pos + 1;
+		return found === null;
+	});
+	return found;
+}
+
+function allGone(block: PMNode, gone: string): boolean {
+	let all = true;
+	block.forEach((c) => {
+		if (!c.marks.some((m) => m.type.name === gone)) all = false;
+	});
+	return all;
+}
+
+/** what goes from one version: the other's words and blocks, and the breaks it does not have */
+function cutsOf(doc: PMNode, version: SuggestionVersion): { cuts: Cut[]; joins: number[]; flagged: number[]; spans: Cut[] } {
+	const gone = version === 'new' ? REMOVED : ADDED;
+	const cuts: Cut[] = [];
+	const joins: number[] = [];
+	const flagged: number[] = [];
+	const spans: Cut[] = [];
+	doc.forEach((block, offset) => {
+		if (!holdsSuggestions(block)) return;
+		spans.push({ from: offset, to: offset + block.nodeSize });
+		doc.nodesBetween(offset, offset + block.nodeSize, (node, pos) => {
+			const s = suggestionOf(node);
+			if (s) flagged.push(pos);
+			if (s && (version === 'new' ? s.removed : s.added)) {
+				cuts.push({ from: pos, to: pos + node.nodeSize });
+				return false;
+			}
+			if (s && (version === 'new' ? s.joined : s.split)) joins.push(pos + node.nodeSize);
+			// a textblock of nothing but the other version's words is no block in this one
+			if (
+				node.isTextblock &&
+				node.childCount &&
+				allGone(node, gone) &&
+				doc.resolve(pos).parent.childCount > 1 &&
+				!(s && (version === 'new' ? s.joined : s.split))
+			) {
+				cuts.push({ from: pos, to: pos + node.nodeSize });
+				return false;
+			}
+			if (node.isInline && node.marks.some((m) => m.type.name === gone)) {
+				const last = cuts[cuts.length - 1];
+				if (last && last.to === pos) last.to = pos + node.nodeSize;
+				else cuts.push({ from: pos, to: pos + node.nodeSize });
+				return false;
+			}
+			return true;
+		});
+	});
+	return { cuts, joins, flagged, spans };
+}
+
+/** the editor's document as one version of the file; the same node when it holds no suggestion */
+export function stripSuggestions(doc: PMNode, version: SuggestionVersion = 'new'): StrippedDoc {
+	const { cuts, joins, flagged, spans } = cutsOf(doc, version);
+	if (spans.length === 0) return { doc, mapping: null };
+	const schema = doc.type.schema;
+	const tr = new Transform(doc);
+	for (const pos of flagged) tr.setNodeAttribute(pos, 'suggest', null);
+	for (const s of spans) {
+		tr.removeMark(s.from, s.to, schema.marks[ADDED]);
+		tr.removeMark(s.from, s.to, schema.marks[REMOVED]);
+	}
+	// whole blocks go first, so a break taken out joins the blocks either side of them
+	const blocks = cuts.filter((c) => doc.nodeAt(c.from)?.isBlock);
+	const words = cuts.filter((c) => !doc.nodeAt(c.from)?.isBlock);
+	for (const c of [...blocks].reverse()) tr.delete(tr.mapping.map(c.from, 1), tr.mapping.map(c.to, -1));
+	for (const at of [...joins].reverse()) {
+		const end = tr.mapping.map(at, -1) - 1;
+		const next = nextTextblockStart(tr.doc, end + 1);
+		if (next !== null && tr.doc.resolve(end).parent.isTextblock) tr.delete(end, next);
+	}
+	for (const c of [...words].reverse()) {
+		const from = tr.mapping.map(c.from, 1);
+		const to = tr.mapping.map(c.to, -1);
+		if (to > from) tr.delete(from, to);
+	}
+	const parse = parseOf(doc);
+	const own = parse && version === 'old' ? (oldParses.get(parse) ?? parse) : parse;
+	if (own) adoptParse(tr.doc, own);
+	return { doc: tr.doc, mapping: tr.mapping };
+}
+
+function mapSpan(s: Segment, back: Mapping): Segment {
+	const pmFrom = back.map(s.pmFrom, 1);
+	return { ...s, pmFrom, pmTo: Math.max(pmFrom, back.map(s.pmTo, -1)) };
+}
+
+// a run of text the cut words sat inside is two runs in the editor, either side of them
+function mapLeaf(s: Segment, back: Mapping, out: Segment[]): void {
+	const mapped = mapSpan(s, back);
+	if (s.kind !== 'text' || mapped.pmTo - mapped.pmFrom === s.pmTo - s.pmFrom) {
+		out.push(mapped);
+		return;
+	}
+	let start = s.pmFrom;
+	for (let p = s.pmFrom + 1; p <= s.pmTo; p++) {
+		if (p < s.pmTo && back.map(p, -1) === back.map(p, 1)) continue;
+		const src = s.srcFrom + (start - s.pmFrom);
+		out.push({ ...s, pmFrom: back.map(start, 1), pmTo: back.map(p, -1), srcFrom: src, srcTo: src + (p - start) });
+		start = p;
+	}
+}
+
+/** a map of the stripped document's text, as positions of the editor's document */
+export function mapToEditor(map: SourceMap, stripped: StrippedDoc): SourceMap {
+	if (!stripped.mapping) return map;
+	const back = stripped.mapping.invert();
+	const leaves: Segment[] = [];
+	for (const s of map.leaves) mapLeaf(s, back, leaves);
+	return {
+		leaves,
+		blocks: map.blocks.map((s) => mapSpan(s, back)),
+		...(map.inner ? { inner: map.inner.map((s) => mapSpan(s, back)) } : {})
+	};
+}
+
+/** the stripped blocks standing for `blocks` of the editor's document */
+export function strippedBlocks(doc: PMNode, stripped: StrippedDoc, blocks: ReadonlySet<PMNode>): Set<PMNode> {
+	const out = new Set<PMNode>();
+	doc.forEach((child, offset) => {
+		if (!blocks.has(child)) return;
+		const node = stripped.mapping ? stripped.doc.nodeAt(stripped.mapping.map(offset, 1)) : child;
+		if (node) out.add(node);
+	});
+	return out;
+}

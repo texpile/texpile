@@ -2,17 +2,16 @@
 import type { Node as PMNode } from 'prosemirror-model';
 import type { FrameDecorations, InlineDecorationView, WidgetDecorationView } from '../../contracts/decorationTypes';
 import type { PositionMap } from '../../contracts/layoutTypes';
-import type { ComputedStyle, RunStyle, CanvasStyles, StyleLook } from '../../contracts/styleTypes';
+import type { ComputedStyle, RunStyle, CanvasStyles } from '../../contracts/styleTypes';
 import { changesLayout, decorationLevel } from '../../decorations/decorationRuns';
 import { islandHighlighterOf, tokenLookOf } from '../../islands/islandHighlight';
 import { FaceElement } from '../../tree/faceElement';
 import { chainOf, levelOfElement, type LevelOfChain, type MarkViewDescs } from '../../tree/markViewDesc';
-import { struckWordsIn, type StruckWords } from '../linebreak/struckWords';
 import { canvasFontOf } from '../text/fontStrings';
 
 export type InlineText = {
 	readonly kind: 'text';
-	/** offsets from the top-level block's start; struck words and a face's own text cover none */
+	/** offsets from the top-level block's start; a face's own text covers none */
 	readonly from: number;
 	readonly to: number;
 	readonly text: string;
@@ -20,10 +19,6 @@ export type InlineText = {
 	/** inline padding, border and margin of the levels that open before this text and close after it */
 	readonly edgeStart: number;
 	readonly edgeEnd: number;
-	/** the widget key of a suggestion's struck words */
-	readonly struck: string | null;
-	/** struck words: their widget's side, below 0 drawn before the caret */
-	readonly struckSide?: number;
 };
 export type InlineObject = {
 	readonly kind: 'object';
@@ -168,7 +163,7 @@ function sharedLevels(one: readonly LevelOfChain[] | null, two: readonly LevelOf
 
 function eventsOf(source: TextblockSource, contentStart: number, contentEnd: number): InlineEvent[] {
 	const events: InlineEvent[] = [];
-	const { styles, blockPos } = source;
+	const { styles } = source;
 	for (const [element, widget] of source.widgets) {
 		if (element.parentNode !== source.hole || widget.pos < contentStart || widget.pos > contentEnd) continue;
 		const style = styles.styleOf(element);
@@ -179,37 +174,7 @@ function eventsOf(source: TextblockSource, contentStart: number, contentEnd: num
 			pieces: () => [{ kind: 'object', at: widget.pos, size: 0, element, style, side: widget.side }]
 		});
 	}
-	const frameWidgets = source.decorations.widgets;
-	for (const words of struckWordsIn(frameWidgets, blockPos + contentStart, blockPos + contentEnd)) {
-		const at = contentStart + words.at;
-		if (words.lineEnd) {
-			events.push({ at, side: words.side, pieces: () => [{ kind: 'break', at, size: 0 }] });
-			continue;
-		}
-		events.push({ at, side: words.side, pieces: () => struckPieces(source, at, words) });
-	}
 	return events.sort((a, b) => a.at - b.at || a.side - b.side);
-}
-
-const struckLooks = new Map<string, StyleLook>();
-
-/** old words struck through on the suggestion's tint, which no selection or copy takes */
-function struckLook(tint: string): StyleLook {
-	let look = struckLooks.get(tint);
-	if (!look) struckLooks.set(tint, (look = { textDecoration: 'line-through', userSelect: 'none', backgroundColor: tint }));
-	return look;
-}
-
-function struckPieces(source: TextblockSource, at: number, words: StruckWords): InlinePiece[] {
-	const { key, runs, tint, side } = words;
-	const look: LevelOfChain = {
-		key: `struck ${tint}`,
-		level: { tag: 'span', classes: ['pm-suggest-old'], attrs: {}, hovered: false, look: struckLook(tint) }
-	};
-	return runs.map((part) => {
-		const run = source.styles.runStyle(source.hole, chainOf([look, ...part.marks.flatMap((mark) => source.marks.levelsOf(mark))]));
-		return { kind: 'text', from: at, to: at, text: part.text, run, edgeStart: 0, edgeEnd: 0, struck: key, struckSide: side };
-	});
 }
 
 function decorationsIn(source: TextblockSource, contentStart: number, contentEnd: number): InlineDecorationView[] {
@@ -255,7 +220,7 @@ export function textblockContent(source: TextblockSource): InlinePiece[] {
 		const token = tokenAt(from, from + text.length);
 		const levels = [...outer, ...[decorationLevel(covering), token].filter((level) => level !== null)];
 		const run = styles.runStyle(source.hole, chainOf(levels));
-		const piece: InlineText = { kind: 'text', from, to: from + text.length, text, run, edgeStart: 0, edgeEnd: 0, struck: null };
+		const piece: InlineText = { kind: 'text', from, to: from + text.length, text, run, edgeStart: 0, edgeEnd: 0 };
 		chains.set(piece, levels);
 		pieces.push(piece);
 	}
@@ -362,8 +327,7 @@ export function faceContent(root: FaceElement, at: number, styleOf: (el: FaceEle
 		const run = runStyleOf(style, shift);
 		for (const child of el.childNodes) {
 			if (!(child instanceof FaceElement)) {
-				if (child.textContent)
-					pieces.push({ kind: 'text', from: at, to: at, text: child.textContent, run, edgeStart: 0, edgeEnd: 0, struck: null });
+				if (child.textContent) pieces.push({ kind: 'text', from: at, to: at, text: child.textContent, run, edgeStart: 0, edgeEnd: 0 });
 				continue;
 			}
 			const own = styleOf(child);

@@ -62,19 +62,9 @@ export function placementOf(layout: BlockLayout, node: PMNode): BlockPlacement {
 		const start = layout.positions.contentStart(hole);
 		return start !== null && nodes.at(start - 1)?.isTextblock ? start - 1 : null;
 	}
-	// a placeholder's nodes are no document's: their offsets count from their own fragment
-	function visit(
-		box: LayoutBox,
-		x: number,
-		y: number,
-		parent: PlacedBox | null,
-		inLine: PlacedTextblock | null,
-		onLine = false,
-		held = false
-	): void {
+	function visit(box: LayoutBox, x: number, y: number, parent: PlacedBox | null, inLine: PlacedTextblock | null, onLine = false): void {
 		const at = { x: x + box.x, y: y + box.y };
-		const detached = held || !!box.element?.placeholder;
-		const offset = detached ? null : textblockOffset(box);
+		const offset = textblockOffset(box);
 		const textNode = offset === null ? null : nodes.at(offset);
 		const placed: PlacedBox | PlacedTextblock =
 			textNode && offset !== null
@@ -88,15 +78,15 @@ export function placementOf(layout: BlockLayout, node: PMNode): BlockPlacement {
 			else children.set(parent, [placed]);
 		}
 		if ('lines' in placed) textblocks.push(placed as PlacedTextblock);
-		if (box.node && !detached && !nodeBoxes.has(box.node.offset)) nodeBoxes.set(box.node.offset, placed);
+		if (box.node && !nodeBoxes.has(box.node.offset)) nodeBoxes.set(box.node.offset, placed);
 		// a box scrolled sideways places its content that far left, inside its clip
 		const scroll = scrollLeftOf(box);
-		for (const child of box.children) visit(child, at.x - scroll, at.y, placed, inLine, false, detached);
+		for (const child of box.children) visit(child, at.x - scroll, at.y, placed, inLine);
 		const lineOwner = 'lines' in placed ? (placed as PlacedTextblock) : inLine;
 		for (const line of box.lines ?? [])
 			for (const fragment of line.fragments) {
 				const inner = fragment.kind === 'atomic' ? fragment.box : fragment.kind === 'widget' ? fragment.box : null;
-				if (inner) visit(inner, at.x, at.y, placed, lineOwner, true, detached);
+				if (inner) visit(inner, at.x, at.y, placed, lineOwner, true);
 			}
 	}
 	visit(layout.box, 0, 0, null, null);

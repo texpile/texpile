@@ -499,7 +499,6 @@
 	"comments_suggest_rejected": "已拒绝",
 	"comments_suggest_closed": "已因编辑关闭",
 	"comments_suggest_lost": "这条建议改动的文字已在 Texpile 之外被编辑，只能忽略。",
-	"comments_suggest_partial": "部分改动无法在此显示。切换到源码模式即可查看。",
 	"comments_suggest_not_in_view": "无法在此视图中显示。切换到源码模式即可查看这条建议。",
 	"comments_suggest_dismiss": "忽略",
 	"comments_suggest_reject_failed": "无法在此处恢复原来的文字。",

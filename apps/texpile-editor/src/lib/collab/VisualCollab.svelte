@@ -185,7 +185,7 @@
 		const binding = session.collabFor(path);
 		const um = binding?.undo;
 		const v = editorViewStore.current;
-		if (!binding || !um || !v || !active()) return false;
+		if (!binding || !um || !v || !active() || !v.editable) return false;
 		if ((dir === 'undo' ? um.undoStack : um.redoStack).length === 0) return false;
 		const mirrored: Transaction[] = [];
 		(dir === 'undo' ? pmUndo : pmRedo)(v.state, (tr) => mirrored.push(tr));

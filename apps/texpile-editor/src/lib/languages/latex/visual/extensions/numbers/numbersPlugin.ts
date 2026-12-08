@@ -5,6 +5,7 @@ import { ReplaceStep } from 'prosemirror-transform';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import type { ChipCountsOf } from '$lib/editor/visual/extensions/drawnChips/footnote/footnoteNumbers';
 import { typedInParagraph } from '$lib/editor/visual/extensions/nodeNumbers';
+import { decorateVersions } from '$lib/editor/visual/suggest/suggestView';
 
 import { referencesLabel, referencesRange } from '$lib/languages/latex/knowledge/calls/citeCommands';
 import { documentCount, type LabelNumbers, type NumberingContext } from './documentNumbers';
@@ -97,7 +98,6 @@ export function numbersPlugin(setup: NumbersSetup): Plugin<Numbers> {
 	let countedAt = -Infinity;
 	return new Plugin<Numbers>({
 		key: numbersKey,
-		decorateDetached: (doc: PMNode) => decorate(doc, setup),
 		state: {
 			init: () => ({ set: DecorationSet.empty, counted: false }),
 			apply: (tr, numbers) => {
@@ -108,7 +108,7 @@ export function numbersPlugin(setup: NumbersSetup): Plugin<Numbers> {
 				if (!asked && performance.now() - countedAt < RECOUNT_MS && editsInsideParents(tr))
 					return { set: numbers.set.map(tr.mapping, tr.doc), counted: true, stale: true };
 				countedAt = performance.now();
-				return { set: decorate(tr.doc, setup), counted: true };
+				return { set: decorateVersions(tr.doc, (doc) => decorate(doc, setup)), counted: true };
 			}
 		},
 		props: {

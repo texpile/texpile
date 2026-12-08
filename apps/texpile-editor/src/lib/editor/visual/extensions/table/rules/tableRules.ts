@@ -142,7 +142,6 @@ export function tableRulesPlugin(look: TableLook): Plugin<DecorationSet> {
 	const plugin: Plugin<DecorationSet> = new Plugin<DecorationSet>({
 		key: tableRulesKey,
 		look,
-		decorateDetached: decorate,
 		state: {
 			init: (_config, state) => decorate(state.doc),
 			apply(tr, old) {

@@ -414,7 +414,6 @@
 	"comments_suggest_rejected": "Rejeitada",
 	"comments_suggest_closed": "Fechada por uma edição",
 	"comments_suggest_lost": "As palavras que esta sugestão alterava foram editadas fora do Texpile, então ela só pode ser dispensada.",
-	"comments_suggest_partial": "Algumas alterações não podem ser mostradas aqui. Mude para o modo código-fonte para vê-las.",
 	"comments_suggest_not_in_view": "Esta alteração não pode ser mostrada nesta visualização. Mude para o modo código-fonte para vê-la.",
 	"comments_suggest_dismiss": "Dispensar",
 	"comments_suggest_reject_failed": "Não foi possível restaurar as palavras antigas aqui.",

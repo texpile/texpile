@@ -10,6 +10,7 @@ import { onTypstPrintedNumbers, printedNumbersOfFile } from '$lib/stores/typstPr
 import { matchPrinted } from './matchPrinted';
 import { figureSupplement, numberedElementsOf, type FoundElement } from './numberedElements';
 import { ownNumbersOf } from './ownNumbers';
+import { decorateVersions } from '$lib/editor/visual/suggest/suggestView';
 
 export type TypstNumbersSetup = { filePath: () => string | null };
 
@@ -72,17 +73,26 @@ function decorate(doc: PMNode, path: string | null): NumbersState {
 	return { set: DecorationSet.create(doc, decorations), printed: true };
 }
 
+function decorateBoth(doc: PMNode, path: string | null): NumbersState {
+	let printed = false;
+	const set = decorateVersions(doc, (version) => {
+		const state = decorate(version, path);
+		printed ||= state.printed;
+		return state.set;
+	});
+	return { set, printed };
+}
+
 // before the footnote plugin of the drawn chips: a chip reads the first `footnotes` it is handed
 export function typstNumbersPlugin(setup: TypstNumbersSetup): Plugin<NumbersState> {
 	return new Plugin<NumbersState>({
 		key: typstNumbersKey,
-		decorateDetached: (doc: PMNode) => decorate(doc, setup.filePath()).set,
 		state: {
-			init: (_, state) => decorate(state.doc, setup.filePath()),
+			init: (_, state) => decorateBoth(state.doc, setup.filePath()),
 			apply: (tr, state) => {
 				if (!tr.docChanged && !tr.getMeta(typstNumbersKey)) return state;
 				if (!tr.getMeta(typstNumbersKey) && typedInParagraph(tr)) return { ...state, set: state.set.map(tr.mapping, tr.doc) };
-				return decorate(tr.doc, setup.filePath());
+				return decorateBoth(tr.doc, setup.filePath());
 			}
 		},
 		props: {

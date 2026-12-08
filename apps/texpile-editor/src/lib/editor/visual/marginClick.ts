@@ -1,7 +1,6 @@
 // a click in the empty margin beside the text
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { oldWordsClick } from './extensions/pmOldWordsCaret';
 
 /**
  * Puts the caret on the line level with the click, at its nearer end. Left to the browser, a click right of a
@@ -16,8 +15,6 @@ export function caretFromMargin(event: MouseEvent, view: EditorView | null): voi
 	if (!found) return;
 	event.preventDefault();
 	const sel = TextSelection.near(view.state.doc.resolve(found.pos));
-	view.dispatch(view.state.tr.setSelection(sel));
-	// beside struck words, on the side the click was, as a click on the line is
-	oldWordsClick(view, sel.head, event);
+	view.dispatch(view.state.tr.setSelection(sel).setMeta('pointer', true));
 	view.focus();
 }

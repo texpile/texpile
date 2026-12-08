@@ -61,8 +61,16 @@ function stepHistory(session: CanvasMathSession, step: 'undo' | 'redo'): void {
 	session.holdThroughHistory(() => (step === 'undo' ? undoVisual() : redoVisual()));
 }
 
+// MathLive runs a key's binding (a brace pair for `{`) on a read-only field too
+const READ_ONLY_KEYS = /^(Arrow(Left|Right|Up|Down)|Home|End|PageUp|PageDown|Escape|Enter|Tab|Shift|Control|Alt|Meta)$/;
+function readOnlyKey(event: KeyboardEvent): boolean {
+	if (READ_ONLY_KEYS.test(event.key)) return true;
+	return (isMac ? event.metaKey : event.ctrlKey) && !event.altKey && /^[ac]$/i.test(event.key);
+}
+
 export function routeMathKey(session: CanvasMathSession, event: KeyboardEvent): KeyRouting {
 	const { field } = session;
+	if (field.readOnly && !readOnlyKey(event)) return 'handled';
 	if (macroCallKey(session, event)) return 'handled';
 	const step = historyKeyOf(event);
 	if (step) {

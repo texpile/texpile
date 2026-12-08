@@ -3,6 +3,7 @@ import type { EditorView as PMEditorView } from 'prosemirror-view';
 import { computeBlockPatch, syncParseAttrs } from '$lib/editor/visual/blockPatch';
 import { adoptParse } from '$lib/editor/visual/parseOrigins';
 import { parseCarryKey } from '$lib/editor/visual/parseCarry';
+import { KEEP_AS_IS } from '$lib/editor/visual/suggest/record/suggestRecord';
 import type { DocumentBuffer } from '$lib/workspace/documentBuffer.svelte';
 import type { ParsedLatexFile } from '$lib/workspace/latexRoundtrip';
 import type { TextEdit } from '$lib/workspace/edits/textEdits';
@@ -21,7 +22,7 @@ export function editVisualText(view: PMEditorView, doc: DocumentBuffer, before: 
 		tr.insertText(e.insert, run.pmFrom + (e.from - run.srcFrom), run.pmFrom + (e.to - run.srcFrom));
 	}
 	if (!tr.docChanged || doc.textOf(view.state.apply(tr).doc) !== next) return false;
-	view.dispatch(tr);
+	view.dispatch(tr.setMeta(KEEP_AS_IS, true));
 	return true;
 }
 
@@ -43,7 +44,7 @@ export async function patchVisualFromSource(
 	if (patch) tr.replaceWith(patch.from, patch.to, patch.nodes);
 	syncParseAttrs(tr, parsed.doc);
 	// the new document is the parse's as it is written out in this dispatch, not only after it
-	tr.setMeta(parseCarryKey, parsed.origins);
+	tr.setMeta(parseCarryKey, parsed.origins).setMeta(KEEP_AS_IS, true);
 	if (tr.steps.length) view.dispatch(tr);
 	// the patched document is the parse's from here on, even one the patch left as it was: the
 	// same content may now come from other bytes (a restored "..." the parser reads as its

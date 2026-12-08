@@ -499,7 +499,6 @@
 	"comments_suggest_rejected": "Abgelehnt",
 	"comments_suggest_closed": "Durch eine Änderung geschlossen",
 	"comments_suggest_lost": "Die Wörter, die dieser Vorschlag geändert hat, wurden außerhalb von Texpile bearbeitet. Er lässt sich nur noch verwerfen.",
-	"comments_suggest_partial": "Einige Änderungen lassen sich hier nicht anzeigen. Wechseln Sie in den Quellmodus, um sie zu sehen.",
 	"comments_suggest_not_in_view": "In dieser Ansicht nicht darstellbar. Wechseln Sie in den Quellmodus, um den Vorschlag zu sehen.",
 	"comments_suggest_dismiss": "Verwerfen",
 	"comments_suggest_reject_failed": "Die alten Wörter ließen sich hier nicht wiederherstellen.",

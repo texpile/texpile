@@ -57,7 +57,6 @@ function sideDecorations(doc: PMNode): DecorationSet {
 }
 
 export const tableAlignment: Plugin<DecorationSet> = new Plugin<DecorationSet>({
-	decorateDetached: sideDecorations,
 	state: {
 		init: (_config, state) => sideDecorations(state.doc),
 		apply: (tr, old) => (!tr.docChanged ? old : typedInParagraph(tr) ? old.map(tr.mapping, tr.doc) : sideDecorations(tr.doc))

@@ -6,7 +6,7 @@ import { pmEditorScope } from '$lib/keybindings/editors/editorScopes';
 import { baseKeymap, toggleMark } from 'prosemirror-commands';
 import { history } from 'prosemirror-history';
 import { heldGapCursor } from '$lib/editor/visual/gapArrows';
-import { oldWordsArrowsPlugin } from '$lib/editor/visual/extensions/pmOldWordsCaret';
+import { suggestCaretPlugins } from '$lib/editor/visual/suggest/record/suggestCaret';
 import { caretArrowsPlugin } from '$lib/editor/canvas';
 import { tableEditing, goToNextCell } from 'prosemirror-tables';
 import { wholeTableEdits } from '$lib/editor/visual/extensions/table/wholeTableEdits';
@@ -121,7 +121,7 @@ export function markdownEditorPlugins(setup: MarkdownEditorSetup): Plugin[] {
 		parseCarryPlugin,
 		islandCompletionPlugin(),
 		markdownCopyPlugin,
-		oldWordsArrowsPlugin(),
+		...suggestCaretPlugins(),
 		caretArrowsPlugin(),
 		heldGapCursor(),
 		// before tableEditing, which only empties the cells

@@ -75,9 +75,7 @@ export type LineFragment =
 	| { kind: 'edge'; x: number; width: number; run: RunStyle; side: 'start' | 'end' }
 	| { kind: 'hyphen'; x: number; width: number; run: RunStyle; at: number }
 	| { kind: 'generated'; x: number; width: number; text: string; style: ComputedStyle }
-	| { kind: 'widget'; x: number; width: number; box: LayoutBox | null; at: number; side: number }
-	/** at: the widget's place, from the top-level block's start; side: the widget's, below 0 drawn before the caret */
-	| { kind: 'struck'; x: number; width: number; text: string; run: RunStyle; widget: string; at: number; side: number };
+	| { kind: 'widget'; x: number; width: number; box: LayoutBox | null; at: number; side: number };
 
 /** element to position map of one laid-out top-level block; offsets from the block's start */
 export type PositionMap = {

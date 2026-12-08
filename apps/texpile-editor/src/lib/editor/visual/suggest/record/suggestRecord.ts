@@ -1,0 +1,125 @@
+// every edit in the visual editor goes through here: in Suggesting it becomes a suggestion in the document, and in
+// either mode the words a suggestion took out stay where they are
+import type { Node as PMNode } from 'prosemirror-model';
+import { Selection, TextSelection, type EditorState, type Transaction } from 'prosemirror-state';
+import { AddMarkStep, AttrStep, Mapping, RemoveMarkStep, ReplaceStep, type Step } from 'prosemirror-transform';
+import { isHistoryTransaction } from 'prosemirror-history';
+import type { EditMode } from '$lib/comments/suggestCompare';
+import { hasSuggestionSpecs } from '../suggestSchema';
+import { docHoldsSuggestions } from '../suggestStrip';
+import { plainSlice, selfRenderedAt } from './suggestKinds';
+import { editReplace, inlineOrSiblings, suggestReplace, type RecordContext } from './suggestReplace';
+import { suggestAsBlocks, suggestAttr, suggestFormat, suggestInside, wholeRemovedBlocks } from './suggestBlocks';
+import { avoidRemoved } from './suggestCaret';
+
+/** a transaction that is not the reader's edit: a parse patched in, a suggestion drawn, a collaborator's change */
+export const KEEP_AS_IS = 'suggest-keep';
+
+const recorded = new WeakSet<PMNode>();
+
+/** the document came from the reader's own edit in the visual editor */
+export function wasRecorded(doc: PMNode): boolean {
+	return recorded.has(doc);
+}
+
+export type RecordSetup = RecordContext & { mode: () => EditMode };
+
+function untouched(tr: Transaction): boolean {
+	return !tr.docChanged || !!tr.getMeta(KEEP_AS_IS) || !!tr.getMeta('collabRemotePatch');
+}
+
+function copyMeta(from: Transaction, to: Transaction): void {
+	const meta = (from as unknown as { meta: Record<string, unknown> }).meta;
+	for (const key of Object.keys(meta)) to.setMeta(key, meta[key]);
+	if (from.storedMarksSet) to.setStoredMarks(from.storedMarks);
+	if (from.scrolledIntoView) to.scrollIntoView();
+}
+
+// a step of the original as it applies to the document recorded so far
+function rebase(tr: Transaction, i: number, out: Transaction): Step | null {
+	const back = new Mapping();
+	for (let j = i - 1; j >= 0; j--) back.appendMap(tr.steps[j].getMap().invert());
+	const mapped = tr.steps[i].map(back);
+	return mapped && mapped.map(out.mapping);
+}
+
+/** where the caret goes: after what was typed, before words a Backspace struck, after ones a Delete struck */
+function caretAfter(
+	state: EditorState,
+	tr: Transaction,
+	out: Transaction,
+	last: { result: { removedFrom: number; removedTo: number; insertedTo: number }; step: ReplaceStep; at: number } | null
+): Selection {
+	const was = state.selection;
+	if (last && tr.selection.empty) {
+		const { result, step } = last;
+		const typed = step.slice.size > 0;
+		const after = out.steps.slice(last.at).reduce((m, s) => {
+			m.appendMap(s.getMap());
+			return m;
+		}, new Mapping());
+		if (typed) return TextSelection.create(out.doc, after.map(result.insertedTo, 1));
+		const back = was.empty && was.head === step.to;
+		return TextSelection.create(out.doc, after.map(back ? result.removedFrom : result.removedTo, back ? -1 : 1));
+	}
+	const base = tr.selection.map(tr.docs[0] ?? state.doc, tr.mapping.invert());
+	return base.map(out.doc, out.mapping);
+}
+
+/** the transaction as the editor records it: unchanged in Editing when nothing is suggested */
+export function recordTransaction(state: EditorState, tr: Transaction, setup: RecordSetup): Transaction {
+	if (untouched(tr) || !hasSuggestionSpecs(state.schema)) return tr;
+	// an undo or redo takes the document back to one already recorded
+	if (isHistoryTransaction(tr)) {
+		recorded.add(tr.doc);
+		return tr;
+	}
+	const mode = setup.mode();
+	if (mode === 'editing' && !docHoldsSuggestions(state.doc)) {
+		recorded.add(tr.doc);
+		return tr;
+	}
+	const out = state.tr;
+	let last: Parameters<typeof caretAfter>[3] = null;
+	tr.steps.forEach((_original, i) => {
+		const step = rebase(tr, i, out);
+		if (!step) return;
+		if (step instanceof ReplaceStep) {
+			const slice = plainSlice(step.slice);
+			if (mode === 'editing') {
+				last = { result: editReplace(out, step.from, step.to, slice), step, at: out.steps.length };
+				return;
+			}
+			const inside = selfRenderedAt(out.doc.resolve(step.from));
+			if (inside && inside.pos + inside.node.nodeSize >= step.to) {
+				last = null;
+				suggestInside(out, new ReplaceStep(step.from, step.to, slice), inside.pos, setup.newId());
+				return;
+			}
+			if (inlineOrSiblings(out.doc, step.from, step.to)) {
+				const result = suggestReplace(out, step.from, step.to, slice, setup);
+				last = { result, step, at: out.steps.length };
+				return;
+			}
+			last = null;
+			suggestAsBlocks(out, new ReplaceStep(step.from, step.to, slice), setup.newId());
+			return;
+		}
+		last = null;
+		if (mode === 'editing') out.maybeStep(step);
+		else if (step instanceof AttrStep) suggestAttr(out, step, setup.newId());
+		else if (step instanceof AddMarkStep || step instanceof RemoveMarkStep) suggestFormat(out, step, setup.newId());
+		else suggestAsBlocks(out, step, setup.newId());
+	});
+	if (mode === 'suggesting') wholeRemovedBlocks(out);
+	copyMeta(tr, out);
+	if (tr.selectionSet || out.docChanged) {
+		try {
+			out.setSelection(avoidRemoved(out.doc, caretAfter(state, tr, out, last), 1));
+		} catch {
+			out.setSelection(Selection.near(out.doc.resolve(Math.min(out.doc.content.size, state.selection.head))));
+		}
+	}
+	recorded.add(out.doc);
+	return out;
+}

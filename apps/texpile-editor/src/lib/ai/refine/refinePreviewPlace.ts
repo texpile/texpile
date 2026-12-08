@@ -1,6 +1,6 @@
 // the bottom left of a suggestion on screen, so a Refine result's keep or discard bar sits right under it
 import { editorViewStore, sourceCmView } from '$lib/stores/editorStore';
-import { pmSuggestionsKey } from '$lib/editor/visual/extensions/pmSuggestionsState';
+import { pmSuggestionsKey } from '$lib/editor/visual/suggest/suggestView';
 import { liveSuggestionRanges } from '$lib/editor/source/cmSuggestions';
 
 /** `right`: where the text column ends, so the bar stays off the comment margin */

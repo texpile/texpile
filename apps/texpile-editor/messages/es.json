@@ -293,7 +293,6 @@
 	"comments_suggest_rejected": "Rechazado",
 	"comments_suggest_closed": "Cerrado por una edición",
 	"comments_suggest_lost": "Las palabras que modificó esta sugerencia se editaron fuera de Texpile, por lo que solo se puede descartar.",
-	"comments_suggest_partial": "Algunos cambios no se pueden mostrar aquí. Cambia al modo de código fuente para verlos.",
 	"comments_suggest_not_in_view": "Este cambio no se puede mostrar en esta vista. Cambia al modo de código fuente para verlo.",
 	"comments_suggest_dismiss": "Descartar",
 	"comments_suggest_reject_failed": "No se pudieron volver a colocar las palabras anteriores aquí.",

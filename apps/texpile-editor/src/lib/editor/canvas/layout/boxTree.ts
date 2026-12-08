@@ -309,7 +309,7 @@ export class BoxTree {
 			if (item.kind === 'pseudo') return [item.piece];
 			if (item.kind === 'text') {
 				const text = collapseFaceText(item.text, item.style.layout.whiteSpace);
-				return text ? [{ kind: 'text', from: at, to: at, text, run: runStyleOf(item.style), edgeStart: 0, edgeEnd: 0, struck: null }] : [];
+				return text ? [{ kind: 'text', from: at, to: at, text, run: runStyleOf(item.style), edgeStart: 0, edgeEnd: 0 }] : [];
 			}
 			const textblock = this.inlineTextblockOf(item);
 			if (textblock) return this.textblockPieces(textblock.hole, textblock.node, textblock.offset);

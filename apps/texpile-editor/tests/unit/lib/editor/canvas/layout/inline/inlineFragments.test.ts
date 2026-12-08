@@ -11,7 +11,7 @@ const run: RunStyle = runStyleOf(style);
 
 it('spreads the room of a justified line between its ideographs so the line ends at the measure', () => {
 	const text = '中文测试一二三四';
-	const pieces: InlinePiece[] = [{ kind: 'text', from: 1, to: 1 + text.length, text, run, edgeStart: 0, edgeEnd: 0, struck: null }];
+	const pieces: InlinePiece[] = [{ kind: 'text', from: 1, to: 1 + text.length, text, run, edgeStart: 0, edgeEnd: 0 }];
 	const items = inlineItems(pieces, {
 		measureText: (_, part) => [...part].length * 10,
 		widthOf: () => 0,

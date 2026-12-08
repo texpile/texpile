@@ -1,4 +1,4 @@
-import type { Fragment as PMFragment, Mark } from 'prosemirror-model';
+import type { Mark } from 'prosemirror-model';
 import type { FaceElement } from '../tree/faceElement';
 import type { FaceBuildContext } from './faceTypes';
 import type { LineBox } from './layoutTypes';
@@ -26,10 +26,8 @@ export type CanvasWidget =
 	// drawn by the caret layer from state, or from the peer it names
 	| { kind: 'caret'; peer?: PeerCaretLook }
 	// laid out by the inline engine
-	| { kind: 'struck'; runs: PMFragment; look: 'oldWords' | 'removedBreak'; id: string; tint: string }
 	| { kind: 'inline'; build(ctx: FaceBuildContext): FaceElement; glueBefore?: boolean }
 	| { kind: 'block'; build(ctx: FaceBuildContext): FaceElement }
-	| { kind: 'lineEnd' }
 	// a tr element
 	| { kind: 'tableRow'; build(ctx: FaceBuildContext): FaceElement };
 

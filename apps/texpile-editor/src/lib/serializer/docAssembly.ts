@@ -181,10 +181,6 @@ export function createDocAssembly(serializeNode: (node: Node, ctx: Ctx) => strin
 			return s;
 		}
 		const runs = createLandedRuns();
-		// `out` is cut back before a separator goes on
-		function cutTo(len: number) {
-			if (len < outLen) runs.cutTo(len);
-		}
 		// the last verbatim-emitted child's origin; null once anything regenerated lands in between.
 		// blocks serializing to '' (empty paragraphs) don't break the chain, so pristine neighbours
 		// separated by a since-emptied paragraph still re-join on their original whitespace.
@@ -245,7 +241,7 @@ export function createDocAssembly(serializeNode: (node: Node, ctx: Ctx) => strin
 					outLen += fixed.length - text.length;
 				}
 			}
-			cutTo(outLen);
+			runs.cutTo(outLen);
 			return rest;
 		}
 		while (i < n) {
@@ -422,7 +418,7 @@ export function createDocAssembly(serializeNode: (node: Node, ctx: Ctx) => strin
 		} else runs.leadTrimmed(0);
 		if (!tailProtected) {
 			out = out.replace(/[ \t\r\n]+$/, '');
-			cutTo(out.length);
+			runs.cutTo(out.length);
 		}
 		const map = runs.map();
 		return {

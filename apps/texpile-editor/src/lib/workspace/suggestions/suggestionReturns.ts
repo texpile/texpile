@@ -28,6 +28,19 @@ function sameAnchor(a: CommentAnchor, b: CommentAnchor): boolean {
 	);
 }
 
+/** the log put back to how `state` holds its open suggestions: what a Reject's own revision of the others moved */
+export function restoredAnchors(state: FileState, threads: CommentThread[], by: string): CommentEvent[] {
+	const at = new Date().toISOString();
+	const live = new Map(threads.map((t) => [t.id, t]));
+	const ranks = spotRanks(state.placed);
+	return state.placed.flatMap((s) => {
+		const t = live.get(s.id);
+		const anchor = anchorOf(state.text, s, ranks);
+		if (!t || (sameAnchor(t.anchor, anchor) && t.restore === s.restore)) return [];
+		return [anchorEvent({ thread: s.id, anchor, restore: s.restore, by, at })];
+	});
+}
+
 export class SuggestionReturns {
 	private edits: TakingEdit[] = [];
 	private rejects: UndoableReject[] = [];

@@ -8,8 +8,8 @@ const WRITTEN_ELSEWHERE = ['doc', 'paragraph', 'text', 'raw_latex', 'environment
 describe('documentMap', () => {
 	it('saves every node and mark of the schema, through a plugin or the core', () => {
 		const nodes = Object.keys(schema.nodes).filter((name) => !WRITTEN_ELSEWHERE.includes(name) && !nodeSaves.has(name));
-		// item_label marks the head of an item, which the list writes as \item[...]
-		const marks = Object.keys(schema.marks).filter((name) => name !== 'item_label' && !markSaves.has(name));
+		// item_label marks the head of an item, which the list writes as \item[...]; suggestions are taken off before a save
+		const marks = Object.keys(schema.marks).filter((name) => name !== 'item_label' && !name.startsWith('suggest_') && !markSaves.has(name));
 		expect({ nodes, marks }).toEqual({ nodes: [], marks: [] });
 	});
 

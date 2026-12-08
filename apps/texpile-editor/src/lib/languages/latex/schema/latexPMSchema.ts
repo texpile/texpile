@@ -5,6 +5,7 @@ import { Schema } from 'prosemirror-model';
 import { baseMarks as marks } from '$lib/editor/visual/schema/basePMSchema';
 import { coreNodes } from './pmSchemaNodes';
 import { latexDocumentPlugins } from '../visual/latexDocumentPlugins';
+import { withSuggestionSpecs } from '$lib/editor/visual/suggest/suggestSchema';
 
 // built by hand instead of the imageplugin.svelte settings creators (which pull in the DOM, fatal for the worker).
 // must stay in sync with the runtime plugin settings: omitting isBlock once silently flipped the
@@ -19,7 +20,4 @@ const schemaImageSettings: SchemaImageSettings = {
 const core = new Schema({ nodes: coreNodes, marks }).spec;
 const spec = latexDocumentPlugins.reduce((was, plugin) => plugin.schema?.(was) ?? was, { nodes: core.nodes, marks: core.marks });
 // a figure group holds images, which are blocks only from here on
-export const schema = new Schema({
-	nodes: updateImageNode(spec.nodes, schemaImageSettings),
-	marks: spec.marks
-});
+export const schema = new Schema(withSuggestionSpecs({ nodes: updateImageNode(spec.nodes, schemaImageSettings), marks: spec.marks }));

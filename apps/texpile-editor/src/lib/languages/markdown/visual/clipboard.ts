@@ -7,6 +7,7 @@ import { Plugin } from 'prosemirror-state';
 import { Slice, Fragment } from 'prosemirror-model';
 import { mdSchema } from './schema';
 import { serializeToMarkdown } from './serialize/serializer';
+import { stripSuggestions } from '$lib/editor/visual/suggest/suggestStrip';
 
 /** serialize a clipboard slice to Markdown. Inline slices (a selection inside one paragraph) wrap
  *  in a paragraph first; block slices serialize as they are, open ends included (a partially
@@ -19,7 +20,7 @@ export function sliceToMarkdown(slice: Slice): string {
 	if (frag.firstChild!.isInline) frag = Fragment.from(mdSchema.nodes.paragraph.create(null, frag));
 	// block handlers each end with their own '\n\n' separation; that is document assembly, not
 	// content, so it comes off the clipboard
-	return serializeToMarkdown(mdSchema.topNodeType.create(null, frag)).replace(/\n+$/, '');
+	return serializeToMarkdown(stripSuggestions(mdSchema.topNodeType.create(null, frag)).doc).replace(/\n+$/, '');
 }
 
 export const markdownCopyPlugin = new Plugin({

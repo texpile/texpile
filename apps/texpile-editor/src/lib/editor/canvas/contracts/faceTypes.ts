@@ -114,8 +114,6 @@ export type FaceBuildContext = FaceQueryContext & {
 	checkbox(checked: boolean): FaceElement;
 	/** a PM fragment laid out as nested content (Typst drawTypstMarkup) */
 	serializeFragment(fragment: PMFragment, inline: boolean): FaceElement;
-	/** blocks drawn by the editor's own node views apart from the document; a widget's build has it */
-	drawNodes?(fragment: PMFragment): FaceElement;
 	/** a box sized by a mounted overlay (the paper cropper, the no-caption banner) */
 	overlaySlot(name: string): FaceElement;
 };

@@ -33,7 +33,7 @@ function visit(box: LayoutBox, draft: Readiness): void {
 	for (const child of box.children) visit(child, draft);
 	for (const line of box.lines ?? [])
 		for (const fragment of line.fragments) {
-			if (fragment.kind === 'text' || fragment.kind === 'hyphen' || fragment.kind === 'struck') draft.fonts.add(fragment.run.fontString);
+			if (fragment.kind === 'text' || fragment.kind === 'hyphen') draft.fonts.add(fragment.run.fontString);
 			if ((fragment.kind === 'atomic' || fragment.kind === 'widget') && fragment.box) visit(fragment.box, draft);
 		}
 }

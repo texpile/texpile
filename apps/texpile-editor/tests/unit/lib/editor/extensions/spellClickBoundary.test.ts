@@ -4,14 +4,12 @@
 // NOT open the suggestion box. The first attempt keyed off event.target, which never fired - that
 // click lands outside the flagged span's own box, so the target is the block around it - and the
 // bug survived a release. These assertions are the reason to trust the second attempt.
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { EditorState, Plugin } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { schema } from '$lib/languages/latex/schema/latexPMSchema';
-import { proofreadPlugin, spellClickBoundaryPlugin } from '$lib/editor/spellcheck/spellcheckplugin';
-import { pmSuggestions, setPmSuggestions } from '$lib/editor/visual/extensions/pmSuggestions';
-import { createTestCanvasView, settleTestView } from '../canvas/testing/testCanvasView';
-import { createLaidOutTestView } from '../canvas/testing/laidOutTestView';
+import { spellClickBoundaryPlugin } from '$lib/editor/spellcheck/spellcheckplugin';
+import { createTestCanvasView } from '../canvas/testing/testCanvasView';
 
 // "Hello World" in one paragraph: content starts at 1, so Hello is 1-6, the space 6, World 7-12.
 const FLAG_FROM = 7;
@@ -78,55 +76,6 @@ describe('spellClickBoundaryPlugin', () => {
 	it('ignores a position with no character behind it', () => {
 		const { view } = mountEditor();
 		expect(clickAt(view, 1)).toBe(false);
-		view.destroy();
-	});
-});
-
-describe('a click on struck words', () => {
-	// the box animates in; jsdom has no Web Animations
-	beforeAll(() => {
-		if (!Element.prototype.animate) {
-			Element.prototype.animate = (() => ({ cancel() {}, finished: Promise.resolve(), onfinish: null })) as never;
-		}
-	});
-	afterEach(() => document.getElementById('harper-suggestion-container')?.remove());
-
-	it('opens no box for the flagged word the struck words touch, and leaves the click to the caret', async () => {
-		const doc = schema.node('doc', null, [schema.node('paragraph', null, [schema.text('Hello World')])]);
-		const proofread = proofreadPlugin(() => 'en');
-		const view = createLaidOutTestView(EditorState.create({ doc, plugins: [pmSuggestions(), proofread] }), { width: 600 });
-		const replaced = {
-			id: 'r',
-			from: FLAG_FROM,
-			to: FLAG_TO,
-			restore: 'Earth',
-			mine: false,
-			old: [{ text: 'Earth ', marks: [] }],
-			partial: false
-		};
-		setPmSuggestions(view as never, [replaced]);
-		const error = { from: 6, to: 11, msg: 'Spelling', shortmsg: 'Spelling', type: 'Spelling', replacements: ['Word'], text: 'World' };
-		const flagged = Decoration.inline(FLAG_FROM, FLAG_TO, { class: 'proofread-spelling' }, { errors: [error], keys: ['k'] });
-		const lintState = {
-			cacheMap: new Map(),
-			ignoredErrors: new Map(),
-			spellcheckEnabled: true,
-			decor: DecorationSet.create(doc, [flagged])
-		};
-		view.dispatch(view.state.tr.setMeta('updateSpellcheckEnabled', true).setMeta('proofread', lintState));
-		await settleTestView(view);
-		const line = view.canvas.geometry.linesOf(0)[0];
-		const y = (line.top + line.bottom) / 2;
-		let struckX = -1;
-		for (let x = line.left; x < line.right && struckX < 0; x += 2)
-			if (view.canvas.geometry.hit({ x, y })?.target.kind === 'widget') struckX = x + 1;
-		expect(struckX, 'the old words take room in the line').toBeGreaterThan(0);
-		const client = view.canvas.clientRect({ x: struckX, y, width: 0, height: 0 });
-		const click = new MouseEvent('click', { clientX: client.left, clientY: client.top });
-		const target = view as unknown as EditorView;
-		expect(spellClickBoundaryPlugin.props.handleClick!.call(spellClickBoundaryPlugin, target, FLAG_FROM, click)).toBe(false);
-		expect(proofread.props.handleClick!.call(proofread, target, FLAG_FROM, click)).toBe(false);
-		expect(document.getElementById('harper-suggestion-container')).toBeNull();
 		view.destroy();
 	});
 });

@@ -20,7 +20,7 @@ export type BlockPatch = {
 // parse-time stamps the live doc never sets itself: typst's source gap, the source environment of a list item
 const PARSE_STAMPS = new Set(['typGap', 'envKey']);
 
-function attrsEqualExceptStamps(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+export function attrsEqualExceptStamps(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
 	const ka = Object.keys(a).filter((k) => !PARSE_STAMPS.has(k));
 	const kb = Object.keys(b).filter((k) => !PARSE_STAMPS.has(k));
 	if (ka.length !== kb.length) return false;

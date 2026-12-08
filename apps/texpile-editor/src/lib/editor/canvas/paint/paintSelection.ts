@@ -2,9 +2,7 @@
 // and drawn blocks are shaded once, by their box, over them
 import type { Node as PMNode } from 'prosemirror-model';
 import { AllSelection, Selection, TextSelection } from 'prosemirror-state';
-import type { WidgetDecorationView } from '../contracts/decorationTypes';
 import type { DocRect } from '../contracts/layoutTypes';
-import { struckInRange } from '../decorations/struckInRange';
 import type { GeometryTools } from '../geometry/caretRects';
 import type { BlockOnModel, PlacedBox } from '../geometry/lineIndex';
 import { blockRangeRects, clipOf, clipped, drawnBoxes } from '../geometry/rangeRects';
@@ -23,12 +21,7 @@ export function shadedRange(selection: Selection): { from: number; to: number } 
 }
 
 /** in the block's space when its frame top is 0 */
-export function selectionShade(
-	block: BlockOnModel,
-	range: { from: number; to: number } | null,
-	tools: GeometryTools,
-	widgets: readonly WidgetDecorationView[] = []
-): SelectionShade {
+export function selectionShade(block: BlockOnModel, range: { from: number; to: number } | null, tools: GeometryTools): SelectionShade {
 	if (!range) return NONE;
 	const from = range.from - block.frame.pos;
 	const to = range.to - block.frame.pos;
@@ -48,7 +41,6 @@ export function selectionShade(
 		if (shown) over.push(shown);
 	}
 	over.push(...pictures(block, from, to));
-	over.push(...struckInRange(block, widgets, range));
 	return { under, over };
 }
 
