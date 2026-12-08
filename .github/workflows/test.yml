@@ -85,7 +85,7 @@ jobs:
         env:
           CI: true
       # the canvas specs of the harness page, in Chromium without EditContext, Firefox and WebKit
-      - if: matrix.browsers
+      - if: matrix.browsers && !cancelled()
         run: xvfb-run -a -s '-screen 0 1400x900x24' pnpm --filter texpile-editor exec playwright test --project=canvas-web-firefox --project=canvas-web-webkit --project=canvas-textarea --project=canvas-firefox --project=canvas-webkit
         env:
           CI: true
