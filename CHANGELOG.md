@@ -35,6 +35,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: undo in Suggesting merging earlier suggestions into one (by @louisqli)
 - fix: Reject all putting two deleted passages back in the wrong order after an outside change (by @louisqli)
 - fix: a change made to a file outside Texpile undone by the next visual edit (by @louisqli)
+- fix: closing the window while the app was busy losing the last words typed (by @louisqli)
 - fix: editing a Markdown table cell rewriting its divider row (by @louisqli)
 - fix: a session guest's suggestion shrinking to its first letter (by @louisqli)
 - fix: session host and guest writing the comments file without end (by @louisqli)

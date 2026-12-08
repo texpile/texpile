@@ -22,6 +22,8 @@ import {
 	type PendingOpen
 } from './windowRegistry';
 
+const HUNG_RENDERER_MS = 10_000;
+
 export function chromeColors(): { height: number; color: string; symbolColor: string; background: string } {
 	const s = readSettings();
 	// eight digits too: a transparent window saves its button strip as #00000000
@@ -202,7 +204,8 @@ export function createWindow(url: string, pending?: PendingOpen): BrowserWindow 
 		event.preventDefault();
 	});
 	// hold the close so the renderer can flush (autosave's 1.5s debounce) or prompt for unsaved
-	// edits; the timeout guarantees a hung renderer can never make the window unclosable
+	// edits; the timeout guarantees a hung renderer can never make the window unclosable, and is long because a renderer
+	// still busy when it ran out lost the last words typed
 	let closeReady = false;
 	win.on('close', (e) => {
 		if (closeReady) return;
@@ -217,7 +220,7 @@ export function createWindow(url: string, pending?: PendingOpen): BrowserWindow 
 			pendingCloses.delete(wcId);
 			closeReady = true;
 			if (!win.isDestroyed()) win.close();
-		}, 2000);
+		}, HUNG_RENDERER_MS);
 		pendingCloses.set(wcId, {
 			settle: (proceed) => {
 				clearTimeout(t);

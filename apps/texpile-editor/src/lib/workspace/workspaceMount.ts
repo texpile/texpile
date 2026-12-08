@@ -121,7 +121,7 @@ export type CloseGuardDeps = {
 	endSession(): Promise<void>;
 };
 
-/** The window close is HELD by the main process until we answer (with a 2s backstop for a hung
+/** The window close is HELD by the main process until we answer (with a 10s backstop for a hung
  * renderer); the question about stranded edits can outlive the hold, so the close is re-issued after it */
 export function attachCloseGuard(deps: CloseGuardDeps): (() => void) | undefined {
 	return nativeBridge()?.onBeforeClose?.(async () => {
