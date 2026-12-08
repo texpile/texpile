@@ -6,7 +6,7 @@
 //
 // The last version's text arrives from outside (the editor has no git of its own) through
 // setChangeBaseline; null turns the markers off, which is what a file with no saved version gets.
-import { Decoration, EditorView, GutterMarker, WidgetType, gutterLineClass, keymap, type BlockInfo, type Command } from '@codemirror/view';
+import { Decoration, EditorView, GutterMarker, WidgetType, gutter, keymap, type Command } from '@codemirror/view';
 import {
 	EditorSelection,
 	RangeSet,
@@ -84,27 +84,34 @@ export function changedLines(state: EditorState): { kind: ChangeKind; from: numb
 	});
 }
 
-class ChangeLine extends GutterMarker {
+class ChangeMarker extends GutterMarker {
 	constructor(readonly kind: ChangeKind) {
 		super();
-		this.elementClass = `cm-change-line cm-change-${kind}`;
 	}
-	override eq(other: ChangeLine): boolean {
+	override eq(other: ChangeMarker): boolean {
 		return other.kind === this.kind;
+	}
+	// eslint-disable-next-line @typescript-eslint/naming-convention -- @codemirror GutterMarker API method
+	override toDOM(): Node {
+		const el = document.createElement('div');
+		el.className = `cm-change-mark cm-change-${this.kind}`;
+		const what =
+			this.kind === 'added' ? m.editor_change_added() : this.kind === 'modified' ? m.editor_change_modified() : m.editor_change_removed();
+		el.title = `${what}\n${m.editor_change_click()}`;
+		return el;
 	}
 }
 
-const MARKS = { added: new ChangeLine('added'), modified: new ChangeLine('modified'), removed: new ChangeLine('removed') };
+const MARKS = { added: new ChangeMarker('added'), modified: new ChangeMarker('modified'), removed: new ChangeMarker('removed') };
 
-// on the line-number cells, as the comment mark is: a long wrapped line gets a tint on its first row, no bar down its side
-const changeLineClasses = gutterLineClass.compute([changeDiff], (state) => {
-	const doc = state.doc;
+function markers(view: EditorView): RangeSet<GutterMarker> {
+	const doc = view.state.doc;
 	const out: Range<GutterMarker>[] = [];
-	for (const c of changedLines(state)) {
+	for (const c of changedLines(view.state)) {
 		for (let n = c.from; n <= c.to; n++) out.push(MARKS[c.kind].range(doc.line(n).from));
 	}
 	return RangeSet.of(out, true);
-});
+}
 
 /** the change after (or before) the caret's line, wrapping round the document */
 function jump(dir: 1 | -1): Command {
@@ -235,9 +242,6 @@ const peekDecorations = EditorView.decorations.compute([changePeek, changeDiff],
 
 /** a click on a mark opens its change, and a second click closes it again */
 function peekFromGutter(view: EditorView, line: { from: number; to: number }): boolean {
-	// a bare line number keeps doing whatever it did
-	const n = view.state.doc.lineAt(line.from).number;
-	if (!changedLines(view.state).some((c) => c.from <= n && n <= c.to)) return false;
 	const c = view.state.field(changeDiff).chunks.find((ch) => ch.fromB <= line.to && ch.endB >= line.from);
 	if (!c) return false;
 	const open = view.state.field(changePeek);
@@ -253,6 +257,9 @@ function closePeek(view: EditorView): boolean {
 }
 
 const theme = EditorView.baseTheme({
+	'.cm-change-gutter': { width: '9px' },
+	'.cm-change-gutter .cm-gutterElement': { padding: '0 3px 0 2px' },
+	'.cm-change-mark': { width: '4px', height: '100%', cursor: 'pointer' },
 	'.cm-change-peek': {
 		margin: '2px 0 4px',
 		border: '1px solid color-mix(in srgb, currentColor 18%, transparent)',
@@ -288,37 +295,31 @@ const theme = EditorView.baseTheme({
 		fontSize: '12px',
 		color: 'color-mix(in srgb, currentColor 70%, transparent)'
 	},
-	// the colors Source Control and the file tree give an added, changed and deleted file. Scoped to the line-number
-	// column, because gutterLineClass marks the cell in every gutter on that line
-	'.cm-lineNumbers .cm-change-line': { position: 'relative', isolation: 'isolate', cursor: 'pointer' },
-	'.cm-lineNumbers .cm-change-line::after': {
-		content: '""',
-		position: 'absolute',
-		top: '0',
-		left: '2px',
-		right: '0',
-		height: '1lh',
-		borderRadius: '4px',
-		zIndex: '-2'
-	},
-	'.cm-lineNumbers .cm-change-added::after': { backgroundColor: 'color-mix(in srgb, var(--git-added) 30%, transparent)' },
-	'.cm-lineNumbers .cm-change-modified::after': { backgroundColor: 'color-mix(in srgb, var(--git-modified) 30%, transparent)' },
-	// removed lines leave no number to tint: a rule at the top of the line they were above
-	'.cm-lineNumbers .cm-change-removed::after': { top: '-1px', height: '2px', borderRadius: '1px', backgroundColor: 'var(--git-deleted)' },
-	'.cm-lineNumbers .cm-change-line:hover::after': { filter: 'saturate(1.6)' }
+	// the colours Source Control and the file tree give an added, changed and deleted file
+	'.cm-change-added': { backgroundColor: 'var(--git-added)' },
+	'.cm-change-modified': { backgroundColor: 'var(--git-modified)' },
+	// removed lines leave no line to colour: a wedge at the top of the line they were above
+	'.cm-change-removed': {
+		width: '0',
+		height: '0',
+		borderTop: '4px solid transparent',
+		borderBottom: '4px solid transparent',
+		borderLeft: '5px solid var(--git-deleted)',
+		transform: 'translateY(-4px)'
+	}
 });
-
-/** the click on a changed line's number, for `lineNumbers({ domEventHandlers })`: the marks ride those cells */
-export const changeGutterHandlers = {
-	mousedown: (view: EditorView, line: BlockInfo): boolean => peekFromGutter(view, line)
-};
 
 export function cmChangeMarkers(): Extension {
 	return [
 		changeDiff,
 		changePeek,
 		peekDecorations,
-		changeLineClasses,
+		gutter({
+			class: 'cm-change-gutter',
+			markers,
+			lineMarkerChange: (u) => u.startState.field(changeDiff) !== u.state.field(changeDiff),
+			domEventHandlers: { mousedown: peekFromGutter }
+		}),
 		cmCommandKeys({ 'editor.nextChange': nextChange, 'editor.previousChange': previousChange }),
 		keymap.of([{ key: 'Escape', run: closePeek }]),
 		theme

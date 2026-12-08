@@ -1,15 +1,6 @@
 // Assembles the CodeMirror extension stack for SourceEditor, and routes the language mode
 // by file extension once the view exists.
-import {
-	EditorView,
-	keymap,
-	tooltips,
-	lineNumbers,
-	highlightActiveLine,
-	rectangularSelection,
-	crosshairCursor,
-	type BlockInfo
-} from '@codemirror/view';
+import { EditorView, keymap, tooltips, lineNumbers, highlightActiveLine, rectangularSelection, crosshairCursor } from '@codemirror/view';
 import { cmDrawnSelection } from '$lib/editor/cmDrawnSelection';
 import type { ViewUpdate } from '@codemirror/view';
 import { EditorState, Prec, type Compartment, type Extension } from '@codemirror/state';
@@ -59,7 +50,7 @@ import { tooltipCardTheme } from './tooltips/tooltipCardTheme';
 import type { CollabBinding } from './sourceEditorTypes';
 import { tocCaretListener } from '$lib/editor/visual/extensions/tableofcontents/tocCaretListener';
 import { cmConflicts } from './cmConflicts';
-import { changeGutterHandlers, cmChangeMarkers } from './cmChangeMarkers';
+import { cmChangeMarkers } from './cmChangeMarkers';
 import { sourcePaste } from './paste/cmSourcePaste';
 import type { PasteDialect } from '$lib/editor/paste/pastedImages';
 import { dirname } from '$lib/workspace/fileSystem';
@@ -67,15 +58,6 @@ import { foldMemory } from './extensions/fold-memory/foldMemory';
 import { trimAutoIndent } from './extensions/line-indent/trimAutoIndent';
 import { sourceTooltipSpace } from './toolbar/tooltipSpace';
 import { sourceSnippets } from '$lib/editor/snippets/cmSnippets';
-
-// a commented line's number opens its thread, else a changed line's opens its change
-function numberClicks(onSelectComment: ((id: string) => void) | undefined, changes: boolean) {
-	const comment = onSelectComment ? commentGutterHandlers(onSelectComment) : null;
-	return {
-		mousedown: (view: EditorView, line: BlockInfo): boolean =>
-			!!comment?.mousedown(view, line) || (changes && changeGutterHandlers.mousedown(view, line))
-	};
-}
 
 export type SourceSetupDeps = {
 	fileFor: string;
@@ -143,9 +125,9 @@ export function buildSourceExtensions(deps: SourceSetupDeps): Extension[] {
 					})
 				]
 			: []),
-		// the comment and change marks ride these cells (gutterLineClass), so the click on them has to be
+		// the comment mark rides these cells (gutterLineClass), so the click on it has to be
 		// handled by the gutter that owns them - EditorView.domEventHandlers only sees the text
-		lineNumbers({ domEventHandlers: numberClicks(onSelectComment, !deps.readOnly) }),
+		lineNumbers(onSelectComment ? { domEventHandlers: commentGutterHandlers((id) => onSelectComment(id)) } : {}),
 		gutterTheme,
 		// middle dots, which the monospace fonts carry, each centered in its cell; a ⋯ falls back to a font set off center
 		codeFolding({ placeholderText: '···' }),

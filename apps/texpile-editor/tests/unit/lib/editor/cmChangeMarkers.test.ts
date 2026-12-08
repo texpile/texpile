@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { it, expect, afterEach } from 'vitest';
 import { EditorState } from '@codemirror/state';
-import { EditorView, lineNumbers } from '@codemirror/view';
+import { EditorView } from '@codemirror/view';
 import {
 	cmChangeMarkers,
 	setChangeBaseline,
@@ -10,8 +10,7 @@ import {
 	previousChange,
 	revertChangeAt,
 	changePeek,
-	setChangePeek,
-	changeGutterHandlers
+	setChangePeek
 } from '$lib/editor/source/cmChangeMarkers';
 
 const LINES = ['One.', 'Two.', 'Three.', 'Four.', 'Five.', 'Six.', 'Seven.', 'Eight.', 'Nine.', 'Ten.'];
@@ -23,10 +22,7 @@ afterEach(() => {
 });
 
 function mount(doc: string, base: string | null = BASE): EditorView {
-	const view = new EditorView({
-		parent: document.body,
-		state: EditorState.create({ doc, extensions: [cmChangeMarkers(), lineNumbers({ domEventHandlers: changeGutterHandlers })] })
-	});
+	const view = new EditorView({ parent: document.body, state: EditorState.create({ doc, extensions: [cmChangeMarkers()] }) });
 	views.push(view);
 	view.dispatch({ effects: setChangeBaseline.of(base) });
 	return view;
@@ -41,9 +37,9 @@ it('marks added, changed and removed lines against the last version', () => {
 		{ kind: 'removed', from: 5, to: 5 },
 		{ kind: 'added', from: 9, to: 9 }
 	]);
-	expect(view.dom.querySelectorAll('.cm-lineNumbers .cm-change-modified')).toHaveLength(1);
-	expect(view.dom.querySelectorAll('.cm-lineNumbers .cm-change-added')).toHaveLength(1);
-	expect(view.dom.querySelectorAll('.cm-lineNumbers .cm-change-removed')).toHaveLength(1);
+	expect(view.dom.querySelectorAll('.cm-change-modified')).toHaveLength(1);
+	expect(view.dom.querySelectorAll('.cm-change-added')).toHaveLength(1);
+	expect(view.dom.querySelectorAll('.cm-change-removed')).toHaveLength(1);
 });
 
 it('follows typing, and clears when the text matches the version again', () => {
@@ -58,7 +54,7 @@ it('follows typing, and clears when the text matches the version again', () => {
 it('draws nothing without a saved version', () => {
 	const view = mount('Anything.\n', null);
 	expect(changedLines(view.state)).toEqual([]);
-	expect(view.dom.querySelector('.cm-change-line')).toBeNull();
+	expect(view.dom.querySelector('.cm-change-mark')).toBeNull();
 });
 
 it('goes to the next and previous change, wrapping round', () => {
@@ -107,8 +103,8 @@ it('opens what a change was from its mark, with Undo this change', () => {
 	const view = mount(now.join('\n'));
 	// jsdom lays nothing out, so every height is line 1's: point the click at line 2 by hand
 	view.lineBlockAtHeight = () => view.lineBlockAt(view.state.doc.line(2).from);
-	const mark = view.dom.querySelector<HTMLElement>('.cm-lineNumbers .cm-change-modified')!;
-	const click = () => mark.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+	const mark = view.dom.querySelector<HTMLElement>('.cm-change-modified')!;
+	const click = () => mark.parentElement!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
 	click();
 	expect(view.state.field(changePeek)).toBe(view.state.doc.line(2).from);
 	expect(view.dom.querySelector('.cm-change-peek-old')?.textContent).toBe('Two.');
