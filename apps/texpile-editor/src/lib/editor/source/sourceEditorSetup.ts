@@ -52,7 +52,7 @@ import { latex } from '$lib/languages/latex/source/latexLanguage';
 import { caretDoctor } from '$lib/debug/caretDoctor';
 import { m } from '$lib/paraglide/messages';
 import { yCollab } from 'y-codemirror.next';
-import { fileHistoryKeymap } from './cmUndoKeys';
+import { fileHistoryChanges, fileHistoryKeymap } from './cmUndoKeys';
 import type * as Y from 'yjs';
 import { gutterTheme, yRemoteLayoutFix } from './sourceEditorThemes';
 import { tooltipCardTheme } from './tooltips/tooltipCardTheme';
@@ -151,7 +151,7 @@ export function buildSourceExtensions(deps: SourceSetupDeps): Extension[] {
 		codeFolding({ placeholderText: '···' }),
 		...(deps.foldsOf ? [foldMemory(deps.foldsOf)] : []),
 		highlightActiveLine(),
-		...(collab ? [yCollab(collab.ytext, collab.awareness, { undoManager: deps.undoManager! }), yRemoteLayoutFix] : []),
+		...(collab ? [yCollab(collab.ytext, collab.awareness, { undoManager: deps.undoManager! }), yRemoteLayoutFix, fileHistoryChanges] : []),
 		deps.roConf.of(deps.readOnly || collab?.readOnly ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []),
 		// what a merge left marked, with a choice at each place; a read-only view has no choice to offer
 		...(deps.readOnly || collab?.readOnly ? [] : [cmConflicts()]),
