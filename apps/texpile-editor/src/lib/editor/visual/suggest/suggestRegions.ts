@@ -30,9 +30,22 @@ function regionAround(kids: Child[], m: SuggestionMark): [number, number] | null
 function wholeConstructs(kids: Child[], from: number, to: number): [number, number] {
 	let first = from;
 	let last = to;
-	while (first > 0 && oneConstruct(kids[first - 1], kids[first])) first--;
-	while (last < kids.length - 1 && oneConstruct(kids[last], kids[last + 1])) last++;
+	for (let j = first - 1; j >= 0; j--) {
+		if (takenOut(kids[j])) continue;
+		if (!oneConstruct(kids[j], kids[first])) break;
+		first = j;
+	}
+	for (let j = last + 1; j < kids.length; j++) {
+		if (takenOut(kids[j])) continue;
+		if (!oneConstruct(kids[last], kids[j])) break;
+		last = j;
+	}
 	return [first, last];
+}
+
+// a block a suggestion took out sits among the items of its construct without being one of the file's
+function takenOut(k: Child): boolean {
+	return !k.src && !!suggestionOf(k.node)?.removed;
 }
 
 // the items of one environment, even where an edit wrote them as bytes of their own
