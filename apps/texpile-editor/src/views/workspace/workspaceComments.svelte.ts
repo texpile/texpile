@@ -26,7 +26,7 @@ import type { SourceEdit } from '$lib/workspace/suggestions/suggestionsControlle
 import { editOpenFile } from '$lib/workspace/edits/openEditorEdit';
 import { onDecisionStep } from '$lib/comments/decisionHistory';
 import { markDecision } from '$lib/buffers/fileUndo';
-import { editMode, suggesting } from '$lib/comments/activeSuggestions.svelte';
+import { editMode, recordsHere, suggesting } from '$lib/comments/activeSuggestions.svelte';
 import type { EditMode } from '$lib/comments/suggestCompare';
 import { carryClosedEdit } from '$lib/workspace/edits/closedFileEdit';
 import { carriedAnchors } from '$lib/workspace/threadPlacement';
@@ -104,6 +104,7 @@ export class WorkspaceComments {
 			const next = mode();
 			const author = preferredAuthor();
 			editMode.current = next;
+			recordsHere.current = !d.guest() && !mirrorStatus.kind;
 			untrack(() => {
 				// a guest's typing so far goes out before its new mode does, so the host records it in the old one
 				if (d.guest() && next !== lastMode) d.flushSave();

@@ -11,7 +11,8 @@ import {
 	noteVisualSuggestions,
 	suggestionsLog,
 	type SuggestionMark,
-	type VisualSuggestions
+	type VisualSuggestions,
+	recordsHere
 } from '$lib/comments/activeSuggestions.svelte';
 import { builtFromLog, marksOf, rebuildFromLog } from '$lib/editor/visual/suggest/suggestRebuild';
 import { editorViewStore } from '$lib/stores/editorStore';
@@ -37,7 +38,7 @@ export function noteRecordedSuggestions(
 	doc: PMNode,
 	now: WrittenFile
 ): VisualSuggestions | null {
-	if (!wasRecorded(doc)) return null;
+	if (!recordsHere.current || !wasRecorded(doc)) return null;
 	const recorded = suggestionsWritten(doc, now, (d) => serializeAs(format, meta, d));
 	noteVisualSuggestions(recorded);
 	return recorded;

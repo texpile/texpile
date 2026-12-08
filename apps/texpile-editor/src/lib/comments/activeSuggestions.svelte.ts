@@ -26,6 +26,9 @@ export const suggesting = box(false);
 
 export const editMode = box<EditMode>('editing');
 
+/** this window writes the suggestion log; a guest's host and an Overleaf project write it for theirs */
+export const recordsHere = box(true);
+
 /** this window may read the folder and not change it */
 export const viewing = box(false);
 
