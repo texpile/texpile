@@ -23,9 +23,11 @@ function stepFileHistory(key: KeyBinding) {
 		} finally {
 			stepping = false;
 		}
-		let to = -1;
-		stepped?.iterChangedRanges((_fromA, _toA, _fromB, toB) => (to = toB));
+		// set by the listener while the step ran, which the narrowing above cannot see
+		const changes = stepped as ChangeSet | null;
 		stepped = null;
+		let to = -1;
+		changes?.iterChangedRanges((_fromA, _toA, _fromB, toB) => (to = toB));
 		if (to >= 0) view.dispatch({ selection: { anchor: to }, effects: jumpRevealEffect(view, to) });
 		return true;
 	};

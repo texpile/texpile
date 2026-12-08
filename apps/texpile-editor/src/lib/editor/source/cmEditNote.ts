@@ -33,7 +33,7 @@ export function showEditNote(view: CMView, text: string): void {
 	if (timer) clearTimeout(timer);
 	timer = setTimeout(() => {
 		timer = null;
-		if (!view.isDestroyed && view.state.field(noteField, false)) view.dispatch({ effects: setNote.of(null) });
+		if (view.dom.isConnected && view.state.field(noteField, false)) view.dispatch({ effects: setNote.of(null) });
 	}, 2000);
 }
 
