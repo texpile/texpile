@@ -54,6 +54,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: animations missing when Windows animation effects are off (by @louisqli)
 - fix: file tree folders and search results opening without animation (by @louisqli)
 - fix: an edit in the visual editor rewrapping every line after it in the file (by @louisqli)
+- fix: Keyboard Shortcuts and Preferences not opening after changing a key such as Close Tab (by @louisqli)
 - fix: various math editing bugfixes (by @louisqli)
 - fix: various visual editor bugfixes (by @louisqli)
 - fix: various smaller bugfixes (by @louisqli)
