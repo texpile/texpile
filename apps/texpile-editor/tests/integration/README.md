@@ -10,7 +10,7 @@ From `apps/texpile-editor`:
 
 ```sh
 pnpm test:integration                                   # every spec
-pnpm test:integration tests/integration/rename.spec.ts  # one spec
+pnpm test:integration tests/integration/source/rename.spec.ts  # one spec
 pnpm test:integration -g "argument hint"                # tests whose name matches
 ```
 
@@ -27,7 +27,7 @@ options other than `files`) stays out of the lists, or skips that one test in th
 `useTexpile` picks the window by project. Undo steps the editor's own history there, and nothing that needs the workspace,
 the disk or a compile runs. `TEXPILE_CHROMIUM` names a Chromium executable when Playwright's own is not installed.
 
-CI runs the whole suite on every push (`.github/workflows/test.yml`, job `app`), and `release.yml` waits for it.
+CI runs the suite on every push, one job per area folder (`.github/workflows/test.yml`, jobs `app`), and `release.yml` waits for it.
 
 ## Write one
 
