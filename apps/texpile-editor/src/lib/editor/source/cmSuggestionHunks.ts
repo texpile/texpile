@@ -49,8 +49,11 @@ export class OldLines extends WidgetType {
 	// eslint-disable-next-line @typescript-eslint/naming-convention -- @codemirror WidgetType API method
 	toDOM(): HTMLElement {
 		const block = document.createElement('div');
-		block.className = `cm-suggest-old-lines${this.focus ? ' cm-suggest-focused' : ''}`;
+		// blank lines only: a rule with no height, so typing at the end of a new line does not shift the text below
+		const blank = this.lines.every((line) => !line.trim());
+		block.className = `${blank ? 'cm-suggest-old-blank' : 'cm-suggest-old-lines'}${this.focus ? ' cm-suggest-focused' : ''}`;
 		block.dataset.comment = this.id;
+		if (blank) return block;
 		for (const line of this.lines) {
 			const row = document.createElement('div');
 			row.className = 'cm-suggest-old-line';

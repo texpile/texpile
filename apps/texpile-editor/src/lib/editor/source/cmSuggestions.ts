@@ -375,6 +375,17 @@ const theme = EditorView.baseTheme({
 	'.cm-suggest-old-lines.cm-suggest-focused': {
 		backgroundColor: 'color-mix(in srgb, var(--diff-delete-tint) 30%, transparent)'
 	},
+	'.cm-suggest-old-blank': { position: 'relative', height: '0' },
+	'.cm-suggest-old-blank::after': {
+		content: '""',
+		position: 'absolute',
+		left: '0',
+		right: '0',
+		top: '-1px',
+		height: '2px',
+		backgroundColor: 'color-mix(in srgb, var(--diff-delete-tint) 60%, transparent)'
+	},
+	'.cm-suggest-old-blank.cm-suggest-focused::after': { backgroundColor: 'var(--diff-delete-tint)' },
 	'.cm-suggest-old-line': { padding: '0 2px 0 6px', whiteSpace: 'pre-wrap' },
 	'.cm-suggest-added-line': {
 		backgroundColor: 'color-mix(in srgb, var(--diff-insert-tint) 10%, transparent)'
