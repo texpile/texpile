@@ -3394,5 +3394,6 @@
 	"mirror_offline_overleaf": "已离线。Overleaf 重新连接后可继续编辑。",
 	"mirror_offline_session": "已离线。主持人重新连接后可继续编辑。",
 	"session_mirror_remote": "主持人的文件夹",
-	"session_mirror_error": "协作出了问题：{message}"
+	"session_mirror_error": "协作出了问题：{message}",
+	"suggest_deleted_not_editable": "已删除的文字无法直接编辑。"
 }

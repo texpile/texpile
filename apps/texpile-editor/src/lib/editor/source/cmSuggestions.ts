@@ -22,6 +22,8 @@ import {
 import type { TextChange } from '$lib/comments/editGestures';
 import { drawTypedChange, typedSuggestionId } from '$lib/comments/typedSuggestion';
 import { docText } from './docText';
+import { cmEditNote, showEditNote } from './cmEditNote';
+import { m } from '$lib/paraglide/messages';
 import { OldLines, suggestionHunk } from './cmSuggestionHunks';
 import { clickedSide, sideAtOldWords, type CaretSide } from '$lib/comments/oldWordsCaret';
 import type { EditMode, TypingSide } from '$lib/comments/suggestCompare';
@@ -46,8 +48,9 @@ const caretSide = StateField.define<CaretSide | null>({
 		// right whatever shape the suggestion there ends up: typing at one makes it a replacement, whose
 		// old words would otherwise go back to the far side of the caret. Not when the reader has already
 		// put the caret on the other side of some
+		// Delete leaves it after, as Word does, so holding Delete strikes on to the right
 		if (!next && tr.docChanged && tr.isUserEvent('delete') && tr.newSelection.main.empty)
-			return { at: tr.newSelection.main.head, side: 'before' };
+			return { at: tr.newSelection.main.head, side: tr.isUserEvent('delete.forward') ? 'after' : 'before' };
 		return next;
 	}
 });
@@ -318,13 +321,33 @@ function stepAtOldWords(forward: boolean) {
 	};
 }
 
+// Backspace just after struck words, or Delete just before them, would take the words beyond them
+function keepStruckWords(forward: boolean) {
+	return (view: EditorView): boolean => {
+		const sel = view.state.selection;
+		if (sel.ranges.length > 1 || !sel.main.empty) return false;
+		const here = sel.main.head;
+		const struck = struckAt(view.state, here);
+		if (
+			!struck.length ||
+			sideAtOldWords(view.state.field(caretSide, false) ?? null, here, struck.map(typingSide)) !== (forward ? 'before' : 'after')
+		)
+			return false;
+		showEditNote(view, m.suggest_deleted_not_editable());
+		return true;
+	};
+}
+
 const caretControls = [
 	Prec.high(
 		keymap.of([
 			{ key: 'ArrowLeft', run: stepAtOldWords(false) },
-			{ key: 'ArrowRight', run: stepAtOldWords(true) }
+			{ key: 'ArrowRight', run: stepAtOldWords(true) },
+			{ key: 'Backspace', run: keepStruckWords(false) },
+			{ key: 'Delete', run: keepStruckWords(true) }
 		])
 	),
+	cmEditNote(),
 	EditorView.domEventHandlers({
 		click(e, view) {
 			const sel = view.state.selection.main;
