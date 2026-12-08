@@ -115,6 +115,7 @@ export type CloseGuardDeps = {
 	flushSaves(): Promise<void>;
 	/** edits still not on disk: a failed write, or a File Cache Conflict */
 	hasStranded(): boolean;
+	writeStaged(): Promise<void>;
 	confirmLeaveUnsaved(): Promise<boolean>;
 	/** guests see the session end instead of waiting for a host that is gone */
 	endSession(): Promise<void>;
@@ -126,6 +127,7 @@ export function attachCloseGuard(deps: CloseGuardDeps): (() => void) | undefined
 	return nativeBridge()?.onBeforeClose?.(async () => {
 		await deps.flushSaves();
 		if (!deps.hasStranded()) {
+			await deps.writeStaged();
 			await deps.endSession();
 			nativeBridge()?.closeDecision?.(true);
 			return;

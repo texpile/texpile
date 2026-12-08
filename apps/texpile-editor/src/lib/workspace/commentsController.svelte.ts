@@ -512,6 +512,11 @@ export class CommentsController {
 		this.store.stopSharing();
 	}
 
+	/** staged events wait for their file's next write, and a close has none */
+	async writeStaged(): Promise<void> {
+		if (this.store.hasStaged) await this.store.append();
+	}
+
 	/**
 	 * Someone else changed the session's log: `added` in the order it stands, `dropped` when lines went.
 	 *

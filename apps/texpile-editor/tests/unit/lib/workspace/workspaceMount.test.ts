@@ -48,19 +48,20 @@ function stubCloseBridge(): { fire: () => Promise<void>; decisions: boolean[] } 
 	return { fire: async () => void (await hold()), decisions };
 }
 
-it('ends the shared session before the window close goes ahead', async () => {
+it('writes staged suggestions and ends the shared session before the window close goes ahead', async () => {
 	const bridge = stubCloseBridge();
 	const calls: string[] = [];
 	off.push(
 		attachCloseGuard({
 			flushSaves: async () => void calls.push('flush'),
 			hasStranded: () => false,
+			writeStaged: async () => void calls.push('log'),
 			confirmLeaveUnsaved: async () => true,
 			endSession: async () => void calls.push('end')
 		}) ?? (() => {})
 	);
 	await bridge.fire();
-	expect(calls).toEqual(['flush', 'end']);
+	expect(calls).toEqual(['flush', 'log', 'end']);
 	expect(bridge.decisions).toEqual([true]);
 });
 
@@ -71,6 +72,7 @@ it('keeps the session while stranded edits are still being asked about', async (
 		attachCloseGuard({
 			flushSaves: async () => void calls.push('flush'),
 			hasStranded: () => true,
+			writeStaged: async () => void calls.push('log'),
 			confirmLeaveUnsaved: async () => false,
 			endSession: async () => void calls.push('end')
 		}) ?? (() => {})
