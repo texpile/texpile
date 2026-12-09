@@ -73,6 +73,8 @@ export function lineX(
 	const line = textblock.lines[index];
 	const fragment = fragmentAt(line, offset, side);
 	if (!fragment) {
+		const between = gapX(line, offset, side, tools);
+		if (between !== null) return between;
 		const leading = line.fragments.findIndex(hasPositions);
 		const before = leading < 0 ? line.fragments.filter((f) => f.kind === 'generated') : line.fragments.slice(0, leading);
 		return before.length ? Math.max(...before.map((f) => f.x + f.width)) : lineStartX(textblock, index);
@@ -82,6 +84,18 @@ export function lineX(
 		return after !== isRtlAtomic(line, fragment) ? fragment.x + fragment.width : fragment.x;
 	}
 	return textX(fragment, offset, tools.top, tools.measure);
+}
+
+// the edge of an inline node with content (a source chip) holds no character: it sits at the fragment beside it
+function gapX(line: LineBox, offset: number, side: FragmentSide, tools: { top: PMNode; measure: TextMeasure }): number | null {
+	const placed = line.fragments.filter(hasPositions) as (LineFragment & { kind: 'text' | 'atomic' })[];
+	const before = placed.filter((f) => f.to < offset).at(-1);
+	const after = placed.find((f) => f.from > offset);
+	if (!before || !after) return null;
+	const edge = side > 0 ? after : before;
+	const at = side > 0 ? edge.from : edge.to;
+	if (edge.kind === 'atomic') return side > 0 ? edge.x : edge.x + edge.width;
+	return textX(edge, at, tools.top, tools.measure);
 }
 
 /** an atom between right-to-left neighbours sits mirrored */
