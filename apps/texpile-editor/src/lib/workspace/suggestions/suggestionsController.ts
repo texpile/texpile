@@ -12,7 +12,7 @@ import {
 	takeVisualSuggestions,
 	viewing,
 	type EditedPlaces,
-	type VisualSuggestions
+	type VisualRecord
 } from '$lib/comments/activeSuggestions.svelte';
 import type { CommentStore } from '$lib/comments/store.svelte';
 import { takeHistoryStep } from '$lib/comments/decisionHistory';
@@ -22,11 +22,11 @@ import { readsAsCommitted } from '../scm/gitCommitted';
 import { outsideEdit } from './outsideEdit';
 import { fitSuggestions, type Carried } from './suggestionFit';
 import { restoredAnchors, SuggestionReturns } from './suggestionReturns';
-import { placedAgain, renamedFile, restoredOver } from './suggestionStates';
+import { placedAgain, renamedFile, restoredOver, type FileState, type RemoteEdit } from './suggestionStates';
 import { sameMark, sameSuggestions, suggestionMarks, withoutRejected } from './suggestionStates';
-import type { FileState, RemoteEdit } from './suggestionStates';
 
 const SPACE_WAIT_MS = 1000;
+const VISUAL_IDLE_MS = 400; // the visual document is read for its suggestions when typing pauses
 
 export type SourceEdit = { from: number; to: number; insert: string };
 
@@ -62,7 +62,7 @@ export class SuggestionsController {
 	private chain: Promise<void> = Promise.resolve();
 	private timer: ReturnType<typeof setTimeout> | null = null;
 	private me: string | null = null;
-	private visual: VisualSuggestions | null = null;
+	private visual: VisualRecord | null = null;
 	// a reader who does not record just had an event from the recorder
 	private caughtUp = false;
 	// the suggestions such a reader drew from its own typing, which the recorder answers under its own ids
@@ -139,7 +139,7 @@ export class SuggestionsController {
 				this.timer = null;
 				void this.settle();
 			},
-			suggesting && this.onlySpaceSince(text) ? SPACE_WAIT_MS : 0
+			this.visual ? VISUAL_IDLE_MS : suggesting && this.onlySpaceSince(text) ? SPACE_WAIT_MS : 0
 		);
 	}
 
@@ -358,7 +358,7 @@ export class SuggestionsController {
 		const gestures = agent ? agent.gestures : measured ? this.gestures : [];
 		const sides = active && !agent ? this.sides : {};
 		const stepped = active && !agent && takeHistoryStep();
-		const visual = measured && !agent ? this.visual : null;
+		const visual = measured && !agent ? (this.visual?.read() ?? null) : null;
 		if (measured) this.gestures = [];
 		if (active) this.sides = {};
 		if (measured) this.visual = null;

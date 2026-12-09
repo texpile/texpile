@@ -116,6 +116,7 @@
 			.filter((t) => !t.resolved && t.id !== refinePreview.current?.id && anchors.has(t.id))
 			.sort((a, b) => anchors.get(a.id)! - anchors.get(b.id)!)
 	);
+	const placedIds = $derived(placed.map((t) => t.id).join(' '));
 	const composing = $derived(!!pending && anchors.has(PENDING_ANCHOR));
 	const glide: RailGlide = new RailGlide(() => ({
 		rail,
@@ -261,22 +262,32 @@
 		const box = mode === 'visual' ? scroller : cmView?.scrollDOM;
 		const el = rail;
 		if (!box || !el) return;
-		box.addEventListener('scroll', measureCut, { passive: true });
-		// cards slide to a new place (CSS transitions on top and left): measure where they came to rest
-		el.addEventListener('transitionend', measureCut);
-		const ro = new ResizeObserver(measureCut);
+		let frame = 0;
+		function measureSoon() {
+			frame ||= requestAnimationFrame(() => {
+				frame = 0;
+				measureCut();
+			});
+		}
+		// cards slide sideways to a new place: measure where they came to rest
+		function slid(e: TransitionEvent) {
+			if (e.propertyName !== 'top') measureSoon();
+		}
+		box.addEventListener('scroll', measureSoon, { passive: true });
+		el.addEventListener('transitionend', slid);
+		const ro = new ResizeObserver(measureSoon);
 		ro.observe(box);
 		ro.observe(el);
 		return () => {
-			box.removeEventListener('scroll', measureCut);
-			el.removeEventListener('transitionend', measureCut);
+			cancelAnimationFrame(frame);
+			box.removeEventListener('scroll', measureSoon);
+			el.removeEventListener('transitionend', slid);
 			ro.disconnect();
 		};
 	});
 	$effect(() => {
-		// the cards moved, came or went, or one widened on selection: after they are drawn
-		void positions;
-		void placed;
+		// the cards came or went, slid sideways, or one widened on selection; moving up or down changes no right edge
+		void placedIds;
 		void composing;
 		void ctl.selected;
 		void shift;

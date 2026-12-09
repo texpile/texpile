@@ -5,8 +5,10 @@
 // serializes straight back into `texSource`, and source mode binds to it directly. No rival copy
 // can drift. Non-.tex text files bypass all that and edit `rawContent` directly.
 import { isDirty } from '$lib/workspace/workspaceStore';
-import { parseLatexRegion, type ParsedLatexFile } from '$lib/workspace/latexRoundtrip';
+import type { ParsedLatexFile } from '$lib/workspace/latexRoundtrip';
+import { latexRegionParser } from '$lib/workspace/regionParse/regionParseClient';
 import { newVersionOf, noteRecordedSuggestions, rebuildAfterEdit, writeVisualFile } from '$lib/workspace/suggestions/visualWrite';
+import { misreadBuild } from '$lib/workspace/suggestions/buildMisread';
 import { parseMarkdownRegion } from '$lib/languages/markdown/visual/roundtrip';
 import { parseTypstRegion } from '$lib/languages/typst/visual/roundtrip';
 import { emptyMap, mapOfText, type RegionParser, type SourceMap } from '$lib/editor/visual/sourceSpans';
@@ -215,7 +217,7 @@ export class DocumentBuffer {
 		const preamble = this.docMeta?.preamble ?? '';
 		const scan = macros ? `${macros}\n${preamble}` : preamble;
 		const table = this.docMeta?.table;
-		return (src) => parseLatexRegion(src, scan, table);
+		return latexRegionParser(scan, table, () => $state.snapshot(table));
 	}
 
 	/** serialize the visual doc back to source in the open file's dialect, with where its runs
@@ -439,24 +441,23 @@ export class DocumentBuffer {
 	/** a visual edit serializes straight into texSource, then saves */
 	onVisualChange(doc: PMNode): void {
 		if (!this.docMeta || this.visualStale) return;
+		const shown = this.lastDoc;
 		this.lastDoc = doc;
 		const before = this.texSource;
 		this.deps.beforeLocalEdit?.();
 		const { text, map } = this.serializeFile(doc);
+		if (misreadBuild(doc, shown, before, text)) return;
 		const recorded = noteRecordedSuggestions(formatOf(this.kind), this.docMeta, doc, { text, map });
 		this.write(text, before);
 		this.standOn(text, map);
-		rebuildAfterEdit(doc, before, { text, map, meta: this.docMeta, parse: this.regionParser }, recorded);
+		if (!recorded) rebuildAfterEdit(doc, before, { text, map, meta: this.docMeta, parse: this.regionParser }, null);
 		// an environment inserted in the editor (a proof) takes its printed head as one read from the file does
 		if ([...environmentNamesIn(doc)].some((name) => !this.headNames.has(name))) this.headEnvironments();
 		// nodeviews settling on load (or an edit undone back to the saved bytes) fire a docChanged
 		// transaction that serializes right back to disk: that isn't an unsaved change, and the
 		// writer leaves a text equal to disk alone
-		if (text === this.diskBaseline) {
-			if (isDirty.current) isDirty.current = false;
-			return;
-		}
-		isDirty.current = true;
+		isDirty.current = text !== this.diskBaseline;
+		if (!isDirty.current) return;
 		this.deps.noteLocalEdit();
 		this.deps.clearPendingAnchor();
 	}

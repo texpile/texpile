@@ -87,13 +87,20 @@ export function takeEditedPlaces(): EditedPlaces | null {
 /** the suggestions the visual editor's document holds after the reader's edit, read off it; `ids` are all it holds */
 export type VisualSuggestions = { after: string; entries: { id: string; from: number; to: number; restore: string }[]; ids: Set<string> };
 
-let visual: VisualSuggestions | null = null;
+/** the reader's visual edit, read off the document only when the compare takes it: typing never waits for the read */
+export type VisualRecord = { after: string; read: () => VisualSuggestions | null };
+
+let visual: VisualRecord | null = null;
 
 export function noteVisualSuggestions(v: VisualSuggestions): void {
-	visual = v;
+	visual = { after: v.after, read: () => v };
 }
 
-export function takeVisualSuggestions(): VisualSuggestions | null {
+export function noteVisualRecord(r: VisualRecord): void {
+	visual = r;
+}
+
+export function takeVisualSuggestions(): VisualRecord | null {
 	const out = visual;
 	visual = null;
 	return out;

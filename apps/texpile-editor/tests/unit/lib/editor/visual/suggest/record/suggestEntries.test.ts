@@ -5,6 +5,7 @@ import { parseLatexFile, parseLatexRegion } from '$lib/workspace/latexRoundtrip'
 import { recordTransaction } from '$lib/editor/visual/suggest/record/suggestRecord';
 import { writeVisualFile, noteRecordedSuggestions } from '$lib/workspace/suggestions/visualWrite';
 import { marksOf, rebuildNow } from '$lib/editor/visual/suggest/suggestRebuild';
+import { takeVisualSuggestions } from '$lib/comments/activeSuggestions.svelte';
 
 const FILE =
 	'\\documentclass{article}\n\\begin{document}\nWe observe that past activations recover a fraction of the error.\n\\end{document}\n';
@@ -25,7 +26,7 @@ it('typing over a selection logs the old words and the typed ones as they were m
 	for (const ch of 'past usually activations') {
 		state = state.apply(recordTransaction(state, state.tr.insertText(ch), setup));
 		const now = writeVisualFile('tex', lp as never, state.doc);
-		entries = noteRecordedSuggestions('tex', lp as never, state.doc, now)!.entries;
+		entries = (noteRecordedSuggestions('tex', lp as never, state.doc, now), takeVisualSuggestions()!.read()!.entries);
 		text = now.text;
 	}
 	expect(text).toContain('We observe that past usually activations recover');
