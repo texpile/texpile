@@ -7,6 +7,7 @@ import { commonEnds } from '$lib/comments/suggestHunks';
 import { mapToEditor, stripSuggestions } from '$lib/editor/visual/suggest/suggestStrip';
 import type { RegionParser, SourceMap } from '$lib/editor/visual/sourceSpans';
 import { wasRecorded } from '$lib/editor/visual/suggest/record/suggestRecord';
+import { wasMisread } from './buildMisread';
 import {
 	editMode,
 	noteVisualRecord,
@@ -15,7 +16,7 @@ import {
 	type VisualSuggestions,
 	recordsHere
 } from '$lib/comments/activeSuggestions.svelte';
-import { builtFromLog, knownDocWriting, noteKnownDoc, rebuildFromLog } from '$lib/editor/visual/suggest/suggestRebuild';
+import { knownDocWriting, noteKnownDoc, rebuildFromLog } from '$lib/editor/visual/suggest/suggestRebuild';
 import { editorViewStore } from '$lib/stores/editorStore';
 import { recordedSuggestions } from './comparedChange';
 
@@ -91,18 +92,6 @@ export function marksAfterEdit(before: string, text: string, recorded: VisualSug
 	return marks;
 }
 
-const rereadFor = new WeakMap<object, string>();
-
-/** a doc built from the file and its log that writes other bytes: the file stands and is read afresh, once for a text */
-export function misreadBuild(owner: object, doc: PMNode, before: string, text: string, reread: () => void): boolean {
-	if (!builtFromLog(doc) || text === before) return false;
-	if (rereadFor.get(owner) !== before) {
-		rereadFor.set(owner, before);
-		reread();
-	} else if (import.meta.env.DEV) console.error('suggestions: building from the file and its log changed the file');
-	return true;
-}
-
 /** after a visual edit, the doc rebuilt from the file and its log when it reads differently */
 export function rebuildAfterEdit(
 	doc: PMNode,
@@ -111,6 +100,7 @@ export function rebuildAfterEdit(
 	recorded: VisualSuggestions | null
 ): void {
 	const view = editorViewStore.current;
+	if (wasMisread(now.text)) return;
 	const marks = marksAfterEdit(before, now.text, recorded);
 	if (marks && view && now.parse)
 		rebuildFromLog(view, doc, marks, { text: now.text, map: now.map, body: bodyOf(now.meta, now.text), parse: now.parse }, !!recorded);
