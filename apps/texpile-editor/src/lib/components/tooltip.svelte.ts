@@ -125,6 +125,20 @@ export function unavailableTip(node: HTMLElement, text: string | null | undefine
 	return tip(node, text, { grayed: true });
 }
 
+const noted = {};
+const NOTE_MS = 2000;
+
+/** a short note under a place, shown at once and gone after a moment: for a key that did nothing */
+export function noteAt(rect: DOMRect, win: Window, text: string): void {
+	clearTimeout(timer);
+	armed = null;
+	owner = noted;
+	shownTip.current = { text, rect, win };
+	timer = setTimeout(() => {
+		if (owner === noted) hideTip();
+	}, NOTE_MS);
+}
+
 /** the hint under the pointer on the canvas: shown after the same delay, or at once while another is warm; none closes it */
 export function hoverHint(hint: { text: string; rect: DOMRect; win: Window } | null): void {
 	if (!hint) {

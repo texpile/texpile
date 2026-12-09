@@ -1,8 +1,11 @@
-// words and blocks a suggestion took out are read-only: the caret stands before or after them, never in them
+// words and blocks a suggestion took out are read-only: the caret goes in them, an edit there is refused with a note
 import type { Node as PMNode, ResolvedPos } from 'prosemirror-model';
 import { NodeSelection, Plugin, Selection, TextSelection, type EditorState } from 'prosemirror-state';
+import type { EditorView } from 'prosemirror-view';
 import { keymap } from 'prosemirror-keymap';
 import type { Command } from 'prosemirror-state';
+import { noteAt } from '$lib/components/tooltip.svelte';
+import { m } from '$lib/paraglide/messages';
 import { inlineKind, kindAround } from './suggestKinds';
 import { suggestionOf } from '../suggestSchema';
 
@@ -91,44 +94,70 @@ export function avoidRemoved(doc: PMNode, sel: Selection, dir: number): Selectio
 	return TextSelection.create(doc, anchor, head);
 }
 
-// Backspace and Delete step over taken-out words to the next words of the file's own
-function skipRemoved(dir: -1 | 1): Command {
-	return (state, dispatch) => {
-		const sel = state.selection;
-		if (!(sel instanceof TextSelection) || !sel.empty) return false;
-		const $head = sel.$head;
-		const beside = dir < 0 ? $head.nodeBefore : $head.nodeAfter;
-		if (removedInline(beside, $head)) {
-			const run = runAround($head);
-			dispatch?.(state.tr.setSelection(TextSelection.create(state.doc, dir < 0 ? run.from : run.to)));
-			// the key goes on to delete from the new place
-			return false;
-		}
-		const atEdge = dir < 0 ? $head.parentOffset === 0 : $head.parentOffset === $head.parent.content.size;
-		if (!atEdge) return false;
-		const $out = state.doc.resolve(dir < 0 ? $head.before() : $head.after());
-		const next = dir < 0 ? $out.nodeBefore : $out.nodeAfter;
-		if (!next || kindAround(state.doc.resolve(dir < 0 ? $out.pos - 1 : $out.pos + 1)) !== 'removed') return false;
-		const found = Selection.findFrom($out, dir, true);
-		if (!found) return true;
-		dispatch?.(state.tr.setSelection(avoidRemoved(state.doc, found, dir)).scrollIntoView());
-		return true;
-	};
+/** whether everything from `from` to `to` is words or blocks a suggestion took out; at one place, whether that place is
+ *  inside them */
+function allRemoved(doc: PMNode, from: number, to: number): boolean {
+	const $from = doc.resolve(from);
+	if (from === to) return !!outermostRemoved($from) || ($from.parent.isTextblock && insideRun($from));
+	let all = true;
+	doc.nodesBetween(from, to, (node, pos) => {
+		if (!all) return false;
+		if (suggestionOf(node)?.removed) return false;
+		if (node.isInline) all = removedInline(node, doc.resolve(pos));
+		return all;
+	});
+	return all;
 }
 
-function moved(before: EditorState, after: EditorState): number {
-	return Math.sign(after.selection.head - before.selection.head);
+// Backspace just after taken-out words, or Delete just before them, would reach into them
+function reachesRemoved(state: EditorState, dir: -1 | 1): boolean {
+	const sel = state.selection;
+	if (!sel.empty) return allRemoved(state.doc, sel.from, sel.to);
+	const $head = sel.$head;
+	if (allRemoved(state.doc, $head.pos, $head.pos)) return true;
+	if (removedInline(dir < 0 ? $head.nodeBefore : $head.nodeAfter, $head)) return true;
+	if (!$head.parent.isTextblock) return false;
+	const atEdge = dir < 0 ? $head.parentOffset === 0 : $head.parentOffset === $head.parent.content.size;
+	if (!atEdge) return false;
+	const $out = state.doc.resolve(dir < 0 ? $head.before() : $head.after());
+	const next = dir < 0 ? $out.nodeBefore : $out.nodeAfter;
+	return !!next && kindAround(state.doc.resolve(dir < 0 ? $out.pos - 1 : $out.pos + 1)) === 'removed';
+}
+
+function refused(view: EditorView): true {
+	const rect = view.coordsAtPos(view.state.selection.head);
+	const win = view.dom.ownerDocument.defaultView ?? window;
+	noteAt(
+		new DOMRect(rect.left, rect.top, Math.max(1, rect.right - rect.left), rect.bottom - rect.top),
+		win,
+		m.suggest_deleted_not_editable()
+	);
+	return true;
+}
+
+function refuseInRemoved(dir: -1 | 1): Command {
+	return (state, _dispatch, view) => (view && reachesRemoved(state, dir) ? refused(view) : false);
+}
+
+function inRemoved(state: EditorState): boolean {
+	return allRemoved(state.doc, state.selection.from, state.selection.to);
 }
 
 export function suggestCaretPlugins(): Plugin[] {
 	return [
-		keymap({ Backspace: skipRemoved(-1), Delete: skipRemoved(1) }),
+		keymap({
+			Backspace: refuseInRemoved(-1),
+			Delete: refuseInRemoved(1),
+			Enter: (state, _dispatch, view) => (view && inRemoved(state) ? refused(view) : false)
+		}),
 		new Plugin({
-			appendTransaction(trs, before, after) {
-				if (!trs.some((tr) => tr.selectionSet) || after.selection.eq(before.selection)) return null;
-				const pointer = trs.some((tr) => tr.getMeta('pointer'));
-				const sel = avoidRemoved(after.doc, after.selection, pointer ? 0 : moved(before, after));
-				return sel === after.selection ? null : after.tr.setSelection(sel);
+			props: {
+				handleTextInput: (view) => (inRemoved(view.state) ? refused(view) : false),
+				handlePaste: (view) => (inRemoved(view.state) ? refused(view) : false),
+				handleDrop: (view, event) => {
+					const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
+					return !!at && allRemoved(view.state.doc, at.pos, at.pos) && refused(view);
+				}
 			}
 		})
 	];

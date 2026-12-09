@@ -3394,5 +3394,6 @@
 	"mirror_offline_overleaf": "Offline. Editing resumes when Overleaf reconnects.",
 	"mirror_offline_session": "Offline. Editing resumes when the host reconnects.",
 	"session_mirror_remote": "the host",
-	"session_mirror_error": "Something went wrong with the session: {message}"
+	"session_mirror_error": "Something went wrong with the session: {message}",
+	"suggest_deleted_not_editable": "Deleted text is not directly editable."
 }
