@@ -22,6 +22,9 @@ export const suggestionsLog = { current: null as { text: string; marks: Suggesti
 
 export const suggestionVisibility = box<{ hidden: Set<string> }>({ hidden: new Set() });
 
+/** suggestions in the preamble that the title fields above the visual editor draw */
+export const titleSuggestions = box<Set<string>>(new Set());
+
 export const suggesting = box(false);
 
 export const editMode = box<EditMode>('editing');

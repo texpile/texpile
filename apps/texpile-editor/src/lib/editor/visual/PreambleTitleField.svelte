@@ -8,6 +8,8 @@
 	import { m } from '$lib/paraglide/messages';
 	import { tip } from '$lib/components/tooltip.svelte';
 	import type { PreambleSpan } from '$lib/languages/latex/visual/core/title/preambleFields';
+	import type { TitleFieldSuggestions } from '$lib/languages/latex/visual/core/title/titleSuggestions';
+	import TitleFieldOld from './TitleFieldOld.svelte';
 
 	type Props = {
 		command: string;
@@ -15,6 +17,7 @@
 		span: PreambleSpan;
 		caret: number;
 		onEdit?: (span: PreambleSpan, command: string) => void;
+		suggested?: TitleFieldSuggestions | null;
 	};
 	const props: Props = $props();
 
@@ -65,10 +68,14 @@
 	}
 </script>
 
+{#if props.suggested?.old}
+	<TitleFieldOld command={props.suggested.old} ids={props.suggested.ids} />
+{/if}
 {#if faceDom}
 	<div
 		bind:this={field}
-		class="title-field"
+		class={['title-field', props.suggested?.added && 'title-field-added']}
+		data-suggestions={props.suggested?.ids.join(' ')}
 		role="button"
 		tabindex="0"
 		use:place={faceDom}
@@ -79,7 +86,8 @@
 {:else}
 	<div
 		bind:this={field}
-		class="title-field-source"
+		class={['title-field-source', props.suggested?.added && 'title-field-added']}
+		data-suggestions={props.suggested?.ids.join(' ')}
 		role="button"
 		tabindex="0"
 		use:tip={m.title_edit_source()}

@@ -20,6 +20,17 @@
 	cursor: pointer;
 }
 /* shown with the canvas rows, in the frame that shows the file at its caret */
-.texpile-main-editor > :is(.title-field, .title-field-source):not([data-canvas-shown] *) {
+.title-field-added {
+	background: color-mix(in srgb, var(--diff-insert-tint) 18%, transparent);
+}
+.title-field-old {
+	border-radius: var(--radius-base);
+	background: color-mix(in srgb, var(--diff-delete-tint) 16%, transparent);
+	text-decoration: line-through;
+}
+.title-field-old * {
+	text-decoration: inherit;
+}
+.texpile-main-editor > :is(.title-field, .title-field-source, .title-field-old):not([data-canvas-shown] *) {
 	visibility: hidden;
 }
