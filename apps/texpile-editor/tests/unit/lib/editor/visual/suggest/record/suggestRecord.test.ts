@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Node as PMNode } from 'prosemirror-model';
-import { EditorState, TextSelection } from 'prosemirror-state';
+import { EditorState, NodeSelection, TextSelection } from 'prosemirror-state';
 import { parseLatexFile } from '$lib/workspace/latexRoundtrip';
 import { recordTransaction } from '$lib/editor/visual/suggest/record/suggestRecord';
 
@@ -89,4 +89,23 @@ it('marks a block moved by the block handle as put in where it lands', () => {
 	const blocks: string[] = [];
 	next.doc.forEach((n) => blocks.push(`${n.attrs.suggest?.added ? '+' : n.attrs.suggest?.removed ? '-' : ''}${n.textContent}`));
 	expect(blocks).toEqual(['+Closing words.', 'First words.', 'Second words.', '-Closing words.']);
+});
+
+it('keeps the edited inline formula selected, so its field stays open for the next key', () => {
+	const doc = parseLatexFile('\\begin{document}\nAt $\\tau=1$ here.\n\\end{document}\n').doc;
+	let state = EditorState.create({ doc });
+	for (const ch of 'qr') {
+		let pos = -1;
+		state.doc.descendants((n, p) => {
+			if (pos < 0 && n.type.name === 'inline_math' && !n.marks.some((m) => m.type.name === 'suggest_removed')) pos = p;
+			return pos < 0;
+		});
+		const node = state.doc.nodeAt(pos)!;
+		const next = node.type.create(node.attrs, state.schema.text(`${node.textContent}${ch}`), node.marks);
+		const tr = state.tr.replaceWith(pos, pos + node.nodeSize, next);
+		state = state.apply(recordTransaction(state, tr.setSelection(TextSelection.create(tr.doc, pos + 1)), setup));
+		const selected = state.doc.nodeAt(state.selection.from);
+		expect(state.selection instanceof NodeSelection && selected?.textContent).toBe(next.textContent);
+	}
+	expect(kinds(state.doc, 'inline_math')).toEqual(['removed', 'added']);
 });

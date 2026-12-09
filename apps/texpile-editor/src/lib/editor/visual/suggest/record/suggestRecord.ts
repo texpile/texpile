@@ -6,7 +6,7 @@ import { NodeSelection, Selection, TextSelection, type EditorState, type Transac
 import { AddMarkStep, AttrStep, Mapping, RemoveMarkStep, ReplaceStep, type Step } from 'prosemirror-transform';
 import { isHistoryTransaction } from 'prosemirror-history';
 import type { EditMode } from '$lib/comments/suggestCompare';
-import { hasSuggestionSpecs } from '../suggestSchema';
+import { hasSuggestionSpecs, isRemoved, suggestionOf } from '../suggestSchema';
 import { docHoldsSuggestions } from '../suggestStrip';
 import { plainSlice, selfRenderedAt } from './suggestKinds';
 import { editReplace, inlineOrSiblings, suggestReplace, type RecordContext } from './suggestReplace';
@@ -79,13 +79,27 @@ function caretAfter(
 	return base.map(out.doc, out.mapping);
 }
 
-/** a formula's editor writing its node keeps the caret where it put it, inside the node */
+/** an editor writing its node keeps the caret where it put it, inside the node; an inline formula keeps its node
+ *  selected, which its editor holds */
 function formulaCaret(tr: Transaction, out: Transaction): Selection | null {
+	const inside = selfRenderedAt(tr.doc.resolve(tr.selection.head));
+	if (!inside) return null;
 	const step = tr.steps.length === 1 ? tr.steps[0] : null;
 	const first = out.steps[0];
-	if (!(step instanceof ReplaceStep) || !(first instanceof ReplaceStep) || first.from !== step.from || first.to !== step.to) return null;
-	if (!selfRenderedAt(tr.doc.resolve(tr.selection.head))) return null;
-	return tr.selection.map(out.doc, out.mapping.slice(1));
+	const inPlace = step instanceof ReplaceStep && first instanceof ReplaceStep && first.from === step.from && first.to === step.to;
+	if (inPlace && inside.node.isBlock) return tr.selection.map(out.doc, out.mapping.slice(1));
+	// the edited copy stands after the old one, struck
+	const near = out.mapping.map(tr.mapping.invert().map(inside.pos, -1), -1);
+	let found = -1;
+	out.doc.nodesBetween(near, Math.min(out.doc.content.size, near + 4 * inside.node.nodeSize + 256), (n, pos) => {
+		if (pos >= near && n.type === inside.node.type && n.content.eq(inside.node.content) && !isRemoved(n.marks) && !suggestionOf(n)?.removed)
+			found = pos;
+		return found < 0;
+	});
+	if (found < 0) return null;
+	return inside.node.type.name === 'inline_math'
+		? NodeSelection.create(out.doc, found)
+		: TextSelection.create(out.doc, found + tr.selection.head - inside.pos);
 }
 
 /** the transaction as the editor records it: unchanged in Editing when nothing is suggested */
