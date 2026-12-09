@@ -38,6 +38,7 @@
 	import { scrollbarRadius, textColour, themeColour } from './themeColour';
 	import { m } from '$lib/paraglide/messages';
 	import { resizeCover } from '$lib/resizing/resizeCover';
+	import { prepareWebGuestPreview, releaseWebGuestPreview, sendWebGuestPage } from './webGuestPreview';
 
 	type Props = {
 		/** a splitter is being dragged; hold the frame's size instead of reflowing it every frame */
@@ -117,11 +118,13 @@
 		frameUrl = null;
 		error = null;
 		const bridge = window.texpileTypst;
-		if (typeof bridge?.prepareGuestPreview !== 'function') {
+		const prepare = __WEB__ ? prepareWebGuestPreview : bridge?.prepareGuestPreview;
+		const release = __WEB__ ? releaseWebGuestPreview : bridge?.releasePreview;
+		if (typeof prepare !== 'function') {
 			error = m.typst_preview_unavailable();
 			return;
 		}
-		bridge.prepareGuestPreview(html, bg, fg, thumb, radius, isDark).then(
+		prepare(html, bg, fg, thumb, radius, isDark).then(
 			(res) => {
 				if (cancelled) return;
 				if (res?.ok && res.url) frameUrl = res.url;
@@ -133,7 +136,7 @@
 		);
 		return () => {
 			cancelled = true;
-			if (typeof bridge.releasePreview === 'function') bridge.releasePreview();
+			if (typeof release === 'function') release();
 		};
 	});
 
@@ -187,6 +190,7 @@
 		function onMessage(e: MessageEvent) {
 			const d = e.data;
 			if (!d || typeof d !== 'object') return;
+			if (__WEB__ && sendWebGuestPage(e, frame)) return;
 			if (d.channel === CHANNEL) {
 				if (frameView.take(d.type, d.value)) return;
 				if (d.type === 'status' && d.value) {
@@ -341,6 +345,7 @@
 				<iframe
 					bind:this={frame}
 					src={frameUrl}
+					sandbox={__WEB__ ? 'allow-scripts' : undefined}
 					title={m.typst_preview_label()}
 					class="h-full border-0"
 					class:pointer-events-none={frozenWidth !== null}

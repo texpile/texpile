@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- the browser guest's Typst preview frame: the host's page arrives by postMessage. Its CSP is in web/_headers -->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Typst preview</title>
+	</head>
+	<body>
+		<script>
+			addEventListener('message', function take(e) {
+				var d = e.data;
+				if (e.source !== parent || !d || d.channel !== 'texpile-preview-page' || typeof d.html !== 'string') return;
+				removeEventListener('message', take);
+				document.open();
+				document.write(d.html);
+				document.close();
+			});
+			parent.postMessage({ channel: 'texpile-preview-page' }, '*');
+		</script>
+	</body>
+</html>
