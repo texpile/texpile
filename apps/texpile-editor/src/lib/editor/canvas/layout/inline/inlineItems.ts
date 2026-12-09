@@ -211,6 +211,9 @@ export function inlineItems(pieces: readonly InlinePiece[], options: InlineItemO
 			const piece = pieces[found.piece];
 			if (piece.kind !== 'object' || held) {
 				const content = contentOf(found);
+				// two chips side by side may wrap between them: an edited chip's old and new copy run past the line otherwise
+				if (piece.kind === 'object' && index > 0 && pieces[spanOf(index - 1).piece].kind === 'object' && items.at(-1)?.kind === 'box')
+					push(WRAP_HERE, index, index);
 				if (!content) push({ kind: 'box', width: widthOfSpan(found) }, index, end);
 				else if (text.slice(index, end).includes(TAB)) addTabbed(text.slice(index, end), index, found.piece);
 				else {

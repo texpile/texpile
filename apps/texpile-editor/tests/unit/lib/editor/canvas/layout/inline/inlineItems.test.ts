@@ -18,8 +18,8 @@ function pieces(): InlinePiece[] {
 	];
 }
 
-function breaksBetween(held: boolean): string[] {
-	const built = inlineItems(pieces(), {
+function breaksBetween(held: boolean, given: InlinePiece[] = pieces()): string[] {
+	const built = inlineItems(given, {
 		measureText: (_, text) => text.length * 10,
 		widthOf: () => 30,
 		hyphenator: null,
@@ -38,6 +38,15 @@ function breaksBetween(held: boolean): string[] {
 
 it('holds an inline node to the words beside it in a held paragraph (D10)', () => {
 	expect(breaksBetween(true)).toEqual(['see', 'see wordxnext']);
+});
+
+it('lets a line end between two chips side by side in a held paragraph', () => {
+	const two: InlinePiece[] = [
+		{ kind: 'text', from: 1, to: 5, text: 'see ', run, edgeStart: 0, edgeEnd: 0 },
+		{ kind: 'object', at: 5, size: 1, element: atom, style: atomStyle, side: null },
+		{ kind: 'object', at: 6, size: 1, element: atom, style: atomStyle, side: null }
+	];
+	expect(breaksBetween(true, two)).toEqual(['see', 'see x', 'see xx']);
 });
 
 it('lets a line end on either side of an atomic inline in a greedy block', () => {
