@@ -1,0 +1,78 @@
+import { expect, it } from 'vitest';
+import type { Node as PMNode } from 'prosemirror-model';
+import { EditorState, TextSelection } from 'prosemirror-state';
+import { parseLatexFile } from '$lib/workspace/latexRoundtrip';
+import { recordTransaction } from '$lib/editor/visual/suggest/record/suggestRecord';
+
+const setup = { mode: () => 'suggesting' as const, mine: () => true, newId: () => 's1' };
+
+function deleteRange(text: string, from: string, to: string): { caret: number; start: number } {
+	const doc = parseLatexFile(`\\begin{document}\n${text}\n\\end{document}\n`).doc;
+	const at = (s: string) => {
+		let found = -1;
+		doc.descendants((n, pos) => {
+			if (found < 0 && n.isText && n.text!.includes(s)) found = pos + n.text!.indexOf(s);
+		});
+		return found;
+	};
+	const start = at(from);
+	const state = EditorState.create({ doc, selection: TextSelection.create(doc, start, at(to) + to.length) });
+	const next = state.apply(recordTransaction(state, state.tr.deleteSelection(), setup));
+	return { caret: next.selection.head, start };
+}
+
+it('puts the caret before the words a deleted range struck', () => {
+	const r = deleteRange('Natural Pile documents are continuous at the sentence level.', 'documents', 'continuous');
+	expect(r.caret).toBe(r.start);
+});
+
+it('puts the caret before a deleted range that crosses paragraphs', () => {
+	const r = deleteRange('First words here.\n\nSecond words here.', 'words here.', 'Second');
+	expect(r.caret).toBe(r.start);
+});
+
+/** writes the node at `find` whole, as a formula field or a raw editor does, with `edit` applied to its text */
+function rewrite(state: EditorState, find: (n: PMNode) => boolean, edit: (t: string) => string): EditorState {
+	let pos = -1;
+	state.doc.descendants((n, p) => {
+		if (pos < 0 && find(n) && !n.marks.some((m) => m.type.name === 'suggest_removed') && !n.attrs.suggest?.removed) pos = p;
+		return pos < 0;
+	});
+	const node = state.doc.nodeAt(pos)!;
+	const next = node.type.create(node.attrs, state.schema.text(edit(node.textContent)), node.marks);
+	return state.apply(recordTransaction(state, state.tr.replaceWith(pos, pos + node.nodeSize, next), setup));
+}
+
+function kinds(doc: PMNode, type: string): string[] {
+	const out: string[] = [];
+	doc.descendants((n) => {
+		if (n.type.name !== type) return true;
+		const mark = n.marks.find((m) => m.type.name.startsWith('suggest_'));
+		out.push(
+			n.attrs.suggest?.removed || mark?.type.name === 'suggest_removed' ? 'removed' : n.attrs.suggest?.added || mark ? 'added' : 'live'
+		);
+		return false;
+	});
+	return out;
+}
+
+it('keeps one old and one new copy of a chip or a block written whole on every keystroke', () => {
+	const doc = parseLatexFile(
+		'\\begin{document}\n\\myparagraph{Hidden States.} Words.\n\n% \\begin{figure}[t]\n% \\end{figure}\n\\end{document}\n'
+	).doc;
+	let state = EditorState.create({ doc });
+	for (const ch of 'ab') {
+		state = rewrite(
+			state,
+			(n) => n.type.name === 'inline_latex',
+			(t) => t.replace('.}', `${ch}.}`)
+		);
+		state = rewrite(
+			state,
+			(n) => n.type.name === 'raw_latex',
+			(t) => t.replace(']', `${ch}]`)
+		);
+	}
+	expect(kinds(state.doc, 'inline_latex')).toEqual(['removed', 'added']);
+	expect(kinds(state.doc, 'raw_latex')).toEqual(['removed', 'added']);
+});

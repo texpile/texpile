@@ -344,11 +344,18 @@ export function mergeVersions(
 	return tr.doc;
 }
 
-/** an inline node that holds content takes the mark on itself as well */
+/** an inline node that holds content takes the mark on itself instead, as the editor records it */
 function addMarkDeep(tr: Transform, from: number, to: number, mark: ReturnType<PMNode['type']['schema']['mark']>): void {
 	tr.addMark(from, to, mark);
+	const chips: number[] = [];
 	tr.doc.nodesBetween(from, to, (node, pos) => {
-		if (node.isInline && !node.isText && pos >= from && pos + node.nodeSize <= to) tr.addNodeMark(pos, mark);
-		return true;
+		if (!node.isInline || node.isText || pos < from || pos + node.nodeSize > to) return true;
+		chips.push(pos);
+		return false;
 	});
+	for (const pos of chips) {
+		const size = tr.doc.nodeAt(pos)!.nodeSize;
+		tr.addNodeMark(pos, mark);
+		if (size > 2) tr.removeMark(pos + 1, pos + size - 1, mark.type);
+	}
 }

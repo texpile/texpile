@@ -1,5 +1,5 @@
 // a change the words alone cannot carry: the old form stays beside the new one, taken out, and the new one is marked
-import type { Node as PMNode } from 'prosemirror-model';
+import type { Mark, Node as PMNode } from 'prosemirror-model';
 import type { Transaction } from 'prosemirror-state';
 import { AddMarkStep, AttrStep, RemoveMarkStep, type Step } from 'prosemirror-transform';
 import { addedMark, isAdded, isRemoved, removedMark, suggestionOf } from '../suggestSchema';
@@ -52,7 +52,10 @@ export function suggestAsBlocks(tr: Transaction, step: Step, id: string): boolea
 		olds.push(node);
 		return false;
 	});
-	if (olds.every((n) => suggestionOf(n)?.added) || kindAround(tr.doc.resolve(start)) === 'added') return !tr.maybeStep(step).failed;
+	if (kindAround(tr.doc.resolve(start)) === 'added') return !tr.maybeStep(step).failed;
+	// blocks a suggestion put in, written again: what replaces them is that suggestion's still
+	const ownId = olds.length && olds.every((n) => suggestionOf(n)?.added) ? suggestionOf(olds[0])!.added! : null;
+	if (ownId) return replaceAdded(tr, step, start, end, ownId);
 	// what earlier suggestions took out joins this one, unless this one takes out nothing new
 	const fresh = olds.some((n) => !suggestionOf(n)?.added && !suggestionOf(n)?.removed);
 	const copies = olds
@@ -77,6 +80,22 @@ export function suggestAsBlocks(tr: Transaction, step: Step, id: string): boolea
 		else tr.replaceWith(pos, pos + node.nodeSize, withSuggest(plain, { added: id }));
 	}
 	tr.insert(newStart, copies);
+	return true;
+}
+
+function replaceAdded(tr: Transaction, step: Step, start: number, end: number, id: string): boolean {
+	const before = tr.steps.length;
+	if (tr.maybeStep(step).failed) return false;
+	const map = tr.steps[before].getMap();
+	const from = map.map(start, -1);
+	const to = map.map(end, 1);
+	const plain: number[] = [];
+	tr.doc.nodesBetween(from, to, (node, pos) => {
+		if (pos < from || pos >= to) return true;
+		if (!suggestionOf(node)) plain.push(pos);
+		return false;
+	});
+	for (const pos of plain) tr.setNodeAttribute(pos, 'suggest', { added: id });
 	return true;
 }
 
@@ -189,17 +208,36 @@ function changedRange(tr: Transaction): { from: number; to: number } | null {
 	return from > to ? null : { from, to };
 }
 
+function markOfAllWords(chip: PMNode): Mark | null {
+	let found: Mark | null = null;
+	let all = true;
+	chip.descendants((n) => {
+		if (!n.isText) return true;
+		const m = n.marks.find((x) => x.type.name === 'suggest_added' || x.type.name === 'suggest_removed');
+		if (!m || (found && !found.eq(m))) all = false;
+		else found = m;
+		return false;
+	});
+	return all ? found : null;
+}
+
 /** a formula chip marked whole holds no marks of its own inside, as a build from the file and its log draws it */
 export function chipMarksWhole(tr: Transaction): void {
 	const range = changedRange(tr);
 	if (!range) return;
 	const schema = tr.doc.type.schema;
 	const chips: { from: number; to: number }[] = [];
+	const marked: { pos: number; mark: Mark }[] = [];
 	tr.doc.nodesBetween(Math.max(0, range.from - 1), Math.min(tr.doc.content.size, range.to + 1), (node, pos) => {
 		if (!node.isInline || node.isText) return true;
-		if (node.childCount && (isAdded(node.marks) || isRemoved(node.marks))) chips.push({ from: pos + 1, to: pos + node.nodeSize - 1 });
+		if (!node.childCount) return false;
+		// a mark put on a range reaches the words inside a chip, never the chip
+		const inner = isAdded(node.marks) || isRemoved(node.marks) ? null : markOfAllWords(node);
+		if (inner) marked.push({ pos, mark: inner });
+		if (inner || isAdded(node.marks) || isRemoved(node.marks)) chips.push({ from: pos + 1, to: pos + node.nodeSize - 1 });
 		return false;
 	});
+	for (const { pos, mark } of marked) tr.addNodeMark(pos, mark);
 	for (const c of chips) {
 		tr.removeMark(c.from, c.to, schema.marks.suggest_added);
 		tr.removeMark(c.from, c.to, schema.marks.suggest_removed);

@@ -44,7 +44,8 @@ function rebase(tr: Transaction, i: number, out: Transaction): Step | null {
 	return mapped && mapped.map(out.mapping);
 }
 
-/** where the caret goes: after what was typed, before words a Backspace struck, after ones a Delete struck */
+/** where the caret goes: after what was typed, before words a Backspace or a deleted range struck, after ones a Delete
+ *  struck */
 function caretAfter(
 	state: EditorState,
 	tr: Transaction,
@@ -60,7 +61,7 @@ function caretAfter(
 			return m;
 		}, new Mapping());
 		if (typed) return TextSelection.create(out.doc, after.map(result.insertedTo, 1));
-		const back = was.empty && was.head === step.to;
+		const back = !was.empty || was.head === step.to;
 		return TextSelection.create(out.doc, after.map(back ? result.removedFrom : result.removedTo, back ? -1 : 1));
 	}
 	// blocks taken out and put in again: the caret keeps its place in the new version's words
