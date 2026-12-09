@@ -95,7 +95,8 @@ export function suggestionsInDoc(doc: PMNode, now: WrittenVersion, was: WrittenV
 			lines.set(id, { start: $from.start(), end: $from.end() });
 		chips.set(id, { before: chipAt($from.nodeBefore), after: chipAt(doc.resolve(to).nodeAfter) });
 	}
-	let wide = new Set<string>();
+	// whole top-level blocks are read as their bytes: a formula's runs are its inside, without the delimiters
+	let wide = new Set([...extent].filter(([, e]) => topBlocksOnly(doc, e.from, e.to)).map(([id]) => id));
 	let entries = readEntries(extent, lines, chips, now, was, wide, byWords);
 	// rejecting every suggestion gives the old version back, or a suggestion is read by its blocks instead
 	for (let tries = 0; tries < extent.size; tries++) {
@@ -109,6 +110,13 @@ export function suggestionsInDoc(doc: PMNode, now: WrittenVersion, was: WrittenV
 	}
 	entries = foldStray(entries, now.text, was.text);
 	return { entries: entries.map(({ id, from, to, restore }) => ({ id, from, to, restore })), ids };
+}
+
+function topBlocksOnly(doc: PMNode, from: number, to: number): boolean {
+	if (from >= to || doc.resolve(from).depth > 0) return false;
+	let pos = from;
+	while (pos < to) pos += doc.nodeAt(pos)!.nodeSize;
+	return pos === to;
 }
 
 // the log holds no suggestion inside another: one that starts inside an earlier one joins it
