@@ -115,6 +115,11 @@ function drain(): void {
 	scheduleDrain();
 }
 
+/** the formula a placeholder stands for */
+export function staticMathSource(el: HTMLElement): string | undefined {
+	return latexOf.get(el);
+}
+
 /** typeset the placeholders in root now: DOM drawn with the canvas paper, which has to have its size when the paper shows */
 export function typesetStaticMathIn(root: HTMLElement): void {
 	for (const el of [root, ...root.querySelectorAll<HTMLElement>(`.${PLACEHOLDER_CLASS}`)])

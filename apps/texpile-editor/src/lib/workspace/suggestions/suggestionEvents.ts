@@ -1,6 +1,14 @@
 // the comment log events a comparison stands for
 import { resolveExactly } from '$lib/comments/anchorSearch';
-import { anchorEvent, deleteEvent, openEvent, resolveEvent, type CommentEvent, type CommentThread } from '$lib/comments/log';
+import {
+	anchorEvent,
+	deleteEvent,
+	openEvent,
+	resolveEvent,
+	type CommentEvent,
+	type CommentThread,
+	type SuggestionDecision
+} from '$lib/comments/log';
 import { spotRanks } from '$lib/comments/suggest';
 import type { ComparedSuggestions, PlacedSuggestion } from '$lib/comments/suggestCompare';
 import { anchorOf } from './suggestionStates';
@@ -51,4 +59,9 @@ export function movedAnchorEvents(text: string, placed: PlacedSuggestion[], thre
 		}
 	}
 	return moved;
+}
+
+/** a suggestion accepted or rejected, or opened again with none */
+export function decisionEvent(thread: string, decision: SuggestionDecision | undefined, by: string): CommentEvent {
+	return resolveEvent({ thread, resolved: !!decision, decision, by, at: new Date().toISOString() });
 }

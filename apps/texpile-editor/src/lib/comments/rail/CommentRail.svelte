@@ -24,6 +24,10 @@
 	import { cmTextExtent, measureCmAnchors, measurePmAnchors, PENDING_ANCHOR } from './railAnchors';
 	import { stackRailItems, type RailBounds, type RailItem } from './railLayout';
 	import CommentCard from './CommentCard.svelte';
+	import { liveCards } from './liveCards';
+	import { userData } from '$lib/storage/userData';
+	import { liveSuggestionWords, type LiveWords } from '$lib/editor/visual/suggest/suggestLiveWords';
+	import { docHoldsSuggestions } from '$lib/editor/visual/suggest/suggestStrip';
 	import CommentComposerCard from './CommentComposerCard.svelte';
 	import { returnToCmText, returnToPmText } from './returnToText';
 	import { backdrop, clipEdge } from './railEdge';
@@ -57,6 +61,7 @@
 	);
 	const geometry = new RailGeometry();
 	const anchors = $derived(geometry.anchors);
+	let live = $state.raw<ReadonlyMap<string, LiveWords>>(new Map());
 
 	$effect(() => {
 		const el = rail;
@@ -70,10 +75,13 @@
 				resize: view.dom,
 				scroll: scroller,
 				// with nothing to place, no layout read on every key and every scroll frame
-				measure: () =>
-					untrack(() => !pending && activeSuggestions.current.length === 0 && threads.every((t) => t.resolved))
+				measure: () => {
+					const marked = docHoldsSuggestions(view.state.doc);
+					live = marked ? liveSuggestionWords(view.state.doc) : new Map();
+					return untrack(() => !pending && !marked && activeSuggestions.current.length === 0 && threads.every((t) => t.resolved))
 						? NOTHING_PLACED
-						: measurePmAnchors(view, el, !!untrack(() => pending))
+						: measurePmAnchors(view, el, !!untrack(() => pending));
+				}
 			});
 		}
 		const view = cmView;
@@ -111,8 +119,13 @@
 	});
 
 	// a Refine result waiting on its keep or discard bar shows no card: the bar is its card until the reader types on
+	const cards = $derived(
+		mode === 'visual'
+			? liveCards(threads, live, ctl.activeFile, userData.current.commentAuthor || userData.current.collabName || '')
+			: threads
+	);
 	const placed = $derived(
-		threads
+		cards
 			.filter((t) => !t.resolved && t.id !== refinePreview.current?.id && anchors.has(t.id))
 			.sort((a, b) => anchors.get(a.id)! - anchors.get(b.id)!)
 	);

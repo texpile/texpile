@@ -19,18 +19,15 @@
 	white-space: pre-wrap;
 	cursor: pointer;
 }
-/* shown with the canvas rows, in the frame that shows the file at its caret */
-.title-field-added {
+.title-letters-added {
+	text-decoration: none;
 	background: color-mix(in srgb, var(--diff-insert-tint) 18%, transparent);
 }
-.title-field-old {
-	border-radius: var(--radius-base);
-	background: color-mix(in srgb, var(--diff-delete-tint) 16%, transparent);
+.title-letters-removed {
 	text-decoration: line-through;
+	background: color-mix(in srgb, var(--diff-delete-tint) 16%, transparent);
 }
-.title-field-old * {
-	text-decoration: inherit;
-}
-.texpile-main-editor > :is(.title-field, .title-field-source, .title-field-old):not([data-canvas-shown] *) {
+/* shown with the canvas rows, in the frame that shows the file at its caret */
+.texpile-main-editor > :is(.title-field, .title-field-source):not([data-canvas-shown] *) {
 	visibility: hidden;
 }

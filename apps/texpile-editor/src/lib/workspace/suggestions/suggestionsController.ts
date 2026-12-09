@@ -1,5 +1,5 @@
 // turning edits to the open file into suggestions, and accepting or rejecting them
-import { resolveEvent, type CommentEvent, type CommentThread, type SuggestionDecision } from '$lib/comments/log';
+import { type CommentEvent, type CommentThread, type SuggestionDecision } from '$lib/comments/log';
 import type { EditMode, PlacedSuggestion, TypingSide, WhitespaceChanges } from '$lib/comments/suggestCompare';
 import { isOpenSuggestion } from '$lib/comments/suggest';
 import { carryGestures, carryGesturesThrough, type TextSpan } from '$lib/comments/editGestures';
@@ -16,7 +16,7 @@ import {
 } from '$lib/comments/activeSuggestions.svelte';
 import type { CommentStore } from '$lib/comments/store.svelte';
 import { takeHistoryStep } from '$lib/comments/decisionHistory';
-import { changeEvents, movedAnchorEvents } from './suggestionEvents';
+import { changeEvents, decisionEvent, movedAnchorEvents } from './suggestionEvents';
 import { suggestionsAfter, type ComparedChange } from './comparedChange';
 import { readsAsCommitted } from '../scm/gitCommitted';
 import { outsideEdit } from './outsideEdit';
@@ -30,7 +30,7 @@ const VISUAL_IDLE_MS = 400; // the visual document is read for its suggestions w
 
 export type SourceEdit = { from: number; to: number; insert: string };
 
-type Deps = {
+export type SuggestionsDeps = {
 	store: CommentStore;
 	activeFile: () => string | null;
 	activeText: () => string;
@@ -38,6 +38,8 @@ type Deps = {
 	author: () => Promise<string>;
 	commit: (...events: CommentEvent[]) => Promise<void>;
 	applyEdit: (edit: SourceEdit) => Promise<boolean>;
+	/** an Accept (`reject` null) or a Reject made in the open editor's document; false when it does not draw the suggestion */
+	decideInEditor?: (id: string, reject: SourceEdit | null) => boolean;
 	saveNow: () => void;
 	compares: () => boolean;
 	rewraps: () => boolean;
@@ -71,7 +73,7 @@ export class SuggestionsController {
 	private acceptSeq = 0;
 	private returns = new SuggestionReturns();
 
-	constructor(private readonly deps: Deps) {}
+	constructor(private readonly deps: SuggestionsDeps) {}
 
 	place(file: string, text: string): Set<string> {
 		const known = this.states.get(file);
@@ -270,6 +272,8 @@ export class SuggestionsController {
 		if (!isOpenSuggestion(t) || this.deps.store.locked || viewing.current) return;
 		await this.settle();
 		const at = this.states.get(t.file)?.placed.find((s) => s.id === t.id);
+		// the editor drops the old words before the thread closes, so nothing is redrawn
+		if (t.file === this.deps.activeFile()) this.deps.decideInEditor?.(t.id, null);
 		await this.deps.commit(...(await this.anchorNow(t.file, t.id)), await this.decision(t, 'accepted', by));
 		this.drop(t.file, t.id);
 		if (t.file !== this.deps.activeFile()) return;
@@ -301,7 +305,8 @@ export class SuggestionsController {
 		const decided = await this.decision(t, 'rejected', by);
 		// in a session's log before the words come back, so nobody takes them for a new change
 		const recorded = this.deps.commit(decided);
-		if (!(await this.deps.applyEdit({ from: s.from, to: s.to, insert: s.restore }))) {
+		const edit = { from: s.from, to: s.to, insert: s.restore };
+		if (!(this.deps.decideInEditor?.(t.id, edit) || (await this.deps.applyEdit(edit)))) {
 			await recorded;
 			await this.deps.commit(await this.decision(t, undefined));
 			return false;
@@ -447,13 +452,7 @@ export class SuggestionsController {
 	}
 
 	private async decision(t: CommentThread, decision: SuggestionDecision | undefined, by?: string): Promise<CommentEvent> {
-		return resolveEvent({
-			thread: t.id,
-			resolved: !!decision,
-			decision,
-			by: by ?? (await this.deps.author()),
-			at: new Date().toISOString()
-		});
+		return decisionEvent(t.id, decision, by ?? (await this.deps.author()));
 	}
 
 	private drop(file: string, id: string): void {

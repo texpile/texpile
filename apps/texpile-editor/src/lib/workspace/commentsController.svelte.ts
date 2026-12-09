@@ -26,13 +26,13 @@ import type { CommentRange } from '$lib/editor/visual/extensions/comments';
 import { canChangeMessage, isSuggestion, touchesSuggestions } from '$lib/comments/suggest';
 import { activeSuggestions, suggestionVisibility, titleSuggestions, viewing } from '$lib/comments/activeSuggestions.svelte';
 import type { EditMode } from '$lib/comments/suggestCompare';
-import { SuggestionsController, type SourceEdit } from './suggestions/suggestionsController';
+import { SuggestionsController, type SourceEdit, type SuggestionsDeps } from './suggestions/suggestionsController';
 import type { RemoteEdit } from './suggestions/suggestionStates';
 import { driftedAnchors, placeThreads, withAnchors } from './threadPlacement';
 import { ghostThreads, placementBadges } from './threadBadges';
 import { PlacementVerdicts } from './placementVerdicts';
 
-type Deps = {
+type Deps = Partial<Pick<SuggestionsDeps, 'decideInEditor'>> & {
 	/** absolute workspace root, or null before a folder is open */
 	root: () => string | null;
 	/** the Preferences name; blank falls back to git */
@@ -134,6 +134,7 @@ export class CommentsController {
 			author: () => this.author(),
 			commit: (...events) => this.commit(...events),
 			applyEdit: (edit) => deps.applyEdit?.(edit) ?? Promise.resolve(false),
+			decideInEditor: deps.decideInEditor,
 			markDecision: (seq) => deps.markDecision?.(seq),
 			saveNow: () => deps.saveNow?.(),
 			compares: () => deps.compares?.() ?? true,
@@ -593,7 +594,6 @@ export class CommentsController {
 
 	/** who signs an event: a caller's own name (an MCP client), else this workspace's author */
 	author(by?: string): Promise<string> {
-		const own = by?.trim();
-		return own ? Promise.resolve(own) : resolveAuthor(this.deps.root(), this.deps.preferredAuthor());
+		return by?.trim() ? Promise.resolve(by.trim()) : resolveAuthor(this.deps.root(), this.deps.preferredAuthor());
 	}
 }

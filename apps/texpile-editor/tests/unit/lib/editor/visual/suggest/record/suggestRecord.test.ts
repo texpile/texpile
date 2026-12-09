@@ -109,3 +109,16 @@ it('keeps the edited inline formula selected, so its field stays open for the ne
 	}
 	expect(kinds(state.doc, 'inline_math')).toEqual(['removed', 'added']);
 });
+
+it('marks a citation whose settings changed as the chip alone, its paragraph untouched', () => {
+	const doc = parseLatexFile('\\begin{document}\nWords before \\citep{a,b} and after.\n\\end{document}\n').doc;
+	let pos = -1;
+	doc.descendants((n, p) => {
+		if (n.type.name === 'citation') pos = p;
+	});
+	const state = EditorState.create({ doc });
+	const node = doc.nodeAt(pos)!;
+	const next = state.apply(recordTransaction(state, state.tr.setNodeMarkup(pos, null, { ...node.attrs, postnote: '1' }), setup));
+	expect(kinds(next.doc, 'citation')).toEqual(['removed', 'added']);
+	expect(kinds(next.doc, 'paragraph')).toEqual(['live']);
+});

@@ -3,7 +3,7 @@
 import type { Node as PMNode } from 'prosemirror-model';
 import { caretAt, caretPlace } from '../suggestCaretPlace';
 import { NodeSelection, Selection, TextSelection, type EditorState, type Transaction } from 'prosemirror-state';
-import { AddMarkStep, AttrStep, Mapping, RemoveMarkStep, ReplaceStep, type Step } from 'prosemirror-transform';
+import { AddMarkStep, AttrStep, Mapping, RemoveMarkStep, ReplaceAroundStep, ReplaceStep, type Step } from 'prosemirror-transform';
 import { isHistoryTransaction } from 'prosemirror-history';
 import type { EditMode } from '$lib/comments/suggestCompare';
 import { hasSuggestionSpecs, isRemoved, suggestionOf } from '../suggestSchema';
@@ -102,6 +102,13 @@ function formulaCaret(tr: Transaction, out: Transaction): Selection | null {
 		: TextSelection.create(out.doc, found + tr.selection.head - inside.pos);
 }
 
+// a chip's settings written by its popup (setNodeMarkup): the chip changes, its paragraph stays
+function rewritesInlineNode(doc: PMNode, step: Step): boolean {
+	if (!(step instanceof ReplaceAroundStep) || step.slice.content.childCount !== 1) return false;
+	const node = doc.nodeAt(step.from);
+	return !!node?.isInline && step.to === step.from + node.nodeSize && step.slice.content.firstChild!.isInline;
+}
+
 /** the transaction as the editor records it: unchanged in Editing when nothing is suggested */
 export function recordTransaction(state: EditorState, tr: Transaction, setup: RecordSetup): Transaction {
 	if (untouched(tr) || !hasSuggestionSpecs(state.schema)) return tr;
@@ -145,6 +152,7 @@ export function recordTransaction(state: EditorState, tr: Transaction, setup: Re
 		if (mode === 'editing') out.maybeStep(step);
 		else if (step instanceof AttrStep) suggestAttr(out, step, setup.newId());
 		else if (step instanceof AddMarkStep || step instanceof RemoveMarkStep) suggestFormat(out, step, setup.newId());
+		else if (rewritesInlineNode(out.doc, step)) suggestInside(out, step, (step as ReplaceAroundStep).from, setup.newId());
 		else suggestAsBlocks(out, step, setup.newId());
 	});
 	if (mode === 'suggesting') {

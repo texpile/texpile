@@ -11,7 +11,7 @@ export function rememberOldVersion(parse: ParseOrigins, old: ParseOrigins | null
 	else oldParses.delete(parse);
 }
 import type { Segment, SourceMap } from '../sourceSpans';
-import { ADDED, REMOVED, suggestionOf } from './suggestSchema';
+import { ADDED, REMOVED, suggestionMarkOf, suggestionOf, type BlockSuggestion } from './suggestSchema';
 
 export type SuggestionVersion = 'new' | 'old';
 
@@ -54,16 +54,29 @@ function nextTextblockStart(doc: PMNode, from: number): number | null {
 	return found;
 }
 
-function allGone(block: PMNode, gone: string): boolean {
+function allGone(block: PMNode, gone: string, only?: string): boolean {
 	let all = true;
 	block.forEach((c) => {
-		if (!c.marks.some((m) => m.type.name === gone)) all = false;
+		if (!c.marks.some((m) => m.type.name === gone && (!only || m.attrs.id === only))) all = false;
 	});
 	return all;
 }
 
-/** what goes from one version: the other's words and blocks, and the breaks it does not have */
-function cutsOf(doc: PMNode, version: SuggestionVersion): { cuts: Cut[]; joins: number[]; flagged: number[]; spans: Cut[] } {
+/** a block's suggestion, or only the part of it that is `only`'s */
+function ownSuggestion(node: PMNode, only?: string): BlockSuggestion | null {
+	const s = suggestionOf(node);
+	if (!s || !only) return s;
+	const own = Object.fromEntries(Object.entries(s).filter(([k, v]) => k !== 'was' && v === only));
+	return Object.keys(own).length ? own : null;
+}
+
+/** what goes from one version: the other's words and blocks, and the breaks it does not have; with `only`, of that
+ *  suggestion alone */
+export function cutsOf(
+	doc: PMNode,
+	version: SuggestionVersion,
+	only?: string
+): { cuts: Cut[]; joins: number[]; flagged: number[]; spans: Cut[] } {
 	const gone = version === 'new' ? REMOVED : ADDED;
 	const cuts: Cut[] = [];
 	const joins: number[] = [];
@@ -73,7 +86,7 @@ function cutsOf(doc: PMNode, version: SuggestionVersion): { cuts: Cut[]; joins: 
 		if (!holdsSuggestions(block)) return;
 		spans.push({ from: offset, to: offset + block.nodeSize });
 		doc.nodesBetween(offset, offset + block.nodeSize, (node, pos) => {
-			const s = suggestionOf(node);
+			const s = ownSuggestion(node, only);
 			if (s) flagged.push(pos);
 			if (s && (version === 'new' ? s.removed : s.added)) {
 				cuts.push({ from: pos, to: pos + node.nodeSize });
@@ -84,7 +97,7 @@ function cutsOf(doc: PMNode, version: SuggestionVersion): { cuts: Cut[]; joins: 
 			if (
 				node.isTextblock &&
 				node.childCount &&
-				allGone(node, gone) &&
+				allGone(node, gone, only) &&
 				doc.resolve(pos).parent.childCount > 1 &&
 				!(s && (version === 'new' ? s.joined : s.split))
 			) {
@@ -92,7 +105,8 @@ function cutsOf(doc: PMNode, version: SuggestionVersion): { cuts: Cut[]; joins: 
 				return false;
 			}
 			// a chip whose words are all the other version's is the other version's whole
-			if (node.isInline && (node.marks.some((m) => m.type.name === gone) || (!node.isText && node.childCount > 0 && allGone(node, gone)))) {
+			const goneMark = node.marks.some((m) => m.type.name === gone && (!only || m.attrs.id === only));
+			if (node.isInline && (goneMark || (!node.isText && node.childCount > 0 && allGone(node, gone, only)))) {
 				const last = cuts[cuts.length - 1];
 				if (last && last.to === pos) last.to = pos + node.nodeSize;
 				else cuts.push({ from: pos, to: pos + node.nodeSize });
@@ -112,11 +126,11 @@ function stripBlock(block: PMNode, version: SuggestionVersion): StrippedBlock {
 	let known = blockVersions[version].get(block);
 	if (known) return known;
 	const one = block.type.schema.topNodeType.create(null, block);
-	const { cuts, joins, flagged, spans } = cutsOf(one, version);
-	const tr = stripCuts(one, version, cuts, [], flagged, spans);
+	const found = cutsOf(one, version);
+	const tr = stripCuts(one, version, { ...found, joins: [] });
 	const nodes: PMNode[] = [];
 	tr.doc.forEach((n) => nodes.push(n));
-	known = { nodes, maps: tr.mapping.maps as StepMap[], joins: joins.length > 0 };
+	known = { nodes, maps: tr.mapping.maps as StepMap[], joins: found.joins.length > 0 };
 	blockVersions[version].set(block, known);
 	return known;
 }
@@ -177,31 +191,37 @@ export function stripSuggestions(doc: PMNode, version: SuggestionVersion = 'new'
 }
 
 function stripWhole(doc: PMNode, version: SuggestionVersion): StrippedDoc {
-	const { cuts, joins, flagged, spans } = cutsOf(doc, version);
-	if (spans.length === 0) return { doc, mapping: null };
-	const tr = stripCuts(doc, version, cuts, joins, flagged, spans);
+	const found = cutsOf(doc, version);
+	if (found.spans.length === 0) return { doc, mapping: null };
+	const tr = stripCuts(doc, version, found);
 	const parse = parseOf(doc);
 	const own = parse && version === 'old' ? (oldParses.get(parse) ?? parse) : parse;
 	if (own) adoptParse(tr.doc, own);
 	return { doc: tr.doc, mapping: tr.mapping };
 }
 
-function stripCuts(doc: PMNode, version: SuggestionVersion, cuts: Cut[], joins: number[], flagged: number[], spans: Cut[]): Transform {
+export function stripCuts(
+	doc: PMNode,
+	version: SuggestionVersion,
+	{ cuts, joins, flagged, spans }: ReturnType<typeof cutsOf>,
+	only?: string
+): Transform {
 	const schema = doc.type.schema;
 	const tr = new Transform(doc);
 	for (const pos of flagged) {
-		const was = version === 'old' ? suggestionOf(doc.nodeAt(pos)!)?.was : undefined;
+		const s = suggestionOf(doc.nodeAt(pos)!);
+		const was = version === 'old' && !only ? s?.was : undefined;
 		// attribute steps one by one: a markup step would make the mapping back a full inversion
 		for (const [name, value] of Object.entries(was ?? {})) tr.setNodeAttribute(pos, name, value);
-		tr.setNodeAttribute(pos, 'suggest', null);
+		const rest = only && s ? Object.fromEntries(Object.entries(s).filter(([, v]) => v !== only)) : {};
+		tr.setNodeAttribute(pos, 'suggest', Object.keys(rest).length ? rest : null);
 	}
 	for (const s of spans) {
-		tr.removeMark(s.from, s.to, schema.marks[ADDED]);
-		tr.removeMark(s.from, s.to, schema.marks[REMOVED]);
+		for (const type of [schema.marks[ADDED], schema.marks[REMOVED]]) tr.removeMark(s.from, s.to, only ? type.create({ id: only }) : type);
 		// removeMark leaves the mark on an inline node that holds content (a ref chip read whole)
 		tr.doc.nodesBetween(s.from, s.to, (node, pos) => {
 			if (node.isText || !node.isInline) return true;
-			for (const m of node.marks) if (m.type.name === ADDED || m.type.name === REMOVED) tr.removeNodeMark(pos, m);
+			for (const m of node.marks) if (suggestionMarkOf([m]) && (!only || m.attrs.id === only)) tr.removeNodeMark(pos, m);
 			return true;
 		});
 	}

@@ -24,6 +24,9 @@ import type { ViewModeSwitch } from '$lib/workspace/viewModeSwitch.svelte';
 import type { ParsedLatexFile } from '$lib/workspace/latexRoundtrip';
 import type { SourceEdit } from '$lib/workspace/suggestions/suggestionsController';
 import { editOpenFile } from '$lib/workspace/edits/openEditorEdit';
+import { decideInDoc } from '$lib/editor/visual/suggest/suggestDecide';
+import { noteDecidedDoc } from '$lib/editor/visual/suggest/suggestRebuild';
+import { KEEP_AS_IS } from '$lib/editor/visual/suggest/record/suggestRecord';
 import { onDecisionStep } from '$lib/comments/decisionHistory';
 import { markDecision } from '$lib/buffers/fileUndo';
 import { editMode, recordsHere, suggesting } from '$lib/comments/activeSuggestions.svelte';
@@ -93,6 +96,7 @@ export class WorkspaceComments {
 			compares: () => !d.guest() && !mirrorStatus.kind,
 			rewraps: () => d.modes.mode === 'visual' && hasVisualMode(d.kind()),
 			applyEdit: (edit) => this.applyEdit(edit),
+			decideInEditor: (id, reject) => this.decideInEditor(id, reject),
 			markDecision: (seq) => this.markDecision(seq),
 			saveNow: () => d.flushSave()
 		});
@@ -215,6 +219,20 @@ export class WorkspaceComments {
 		const next = before.slice(0, edit.from) + edit.insert + before.slice(edit.to);
 		const d = { doc: this.d.doc, mode: () => this.d.modes.mode, kind: this.d.kind, parseVisual: this.d.parseVisual };
 		return editOpenFile(d, before, next, edit);
+	}
+
+	private decideInEditor(id: string, reject: SourceEdit | null): boolean {
+		const v = editorViewStore.current;
+		if (this.d.modes.mode !== 'visual' || !hasVisualMode(this.d.kind()) || !v) return false;
+		const tr = decideInDoc(v.state, id, !reject);
+		if (!tr) return false;
+		const before = this.activeText();
+		const want = reject ? before.slice(0, reject.from) + reject.insert + before.slice(reject.to) : before;
+		// the file takes the old words byte for byte: where the editor would write other bytes, the text edit goes instead
+		if (this.d.doc.textOf(v.state.apply(tr).doc) !== want) return false;
+		v.dispatch(tr.setMeta(KEEP_AS_IS, true));
+		noteDecidedDoc(v.state.doc);
+		return true;
 	}
 
 	/** comments and suggestions carried through a change to a file that is not open (a replace across files);

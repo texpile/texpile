@@ -9,7 +9,7 @@
 	import { tip } from '$lib/components/tooltip.svelte';
 	import type { PreambleSpan } from '$lib/languages/latex/visual/core/title/preambleFields';
 	import type { TitleFieldSuggestions } from '$lib/languages/latex/visual/core/title/titleSuggestions';
-	import TitleFieldOld from './TitleFieldOld.svelte';
+	import { markTitleChanges } from '$lib/editor/visual/titleLetterChanges';
 
 	type Props = {
 		command: string;
@@ -27,9 +27,15 @@
 	$effect(() => {
 		const drawn = latexFace(props.command, true);
 		const dom = drawn && domOf(drawn);
+		const old = props.suggested && dom ? latexFace(props.suggested.old, true) : null;
+		const oldDom = old && domOf(old);
+		if (dom && oldDom) markTitleChanges(dom, oldDom);
 		if (dom) typesetStaticMathIn(dom);
 		faceDom = dom;
-		return () => drawn?.destroy?.();
+		return () => {
+			drawn?.destroy?.();
+			old?.destroy?.();
+		};
 	});
 
 	function place(node: HTMLElement, dom: HTMLElement) {
@@ -68,13 +74,10 @@
 	}
 </script>
 
-{#if props.suggested?.old}
-	<TitleFieldOld command={props.suggested.old} ids={props.suggested.ids} />
-{/if}
 {#if faceDom}
 	<div
 		bind:this={field}
-		class={['title-field', props.suggested?.added && 'title-field-added']}
+		class="title-field"
 		data-suggestions={props.suggested?.ids.join(' ')}
 		role="button"
 		tabindex="0"
@@ -86,7 +89,7 @@
 {:else}
 	<div
 		bind:this={field}
-		class={['title-field-source', props.suggested?.added && 'title-field-added']}
+		class="title-field-source"
 		data-suggestions={props.suggested?.ids.join(' ')}
 		role="button"
 		tabindex="0"

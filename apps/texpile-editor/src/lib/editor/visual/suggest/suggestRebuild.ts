@@ -56,10 +56,24 @@ export function noteKnownDoc(doc: PMNode, text: string, marks: SuggestionMark[])
 
 let lastHidden = new Set<string>();
 
+// documents an Accept or a Reject made in the editor: they write the file and the log that follow, as typing does
+const decidedDocs = new WeakSet<PMNode>();
+
+export function noteDecidedDoc(doc: PMNode): void {
+	decidedDocs.add(doc);
+}
+
+function knownOrDecided(doc: PMNode, text: string, marks: SuggestionMark[]): boolean {
+	if (knownAs(doc, text, marks)) return true;
+	if (!decidedDocs.has(doc)) return false;
+	noteKnown(doc, text, marks, false);
+	return true;
+}
+
 /** builds the blocks that hold suggestions from the file and its log; the ids it could not draw */
 export function rebuildNow(view: EditorView, marks: SuggestionMark[], source: SuggestionSource): Set<string> {
 	// the editor's own edit is never built again, as in Editing: the file and log were written from it
-	if (knownAs(view.state.doc, source.text, marks)) return lastHidden;
+	if (knownOrDecided(view.state.doc, source.text, marks)) return lastHidden;
 	return showBuilt(view, buildSuggestions(view.state.doc, marks, source), marks, source);
 }
 
@@ -125,7 +139,7 @@ const OFF_THREAD_FROM = 40_000;
 export async function rebuildParsedFirst(view: EditorView, marks: SuggestionMark[], source: SuggestionSource): Promise<Set<string> | null> {
 	const doc = view.state.doc;
 	const many = source.parse.many;
-	if (!many || knownAs(doc, source.text, marks)) return rebuildNow(view, marks, source);
+	if (!many || knownOrDecided(doc, source.text, marks)) return rebuildNow(view, marks, source);
 	const texts = textsToParse(doc, marks, source);
 	if (texts.reduce((n, t) => n + t.length, 0) < OFF_THREAD_FROM) return rebuildNow(view, marks, source);
 	const parsed = await many(texts);
