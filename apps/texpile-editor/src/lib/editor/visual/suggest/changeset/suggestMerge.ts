@@ -137,7 +137,7 @@ export function topBlockTexts(doc: PMNode, map: SourceMap, text: string): (strin
 }
 
 function stamp(stamps: Stamp[], was: PMNode, now: PMNode, at: number): void {
-	const { suggest: _, ...attrs } = was.attrs;
+	const { suggest: _, ...attrs }: Record<string, unknown> = was.attrs;
 	// a region's parse starts at its first block and cannot know that block's gap
 	if (attrs.typGap === null) delete attrs.typGap;
 	if (!now.hasMarkup(now.type, { ...now.attrs, ...attrs }) && !stamps.some((s) => s.at === at)) stamps.push({ at, was: attrs });
