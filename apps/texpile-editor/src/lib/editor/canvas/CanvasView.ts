@@ -39,6 +39,7 @@ import { createOverlayAnchors } from './overlays/overlayAnchors';
 import { paneOrder, probeEnabled, registerProbeView } from './probe/canvasProbe';
 import { createProbeView } from './probe/probeQueries';
 import { createCanvasExtras } from './view/canvasExtras';
+import { caretBeforeLineChip } from './caret/lineChips';
 import { contractView } from './view/devContract';
 import { DispatchCycle, selectedPos, type ViewFields } from './view/dispatchCycle';
 import { dispatchOwnEvent, DomEventListeners } from './view/domEvents';
@@ -167,7 +168,7 @@ export class CanvasView implements VisualView {
 			anchors: () => (this.anchorsOf ??= createOverlayAnchors(this.exposed, this.cycle.tracked)),
 			probe: () => this.probeOf,
 			focusPlace: () => this.focusModel.place,
-			head: (): CaretPlace => ({ pos: this.fields.state.selection.head, affinity: this.fields.affinity }),
+			head: (): CaretPlace => caretBeforeLineChip(this.exposed, { pos: this.fields.state.selection.head, affinity: this.fields.affinity }),
 			scroller: () => (this.scrollerOf ??= this.surface.scroller()),
 			onSelection: (listener) => this.signal.listen(listener),
 			layoutListeners: this.layoutListeners,

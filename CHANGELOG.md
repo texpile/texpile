@@ -28,6 +28,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: a table removed at the end of the document drawn inside the block above it in Suggesting (by @louisqli)
 - fix: removed headings and tables in Suggesting missing their numbers and rules (by @louisqli)
 - fix: the comment button in source mode hidden under the format bar (by @louisqli)
+- fix: caret drawn on the next line when typing before a chip on a line of its own (by @louisqli)
+- fix: edits to the title in Suggesting shown nowhere in the visual editor (by @louisqli)
 - fix: comment marker in source mode running down the whole of a wrapped line (by @louisqli)
 - fix: undo in source mode leaving the caret in the wrong place (by @louisqli)
 - fix: Backspace beside deleted text in Suggesting removing the words beyond it (by @louisqli)
