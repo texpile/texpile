@@ -11,6 +11,7 @@ import { redoVisual, undoVisual } from '$lib/editor/visual/visualUndo';
 import type { DrawnChipKind } from '../chipKind';
 import { chipDrawingOf, drawnChipOf } from '../chipShows';
 import { dismissChipPanel, openChipPanel, type ChipPanelClose } from './chipPanel.svelte';
+import { editedCopyAt } from '$lib/editor/visual/suggest/suggestCopies';
 
 export type ChipKindOf = (view: VisualView, block: boolean) => DrawnChipKind;
 
@@ -23,9 +24,9 @@ export function offerChipPanels(view: VisualView, kindOf: ChipKindOf): void {
 }
 
 // the chip's drawn element, which a new face for an edited source replaces
-function chipPlace(view: VisualView, pos: number): GearPlace | null {
+function chipPlace(view: VisualView, posNow: () => number): GearPlace | null {
 	function boxOf(): DOMRect | null {
-		return (view.nodeDOM(pos) as ViewElementRef | null)?.getBoundingClientRect() ?? null;
+		return (view.nodeDOM(posNow()) as ViewElementRef | null)?.getBoundingClientRect() ?? null;
 	}
 	const first = boxOf();
 	if (!first) return null;
@@ -35,11 +36,12 @@ function chipPlace(view: VisualView, pos: number): GearPlace | null {
 	};
 }
 
-export function openDrawnChipPanel(view: VisualView, pos: number): void {
+export function openDrawnChipPanel(view: VisualView, at: number): void {
+	let pos = at;
 	const node = view.state.doc.nodeAt(pos);
 	const kind = node && drawnChipOf(node) ? kinds.get(view)?.(view, node.isBlock) : null;
 	if (!node || !kind || (openFor?.view === view && openFor.pos === pos)) return;
-	const place = chipPlace(view, pos);
+	const place = chipPlace(view, () => pos);
 	if (!place) return;
 	const opened = node.textContent;
 	const placed = placedHost(view, place);
@@ -65,6 +67,12 @@ export function openDrawnChipPanel(view: VisualView, pos: number): void {
 		if (next) tr.replaceWith(pos + 1, pos + now.nodeSize - 1, view.state.schema.text(next));
 		else tr.delete(pos + 1, pos + now.nodeSize - 1);
 		view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, pos)));
+		// in Suggesting the chip's old copy stays at its place, and the panel follows the edited one
+		const edited = editedCopyAt(view.state.doc, pos);
+		if (edited === pos) return;
+		pos = edited;
+		if (openFor?.view === view) openFor.pos = pos;
+		view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)));
 	}
 	// a source ending in a command name gets {}, so the letter after an inline chip cannot join the name
 	function separated(text: string): string {
