@@ -1,13 +1,13 @@
 // the editor's document from the file and its suggestions: the old and new versions of the blocks they touch parsed,
 // and the changeset between them drawn in one document
-import { Mark, type Node as PMNode } from 'prosemirror-model';
+import { Mark, type Node as PMNode, type Schema } from 'prosemirror-model';
 import type { SuggestionMark } from '$lib/comments/activeSuggestions.svelte';
 import type { RegionParse, RegionParser, SourceMap } from '../sourceSpans';
 import { stripSuggestions } from './suggestStrip';
 import { rememberParseMap, type ParseOrigins } from '../parseOrigins';
 import { newVersion, oldVersion, type RegionNow, type RegionOld } from './suggestOldVersion';
 import { attrsEqualExceptStamps, blockEq } from '../blockPatch';
-import { changeOwner, type OwnedSpan } from './changeset/suggestOwner';
+import { changeOwner, clipToSpans, type OwnedSpan } from './changeset/suggestOwner';
 import { mergeVersions, topBlockTexts } from './changeset/suggestMerge';
 import { childrenOf, emptyLine, regionsOf, srcRange, type Child, type Region } from './suggestRegions';
 
@@ -176,7 +176,8 @@ function regionNodes(
 	hidden: Set<string>
 ): { nodes: PMNode[]; old?: RegionOld; now?: RegionNow } {
 	const current = kids.slice(region.first, region.last + 1).map((k) => k.node);
-	const own = topNodes(stripSuggestions(kidsDoc(current)).doc);
+	const schema = current[0].type.schema;
+	const own = topNodes(stripSuggestions(kidsDoc(schema, current)).doc);
 	const texts = regionTexts(kids, region, source, hidden);
 	if (!texts) return { nodes: own };
 	const { range, marks, now, old, spans } = texts;
@@ -190,7 +191,10 @@ function regionNodes(
 	const before = topNodes(was.doc);
 	const regionOld = { parse: rememberParseMap(was.doc, was.map, { text: old, from: 0, to: old.length }), from: range.from };
 	const sources = { old: topBlockTexts(was.doc, was.map, old), new: topBlockTexts(fresh.doc, fresh.map, now) };
-	const shown = mergeVersions(kidsDoc(writtenOf(before)), kidsDoc(writtenOf(plain)), changeOwner(spans, fresh.map, was.map), sources);
+	const oldDoc = kidsDoc(schema, writtenOf(before));
+	const newDoc = kidsDoc(schema, writtenOf(plain));
+	const clip = clipToSpans(spans, fresh.map, was.map, oldDoc, newDoc);
+	const shown = mergeVersions(oldDoc, newDoc, changeOwner(spans, fresh.map, was.map), sources, clip);
 	if (
 		sameWordsAll(writtenOf(topNodes(stripSuggestions(shown, 'new').doc)), writtenOf(plain)) &&
 		sameWordsAll(writtenOf(topNodes(stripSuggestions(shown, 'old').doc)), writtenOf(before))
@@ -222,8 +226,8 @@ export function textsToParse(doc: PMNode, marks: SuggestionMark[], source: Sugge
 	return out;
 }
 
-function kidsDoc(nodes: PMNode[]): PMNode {
-	return nodes[0].type.schema.topNodeType.create(null, nodes);
+function kidsDoc(schema: Schema, nodes: PMNode[]): PMNode {
+	return schema.topNodeType.create(null, nodes);
 }
 
 /** where the editor's document differs from the one the file and its suggestions make, and with what */

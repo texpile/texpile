@@ -243,10 +243,16 @@ export type ChangeOwner = (change: DiffRange) => string;
 let counter = 0;
 
 /** the new doc with the old version's words and blocks beside it: old flagged removed, new flagged added */
-export function mergeVersions(oldDoc: PMNode, newDoc: PMNode, ownerOf: ChangeOwner = () => `s${counter++}`, texts?: BlockTexts): PMNode {
+export function mergeVersions(
+	oldDoc: PMNode,
+	newDoc: PMNode,
+	ownerOf: ChangeOwner = () => `s${counter++}`,
+	texts?: BlockTexts,
+	clip: (c: DiffRange) => DiffRange = (c) => c
+): PMNode {
 	const stamps: Stamp[] = [];
 	const found = versionChanges(oldDoc, newDoc, stamps, texts);
-	const changes = found.changes.map((c) => widenToSelfRendered(c, oldDoc, newDoc));
+	const changes = found.changes.map((c) => widenToSelfRendered(clip(c), oldDoc, newDoc));
 	const placed = changes.map((c) => placeChange(c, oldDoc, newDoc, stamps));
 	const blocks = joinRuns([...placed.filter(isBlockRun), ...found.whole]);
 	const words = placed
