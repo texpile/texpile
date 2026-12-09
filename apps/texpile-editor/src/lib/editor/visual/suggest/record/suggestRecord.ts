@@ -2,7 +2,7 @@
 // either mode the words a suggestion took out stay where they are
 import type { Node as PMNode } from 'prosemirror-model';
 import { caretAt, caretPlace } from '../suggestCaretPlace';
-import { Selection, TextSelection, type EditorState, type Transaction } from 'prosemirror-state';
+import { NodeSelection, Selection, TextSelection, type EditorState, type Transaction } from 'prosemirror-state';
 import { AddMarkStep, AttrStep, Mapping, RemoveMarkStep, ReplaceStep, type Step } from 'prosemirror-transform';
 import { isHistoryTransaction } from 'prosemirror-history';
 import type { EditMode } from '$lib/comments/suggestCompare';
@@ -69,6 +69,11 @@ function caretAfter(
 		const place = caretPlace(tr.doc, 0, tr.doc.content.size, tr.selection.head);
 		const at = place ? caretAt(out.doc, 0, out.doc.content.size, place) : -1;
 		if (at >= 0) return TextSelection.create(out.doc, at);
+	}
+	// a block selected where it was put in, as a drop by the block handle leaves it
+	if (tr.selection instanceof NodeSelection) {
+		const at = out.mapping.map(tr.mapping.invert().map(tr.selection.from, -1), -1);
+		if (out.doc.nodeAt(at)?.type === tr.selection.node.type) return NodeSelection.create(out.doc, at);
 	}
 	const base = tr.selection.map(tr.docs[0] ?? state.doc, tr.mapping.invert());
 	return base.map(out.doc, out.mapping);

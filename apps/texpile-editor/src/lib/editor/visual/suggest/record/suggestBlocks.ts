@@ -44,6 +44,8 @@ export function suggestAsBlocks(tr: Transaction, step: Step, id: string): boolea
 		hi = ranged.to ?? (ranged.pos !== undefined ? ranged.pos + 1 : lo);
 	}
 	const around = blocksAround(tr.doc, lo, hi);
+	// blocks put in between two others, as a drop by the block handle does
+	if (!around && lo === hi) return replaceAdded(tr, step, lo, lo, id);
 	if (!around) return !tr.maybeStep(step).failed;
 	const { start, end } = around;
 	const olds: PMNode[] = [];

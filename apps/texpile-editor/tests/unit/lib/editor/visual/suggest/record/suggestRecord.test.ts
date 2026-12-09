@@ -76,3 +76,17 @@ it('keeps one old and one new copy of a chip or a block written whole on every k
 	expect(kinds(state.doc, 'inline_latex')).toEqual(['removed', 'added']);
 	expect(kinds(state.doc, 'raw_latex')).toEqual(['removed', 'added']);
 });
+
+it('marks a block moved by the block handle as put in where it lands', () => {
+	const doc = parseLatexFile('\\begin{document}\nFirst words.\n\nSecond words.\n\nClosing words.\n\\end{document}\n').doc;
+	let from = -1;
+	doc.forEach((n, pos) => {
+		if (n.textContent.startsWith('Closing')) from = pos;
+	});
+	const node = doc.nodeAt(from)!;
+	const state = EditorState.create({ doc });
+	const next = state.apply(recordTransaction(state, state.tr.delete(from, from + node.nodeSize).insert(0, node), setup));
+	const blocks: string[] = [];
+	next.doc.forEach((n) => blocks.push(`${n.attrs.suggest?.added ? '+' : n.attrs.suggest?.removed ? '-' : ''}${n.textContent}`));
+	expect(blocks).toEqual(['+Closing words.', 'First words.', 'Second words.', '-Closing words.']);
+});
