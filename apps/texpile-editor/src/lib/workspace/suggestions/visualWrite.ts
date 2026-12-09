@@ -8,13 +8,13 @@ import type { RegionParser, SourceMap } from '$lib/editor/visual/sourceSpans';
 import { wasRecorded } from '$lib/editor/visual/suggest/record/suggestRecord';
 import {
 	editMode,
-	noteVisualSuggestions,
+	noteVisualRecord,
 	suggestionsLog,
 	type SuggestionMark,
 	type VisualSuggestions,
 	recordsHere
 } from '$lib/comments/activeSuggestions.svelte';
-import { builtFromLog, marksOf, rebuildFromLog } from '$lib/editor/visual/suggest/suggestRebuild';
+import { builtFromLog, noteKnownDoc, rebuildFromLog } from '$lib/editor/visual/suggest/suggestRebuild';
 import { editorViewStore } from '$lib/stores/editorStore';
 import { recordedSuggestions } from './comparedChange';
 
@@ -31,17 +31,23 @@ export function writeVisualFile(format: 'tex' | 'md' | 'typ', meta: FileMeta, do
 	return writeNewVersion(doc, afresh, (d, whole) => serializeAs(format, meta, d, whole));
 }
 
-/** after a recorded Suggesting edit, the suggestions the controller takes instead of a text compare */
-export function noteRecordedSuggestions(
-	format: 'tex' | 'md' | 'typ',
-	meta: FileMeta,
-	doc: PMNode,
-	now: WrittenFile
-): VisualSuggestions | null {
-	if (!recordsHere.current || !wasRecorded(doc)) return null;
-	const recorded = suggestionsWritten(doc, now, (d) => serializeAs(format, meta, d));
-	noteVisualSuggestions(recorded);
-	return recorded;
+/** after a recorded Suggesting edit, the suggestions the controller takes instead of a text compare, read off the
+ *  document when it takes them; false when the edit is not the reader's own */
+export function noteRecordedSuggestions(format: 'tex' | 'md' | 'typ', meta: FileMeta, doc: PMNode, now: WrittenFile): boolean {
+	if (!recordsHere.current || !wasRecorded(doc)) return false;
+	let read: VisualSuggestions | undefined;
+	noteVisualRecord({
+		after: now.text,
+		read: () => {
+			if (read) return read;
+			read = suggestionsWritten(doc, now, (d) => serializeAs(format, meta, d));
+			const log = suggestionsLog.current;
+			const marks = log ? marksAfterEdit(log.text, now.text, read) : null;
+			if (marks) noteKnownDoc(doc, now.text, marks);
+			return read;
+		}
+	});
+	return true;
 }
 
 /** the doc the save check reads back, and its maps taken to the editor's positions */
@@ -64,8 +70,15 @@ export function marksAfterEdit(before: string, text: string, recorded: VisualSug
 	if (!recorded) return log?.text === text ? log.marks : null;
 	if (log?.text !== before) return null;
 	const placed = log.marks.map((m) => ({ ...m, author: '' }));
-	if (!recordedSuggestions({ text: before, placed }, text, recorded, '', editMode.current)) return null;
-	const marks = marksOf(recorded);
+	const compared = recordedSuggestions({ text: before, placed }, text, recorded, '', editMode.current);
+	if (!compared) return null;
+	const was = new Map(log.marks.map((m) => [m.id, m]));
+	const marks = compared.placed.map(({ id, from, to, restore }) => {
+		const kept = was.get(id);
+		const anchor =
+			kept?.from === from && kept.to === to ? kept.anchor : { quote: text.slice(from, to), prefix: '', suffix: '', start: from, end: to };
+		return { id, from, to, restore, mine: kept?.mine ?? true, anchor };
+	});
 	suggestionsLog.current = { text, marks };
 	return marks;
 }

@@ -1,6 +1,6 @@
 // the document as the file has it (new) or as it was before the suggestions (old)
 import type { Node as PMNode } from 'prosemirror-model';
-import { Transform, type Mapping } from 'prosemirror-transform';
+import { Mapping, StepMap, Transform } from 'prosemirror-transform';
 import { adoptParse, parseOf, type ParseOrigins } from '../parseOrigins';
 
 // the old version's bytes, by the parse of the editor's document they were put together for
@@ -104,13 +104,97 @@ function cutsOf(doc: PMNode, version: SuggestionVersion): { cuts: Cut[]; joins: 
 	return { cuts, joins, flagged, spans };
 }
 
-/** the editor's document as one version of the file; the same node when it holds no suggestion */
+type StrippedBlock = { nodes: PMNode[]; maps: StepMap[]; joins: boolean };
+const blockVersions = { new: new WeakMap<PMNode, StrippedBlock>(), old: new WeakMap<PMNode, StrippedBlock>() };
+
+// one block on its own, as a document of one block: its positions are the block's own from 0
+function stripBlock(block: PMNode, version: SuggestionVersion): StrippedBlock {
+	let known = blockVersions[version].get(block);
+	if (known) return known;
+	const one = block.type.schema.topNodeType.create(null, block);
+	const { cuts, joins, flagged, spans } = cutsOf(one, version);
+	const tr = stripCuts(one, version, cuts, [], flagged, spans);
+	const nodes: PMNode[] = [];
+	tr.doc.forEach((n) => nodes.push(n));
+	known = { nodes, maps: tr.mapping.maps as StepMap[], joins: joins.length > 0 };
+	blockVersions[version].set(block, known);
+	return known;
+}
+
+// the other version's block, or a textblock of nothing but its words
+function goneWhole(block: PMNode, version: SuggestionVersion, siblings: boolean): boolean {
+	const s = suggestionOf(block);
+	if (s && (version === 'new' ? s.removed : s.added)) return true;
+	if (s && (version === 'new' ? s.joined : s.split)) return false;
+	return block.isTextblock && block.childCount > 0 && siblings && allGone(block, version === 'new' ? REMOVED : ADDED);
+}
+
+function shifted(map: StepMap, by: number): StepMap {
+	const ranges: number[] = [];
+	map.forEach((oldStart, oldEnd, newStart, newEnd) => ranges.push(oldStart + by, oldEnd - oldStart, newEnd - newStart));
+	return new StepMap(ranges);
+}
+
+/** the editor's document as one version of the file; the same node when it holds no suggestion. Block by block, each
+ *  block's version kept while the block is the same node */
 export function stripSuggestions(doc: PMNode, version: SuggestionVersion = 'new'): StrippedDoc {
+	const nodes: PMNode[] = [];
+	const mapping = new Mapping();
+	let shift = 0;
+	let changed = false;
+	let joined = false;
+	doc.forEach((block, offset) => {
+		if (joined) return;
+		if (!holdsSuggestions(block)) {
+			nodes.push(block);
+			return;
+		}
+		if (goneWhole(block, version, doc.childCount > 1)) {
+			changed = true;
+			mapping.appendMap(new StepMap([offset + shift, block.nodeSize, 0]));
+			shift -= block.nodeSize;
+			return;
+		}
+		const r = stripBlock(block, version);
+		// a break taken out reaches the next block: the document is stripped whole
+		if (r.joins) {
+			joined = true;
+			return;
+		}
+		changed = true;
+		for (const m of r.maps) mapping.appendMap(shifted(m, offset + shift));
+		for (const n of r.nodes) shift += n.nodeSize;
+		shift -= block.nodeSize;
+		nodes.push(...r.nodes);
+	});
+	if (joined) return stripWhole(doc, version);
+	if (!changed) return { doc, mapping: null };
+	const out = doc.type.create(doc.attrs, nodes, doc.marks);
+	const parse = parseOf(doc);
+	const own = parse && version === 'old' ? (oldParses.get(parse) ?? parse) : parse;
+	if (own) adoptParse(out, own);
+	return { doc: out, mapping };
+}
+
+function stripWhole(doc: PMNode, version: SuggestionVersion): StrippedDoc {
 	const { cuts, joins, flagged, spans } = cutsOf(doc, version);
 	if (spans.length === 0) return { doc, mapping: null };
+	const tr = stripCuts(doc, version, cuts, joins, flagged, spans);
+	const parse = parseOf(doc);
+	const own = parse && version === 'old' ? (oldParses.get(parse) ?? parse) : parse;
+	if (own) adoptParse(tr.doc, own);
+	return { doc: tr.doc, mapping: tr.mapping };
+}
+
+function stripCuts(doc: PMNode, version: SuggestionVersion, cuts: Cut[], joins: number[], flagged: number[], spans: Cut[]): Transform {
 	const schema = doc.type.schema;
 	const tr = new Transform(doc);
-	for (const pos of flagged) tr.setNodeAttribute(pos, 'suggest', null);
+	for (const pos of flagged) {
+		const was = version === 'old' ? suggestionOf(doc.nodeAt(pos)!)?.was : undefined;
+		// attribute steps one by one: a markup step would make the mapping back a full inversion
+		for (const [name, value] of Object.entries(was ?? {})) tr.setNodeAttribute(pos, name, value);
+		tr.setNodeAttribute(pos, 'suggest', null);
+	}
 	for (const s of spans) {
 		tr.removeMark(s.from, s.to, schema.marks[ADDED]);
 		tr.removeMark(s.from, s.to, schema.marks[REMOVED]);
@@ -135,10 +219,7 @@ export function stripSuggestions(doc: PMNode, version: SuggestionVersion = 'new'
 		const to = tr.mapping.map(c.to, -1);
 		if (to > from) tr.delete(from, to);
 	}
-	const parse = parseOf(doc);
-	const own = parse && version === 'old' ? (oldParses.get(parse) ?? parse) : parse;
-	if (own) adoptParse(tr.doc, own);
-	return { doc: tr.doc, mapping: tr.mapping };
+	return tr;
 }
 
 function mapSpan(s: Segment, back: BackMap): Segment {

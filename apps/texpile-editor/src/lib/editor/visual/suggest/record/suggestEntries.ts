@@ -2,8 +2,9 @@
 import type { Node as PMNode } from 'prosemirror-model';
 import { indexStartingBy, type Segment, type SourceMap } from '../../sourceSpans';
 import { commonEnds } from '$lib/comments/suggestHunks';
+import { buildChangesForInts } from '$lib/diff/lcs/diff';
 import { suggestionSpans } from '../suggestView';
-import { suggestionOf } from '../suggestSchema';
+import { marksBlock } from '../suggestSchema';
 import { isSelfRendered } from '../../diff/selfRendered';
 
 /** one version of the file and where the editor's document sits in it */
@@ -86,7 +87,7 @@ export function suggestionsInDoc(doc: PMNode, now: WrittenVersion, was: WrittenV
 	const byWords = new Set<string>();
 	for (const [id, { from, to }] of extent) {
 		doc.nodesBetween(from, to, (node) => {
-			if ((node.isInline && !node.isText) || isSelfRendered(node) || suggestionOf(node)) byWords.add(id);
+			if ((node.isInline && !node.isText) || isSelfRendered(node) || marksBlock(node)) byWords.add(id);
 			return !byWords.has(id);
 		});
 		const $from = doc.resolve(from);
@@ -132,47 +133,78 @@ function rejectedText(text: string, entries: ReadEntry[]): string {
 	return out + text.slice(at);
 }
 
+/** where two texts differ, by lines, each trimmed to the characters that differ */
+function lineHunks(a: string, b: string): { a0: number; a1: number; b0: number; b1: number }[] {
+	const ids = new Map<string, number>();
+	function linesOf(text: string): { ints: Int32Array; starts: number[] } {
+		const lines = text.split(/(?<=\n)/);
+		const starts = [0];
+		const ints = new Int32Array(lines.length);
+		lines.forEach((line, i) => {
+			let id = ids.get(line);
+			if (id === undefined) ids.set(line, (id = ids.size));
+			ints[i] = id;
+			starts.push(starts[i] + line.length);
+		});
+		return { ints, starts };
+	}
+	const la = linesOf(a);
+	const lb = linesOf(b);
+	const out: { a0: number; a1: number; b0: number; b1: number }[] = [];
+	for (let c = buildChangesForInts(la.ints, lb.ints); c; c = c.link) {
+		const a0 = la.starts[c.line0];
+		const a1 = la.starts[c.line0 + c.deleted];
+		const b0 = lb.starts[c.line1];
+		const b1 = lb.starts[c.line1 + c.inserted];
+		const { start, end } = commonEnds(a.slice(a0, a1), b.slice(b0, b1));
+		out.push({ a0: a0 + start, a1: a1 - end, b0: b0 + start, b1: b1 - end });
+	}
+	return out;
+}
+
 /**
- * Bytes the writer changed away from every suggestion (a list written afresh takes a blank line before it) join the
- * nearest one, so rejecting them all still gives the old version back
+ * Bytes the writer changed away from every suggestion (a list written afresh takes a blank line before it, a comment
+ * the document does not hold) join the nearer suggestion beside them, so rejecting them all still gives the old version
  */
 function foldStray(read: ReadEntry[], text: string, old: string): ReadEntry[] {
-	let entries = read;
-	for (let tries = 0; tries < 4 && entries.length; tries++) {
-		const out = rejectedText(text, entries);
-		if (out === old) break;
-		const { start, end } = commonEnds(out, old);
-		const outTo = out.length - end;
-		const near = entries.reduce((a, b) => (distance(b, start, outTo) < distance(a, start, outTo) ? b : a));
-		let outFrom = Math.min(start, near.oldFrom);
-		let outEnd = Math.max(outTo, near.oldTo);
-		const joined = entries.filter((e) => e === near || (e.oldTo > outFrom && e.oldFrom < outEnd));
-		outFrom = Math.min(outFrom, ...joined.map((e) => e.oldFrom));
-		outEnd = Math.max(outEnd, ...joined.map((e) => e.oldTo));
-		const kept = entries.filter((e) => !joined.includes(e));
-		const from = newPlace(entries, outFrom, joined[0]);
-		const to = newPlace(entries, outEnd, joined[joined.length - 1]);
-		const restore = old.slice(outFrom, outEnd - outTo + (old.length - end));
-		entries = withOld([...kept, { id: near.id, from, to, restore }]);
+	const out = rejectedText(text, read);
+	if (out === old || !read.length) return read;
+	const hunks = lineHunks(out, old);
+	// oldFrom and oldTo are places in `out`, the new text with every entry rejected
+	let entries = read.map((e) => ({ ...e }));
+	const touched = new Set<ReadEntry>();
+	function nowOf(at: number): number {
+		const e = entries.findLast((x) => x.oldTo <= at);
+		return e ? e.to + (at - e.oldTo) : at;
 	}
-	return entries;
+	for (const h of hunks) {
+		let into = entries.filter((e) => e.oldFrom < h.a1 && e.oldTo > h.a0);
+		if (!into.length) {
+			const prev = entries.findLast((e) => e.oldTo <= h.a0);
+			const next = entries.find((e) => e.oldFrom >= h.a1);
+			const near = !next || (prev && h.a0 - prev.oldTo <= next.oldFrom - h.a1) ? prev : next;
+			if (!near) continue;
+			into = [near];
+		}
+		const from = Math.min(h.a0, ...into.map((e) => e.oldFrom));
+		const to = Math.max(h.a1, ...into.map((e) => e.oldTo));
+		const joined = { ...into[0], from: from === into[0].oldFrom ? into[0].from : nowOf(from), to: nowOf(to), oldFrom: from, oldTo: to };
+		const last = into[into.length - 1];
+		if (to === last.oldTo) joined.to = last.to;
+		entries = [...entries.filter((e) => !into.includes(e)), joined].sort((x, y) => x.oldFrom - y.oldFrom || x.from - y.from);
+		touched.add(joined);
+	}
+	// a place of `out` outside every hunk, in the old text
+	function oldOf(at: number, end: boolean): number {
+		let shift = 0;
+		for (const h of hunks) if (h.a1 < at || (h.a1 === at && (end || h.a0 < at))) shift += h.b1 - h.b0 - (h.a1 - h.a0);
+		return at + shift;
+	}
+	return entries.map((e) => (touched.has(e) ? { ...e, restore: old.slice(oldOf(e.oldFrom, false), oldOf(e.oldTo, true)) } : e));
 }
 
 function chipAt(node: PMNode | null | undefined): boolean {
 	return !!node && node.isInline && !node.isText;
-}
-
-function distance(e: ReadEntry, from: number, to: number): number {
-	return Math.max(e.oldFrom - to, from - e.oldTo, 0);
-}
-
-// a place of the rejected text in the new one; `edge` is the entry it starts or ends
-function newPlace(entries: ReadEntry[], at: number, edge: ReadEntry): number {
-	if (at === edge.oldFrom) return edge.from;
-	if (at === edge.oldTo) return edge.to;
-	let shift = 0;
-	for (const e of entries) if (e.oldTo <= at) shift += e.restore.length - (e.to - e.from);
-	return at - shift;
 }
 
 function withOld(entries: DocSuggestion[]): ReadEntry[] {
@@ -213,7 +245,7 @@ function readEntries(
 	wide: Set<string>,
 	byWords: Set<string>
 ): ReadEntry[] {
-	const entries: DocSuggestion[] = [];
+	const read: { id: string; from: number; to: number; wasFrom: number; wasTo: number }[] = [];
 	for (const [id, { from, to }] of extent) {
 		const line = lines.get(id);
 		// beside a formula or chip, a version may place the node or only its text: the byte read is the one on this side
@@ -264,7 +296,15 @@ function readEntries(
 		)
 			tail--;
 		if (head === old.length && head === fresh.length) continue;
-		entries.push({ id, from: a + head, to: b - tail, restore: old.slice(head, old.length - tail) });
+		read.push({ id, from: a + head, to: b - tail, wasFrom: c + head, wasTo: d - tail });
 	}
-	return withOld(entries);
+	// two suggestions that both took the spaces between them leave those spaces to the first
+	read.sort((x, y) => x.from - y.from || x.to - y.to);
+	for (let i = 1; i < read.length; i++) {
+		const prev = read[i - 1];
+		const e = read[i];
+		if (e.from < prev.to) e.from = Math.min(prev.to, e.to);
+		if (e.wasFrom < prev.wasTo) e.wasFrom = Math.min(prev.wasTo, e.wasTo);
+	}
+	return withOld(read.map(({ id, from, to, wasFrom, wasTo }) => ({ id, from, to, restore: was.text.slice(wasFrom, wasTo) })));
 }

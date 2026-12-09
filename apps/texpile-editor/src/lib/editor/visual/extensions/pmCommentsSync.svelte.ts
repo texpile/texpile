@@ -8,7 +8,7 @@ import type { EditorView } from 'prosemirror-view';
 import { textOfMap, type RegionParser, type SourceMap } from '../sourceSpans';
 import type { CommentRange } from './comments';
 import { setPmComments, focusPmComment, placePmComments, setPmCommentPending, pmCommentsKey } from './pmComments';
-import { rebuildNow } from '../suggest/suggestRebuild';
+import { rebuildParsedFirst } from '../suggest/suggestRebuild';
 import { activeSuggestions, suggestionsLog, suggestionVisibility, type SuggestionMark } from '$lib/comments/activeSuggestions.svelte';
 
 const PLACE_MS = 150;
@@ -87,6 +87,7 @@ export function syncPmComments(args: PmCommentsSyncArgs): void {
 	let placedAt = 0;
 	let later: ReturnType<typeof setTimeout> | null = null;
 	let waiting = false;
+	let retried = $state(0);
 	function placeSuggestions(v: EditorView, marks: SuggestionMark[]) {
 		if (later) clearTimeout(later);
 		later = null;
@@ -103,8 +104,14 @@ export function syncPmComments(args: PmCommentsSyncArgs): void {
 			suggestionVisibility.current = { hidden: new Set(marks.map((m) => m.id)) };
 			return;
 		}
-		const hidden = rebuildNow(v, log?.marks ?? marks, { text, map: args.map(), body: args.body(), parse });
-		suggestionVisibility.current = { hidden };
+		void rebuildParsedFirst(v, log?.marks ?? marks, { text, map: args.map(), body: args.body(), parse }).then((hidden) => {
+			if (hidden) suggestionVisibility.current = { hidden };
+			else if (lastMarks === marks) {
+				// the document moved on while the file was read: placed again once it settles
+				waiting = true;
+				retried++;
+			}
+		});
 	}
 	$effect(() => {
 		const v = args.view();
@@ -113,6 +120,7 @@ export function syncPmComments(args: PmCommentsSyncArgs): void {
 		const epoch = args.epoch();
 		const patched = args.patched?.() ?? 0;
 		// a placement that waited tries again once the text or the document moves
+		void retried;
 		const retry = waiting && (args.text(), args.map(), true);
 		if (!v || (!retry && marks === lastMarks && epoch === lastMarksEpoch && patched === lastPatched)) return;
 		const swapped = retry || epoch !== lastMarksEpoch || patched !== lastPatched;

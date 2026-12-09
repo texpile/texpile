@@ -5,8 +5,9 @@ export const ADDED = 'suggest_added';
 export const REMOVED = 'suggest_removed';
 const BOTH = `${ADDED} ${REMOVED}`;
 
-/** what a suggestion does to a block: put it in, take it out, take out or put in the break after it */
-export type BlockSuggestion = { added?: string; removed?: string; joined?: string; split?: string };
+/** what a suggestion does to a block: put it in, take it out, take out or put in the break after it; `was` is the
+ *  old version's own record of a block both versions have (the source an environment was read from) */
+export type BlockSuggestion = { added?: string; removed?: string; joined?: string; split?: string; was?: Record<string, unknown> };
 
 const removedLook = 'text-decoration: line-through; background-color: color-mix(in srgb, var(--diff-delete-tint) 16%, transparent)';
 const addedLook = 'text-decoration: none; background-color: color-mix(in srgb, var(--diff-insert-tint) 18%, transparent)';
@@ -73,4 +74,10 @@ export function suggestionMarkOf(marks: readonly Mark[]): { kind: 'added' | 'rem
 
 export function hasSuggestionSpecs(schema: Schema): boolean {
 	return !!schema.marks[ADDED];
+}
+
+/** a block put in or taken out, or the break after it */
+export function marksBlock(node: PMNode): boolean {
+	const s = suggestionOf(node);
+	return !!s && !!(s.added || s.removed || s.joined || s.split);
 }

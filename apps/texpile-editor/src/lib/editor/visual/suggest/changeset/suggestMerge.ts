@@ -3,10 +3,11 @@ import { ChangeSet, simplifyChanges } from 'prosemirror-changeset';
 import { StepMap, Transform } from 'prosemirror-transform';
 import type { Node as PMNode } from 'prosemirror-model';
 import { buildChangesForInts } from '$lib/diff/lcs/diff';
-import { changeTokens } from '../../diff/changeTokens';
+import { changeTokens, PROVENANCE, sameContentMarkup } from '../../diff/changeTokens';
 import { sharedWordsGivenBack, type DiffRange } from '../../diff/sharedWords';
 import { selfRenderedAround, isSelfRendered } from '../../diff/selfRendered';
 import { ADDED, REMOVED } from '../suggestSchema';
+import type { SourceMap } from '../../sourceSpans';
 
 /** a run of children of one container, in both versions: old `a0..a1`, new `b0..b1` (end exclusive) */
 type BlockRun = {
@@ -22,34 +23,69 @@ type BlockRun = {
 	bTo: number;
 };
 type WordRun = DiffRange;
+/** each top-level block's source, by index, for the old and new docs */
+export type BlockTexts = { old: readonly (string | null)[]; new: readonly (string | null)[] };
+/** a block both versions have whose own record differs: the old one's attributes, for the old version */
+type Stamp = { at: number; was: Record<string, unknown> };
 
 /** where blocks differ, as ranges of both docs, down through containers of one kind: identical blocks never reach
  *  the diff, which gives up past 5000 changed tokens and marks the whole range */
-function blockSteps(oldDoc: PMNode, newDoc: PMNode): StepMap[] {
+function blockSteps(oldDoc: PMNode, newDoc: PMNode, stamps: Stamp[], texts?: BlockTexts): { maps: StepMap[]; whole: BlockRun[] } {
 	const keys = new Map<string, number>();
-	function keyOf(n: PMNode): number {
-		const k = JSON.stringify(n.toJSON());
+	// blocks the same apart from their record of the source (an item of an edited list) are the same blocks
+	function keyOf(n: PMNode, text?: string | null): number {
+		const k = JSON.stringify(n.toJSON(), (key, v) => (PROVENANCE.has(key) ? undefined : v)) + (text ?? '');
 		let id = keys.get(k);
 		if (id === undefined) keys.set(k, (id = keys.size + 1));
 		return id;
 	}
+	const whole: BlockRun[] = [];
+	// the same blocks, down to their parts, where the old one's record differs
+	function stampAll(was: PMNode, now: PMNode, at: number): void {
+		if (was.eq(now)) return;
+		stamp(stamps, was, now, at);
+		if (!was.isTextblock) now.forEach((child, offset, i) => stampAll(was.child(i), child, at + 1 + offset));
+	}
 	const ranges: number[] = [];
-	function align(a: PMNode, b: PMNode, aStart: number, bStart: number): void {
+	function align(a: PMNode, b: PMNode, aStart: number, bStart: number, depth: number): void {
 		const ia = new Int32Array(a.childCount);
 		const ib = new Int32Array(b.childCount);
-		a.forEach((c, _o, i) => (ia[i] = keyOf(c)));
-		b.forEach((c, _o, i) => (ib[i] = keyOf(c)));
+		a.forEach((c, _o, i) => (ia[i] = keyOf(c, depth === 0 ? texts?.old[i] : null)));
+		b.forEach((c, _o, i) => (ib[i] = keyOf(c, depth === 0 ? texts?.new[i] : null)));
 		const sa = starts(a, aStart);
 		const sb = starts(b, bStart);
+		let i = 0;
+		let j = 0;
+		function sameUpTo(end: number): void {
+			for (; i < end; i++, j++) stampAll(a.child(i), b.child(j), sb[j]);
+		}
+		function asWhole(a0: number, a1: number, b0: number, b1: number): void {
+			whole.push({ depth, at: bStart, a0, a1, b0, b1, aFrom: sa[a0], aTo: sa[a1], bFrom: sb[b0], bTo: sb[b1] });
+		}
 		for (let c = buildChangesForInts(ia, ib); c; c = c.link) {
-			if (c.deleted === 1 && c.inserted === 1 && descends(a.child(c.line0), b.child(c.line1))) {
-				align(a.child(c.line0), b.child(c.line1), sa[c.line0] + 1, sb[c.line1] + 1);
+			sameUpTo(c.line0);
+			i = c.line0 + c.deleted;
+			j = c.line1 + c.inserted;
+			let [a0, a1, b0, b1] = [c.line0, c.line0 + c.deleted, c.line1, c.line1 + c.inserted];
+			// a block whose source differs where the document holds nothing of it (a comment ending a line) is shown whole
+			function sameShown(x: number, y: number): boolean {
+				return keyOf(a.child(x)) === keyOf(b.child(y));
+			}
+			for (; a0 < a1 && b0 < b1 && sameShown(a0, b0); a0++, b0++) asWhole(a0, a0 + 1, b0, b0 + 1);
+			for (; a1 > a0 && b1 > b0 && sameShown(a1 - 1, b1 - 1); a1--, b1--) asWhole(a1 - 1, a1, b1 - 1, b1);
+			if (a0 === a1 && b0 === b1) continue;
+			if (a1 - a0 === 1 && b1 - b0 === 1 && descends(a.child(a0), b.child(b0))) {
+				const before = ranges.length + whole.length;
+				stamp(stamps, a.child(a0), b.child(b0), sb[b0]);
+				align(a.child(a0), b.child(b0), sa[a0] + 1, sb[b0] + 1, depth + 1);
+				if (ranges.length + whole.length === before) asWhole(a0, a1, b0, b1);
 				continue;
 			}
-			ranges.push(sa[c.line0], sa[c.line0 + c.deleted] - sa[c.line0], sb[c.line1 + c.inserted] - sb[c.line1]);
+			ranges.push(sa[a0], sa[a1] - sa[a0], sb[b1] - sb[b0]);
 		}
+		sameUpTo(a.childCount);
 	}
-	align(oldDoc, newDoc, 0, 0);
+	align(oldDoc, newDoc, 0, 0, 0);
 	// one map per range, each over the doc the ones before it made: changeset reads a map of several ranges wrong
 	const maps: StepMap[] = [];
 	let shift = 0;
@@ -57,7 +93,23 @@ function blockSteps(oldDoc: PMNode, newDoc: PMNode): StepMap[] {
 		maps.push(new StepMap([ranges[i] + shift, ranges[i + 1], ranges[i + 2]]));
 		shift += ranges[i + 2] - ranges[i + 1];
 	}
-	return maps;
+	return { maps, whole };
+}
+
+/** the source of each top-level block that is a construct of its own (an item of a list is not), with the bytes before it */
+export function topBlockTexts(doc: PMNode, map: SourceMap, text: string): (string | null)[] {
+	const at = new Map(map.blocks.map((b, i) => [`${b.pmFrom} ${b.pmTo}`, i]));
+	const out: (string | null)[] = [];
+	doc.forEach((node, offset) => {
+		const i = at.get(`${offset} ${offset + node.nodeSize}`);
+		out.push(i === undefined ? null : text.slice(i > 0 ? map.blocks[i - 1].srcTo : map.blocks[i].srcFrom, map.blocks[i].srcTo));
+	});
+	return out;
+}
+
+function stamp(stamps: Stamp[], was: PMNode, now: PMNode, at: number): void {
+	const { suggest: _, ...attrs } = was.attrs;
+	if (!now.hasMarkup(now.type, { ...now.attrs, ...attrs }) && !stamps.some((s) => s.at === at)) stamps.push({ at, was: attrs });
 }
 
 function starts(node: PMNode, start: number): number[] {
@@ -68,10 +120,16 @@ function starts(node: PMNode, start: number): number[] {
 }
 
 /** what changed between the old and new docs, in words */
-export function versionChanges(oldDoc: PMNode, newDoc: PMNode): DiffRange[] {
-	if (oldDoc.eq(newDoc)) return [];
-	const set = ChangeSet.create(oldDoc, undefined, changeTokens).addSteps(newDoc, blockSteps(oldDoc, newDoc), null);
-	return sharedWordsGivenBack(simplifyChanges(set.changes, newDoc), oldDoc, newDoc);
+export function versionChanges(
+	oldDoc: PMNode,
+	newDoc: PMNode,
+	stamps: Stamp[] = [],
+	texts?: BlockTexts
+): { changes: DiffRange[]; whole: BlockRun[] } {
+	const { maps, whole } = blockSteps(oldDoc, newDoc, stamps, texts);
+	if (oldDoc.eq(newDoc) && !whole.length) return { changes: [], whole };
+	const set = ChangeSet.create(oldDoc, undefined, changeTokens).addSteps(newDoc, maps, null);
+	return { changes: sharedWordsGivenBack(simplifyChanges(set.changes, newDoc), oldDoc, newDoc), whole };
 }
 
 /** a change inside a formula or a raw chip takes the whole of it */
@@ -115,11 +173,11 @@ function childStart(node: PMNode, start: number, index: number): number {
 const WHOLE = /table|tabular|math|equation|figure/;
 
 function descends(a: PMNode, b: PMNode): boolean {
-	return a.sameMarkup(b) && !a.isTextblock && !a.isLeaf && !isSelfRendered(a) && !WHOLE.test(a.type.name);
+	return sameContentMarkup(a, b) && !a.isTextblock && !a.isLeaf && !isSelfRendered(a) && !WHOLE.test(a.type.name);
 }
 
 /** the level a change sits at: words in one textblock, or a run of blocks of one container */
-function placeChange(c: DiffRange, oldDoc: PMNode, newDoc: PMNode): WordRun | BlockRun {
+function placeChange(c: DiffRange, oldDoc: PMNode, newDoc: PMNode, stamps: Stamp[]): WordRun | BlockRun {
 	let a = oldDoc;
 	let b = newDoc;
 	let aStart = 0;
@@ -132,6 +190,7 @@ function placeChange(c: DiffRange, oldDoc: PMNode, newDoc: PMNode): WordRun | Bl
 		const aIn = single && c.fromA > childStart(a, aStart, a0) && c.toA < childStart(a, aStart, a1);
 		const bIn = single && c.fromB > childStart(b, bStart, b0) && c.toB < childStart(b, bStart, b1);
 		if (single && aIn && bIn && (descends(a.child(a0), b.child(b0)) || (a.child(a0).isTextblock && b.child(b0).isTextblock))) {
+			stamp(stamps, a.child(a0), b.child(b0), childStart(b, bStart, b0));
 			aStart = childStart(a, aStart, a0) + 1;
 			bStart = childStart(b, bStart, b0) + 1;
 			a = a.child(a0);
@@ -178,11 +237,18 @@ function joinRuns(runs: BlockRun[]): BlockRun[] {
 	);
 }
 
+/** which suggestion a change between the two docs belongs to */
+export type ChangeOwner = (change: DiffRange) => string;
+
+let counter = 0;
+
 /** the new doc with the old version's words and blocks beside it: old flagged removed, new flagged added */
-export function mergeVersions(oldDoc: PMNode, newDoc: PMNode, idOf: (n: number) => string = (n) => `s${n}`): PMNode {
-	const changes = versionChanges(oldDoc, newDoc).map((c) => widenToSelfRendered(c, oldDoc, newDoc));
-	const placed = changes.map((c) => placeChange(c, oldDoc, newDoc));
-	const blocks = joinRuns(placed.filter(isBlockRun));
+export function mergeVersions(oldDoc: PMNode, newDoc: PMNode, ownerOf: ChangeOwner = () => `s${counter++}`, texts?: BlockTexts): PMNode {
+	const stamps: Stamp[] = [];
+	const found = versionChanges(oldDoc, newDoc, stamps, texts);
+	const changes = found.changes.map((c) => widenToSelfRendered(c, oldDoc, newDoc));
+	const placed = changes.map((c) => placeChange(c, oldDoc, newDoc, stamps));
+	const blocks = joinRuns([...placed.filter(isBlockRun), ...found.whole]);
 	const words = placed
 		.filter((p): p is WordRun => !isBlockRun(p))
 		.filter((w) => !blocks.some((r) => w.fromB >= r.bFrom && w.toB <= r.bTo && r.bTo > r.bFrom));
@@ -190,9 +256,9 @@ export function mergeVersions(oldDoc: PMNode, newDoc: PMNode, idOf: (n: number) 
 	type Edit = { at: number; run: () => void };
 	const edits: Edit[] = [];
 	const tr = new Transform(newDoc);
-	let n = 0;
+	for (const s of stamps) tr.setNodeAttribute(s.at, 'suggest', { was: s.was });
 	for (const r of blocks) {
-		const id = idOf(n++);
+		const id = ownerOf({ fromA: r.aFrom, toA: r.aTo, fromB: r.bFrom, toB: r.bTo });
 		edits.push({
 			at: r.bFrom,
 			run: () => {
@@ -212,7 +278,7 @@ export function mergeVersions(oldDoc: PMNode, newDoc: PMNode, idOf: (n: number) 
 		});
 	}
 	for (const w of words) {
-		const id = idOf(n++);
+		const id = ownerOf(w);
 		edits.push({
 			at: w.fromB,
 			run: () => {

@@ -94,11 +94,11 @@ function silent(k: Child, id: string): boolean {
 function idsIn(block: PMNode): Set<string> {
 	const ids = new Set<string>();
 	block.descendants((node) => {
-		for (const v of Object.values(suggestionOf(node) ?? {})) ids.add(v);
+		for (const v of Object.values(suggestionOf(node) ?? {})) if (typeof v === 'string') ids.add(v);
 		const mark = suggestionMarkOf(node.marks);
 		if (mark) ids.add(mark.id);
 	});
-	for (const v of Object.values(suggestionOf(block) ?? {})) ids.add(v);
+	for (const v of Object.values(suggestionOf(block) ?? {})) if (typeof v === 'string') ids.add(v);
 	return ids;
 }
 
