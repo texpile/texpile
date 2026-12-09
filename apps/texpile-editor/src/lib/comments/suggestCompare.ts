@@ -241,8 +241,11 @@ export function compareSuggestions(o: CompareInput): ComparedSuggestions {
 				if (!e.restore) e.fate = 'withdraw';
 				return;
 			}
-			// a forward Delete adds to the end of what the spot took, so its undo gives back the end
-			const tail = points.find((i) => entries[i].author === me && entries[i].from === h.aFrom && entries[i].restore.endsWith(inserted));
+			// a forward Delete adds to the end of what the spot took, so its undo gives back the end. Only where Delete left
+			// the caret: after Backspace the caret follows the typing, and a typed letter matching the last one taken is new
+			const tail = points.find(
+				(i) => entries[i].author === me && entries[i].from === h.aFrom && sideOf(i) === 'after' && entries[i].restore.endsWith(inserted)
+			);
 			if (tail !== undefined) {
 				const e = entries[tail];
 				e.restore = e.restore.slice(0, e.restore.length - inserted.length);

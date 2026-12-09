@@ -531,6 +531,14 @@ describe('an edit meeting a suggestion', () => {
 		expect(r.placed[0].from).toBe(undone.indexOf('rown'));
 	});
 
+	it('keeps all of a Backspace deletion when the next typed letter matches its last', () => {
+		const typed = 'theca outside';
+		const r = run(typed, 'thecat outside', [{ id: 's1', from: 5, to: 5, restore: ' dog slept', author: 'me' }], 'suggesting', {
+			s1: 'before'
+		});
+		expect(r.placed.find((s) => s.id === 's1')?.restore).toBe(' dog slept');
+	});
+
 	it('puts a Delete with the deletion it carries on, where the text repeats, and its undo back out of it', () => {
 		const text = 'The quick  fox jumps';
 		const cut = 'The quick  jumps';
