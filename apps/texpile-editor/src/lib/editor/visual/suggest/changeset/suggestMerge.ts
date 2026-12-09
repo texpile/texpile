@@ -3,7 +3,7 @@ import { ChangeSet, simplifyChanges } from 'prosemirror-changeset';
 import { StepMap, Transform } from 'prosemirror-transform';
 import type { Node as PMNode } from 'prosemirror-model';
 import { buildChangesForInts } from '$lib/diff/lcs/diff';
-import { changeTokens, PROVENANCE, sameContentMarkup } from '../../diff/changeTokens';
+import { changeTokens, contentMarkupKey, PROVENANCE, sameContentMarkup } from '../../diff/changeTokens';
 import { sharedWordsGivenBack, type DiffRange } from '../../diff/sharedWords';
 import { selfRenderedAround, isSelfRendered } from '../../diff/selfRendered';
 import { ADDED, REMOVED } from '../suggestSchema';
@@ -56,6 +56,38 @@ function blockSteps(oldDoc: PMNode, newDoc: PMNode, stamps: Stamp[], texts?: Blo
 		const sb = starts(b, bStart);
 		let i = 0;
 		let j = 0;
+		function asRange(a0: number, a1: number, b0: number, b1: number): void {
+			if (a0 < a1 || b0 < b1) ranges.push(sa[a0], sa[a1] - sa[a0], sb[b1] - sb[b0]);
+		}
+		function inside(x: number, y: number): void {
+			const before = ranges.length + whole.length;
+			stamp(stamps, a.child(x), b.child(y), sb[y]);
+			align(a.child(x), b.child(y), sa[x] + 1, sb[y] + 1, depth + 1);
+			if (ranges.length + whole.length === before) asWhole(x, x + 1, y, y + 1);
+		}
+		// containers of one kind on both sides (a list that lost an item to a paragraph) are compared inside
+		function pairContainers(a0: number, a1: number, b0: number, b1: number): void {
+			const kinds = new Map<string, number>();
+			let lone = 0;
+			function kindOf(n: PMNode): number {
+				if (!descends(n, n)) return --lone;
+				const k = contentMarkupKey(n);
+				let id = kinds.get(k);
+				if (id === undefined) kinds.set(k, (id = kinds.size + 1));
+				return id;
+			}
+			const ka = Int32Array.from({ length: a1 - a0 }, (_, k) => kindOf(a.child(a0 + k)));
+			const kb = Int32Array.from({ length: b1 - b0 }, (_, k) => kindOf(b.child(b0 + k)));
+			let x = a0;
+			let y = b0;
+			for (let c = buildChangesForInts(ka, kb); c; c = c.link) {
+				for (; x < a0 + c.line0; x++, y++) inside(x, y);
+				asRange(x, a0 + c.line0 + c.deleted, y, b0 + c.line1 + c.inserted);
+				x = a0 + c.line0 + c.deleted;
+				y = b0 + c.line1 + c.inserted;
+			}
+			for (; x < a1; x++, y++) inside(x, y);
+		}
 		function sameUpTo(end: number): void {
 			for (; i < end; i++, j++) stampAll(a.child(i), b.child(j), sb[j]);
 		}
@@ -67,21 +99,18 @@ function blockSteps(oldDoc: PMNode, newDoc: PMNode, stamps: Stamp[], texts?: Blo
 			i = c.line0 + c.deleted;
 			j = c.line1 + c.inserted;
 			let [a0, a1, b0, b1] = [c.line0, c.line0 + c.deleted, c.line1, c.line1 + c.inserted];
-			// a block whose source differs where the document holds nothing of it (a comment ending a line) is shown whole
+			// a block whose source differs where the document holds nothing of it (a comment ending a line) is shown whole;
+			// an item that became its list's only one gained a source of its own and is the same item
 			function sameShown(x: number, y: number): boolean {
-				return keyOf(a.child(x)) === keyOf(b.child(y));
+				if (keyOf(a.child(x)) !== keyOf(b.child(y))) return false;
+				if (texts?.old[x] != null && texts?.new[y] != null) asWhole(x, x + 1, y, y + 1);
+				else stampAll(a.child(x), b.child(y), sb[y]);
+				return true;
 			}
-			for (; a0 < a1 && b0 < b1 && sameShown(a0, b0); a0++, b0++) asWhole(a0, a0 + 1, b0, b0 + 1);
-			for (; a1 > a0 && b1 > b0 && sameShown(a1 - 1, b1 - 1); a1--, b1--) asWhole(a1 - 1, a1, b1 - 1, b1);
+			for (; a0 < a1 && b0 < b1 && sameShown(a0, b0); a0++, b0++);
+			for (; a1 > a0 && b1 > b0 && sameShown(a1 - 1, b1 - 1); a1--, b1--);
 			if (a0 === a1 && b0 === b1) continue;
-			if (a1 - a0 === 1 && b1 - b0 === 1 && descends(a.child(a0), b.child(b0))) {
-				const before = ranges.length + whole.length;
-				stamp(stamps, a.child(a0), b.child(b0), sb[b0]);
-				align(a.child(a0), b.child(b0), sa[a0] + 1, sb[b0] + 1, depth + 1);
-				if (ranges.length + whole.length === before) asWhole(a0, a1, b0, b1);
-				continue;
-			}
-			ranges.push(sa[a0], sa[a1] - sa[a0], sb[b1] - sb[b0]);
+			pairContainers(a0, a1, b0, b1);
 		}
 		sameUpTo(a.childCount);
 	}
@@ -109,6 +138,8 @@ export function topBlockTexts(doc: PMNode, map: SourceMap, text: string): (strin
 
 function stamp(stamps: Stamp[], was: PMNode, now: PMNode, at: number): void {
 	const { suggest: _, ...attrs } = was.attrs;
+	// a region's parse starts at its first block and cannot know that block's gap
+	if (attrs.typGap === null) delete attrs.typGap;
 	if (!now.hasMarkup(now.type, { ...now.attrs, ...attrs }) && !stamps.some((s) => s.at === at)) stamps.push({ at, was: attrs });
 }
 
@@ -134,14 +165,25 @@ export function versionChanges(
 
 /** a change inside a formula or a raw chip takes the whole of it */
 function widenToSelfRendered(c: DiffRange, oldDoc: PMNode, newDoc: PMNode): DiffRange {
-	const a = selfRenderedAround(oldDoc, c.fromA, c.toA) ?? selfRenderedAround(oldDoc, c.toA, c.toA);
-	const b = selfRenderedAround(newDoc, c.fromB, c.toB) ?? selfRenderedAround(newDoc, c.toB, c.toB);
-	return {
-		fromA: Math.min(c.fromA, a?.from ?? c.fromA),
-		toA: Math.max(c.toA, a?.to ?? c.toA),
-		fromB: Math.min(c.fromB, b?.from ?? c.fromB),
-		toB: Math.max(c.toB, b?.to ?? c.toB)
-	};
+	function start(doc: PMNode, pos: number): number {
+		return selfRenderedAround(doc, pos)?.from ?? pos;
+	}
+	function end(doc: PMNode, pos: number): number {
+		return selfRenderedAround(doc, pos)?.to ?? pos;
+	}
+	return { fromA: start(oldDoc, c.fromA), toA: end(oldDoc, c.toA), fromB: start(newDoc, c.fromB), toB: end(newDoc, c.toB) };
+}
+
+// two edits inside one formula are one change of it
+function joinOverlaps(changes: DiffRange[]): DiffRange[] {
+	const out: DiffRange[] = [];
+	for (const c of changes) {
+		const last = out[out.length - 1];
+		if (last && (c.fromA < last.toA || c.fromB < last.toB))
+			out[out.length - 1] = { fromA: last.fromA, toA: Math.max(last.toA, c.toA), fromB: last.fromB, toB: Math.max(last.toB, c.toB) };
+		else out.push(c);
+	}
+	return out;
 }
 
 /** children of `node` (content starting at `start`) a range touches: [first, end) */
@@ -169,8 +211,8 @@ function childStart(node: PMNode, start: number, index: number): number {
 	return pos;
 }
 
-// tables and formulas are shown whole: their parts are no units a writer reads
-const WHOLE = /table|tabular|math|equation|figure/;
+// formulas and figures are shown whole: their parts are no units a writer reads
+const WHOLE = /math|equation|figure/;
 
 function descends(a: PMNode, b: PMNode): boolean {
 	return sameContentMarkup(a, b) && !a.isTextblock && !a.isLeaf && !isSelfRendered(a) && !WHOLE.test(a.type.name);
@@ -252,7 +294,7 @@ export function mergeVersions(
 ): PMNode {
 	const stamps: Stamp[] = [];
 	const found = versionChanges(oldDoc, newDoc, stamps, texts);
-	const changes = found.changes.map((c) => widenToSelfRendered(clip(c), oldDoc, newDoc));
+	const changes = joinOverlaps(found.changes.map((c) => widenToSelfRendered(clip(c), oldDoc, newDoc)));
 	const placed = changes.map((c) => placeChange(c, oldDoc, newDoc, stamps));
 	const blocks = joinRuns([...placed.filter(isBlockRun), ...found.whole]);
 	const words = placed

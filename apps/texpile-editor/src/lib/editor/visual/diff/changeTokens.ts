@@ -12,11 +12,16 @@ type Token = string | number;
 // Plumbing a block carries from the file, not what it is: a float's raw prefix is re-emitted
 // as it was, never read. Nothing real hides behind it - if the content differs, its own tokens
 // differ.
-export const PROVENANCE = new Set(['preBody', 'envKey']);
+export const PROVENANCE = new Set(['preBody', 'envKey', 'typGap']);
 
 /** the same node apart from where it came from */
 export function sameContentMarkup(a: Node, b: Node): boolean {
 	return a.type === b.type && contentAttrs(a.attrs) === contentAttrs(b.attrs) && Mark.sameSet(a.marks, b.marks);
+}
+
+/** what a node is apart from its content and where it came from */
+export function contentMarkupKey(n: Node): string {
+	return `${n.type.name} ${contentAttrs(n.attrs)} ${markKey(n.marks)}`;
 }
 
 function contentAttrs(attrs: Record<string, unknown>): string | null {
