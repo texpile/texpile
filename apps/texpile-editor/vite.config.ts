@@ -13,6 +13,7 @@ import { packageData, packageDataIds } from './scripts/packageData';
 import { noUniversalSiblings } from './scripts/universalSiblings';
 import { eagerCompile } from './scripts/eagerCompile';
 import { noRootHiddenSelection } from './scripts/rootHiddenSelection';
+import { webLinkPreview } from './scripts/webLinkPreview';
 
 // pre-bundle every runtime dependency up front: lazy discovery re-optimizes mid-session and
 // forces a full page reload (mathlive and the CodeMirror language modes are the usual offenders)
@@ -95,6 +96,7 @@ export default defineConfig(({ mode, command }) => ({
 		// the spelling dictionaries for languages other than English
 		...(mode === 'test' ? [] : [spellDictionaries(__dirname), pdfSandbox(__dirname)]),
 		packageData(PACKAGE_DATA, mode !== 'web'),
+		...(mode === 'web' ? [webLinkPreview()] : []),
 		// a launch runs 43% of the workspace chunk and 73% of ProseMirror; the next largest shares cost more memory than they save
 		eagerCompile(['/src/views/workspace/WorkspaceView.svelte', '/prosemirror-view/'])
 	],
