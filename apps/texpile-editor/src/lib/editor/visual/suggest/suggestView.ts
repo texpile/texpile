@@ -3,7 +3,7 @@ import { Plugin, PluginKey, type EditorState } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';
 import { paintRange, rangeAttrs, rangeSpec } from '$lib/editor/visual/highlight/paintRange';
-import { breakForm, signForm, suggestionTint, widgetHolder } from './suggestForms';
+import { breakForm, suggestionTint, widgetHolder } from './suggestForms';
 import { isSelfRendered } from '../diff/selfRendered';
 import { suggestionMarkOf, suggestionOf } from './suggestSchema';
 import { docHoldsSuggestions, holdsSuggestions, positionsBack, stripSuggestions, type StrippedDoc } from './suggestStrip';
@@ -50,7 +50,7 @@ export function suggestionSpans(doc: PMNode, from = 0, to = doc.content.size): S
 	return out;
 }
 
-function widget(pos: number, side: number, canvas: ReturnType<typeof signForm>, key: string): Decoration {
+function widget(pos: number, side: number, canvas: ReturnType<typeof breakForm>, key: string): Decoration {
 	return Decoration.widget(pos, widgetHolder, { side, ignoreSelection: true, canvas, key });
 }
 
@@ -91,18 +91,14 @@ function decorationsOf(doc: PMNode, ranges: SuggestionSpan[], focused: string | 
 						attrs: { 'data-comment': r.id }
 					})
 				);
-			doc.nodesBetween(r.from, r.to, (n, pos) => {
-				if (isSelfRendered(n)) {
-					decos.push(widget(pos, -1, signForm(r.kind, true), `${r.kind}-sign-${pos}`));
+			if (r.kind === 'removed')
+				doc.nodesBetween(r.from, r.to, (n, pos) => {
+					if (isSelfRendered(n)) return false;
+					if (!n.isTextblock) return true;
+					if (n.content.size)
+						decos.push(Decoration.inline(pos + 1, pos + n.nodeSize - 1, {}, { canvasLook: { look: { textDecoration: 'line-through' } } }));
 					return false;
-				}
-				if (!n.isTextblock) return true;
-				const listed = doc.resolve(pos).parent.type.name === 'list';
-				decos.push(widget(pos + 1, -1, signForm(r.kind, false, listed), `${r.kind}-sign-${pos}-${listed}`));
-				if (r.kind === 'removed' && n.content.size)
-					decos.push(Decoration.inline(pos + 1, pos + n.nodeSize - 1, {}, { canvasLook: { look: { textDecoration: 'line-through' } } }));
-				return false;
-			});
+				});
 			continue;
 		}
 		// a mark's look reaches words; a chip draws its own face, so it takes the tint by its box
