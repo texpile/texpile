@@ -3,8 +3,9 @@ import type { Node as PMNode } from 'prosemirror-model';
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import type { SuggestionMark, VisualSuggestions } from '$lib/comments/activeSuggestions.svelte';
-import { buildSuggestions, textsToParse, type SuggestionSource } from './suggestBuild';
+import { buildInSteps, buildSuggestions, textsToParse, type BuiltSuggestions, type SuggestionSource } from './suggestBuild';
 import { KEEP_AS_IS } from './record/suggestRecord';
+import { COUNT_LATER } from '../extensions/nodeNumbers';
 import { parseOf } from '../parseOrigins';
 import { parseCarryKey } from '../parseCarry';
 import { rememberOldVersion } from './suggestStrip';
@@ -21,6 +22,17 @@ export function marksOf(recorded: VisualSuggestions): SuggestionMark[] {
 
 // documents known to write a file and its log: one the editor recorded them from, or one a build made of them
 const knownDocs = new WeakMap<PMNode, { text: string; marks: SuggestionMark[]; built: boolean }>();
+let lastKnown: { doc: PMNode; text: string } | null = null;
+
+function noteKnown(doc: PMNode, text: string, marks: SuggestionMark[], built: boolean): void {
+	knownDocs.set(doc, { text, marks, built });
+	lastKnown = { doc, text };
+}
+
+/** the last document known to write `text` */
+export function knownDocWriting(text: string): PMNode | null {
+	return lastKnown?.text === text ? lastKnown.doc : null;
+}
 
 /** the document a build from the file and its log made, before anything else changed it */
 export function builtFromLog(doc: PMNode): boolean {
@@ -39,17 +51,20 @@ function knownAs(doc: PMNode, text: string, marks: SuggestionMark[]): { built: b
 
 /** the editor's own edit made `doc`, which writes `text` and the log `marks` */
 export function noteKnownDoc(doc: PMNode, text: string, marks: SuggestionMark[]): void {
-	knownDocs.set(doc, { text, marks, built: false });
+	noteKnown(doc, text, marks, false);
 }
 
 let lastHidden = new Set<string>();
 
 /** builds the blocks that hold suggestions from the file and its log; the ids it could not draw */
 export function rebuildNow(view: EditorView, marks: SuggestionMark[], source: SuggestionSource): Set<string> {
-	const doc = view.state.doc;
 	// the editor's own edit is never built again, as in Editing: the file and log were written from it
-	if (knownAs(doc, source.text, marks)) return lastHidden;
-	const built = buildSuggestions(doc, marks, source);
+	if (knownAs(view.state.doc, source.text, marks)) return lastHidden;
+	return showBuilt(view, buildSuggestions(view.state.doc, marks, source), marks, source);
+}
+
+function showBuilt(view: EditorView, built: BuiltSuggestions, marks: SuggestionMark[], source: SuggestionSource): Set<string> {
+	const doc = view.state.doc;
 	lastHidden = built.hidden;
 	const replacements = built.replacements;
 	if (!replacements.length) {
@@ -70,10 +85,36 @@ export function rebuildNow(view: EditorView, marks: SuggestionMark[], source: Su
 		const at = caretAt(tr.doc, from, from + size, place);
 		if (at >= 0) tr.setSelection(TextSelection.near(tr.doc.resolve(at)));
 	}
-	knownDocs.set(tr.doc, { text: source.text, marks, built: true });
+	noteKnown(tr.doc, source.text, marks, true);
 	if (built.now) tr.setMeta(parseCarryKey, built.now);
-	view.dispatch(tr.setMeta(KEEP_AS_IS, true).setMeta('addToHistory', false));
+	view.dispatch(tr.setMeta(KEEP_AS_IS, true).setMeta(COUNT_LATER, true).setMeta('addToHistory', false));
 	return built.hidden;
+}
+
+// a build of a long paper runs in slices this long, with the thread handed back between them
+const SLICE_MS = 40;
+
+function nextTask(): Promise<void> {
+	return new Promise((go) => setTimeout(go));
+}
+
+/** the build a slice at a time, then shown in a task of its own; null when the document moved on meanwhile */
+async function rebuildSliced(view: EditorView, marks: SuggestionMark[], source: SuggestionSource): Promise<Set<string> | null> {
+	const doc = view.state.doc;
+	const steps = buildInSteps(doc, marks, source);
+	let sliceFrom = performance.now();
+	for (;;) {
+		const step = steps.next();
+		if (step.done) {
+			await nextTask();
+			if (view.isDestroyed || view.state.doc !== doc) return null;
+			return showBuilt(view, step.value, marks, source);
+		}
+		if (performance.now() - sliceFrom < SLICE_MS) continue;
+		await nextTask();
+		if (view.isDestroyed || view.state.doc !== doc) return null;
+		sliceFrom = performance.now();
+	}
 }
 
 // below this many characters to read, the build parses on the main thread: the worker's round trip costs more
@@ -96,12 +137,12 @@ export async function rebuildParsedFirst(view: EditorView, marks: SuggestionMark
 		ready.delete(text);
 		return p ?? source.parse(text);
 	}
-	return rebuildNow(view, marks, { ...source, parse });
+	return rebuildSliced(view, marks, { ...source, parse });
 }
 
 /** after any change to the document, what the file and its log make of the blocks the suggestions are in */
 export function rebuildFromLog(view: EditorView, doc: PMNode, marks: SuggestionMark[], source: SuggestionSource, recorded: boolean): void {
-	if (recorded) knownDocs.set(doc, { text: source.text, marks, built: false });
+	if (recorded) noteKnown(doc, source.text, marks, false);
 	queueMicrotask(() => {
 		if (!view.isDestroyed && view.state.doc === doc) void rebuildParsedFirst(view, marks, source);
 	});

@@ -1,8 +1,9 @@
 // an ordered item's number, counted from the document: the stylesheet's counter ran on from other lists (1., 4.)
 import type { Node as PMNode } from 'prosemirror-model';
 import { Plugin, PluginKey, type Transaction } from 'prosemirror-state';
-import { ReplaceStep } from 'prosemirror-transform';
+import { AddMarkStep, RemoveMarkStep, ReplaceStep } from 'prosemirror-transform';
 import { Decoration, DecorationSet } from 'prosemirror-view';
+import { nodesAt } from '../nodesAt';
 
 export type OrderedItem = { node: PMNode; pos: number; parent: PMNode; index: number };
 export type OrderedRun = { items: OrderedItem[]; depth: number };
@@ -94,8 +95,10 @@ const key = new PluginKey<DecorationSet>('list-numbers');
 
 function decorate(doc: PMNode, labelsOf: (doc: PMNode) => ItemLabels): DecorationSet {
 	const decorations: Decoration[] = [];
-	for (const [pos, label] of labelsOf(doc)) {
-		const node = doc.nodeAt(pos);
+	const labels = labelsOf(doc);
+	const nodes = nodesAt(doc, labels.keys());
+	for (const [pos, label] of labels) {
+		const node = nodes.get(pos);
 		if (node) decorations.push(Decoration.node(pos, pos + node.nodeSize, { 'data-item-label': label }));
 	}
 	return DecorationSet.create(doc, decorations);
@@ -104,6 +107,8 @@ function decorate(doc: PMNode, labelsOf: (doc: PMNode) => ItemLabels): Decoratio
 /** typing and deleting inside one textblock that stays filled: an empty paragraph can join two runs of items */
 export function editsInsideTextblocks(tr: Transaction): boolean {
 	return tr.steps.every((step, i) => {
+		// Suggesting marks what it types
+		if (step instanceof AddMarkStep || step instanceof RemoveMarkStep) return true;
 		if (!(step instanceof ReplaceStep) || step.slice.openStart || step.slice.openEnd) return false;
 		let inline = true;
 		step.slice.content.forEach((node) => (inline &&= node.isInline));

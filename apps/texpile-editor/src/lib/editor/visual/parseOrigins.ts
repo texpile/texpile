@@ -392,7 +392,7 @@ export function originsOf(doc: PMNode, parse: ParseOrigins | null = parseOf(doc)
 	if (!docParses.has(doc)) docParses.set(doc, parse);
 	for (let i = 0; i < n; i++) {
 		const o = blockOrigins.get(doc.child(i));
-		if (o && o.parse === parse) origins[i] = o;
+		origins[i] = o && o.parse === parse ? o : (nodesOf(parse).get(doc.child(i)) ?? null);
 	}
 	// a block the parse does not know by node: the parse's next unclaimed block, when equal to it. An
 	// edit leaves a new node with the old content (a letter typed and deleted, an undo), and equal
@@ -467,6 +467,14 @@ export function originsOf(doc: PMNode, parse: ParseOrigins | null = parseOf(doc)
 		i = j;
 	}
 	return { parse, origins, was };
+}
+
+// a block can be in several parses at once (the file's, and the old and new versions put together from it)
+const parseNodes = new WeakMap<ParseOrigins, Map<PMNode, BlockOrigin>>();
+function nodesOf(parse: ParseOrigins): Map<PMNode, BlockOrigin> {
+	let nodes = parseNodes.get(parse);
+	if (!nodes) parseNodes.set(parse, (nodes = new Map(parse.origins.map((o) => [o.node, o] as const).reverse())));
+	return nodes;
 }
 
 /** the body offset the first recorded leaf of `node` came from, or null when no leaf remembers one */

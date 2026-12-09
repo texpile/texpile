@@ -1,6 +1,6 @@
 // the document as the file has it (new) or as it was before the suggestions (old)
 import type { Node as PMNode } from 'prosemirror-model';
-import { Mapping, StepMap, Transform } from 'prosemirror-transform';
+import { Mapping, StepMap, Transform, type Mappable, type MapResult } from 'prosemirror-transform';
 import { adoptParse, parseOf, type ParseOrigins } from '../parseOrigins';
 
 // the old version's bytes, by the parse of the editor's document they were put together for
@@ -288,6 +288,18 @@ function backMapOf(mapping: Mapping): { back: BackMap; gaps: number[] } {
 				return pos + before[i] + (atGap && assoc > 0 ? cut.get(pos)! : 0);
 			}
 		}
+	};
+}
+
+/** the stripped document's positions back in the editor's document, for things that map through a Mapping */
+export function positionsBack(stripped: StrippedDoc): Mappable | null {
+	if (!stripped.mapping) return null;
+	const { back } = backMapOf(stripped.mapping);
+	return {
+		map: (pos, assoc) => back.map(pos, assoc),
+		// strip only deletes, so nothing of the stripped document is gone in the editor's
+		mapResult: (pos, assoc) =>
+			({ pos: back.map(pos, assoc), deleted: false, deletedBefore: false, deletedAfter: false, deletedAcross: false }) as MapResult
 	};
 }
 

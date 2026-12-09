@@ -2,7 +2,8 @@ import type { Node as PMNode } from 'prosemirror-model';
 import { serializeLatexFileDetailed, type ParsedLatexFile } from '$lib/workspace/latexRoundtrip';
 import { serializeMarkdownFileDetailed } from '$lib/languages/markdown/visual/roundtrip';
 import { serializeTypstFileDetailed } from '$lib/languages/typst/visual/roundtrip';
-import { suggestionsWritten, writeNewVersion, type WrittenFile } from '$lib/editor/visual/suggest/suggestWrite';
+import { suggestionsWritten, writeNewVersion, type EditSince, type WrittenFile } from '$lib/editor/visual/suggest/suggestWrite';
+import { commonEnds } from '$lib/comments/suggestHunks';
 import { mapToEditor, stripSuggestions } from '$lib/editor/visual/suggest/suggestStrip';
 import type { RegionParser, SourceMap } from '$lib/editor/visual/sourceSpans';
 import { wasRecorded } from '$lib/editor/visual/suggest/record/suggestRecord';
@@ -14,7 +15,7 @@ import {
 	type VisualSuggestions,
 	recordsHere
 } from '$lib/comments/activeSuggestions.svelte';
-import { builtFromLog, noteKnownDoc, rebuildFromLog } from '$lib/editor/visual/suggest/suggestRebuild';
+import { builtFromLog, knownDocWriting, noteKnownDoc, rebuildFromLog } from '$lib/editor/visual/suggest/suggestRebuild';
 import { editorViewStore } from '$lib/stores/editorStore';
 import { recordedSuggestions } from './comparedChange';
 
@@ -40,14 +41,21 @@ export function noteRecordedSuggestions(format: 'tex' | 'md' | 'typ', meta: File
 		after: now.text,
 		read: () => {
 			if (read) return read;
-			read = suggestionsWritten(doc, now, (d) => serializeAs(format, meta, d));
 			const log = suggestionsLog.current;
+			read = suggestionsWritten(doc, now, (d) => serializeAs(format, meta, d), log ? editSince(meta, log.text, now.text) : undefined);
 			const marks = log ? marksAfterEdit(log.text, now.text, read) : null;
 			if (marks) noteKnownDoc(doc, now.text, marks);
 			return read;
 		}
 	});
 	return true;
+}
+
+function editSince(meta: FileMeta, before: string, text: string): EditSince | undefined {
+	const doc = knownDocWriting(before);
+	if (!doc) return undefined;
+	const { start, end } = commonEnds(before, text);
+	return { doc, from: start, to: text.length - end, body: (written) => bodyOf(meta, written) };
 }
 
 /** the doc the save check reads back, and its maps taken to the editor's positions */

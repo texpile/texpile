@@ -10,6 +10,9 @@ export function compiledNumbersOf(decorations: readonly Decoration[]): string[] 
 	return null;
 }
 
+/** a transaction meta: the numbers are counted again in a task of their own, after a change too big to count with it */
+export const COUNT_LATER = 'numbers-count-later';
+
 function onlyText(fragment: PMNode['content']): boolean {
 	return fragment.content.every((n) => n.isText);
 }

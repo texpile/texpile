@@ -78,7 +78,7 @@ function decorateBoth(doc: PMNode, path: string | null): NumbersState {
 	const set = decorateVersions(doc, (version) => {
 		const state = decorate(version, path);
 		printed ||= state.printed;
-		return state.set;
+		return state.set.find();
 	});
 	return { set, printed };
 }

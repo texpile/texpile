@@ -6,7 +6,9 @@ import { paintRange, rangeAttrs, rangeSpec } from '$lib/editor/visual/highlight/
 import { breakForm, signForm, suggestionTint, widgetHolder } from './suggestForms';
 import { isSelfRendered } from '../diff/selfRendered';
 import { suggestionMarkOf, suggestionOf } from './suggestSchema';
-import { docHoldsSuggestions, holdsSuggestions, stripSuggestions, type StrippedDoc } from './suggestStrip';
+import { docHoldsSuggestions, holdsSuggestions, positionsBack, stripSuggestions, type StrippedDoc } from './suggestStrip';
+import type { Mappable } from 'prosemirror-transform';
+import { spansRedrawn } from './suggestSpansRedrawn';
 
 /** one stretch of the document a suggestion covers */
 export type SuggestionSpan = { id: string; from: number; to: number; kind: 'added' | 'removed' };
@@ -20,8 +22,9 @@ export function focusPmSuggestionMeta(id: string | null): SuggestViewMeta {
 	return { type: 'focus', id };
 }
 
-/** the suggestions' stretches in document order, joined where one runs on */
-export function suggestionSpans(doc: PMNode): SuggestionSpan[] {
+/** the suggestions' stretches in document order, joined where one runs on; only in the top-level blocks between `from`
+ *  and `to` when given */
+export function suggestionSpans(doc: PMNode, from = 0, to = doc.content.size): SuggestionSpan[] {
 	const out: SuggestionSpan[] = [];
 	function add(id: string, kind: SuggestionSpan['kind'], from: number, to: number) {
 		const last = out[out.length - 1];
@@ -29,7 +32,7 @@ export function suggestionSpans(doc: PMNode): SuggestionSpan[] {
 		else out.push({ id, kind, from, to });
 	}
 	doc.forEach((block, offset) => {
-		if (!holdsSuggestions(block)) return;
+		if (offset + block.nodeSize <= from || offset >= to || !holdsSuggestions(block)) return;
 		doc.nodesBetween(offset, offset + block.nodeSize, (node, pos) => {
 			const s = suggestionOf(node);
 			if (s?.removed || s?.added) {
@@ -63,6 +66,10 @@ function wholeBlocks(doc: PMNode, from: number, to: number): boolean {
 }
 
 function build(doc: PMNode, ranges: SuggestionSpan[], focused: string | null): DecorationSet {
+	return DecorationSet.create(doc, decorationsOf(doc, ranges, focused));
+}
+
+function decorationsOf(doc: PMNode, ranges: SuggestionSpan[], focused: string | null): Decoration[] {
 	const decos: Decoration[] = [];
 	for (const r of ranges) {
 		const on = r.id === focused;
@@ -101,7 +108,7 @@ function build(doc: PMNode, ranges: SuggestionSpan[], focused: string | null): D
 		if (on)
 			decos.push(Decoration.inline(r.from, r.to, { ...rangeAttrs(tint, 'pm-suggest-focused'), 'data-comment': r.id }, rangeSpec(tint)));
 	}
-	return DecorationSet.create(doc, decos);
+	return decos;
 }
 
 export function suggestionsView(): Plugin<SuggestViewState> {
@@ -116,6 +123,13 @@ export function suggestionsView(): Plugin<SuggestViewState> {
 				const meta = tr.getMeta(pmSuggestionsKey) as SuggestViewMeta | undefined;
 				const focused = meta?.type === 'focus' ? meta.id : value.focused;
 				if (!tr.docChanged && focused === value.focused) return value;
+				const redrawn = focused === value.focused ? spansRedrawn(tr, value.ranges) : null;
+				if (redrawn) {
+					const { ranges, fresh, from, to } = redrawn;
+					const mapped = value.deco.map(tr.mapping, tr.doc);
+					const stale = mapped.find(from, to).filter((d) => d.from >= from && d.to <= to);
+					return { ranges, focused, deco: mapped.remove(stale).add(tr.doc, decorationsOf(tr.doc, fresh, focused)) };
+				}
 				const ranges = tr.docChanged ? suggestionSpans(tr.doc) : value.ranges;
 				return { ranges, focused, deco: build(tr.doc, ranges, focused) };
 			}
@@ -126,19 +140,38 @@ export function suggestionsView(): Plugin<SuggestViewState> {
 	});
 }
 
-function onDoc(v: StrippedDoc, doc: PMNode, decorate: (doc: PMNode) => DecorationSet): Decoration[] {
-	return (v.mapping ? decorate(v.doc).map(v.mapping.invert(), doc) : decorate(v.doc)).find();
+// prosemirror-view's own move of one decoration, which DecorationSet.map runs; mapping the whole set through the
+// strip's inverse walked every step of a long paper
+type MovableDecoration = { map(mapping: Mappable, offset: number, oldOffset: number): Decoration | null };
+
+function onDoc(v: StrippedDoc, decorate: (doc: PMNode) => readonly Decoration[]): Decoration[] {
+	const found = decorate(v.doc);
+	const back = positionsBack(v);
+	if (!back) return [...found];
+	const out: Decoration[] = [];
+	for (const d of found) {
+		const moved = (d as unknown as MovableDecoration).map(back, 0, 0);
+		if (moved) out.push(moved);
+	}
+	return out;
 }
 
 /** a plugin's decorations as each version has them: the new one's everywhere, the old one's on what the suggestions take out */
-export function decorateVersions(doc: PMNode, decorate: (doc: PMNode) => DecorationSet): DecorationSet {
-	if (!docHoldsSuggestions(doc)) return decorate(doc);
+export function decorateVersions(doc: PMNode, decorate: (doc: PMNode) => readonly Decoration[]): DecorationSet {
+	if (!docHoldsSuggestions(doc)) return DecorationSet.create(doc, [...decorate(doc)]);
 	const now = stripSuggestions(doc, 'new');
 	const was = stripSuggestions(doc, 'old');
-	const kept = onDoc(now, doc, decorate);
-	const old = onDoc(was, doc, decorate).filter((d) => {
-		const node = doc.nodeAt(d.from);
-		return !!node && d.to === d.from + node.nodeSize && !!suggestionOf(node)?.removed;
+	const kept = onDoc(now, decorate);
+	const removed = new Map<number, PMNode>();
+	doc.forEach((block, offset) => {
+		if (!holdsSuggestions(block)) return;
+		doc.nodesBetween(offset, offset + block.nodeSize, (node, pos) => {
+			if (suggestionOf(node)?.removed) removed.set(pos, node);
+		});
+	});
+	const old = onDoc(was, decorate).filter((d) => {
+		const node = removed.get(d.from);
+		return !!node && d.to === d.from + node.nodeSize;
 	});
 	return DecorationSet.create(doc, [...kept, ...old]);
 }

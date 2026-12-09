@@ -228,6 +228,15 @@ function kidsDoc(nodes: PMNode[]): PMNode {
 
 /** where the editor's document differs from the one the file and its suggestions make, and with what */
 export function buildSuggestions(doc: PMNode, marks: SuggestionMark[], source: SuggestionSource): BuiltSuggestions {
+	const steps = buildInSteps(doc, marks, source);
+	for (;;) {
+		const step = steps.next();
+		if (step.done) return step.value;
+	}
+}
+
+/** the same build, a region at a time: the caller can hand the thread back between regions */
+export function* buildInSteps(doc: PMNode, marks: SuggestionMark[], source: SuggestionSource): Generator<void, BuiltSuggestions> {
 	const hidden = new Set<string>();
 	const replacements: BlockReplacement[] = [];
 	const kids = childrenOf(doc, source.map);
@@ -235,6 +244,7 @@ export function buildSuggestions(doc: PMNode, marks: SuggestionMark[], source: S
 	const regions = regionsOf(kids, live, hidden);
 	const built: { old?: RegionOld; now?: RegionNow }[] = [];
 	for (const region of regions) {
+		yield;
 		const drawn = regionNodes(kids, region, source, hidden);
 		const nodes = keepEmptyLines(
 			kids.slice(region.first, region.last + 1).map((k) => k.node),
