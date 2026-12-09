@@ -105,6 +105,17 @@ function decorationsOf(doc: PMNode, ranges: SuggestionSpan[], focused: string | 
 			});
 			continue;
 		}
+		// a mark's look reaches words; a chip draws its own face, so it takes the tint by its box
+		doc.nodesBetween(r.from, r.to, (n, pos) => {
+			if (n.isText || !n.isInline) return !n.isText;
+			if (pos < r.from || pos + n.nodeSize > r.to) return false;
+			decos.push(
+				...paintRange(doc, { from: pos, to: pos + n.nodeSize, tint, reach: 'text', whole: true, attrs: { 'data-comment': r.id } })
+			);
+			if (r.kind === 'removed')
+				decos.push(Decoration.inline(pos, pos + n.nodeSize, {}, { canvasLook: { look: { textDecoration: 'line-through' } } }));
+			return false;
+		});
 		if (on)
 			decos.push(Decoration.inline(r.from, r.to, { ...rangeAttrs(tint, 'pm-suggest-focused'), 'data-comment': r.id }, rangeSpec(tint)));
 	}
