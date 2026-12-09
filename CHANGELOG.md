@@ -30,6 +30,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: the comment button in source mode hidden under the format bar (by @louisqli)
 - fix: caret drawn on the next line when typing before a chip on a line of its own (by @louisqli)
 - fix: edits to the title in Suggesting shown nowhere in the visual editor (by @louisqli)
+- fix: a second edit to a formula in Suggesting hiding the card of the first (by @louisqli)
 - fix: comment marker in source mode running down the whole of a wrapped line (by @louisqli)
 - fix: undo in source mode leaving the caret in the wrong place (by @louisqli)
 - fix: Backspace beside deleted text in Suggesting removing the words beyond it (by @louisqli)

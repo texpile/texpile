@@ -31,8 +31,14 @@ export function recordedVisually(
 		const k = untouched(s);
 		if (k) kept.set(s.id, k);
 	}
+	const editTo = text.length - end;
+	function reaches(e: { from: number; to: number }): boolean {
+		return start < editTo ? e.from < editTo && e.to > start : e.from < start && e.to > start;
+	}
 	for (const e of visual.entries) {
-		if (kept.has(e.id)) continue;
+		// a suggestion the document holds as one, a formula's old and new copy, grows to take a second edit elsewhere in it
+		if (kept.has(e.id) && !reaches(e)) continue;
+		kept.delete(e.id);
 		const was = byId.get(e.id);
 		// a stretch the edit reached takes in the log's suggestions it holds
 		for (const [id, k] of kept) if (k.from < e.to && e.from < k.to) kept.delete(id);
