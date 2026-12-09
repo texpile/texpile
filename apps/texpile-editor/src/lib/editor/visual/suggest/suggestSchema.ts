@@ -81,3 +81,20 @@ export function marksBlock(node: PMNode): boolean {
 	const s = suggestionOf(node);
 	return !!s && !!(s.added || s.removed || s.joined || s.split);
 }
+
+/** a block or inline node the suggestion takes out */
+export function takenOut(node: PMNode): boolean {
+	return !!suggestionOf(node)?.removed || isRemoved(node.marks);
+}
+
+/** a block's text as it reads once the suggestion is accepted */
+export function textAsSuggested(node: PMNode): string {
+	let text = '';
+	node.descendants((child) => {
+		if (isRemoved(child.marks)) return false;
+		if (child.isText) text += child.text;
+		else if (child.isLeaf) text += child.type.spec.leafText?.(child) ?? '';
+		return true;
+	});
+	return text;
+}

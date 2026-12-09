@@ -3,13 +3,13 @@ import type { EditorView } from 'prosemirror-view';
 import type { Node } from 'prosemirror-model';
 import { tocStore, tocCaretStore, type TocItem } from './tocStore';
 import { trailingDebounce } from '$lib/trailingDebounce';
+import { takenOut, textAsSuggested } from '$lib/editor/visual/suggest/suggestSchema';
 
 function collectHeadings(doc: Node): TocItem[] {
 	const items: TocItem[] = [];
 	doc.descendants((node, pos) => {
-		if (node.type.name === 'heading') {
-			items.push({ level: Number(node.attrs.level ?? 1), text: node.textContent, pos });
-		}
+		if (takenOut(node)) return false;
+		if (node.type.name === 'heading') items.push({ level: Number(node.attrs.level ?? 1), text: textAsSuggested(node), pos });
 	});
 	return items;
 }
