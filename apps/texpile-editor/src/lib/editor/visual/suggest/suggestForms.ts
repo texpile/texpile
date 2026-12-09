@@ -56,6 +56,7 @@ const BLOCK_HOLDER_LOOK: StyleLook = { display: 'block', position: 'relative', h
 export function signForm(kind: keyof typeof TINTS, block: boolean, listed = false): CanvasWidget {
 	return {
 		kind: block ? 'block' : 'inline',
+		leading: true,
 		build(ctx) {
 			const holder = ctx.el(block ? 'div' : 'span');
 			setLook(holder, block ? BLOCK_HOLDER_LOOK : INLINE_HOLDER_LOOK);

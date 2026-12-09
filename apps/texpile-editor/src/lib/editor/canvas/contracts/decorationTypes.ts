@@ -26,7 +26,8 @@ export type CanvasWidget =
 	// drawn by the caret layer from state, or from the peer it names
 	| { kind: 'caret'; peer?: PeerCaretLook }
 	// laid out by the inline engine
-	| { kind: 'inline'; build(ctx: FaceBuildContext): FaceElement; glueBefore?: boolean }
+	// `leading`: at a textblock's start, before its generated number (a gutter sign beside a heading)
+	| { kind: 'inline'; build(ctx: FaceBuildContext): FaceElement; glueBefore?: boolean; leading?: boolean }
 	| { kind: 'block'; build(ctx: FaceBuildContext): FaceElement }
 	// a tr element
 	| { kind: 'tableRow'; build(ctx: FaceBuildContext): FaceElement };

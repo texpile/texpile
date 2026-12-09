@@ -58,7 +58,7 @@ export type TextblockSource = {
 	readonly generated: (pseudo: 'before' | 'after') => InlineGenerated | null;
 };
 
-type InlineEvent = { readonly at: number; readonly side: number; readonly pieces: () => InlinePiece[] };
+type InlineEvent = { readonly at: number; readonly side: number; readonly leading: boolean; readonly pieces: () => InlinePiece[] };
 /** a highlight span of island text, offsets from the top-level block's start */
 type TokenRun = { readonly from: number; readonly to: number; readonly level: LevelOfChain };
 
@@ -168,9 +168,11 @@ function eventsOf(source: TextblockSource, contentStart: number, contentEnd: num
 		if (element.parentNode !== source.hole || widget.pos < contentStart || widget.pos > contentEnd) continue;
 		const style = styles.styleOf(element);
 		if (!style || style.layout.display === 'none') continue;
+		const canvas = widget.spec.canvas;
 		events.push({
 			at: widget.pos,
 			side: widget.side,
+			leading: widget.pos === contentStart && canvas?.kind === 'inline' && !!canvas.leading,
 			pieces: () => [{ kind: 'object', at: widget.pos, size: 0, element, style, side: widget.side }]
 		});
 	}
@@ -197,7 +199,8 @@ export function textblockContent(source: TextblockSource): InlinePiece[] {
 	const { node, positions, styles } = source;
 	const contentStart = source.offset + 1;
 	const contentEnd = contentStart + node.content.size;
-	const events = eventsOf(source, contentStart, contentEnd);
+	const all = eventsOf(source, contentStart, contentEnd);
+	const events = all.filter((event) => !event.leading);
 	// a decoration's wrapper stands in the hole for its node's own root
 	const roots = new Map(source.hole.children.map((child) => [positions.posOf(child), child]));
 	const decorations = decorationsIn(source, contentStart, contentEnd);
@@ -266,6 +269,7 @@ export function textblockContent(source: TextblockSource): InlinePiece[] {
 		if (own) ({ tokens, nextToken } = around);
 	}
 
+	for (const event of all) if (event.leading) pieces.push(...event.pieces());
 	const before = source.generated('before');
 	if (before) pieces.push(before);
 	node.forEach((child, childOffset) => addChild(child, contentStart + childOffset, []));
