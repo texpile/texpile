@@ -35,7 +35,7 @@
 	"word_deb": ".deb",
 	"home_title": "Texpile - ein lokaler Offline-Editor für LaTeX und Typst",
 	"home_meta_description": "Texpile ist ein kostenloser Open-Source-Editor für LaTeX, Typst und Markdown. Bearbeite visuell oder im Quellcode und kompiliere auf deinem eigenen Rechner. Texpile kann TeX Live für dich installieren.",
-	"home_social_description": "Schreibe LaTeX und Typst visuell oder im Quellcode, mit Live-Vorschau, bytegenauem Speichern, eingebautem Git und lokaler Kompilierung. Kostenlos und Open Source.",
+	"home_social_description": "Schreibe LaTeX und Typst visuell oder im Quellcode, mit Live-Vorschau, Zusammenarbeit in Echtzeit und dem KI-Agenten, den du schon nutzt. Kostenlos und Open Source.",
 	"home_jsonld_feature_1": "Visuelles Bearbeiten und Quellcode-Bearbeitung für LaTeX, Typst und Markdown",
 	"home_jsonld_feature_2": "Bytegenaues Speichern ohne Umformatierung",
 	"home_jsonld_feature_3": "Lokales Kompilieren, vollständig offline",
