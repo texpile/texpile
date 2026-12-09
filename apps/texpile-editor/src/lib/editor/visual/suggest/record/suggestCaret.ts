@@ -1,11 +1,9 @@
-// words and blocks a suggestion took out are read-only: the caret goes in them, an edit there is refused with a note
+// words and blocks a suggestion took out are read-only: the caret goes in them, an edit there is dropped
 import type { Node as PMNode, ResolvedPos } from 'prosemirror-model';
 import { NodeSelection, Plugin, Selection, TextSelection, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { keymap } from 'prosemirror-keymap';
 import type { Command } from 'prosemirror-state';
-import { noteAt } from '$lib/components/tooltip.svelte';
-import { m } from '$lib/paraglide/messages';
 import { inlineKind, kindAround } from './suggestKinds';
 import { suggestionOf } from '../suggestSchema';
 
@@ -124,14 +122,12 @@ function reachesRemoved(state: EditorState, dir: -1 | 1): boolean {
 	return !!next && kindAround(state.doc.resolve(dir < 0 ? $out.pos - 1 : $out.pos + 1)) === 'removed';
 }
 
+// Louis 2026-12-09: an edit in deleted text is dropped and the caret goes past the deleted text, with no note
 function refused(view: EditorView): true {
-	const rect = view.coordsAtPos(view.state.selection.head);
-	const win = view.dom.ownerDocument.defaultView ?? window;
-	noteAt(
-		new DOMRect(rect.left, rect.top, Math.max(1, rect.right - rect.left), rect.bottom - rect.top),
-		win,
-		m.suggest_deleted_not_editable()
-	);
+	const { state } = view;
+	const sel = state.selection;
+	const to = placeOutside(state.doc, sel.to, 1);
+	if (to !== sel.head || !sel.empty) view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, to)).scrollIntoView());
 	return true;
 }
 

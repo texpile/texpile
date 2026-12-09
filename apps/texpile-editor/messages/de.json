@@ -3394,6 +3394,5 @@
 	"mirror_offline_overleaf": "Offline. Bearbeiten geht weiter, sobald Overleaf wieder verbunden ist.",
 	"mirror_offline_session": "Offline. Bearbeiten geht weiter, sobald der Host wieder verbunden ist.",
 	"session_mirror_remote": "dem Gastgeber",
-	"session_mirror_error": "Mit der Sitzung ist etwas schiefgelaufen: {message}",
-	"suggest_deleted_not_editable": "Gelöschter Text lässt sich nicht direkt bearbeiten."
+	"session_mirror_error": "Mit der Sitzung ist etwas schiefgelaufen: {message}"
 }

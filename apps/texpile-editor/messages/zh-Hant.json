@@ -3394,6 +3394,5 @@
 	"mirror_offline_overleaf": "已離線。Overleaf 重新連線後可繼續編輯。",
 	"mirror_offline_session": "已離線。主持人重新連線後可繼續編輯。",
 	"session_mirror_remote": "主持人的資料夾",
-	"session_mirror_error": "協作出了問題：{message}",
-	"suggest_deleted_not_editable": "已刪除的文字無法直接編輯。"
+	"session_mirror_error": "協作出了問題：{message}"
 }

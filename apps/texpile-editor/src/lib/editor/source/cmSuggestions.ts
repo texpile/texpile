@@ -22,8 +22,7 @@ import {
 import type { TextChange } from '$lib/comments/editGestures';
 import { drawTypedChange, typedSuggestionId } from '$lib/comments/typedSuggestion';
 import { docText } from './docText';
-import { cmEditNote, showEditNote } from './cmEditNote';
-import { m } from '$lib/paraglide/messages';
+import { cmEditNote } from './cmEditNote';
 import { OldLines, suggestionHunk } from './cmSuggestionHunks';
 import { clickedSide, sideAtOldWords, type CaretSide } from '$lib/comments/oldWordsCaret';
 import type { EditMode, TypingSide } from '$lib/comments/suggestCompare';
@@ -333,7 +332,6 @@ function keepStruckWords(forward: boolean) {
 			sideAtOldWords(view.state.field(caretSide, false) ?? null, here, struck.map(typingSide)) !== (forward ? 'before' : 'after')
 		)
 			return false;
-		showEditNote(view, m.suggest_deleted_not_editable());
 		return true;
 	};
 }
