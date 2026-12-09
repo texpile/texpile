@@ -58,7 +58,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: a tab's folder hint naming folders outside the project (by @louisqli)
 - fix: an agent's Sync to PDF opening the Set Up LaTeX window (by @louisqli)
 - fix: animations missing when Windows animation effects are off (by @louisqli)
-- fix: file tree folders and search results opening without animation (by @louisqli)
+- fix: sidebar folds and other animations jumping open instead of sliding (by @louisqli)
 - fix: an edit in the visual editor rewrapping every line after it in the file (by @louisqli)
 - fix: Keyboard Shortcuts and Preferences not opening after changing a key such as Close Tab (by @louisqli)
 - fix: Typst preview not showing for guests who join in a browser (by @louisqli)
