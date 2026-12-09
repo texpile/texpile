@@ -2,8 +2,8 @@
 import type { Node } from 'prosemirror-model';
 import type { Ctx } from './types';
 import { isContainer, type Segment } from '$lib/editor/visual/sourceSpans';
-import { containerOriginsOf, type BlockOrigin } from '$lib/editor/visual/parseOrigins';
-import type { BlockAssemblyOptions } from './blockAssembly';
+import { containerOriginsOf, type BlockOrigin, type ParseOrigins } from '$lib/editor/visual/parseOrigins';
+import type { BlockAssemblyOptions, Neighbour } from './blockAssembly';
 
 /** whether `bytes` between the file's `head` and `tail` leave a blank line: its line ends meeting each other, or one of the bytes */
 export function blankLineAt(head: string, bytes: string, tail: string): boolean {
@@ -120,10 +120,19 @@ export function brokenRuns(runs: Segment[], breaks: number[]): Segment[] {
 	return out;
 }
 
-export function wrapsAsFile(node: Node, was: BlockOrigin | null): string | null {
-	return was && node.type.name === 'paragraph' && was.node.type.name === 'paragraph' && was.text !== undefined && was.text.includes('\n')
-		? was.text
-		: null;
+/** `joined`: the file's paragraphs after `was` that the block took in */
+export function wrapsAsFile(node: Node, was: BlockOrigin | null, joined: readonly BlockOrigin[] = []): string | null {
+	if (!was || node.type.name !== 'paragraph' || was.node.type.name !== 'paragraph' || was.text === undefined) return null;
+	const text = [was, ...joined.filter((o) => o.node.type.name === 'paragraph')].map((o) => o.text ?? '').join(' ');
+	return text.includes('\n') ? text : null;
+}
+
+/** the file's blocks between neighbour `i`'s and the next neighbour's, which `i` took in when they were joined */
+export function joinedAfter(neighbours: readonly Neighbour[], i: number, parse: ParseOrigins | null): BlockOrigin[] {
+	const was = neighbours[i].was;
+	const next = neighbours[i + 1] && (neighbours[i + 1].origin ?? neighbours[i + 1].was);
+	if (!was || was.parse !== parse || neighbours[i].origin || !next || next.parse !== parse) return [];
+	return parse.origins.slice(was.index + 1, next.index);
 }
 
 /** the parse index of the last kept or changed slot before `slot`, or -1 */

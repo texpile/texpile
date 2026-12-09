@@ -19,9 +19,27 @@ function blockAs(block: PMNode, doc: PMNode, version: SuggestionVersion): Fragme
 	return known;
 }
 
+function joinsNext(block: PMNode, version: SuggestionVersion): boolean {
+	const s = suggestionOf(block);
+	return !!(version === 'new' ? s?.joined : s?.split);
+}
+
+function joinedRun(doc: PMNode, first: number, last: number, version: SuggestionVersion): Fragment {
+	const blocks: PMNode[] = [];
+	for (let k = first; k <= last; k++) blocks.push(doc.child(k));
+	return stripSuggestions(doc.type.create(doc.attrs, blocks), version).doc.content;
+}
+
 export function versionOf(doc: PMNode, version: SuggestionVersion = 'new'): PMNode {
 	const parts: PMNode[] = [];
-	doc.forEach((block) => blockAs(block, doc, version).forEach((n) => parts.push(n)));
+	for (let i = 0; i < doc.childCount; i++) {
+		// blocks a suggestion joins are one block in that version
+		let last = i;
+		while (last < doc.childCount - 1 && joinsNext(doc.child(last), version)) last++;
+		const run = last === i ? blockAs(doc.child(i), doc, version) : joinedRun(doc, i, last, version);
+		run.forEach((n) => parts.push(n));
+		i = last;
+	}
 	const out = doc.type.create(doc.attrs, parts);
 	const parse = parseOf(doc);
 	if (parse && version === 'new') adoptParse(out, parse);

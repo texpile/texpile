@@ -18,6 +18,7 @@ import {
 	placedRuns,
 	rewrapLike,
 	wrapsAsFile,
+	joinedAfter,
 	type Entry,
 	type Splice
 } from './blockAssemblyUtils';
@@ -312,7 +313,7 @@ export function createDocAssembly(serializeNode: (node: Node, ctx: Ctx) => strin
 				let lead = '';
 				if (!construct) {
 					// a paragraph written afresh keeps the wrap the file gave the one it replaces
-					const wrapWas = wrapsAsFile(doc.child(i), neighbours[i].was);
+					const wrapWas = wrapsAsFile(doc.child(i), neighbours[i].was, joinedAfter(neighbours, i, known));
 					const from = WS.exec(part)![0].length;
 					const to = part.length - WS_END.exec(part)![0].length;
 					const rewrapped = wrapWas && to > from ? rewrapLike(wrapWas, part.slice(from, to), options.endsLine) : null;
