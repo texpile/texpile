@@ -7,7 +7,13 @@
 import { isDirty } from '$lib/workspace/workspaceStore';
 import type { ParsedLatexFile } from '$lib/workspace/latexRoundtrip';
 import { latexRegionParser } from '$lib/workspace/regionParse/regionParseClient';
-import { newVersionOf, noteRecordedSuggestions, rebuildAfterEdit, writeVisualFile } from '$lib/workspace/suggestions/visualWrite';
+import {
+	misreadBuild,
+	newVersionOf,
+	noteRecordedSuggestions,
+	rebuildAfterEdit,
+	writeVisualFile
+} from '$lib/workspace/suggestions/visualWrite';
 import { parseMarkdownRegion } from '$lib/languages/markdown/visual/roundtrip';
 import { parseTypstRegion } from '$lib/languages/typst/visual/roundtrip';
 import { emptyMap, mapOfText, type RegionParser, type SourceMap } from '$lib/editor/visual/sourceSpans';
@@ -444,6 +450,7 @@ export class DocumentBuffer {
 		const before = this.texSource;
 		this.deps.beforeLocalEdit?.();
 		const { text, map } = this.serializeFile(doc);
+		if (misreadBuild(this, doc, before, text, () => this.deps.rebuildVisual())) return;
 		const recorded = noteRecordedSuggestions(formatOf(this.kind), this.docMeta, doc, { text, map });
 		this.write(text, before);
 		this.standOn(text, map);
@@ -453,11 +460,8 @@ export class DocumentBuffer {
 		// nodeviews settling on load (or an edit undone back to the saved bytes) fire a docChanged
 		// transaction that serializes right back to disk: that isn't an unsaved change, and the
 		// writer leaves a text equal to disk alone
-		if (text === this.diskBaseline) {
-			if (isDirty.current) isDirty.current = false;
-			return;
-		}
-		isDirty.current = true;
+		isDirty.current = text !== this.diskBaseline;
+		if (!isDirty.current) return;
 		this.deps.noteLocalEdit();
 		this.deps.clearPendingAnchor();
 	}
