@@ -23,15 +23,13 @@ export function islandFrameRects(model: DocumentModel, geometry: CanvasGeometry,
 		if (from < block.pos || from >= end) return [];
 		const lines = geometry.rangeRects(from + 1, from + node.nodeSize - 1, 'text');
 		if (!lines.length) return [];
-		const rect = boundsOf(lines);
-		return [
-			{
-				x: rect.x - OUT,
-				y: rect.y - block.top - OUT,
-				width: rect.width + 2 * OUT,
-				height: rect.height + 2 * OUT
-			}
-		];
+		// a source chip that wraps is framed line by line, so the words before it on its first line stay outside
+		return (node.isInline ? lines : [boundsOf(lines)]).map((rect) => ({
+			x: rect.x - OUT,
+			y: rect.y - block.top - OUT,
+			width: rect.width + 2 * OUT,
+			height: rect.height + 2 * OUT
+		}));
 	}
 	return [];
 }

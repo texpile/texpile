@@ -33,6 +33,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: a second edit to a formula in Suggesting hiding the card of the first (by @louisqli)
 - fix: an inline formula in Suggesting closing after the first key typed (by @louisqli)
 - fix: a source chip that wraps shaded from the start of its line in Suggesting (by @louisqli)
+- fix: a source chip that wraps outlined as one box over the words before it (by @louisqli)
 - fix: comment marker in source mode running down the whole of a wrapped line (by @louisqli)
 - fix: undo in source mode leaving the caret in the wrong place (by @louisqli)
 - fix: Backspace beside deleted text in Suggesting removing the words beyond it (by @louisqli)
