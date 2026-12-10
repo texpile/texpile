@@ -173,7 +173,21 @@ export function insideTakenOut(doc: PMNode, from: number, to: number): boolean {
 	const $from = doc.resolve(from);
 	const depth = $from.sharedDepth(to);
 	for (let d = 1; d <= depth; d++) if (takenOut($from.node(d))) return true;
-	return allRemoved(doc, from, to);
+	if (from === to) return false;
+	let removed = false;
+	let all = true;
+	doc.nodesBetween(from, to, (node, pos) => {
+		if (!all) return false;
+		if (suggestionOf(node)?.removed) {
+			removed = true;
+			return false;
+		}
+		if (!node.isInline) return true;
+		all = removedInline(node, doc.resolve(pos));
+		removed ||= all;
+		return false;
+	});
+	return all && removed;
 }
 
 function stepRange(step: Step, doc: PMNode): { from: number; to: number } | null {

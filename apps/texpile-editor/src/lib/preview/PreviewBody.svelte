@@ -176,7 +176,7 @@
 	</div>
 {/snippet}
 
-<div class="relative flex h-full w-full flex-col" bind:clientWidth={null, (w) => later(() => (paneWidth = w))}>
+<div class="relative flex h-full w-full flex-col" bind:clientWidth={null, (w) => later(() => (paneWidth = w ?? 0))}>
 	{#if !ownsItsBar}
 		<PreviewHeader label={previewLabel} {controls} {onPopout} {onClose} asTabStrip={strip} />
 	{/if}
