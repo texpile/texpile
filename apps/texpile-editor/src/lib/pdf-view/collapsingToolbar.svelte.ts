@@ -15,6 +15,7 @@ export class CollapsingToolbar {
 
 	// what each folded group took in the row, measured as it folded; it comes back once the row has that room
 	private groupWidth: number[] = [];
+	private justRestored = false;
 	private frame = 0;
 
 	/** `order` is read live: a bar whose groups come and go still collapses the right ones */
@@ -52,9 +53,18 @@ export class CollapsingToolbar {
 		if (!el) return;
 		const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
 		const over = el.scrollWidth > el.clientWidth + 1;
+		const restored = this.justRestored;
+		this.justRestored = false;
 		if (over && this.collapsed < this.order().length) {
 			const group = el.querySelector(`[data-group="${CSS.escape(this.order()[this.collapsed])}"]`);
-			this.groupWidth[this.collapsed + 1] = group ? group.getBoundingClientRect().width + gap : NaN;
+			const known = this.groupWidth[this.collapsed + 1];
+			// a group that overflowed the moment it came back (a divider it brings, say) needs that much more
+			this.groupWidth[this.collapsed + 1] =
+				restored && Number.isFinite(known)
+					? known + el.scrollWidth - el.clientWidth
+					: group
+						? group.getBoundingClientRect().width + gap
+						: NaN;
 			this.collapsed++;
 			this.schedule();
 			return;
@@ -66,6 +76,7 @@ export class CollapsingToolbar {
 			this.collapsed === 1 && !this.menuStays() ? (this.menu.button?.parentElement?.getBoundingClientRect().width ?? 0) + gap : 0;
 		// an unmeasured group comes back on trial, and folds again measured if the row overflows
 		if (Number.isFinite(need) && need > roomLeftIn(el) + dots - 2) return;
+		this.justRestored = true;
 		this.collapsed--;
 		this.schedule();
 	}
