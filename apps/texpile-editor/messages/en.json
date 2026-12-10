@@ -1285,7 +1285,6 @@
 	"title_running": "Running head",
 	"placeholder_title_block": "Title block",
 	"placeholder_index": "Index",
-	"title_edit_source": "Edit source",
 	"typst_rename_prompt": "New name",
 	"typst_rename_submit": "Rename",
 	"typst_rename_nothing": "Nothing to rename here",

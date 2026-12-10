@@ -18,8 +18,9 @@ import {
 import { knownDocWriting, noteDocReader, noteKnownDoc, rebuildFromLog } from '$lib/editor/visual/suggest/suggestRebuild';
 import { editorViewStore } from '$lib/stores/editorStore';
 import { recordedSuggestions } from './comparedChange';
+import { writtenPreambleLength } from '../preambleTitles';
 
-type FileMeta = Pick<ParsedLatexFile, 'preamble' | 'postamble' | 'hadDocumentEnv' | 'table'>;
+type FileMeta = Pick<ParsedLatexFile, 'preamble' | 'postamble' | 'hadDocumentEnv' | 'table' | 'titleGaps'>;
 
 function serializeAs(format: 'tex' | 'md' | 'typ', meta: FileMeta, doc: PMNode, afresh?: ReadonlySet<PMNode>): WrittenFile {
 	if (format === 'md') return serializeMarkdownFileDetailed(meta, doc, afresh);
@@ -78,7 +79,9 @@ export function newVersionOf(doc: PMNode): { doc: PMNode; toEditor: (map: Source
 
 /** the stretch of the file the editor's document is */
 export function bodyOf(meta: FileMeta, text: string): { from: number; to: number } {
-	return meta.hadDocumentEnv ? { from: meta.preamble.length, to: text.length - meta.postamble.length } : { from: 0, to: text.length };
+	if (!meta.hadDocumentEnv) return { from: 0, to: text.length };
+	const from = meta.titleGaps ? writtenPreambleLength(meta.titleGaps, text) : meta.preamble.length;
+	return { from, to: text.length - meta.postamble.length };
 }
 
 /**

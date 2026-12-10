@@ -6,6 +6,7 @@ import { treeToProseMirror } from '$lib/languages/latex/parser/tree/importTree';
 import { jumpToLabel } from '$lib/editor/visual/extensions/reference/jumpToLabel';
 import { latexChipSettings } from '../core/latexChipSettings';
 import { macroCaret, macroFooter } from '../core/own/macroFooter';
+import { titleCaret } from '../core/title/titleCaret';
 import { figureEditAction } from './figureEditAction';
 
 function parsed(source: string) {
@@ -30,7 +31,7 @@ export function latexChipKind(
 		jump: (label) => jumpToLabel(view, label, onJumpToLabel),
 		jumpToDefinition: (name) => void onJumpToDefinition?.(name),
 		footerFor: (source) => macroFooter(source, (name) => void onJumpToDefinition?.(name)),
-		caretFor: macroCaret,
+		caretFor: (source) => titleCaret(source) ?? macroCaret(source),
 		actionFor: figureEditAction
 	};
 }

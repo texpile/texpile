@@ -1285,7 +1285,6 @@
 	"title_running": "页眉",
 	"placeholder_title_block": "标题区",
 	"placeholder_index": "索引",
-	"title_edit_source": "编辑源码",
 	"typst_rename_prompt": "新名称",
 	"typst_rename_submit": "重命名",
 	"typst_rename_nothing": "此处没有可重命名的内容",

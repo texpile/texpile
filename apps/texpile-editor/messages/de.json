@@ -1285,7 +1285,6 @@
 	"title_running": "Kolumnentitel",
 	"placeholder_title_block": "Titelblock",
 	"placeholder_index": "Register",
-	"title_edit_source": "Quelltext bearbeiten",
 	"typst_rename_prompt": "Neuer Name",
 	"typst_rename_submit": "Umbenennen",
 	"typst_rename_nothing": "Hier gibt es nichts umzubenennen",

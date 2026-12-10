@@ -1285,7 +1285,6 @@
 	"title_running": "頁首",
 	"placeholder_title_block": "標題區",
 	"placeholder_index": "索引",
-	"title_edit_source": "編輯原始碼",
 	"typst_rename_prompt": "新名稱",
 	"typst_rename_submit": "重新命名",
 	"typst_rename_nothing": "此處沒有可重新命名的內容",

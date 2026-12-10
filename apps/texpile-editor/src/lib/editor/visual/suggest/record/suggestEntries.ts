@@ -6,6 +6,7 @@ import { buildChangesForInts } from '$lib/diff/lcs/diff';
 import { suggestionSpans } from '../suggestView';
 import { marksBlock } from '../suggestSchema';
 import { isSelfRendered } from '../../diff/selfRendered';
+import { slideToLine, versionsBySide, type Side } from './suggestSides';
 
 /** one version of the file and where the editor's document sits in it */
 export type WrittenVersion = { text: string; map: SourceMap };
@@ -66,6 +67,17 @@ function blockBytes(map: SourceMap, from: number, to: number): { from: number; t
 	return { from: before ? before.srcTo : after!.srcFrom, to: after ? after.srcFrom : before!.srcTo };
 }
 
+function overlaps(map: SourceMap, from: number, to: number): boolean {
+	return map.blocks.some((b) => (from < to ? b.pmTo > from && b.pmFrom < to : b.pmTo >= from && b.pmFrom <= to));
+}
+
+// the bytes from the block before a stretch to the block after it
+function betweenBytes(map: SourceMap, from: number, to: number): { from: number; to: number } | null {
+	const before = map.blocks.findLast((b) => b.pmTo <= from);
+	const after = map.blocks.find((b) => b.pmFrom >= to);
+	return before && after ? { from: before.srcTo, to: after.srcFrom } : null;
+}
+
 // a version with no blocks at all: its body starts where the other's first block does, the file before it the same
 function emptyBody(map: SourceMap, other: SourceMap): { from: number; to: number } | null {
 	if (map.blocks.length || !other.blocks.length) return null;
@@ -97,7 +109,8 @@ export function suggestionsInDoc(doc: PMNode, now: WrittenVersion, was: WrittenV
 	}
 	// whole top-level blocks are read as their bytes: a formula's runs are its inside, without the delimiters
 	let wide = new Set([...extent].filter(([, e]) => topBlocksOnly(doc, e.from, e.to)).map(([id]) => id));
-	let entries = readEntries(extent, lines, chips, now, was, wide, byWords);
+	const sides = versionsBySide(doc, now, was);
+	let entries = readEntries(extent, lines, chips, sides, wide, byWords);
 	// rejecting every suggestion gives the old version back, or a suggestion is read by its blocks instead
 	for (let tries = 0; tries < extent.size; tries++) {
 		const off = firstMismatch(now.text, entries, was.text);
@@ -106,7 +119,7 @@ export function suggestionsInDoc(doc: PMNode, now: WrittenVersion, was: WrittenV
 		const culprit = entries.find((e) => !wide.has(e.id) && e.oldFrom - 2 <= off && off <= e.oldTo + 2);
 		if (!culprit) break;
 		wide = new Set([...wide, culprit.id]);
-		entries = readEntries(extent, lines, chips, now, was, wide, byWords);
+		entries = readEntries(extent, lines, chips, sides, wide, byWords);
 	}
 	entries = foldStray(entries, now.text, was.text);
 	return {
@@ -265,13 +278,13 @@ function readEntries(
 	extent: Map<string, { from: number; to: number }>,
 	lines: Map<string, Line>,
 	chips: Map<string, { before: boolean; after: boolean }>,
-	now: WrittenVersion,
-	was: WrittenVersion,
+	sides: (from: number, to: number) => Side,
 	wide: Set<string>,
 	byWords: Set<string>
 ): ReadEntry[] {
 	const read: { id: string; from: number; to: number; wasFrom: number; wasTo: number }[] = [];
 	for (const [id, { from, to }] of extent) {
+		const { now, was, title } = sides(from, to);
 		const line = lines.get(id);
 		// beside a formula or chip, a version may place the node or only its text: the byte read is the one on this side
 		const chip = chips.get(id);
@@ -282,9 +295,12 @@ function readEntries(
 		let c = start(was.map, from, line);
 		let d = end(was.map, to, line);
 		if (wide.has(id) || a === null || b === null || c === null || d === null || b < a || d < c) {
-			const o = blockBytes(was.map, from, to);
+			let o = blockBytes(was.map, from, to);
 			const n = blockBytes(now.map, from, to) ?? emptyBody(now.map, was.map);
 			if (!n || !o) continue;
+			// between two title commands lie other preamble lines: a command taken out reads the same stretch both ways
+			const around = title && !overlaps(now.map, from, to) ? betweenBytes(was.map, from, to) : null;
+			if (around) o = { from: Math.min(o.from, around.from), to: Math.max(o.to, around.to) };
 			[a, b, c, d] = [n.from, n.to, o.from, o.to];
 		}
 		// the serializer drops spaces a version leaves at a block's edge: the spaces beside the change go with it, except
@@ -320,6 +336,7 @@ function readEntries(
 			(WORD.test(old[old.length - 1 - tail] ?? '') || WORD.test(fresh[fresh.length - 1 - tail] ?? ''))
 		)
 			tail--;
+		if (title) [head, tail] = slideToLine(old, fresh, head, tail);
 		if (head === old.length && head === fresh.length) continue;
 		read.push({ id, from: a + head, to: b - tail, wasFrom: c + head, wasTo: d - tail });
 	}
@@ -331,5 +348,6 @@ function readEntries(
 		if (e.from < prev.to) e.from = Math.min(prev.to, e.to);
 		if (e.wasFrom < prev.wasTo) e.wasFrom = Math.min(prev.wasTo, e.wasTo);
 	}
-	return withOld(read.map(({ id, from, to, wasFrom, wasTo }) => ({ id, from, to, restore: was.text.slice(wasFrom, wasTo) })));
+	const oldText = sides(0, 0).was.text;
+	return withOld(read.map(({ id, from, to, wasFrom, wasTo }) => ({ id, from, to, restore: oldText.slice(wasFrom, wasTo) })));
 }

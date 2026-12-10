@@ -107,7 +107,6 @@
 		onRawInput,
 		onVisualChange,
 		onVisualSelection,
-		onEditFrontmatter,
 		onSyncToPdf,
 		onJumpToFile,
 		onOpenFileAt,
@@ -364,7 +363,6 @@
 									{onVisualSelection}
 									{onVisualReady}
 									onMdLink={(href: string) => openWorkspaceLink(href, onJumpToFile)}
-									{onEditFrontmatter}
 									{regionParser}
 									{selectedComment}
 									{onSelectComment}

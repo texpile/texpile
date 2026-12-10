@@ -1,9 +1,7 @@
 <script lang="ts">
 	// One of three ProseMirrors, by dialect - each an entirely separate editor over its own
-	// schema (see lib/languages/*) - plus the preamble frontmatter and the mounting shimmer.
+	// schema (see lib/languages/*) - plus the mounting shimmer.
 	import type { Node as PMNode } from 'prosemirror-model';
-	import type { PreambleSpan } from '$lib/languages/latex/visual/core/title/preambleFields';
-	import PreambleFrontmatter from '$lib/editor/visual/PreambleFrontmatter.svelte';
 	import VisualLoading from '$lib/editor/visual/VisualLoading.svelte';
 	import LatexEditorView from '$lib/languages/latex/visual/LatexEditorView.svelte';
 	import MarkdownEditorView from '$lib/languages/markdown/visual/MarkdownEditorView.svelte';
@@ -39,7 +37,6 @@
 		onVisualSelection,
 		onVisualReady,
 		onMdLink,
-		onEditFrontmatter,
 		commentRanges,
 		sourceMap,
 		regionParser,
@@ -66,7 +63,6 @@
 		onVisualSelection?: () => void;
 		onVisualReady: () => void;
 		onMdLink: (href: string) => boolean;
-		onEditFrontmatter: (span: PreambleSpan, inner: string) => void;
 		/** the open file's threads as ranges of texSource, placed here through the map */
 		commentRanges: CommentRange[];
 		sourceMap: SourceMap;
@@ -131,10 +127,6 @@
 >
 	<!-- the measure: past it a wide window pads with empty space rather than stretching the line length -->
 	<div class="texpile-main-editor mx-auto w-full max-w-3xl min-w-0">
-		{#if docMeta?.hadDocumentEnv && kind === 'tex'}
-			<!-- \title/\author fields are LaTeX; md frontmatter is YAML, edited in source mode -->
-			<PreambleFrontmatter preamble={docMeta.preamble} table={docMeta.table} onEdit={onEditFrontmatter} />
-		{/if}
 		{#if showRenderBar}
 			<!-- no height of its own, so it hangs over the top of the editor root rather than moving it: that
 			     root grows to the foot of the pane (app.css), which had been pushing the bar off the bottom of

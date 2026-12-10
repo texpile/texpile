@@ -12,6 +12,7 @@ import type { DrawnChipKind } from '../chipKind';
 import { chipDrawingOf, drawnChipOf } from '../chipShows';
 import { dismissChipPanel, openChipPanel, type ChipPanelClose } from './chipPanel.svelte';
 import { editedCopyAt } from '$lib/editor/visual/suggest/suggestCopies';
+import { isPreambleTitle, titleBlockPos } from '$lib/workspace/preambleTitles';
 
 export type ChipKindOf = (view: VisualView, block: boolean) => DrawnChipKind;
 
@@ -46,7 +47,14 @@ export function openDrawnChipPanel(view: VisualView, at: number): void {
 	const opened = node.textContent;
 	const placed = placedHost(view, place);
 	openFor = { view, pos };
+	// a redraw of the suggestions makes the title blocks afresh: the panel finds its own again by its place in the preamble
+	const slot = isPreambleTitle(node) ? Number(node.attrs.preamble) : null;
 	function chip(): PMNode | null {
+		const moved = slot === null ? -1 : titleBlockPos(view.state.doc, slot);
+		if (moved >= 0 && moved !== pos) {
+			pos = moved;
+			if (openFor?.view === view) openFor.pos = pos;
+		}
 		const now = nodeStillAt(view.state.doc, pos);
 		return now && chipDrawingOf(now) ? now : null;
 	}

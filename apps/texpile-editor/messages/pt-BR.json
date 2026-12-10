@@ -1155,7 +1155,6 @@
 	"title_running": "Título corrente",
 	"placeholder_title_block": "Bloco de título",
 	"placeholder_index": "Índice",
-	"title_edit_source": "Editar código-fonte",
 	"typst_rename_prompt": "Novo nome",
 	"typst_rename_submit": "Renomear",
 	"typst_rename_nothing": "Não há nada para renomear aqui",

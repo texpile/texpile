@@ -1,5 +1,5 @@
-// data-canvas-shown on the pane's scroll box while the view shows its paper, so DOM drawn with the paper (the title fields,
-// the comment cards) shows in the same frame as the rows
+// data-canvas-shown on the pane's scroll box while the view shows its paper, so DOM drawn with the paper (the comment
+// cards) shows in the same frame as the rows
 const SHOWN = 'data-canvas-shown';
 
 export class PaneShownMark {

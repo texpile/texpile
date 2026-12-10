@@ -179,8 +179,12 @@ export type SourceMap = {
 
 /** a stretch of a file parsed on its own: the document it makes and where its runs sit in the stretch */
 export type RegionParse = { doc: PMNode; map: SourceMap };
-/** `many` reads several stretches off the main thread, where the parser has a worker */
-export type RegionParser = ((source: string) => RegionParse) & { many?: (sources: string[]) => Promise<RegionParse[]> };
+/** `many` reads several stretches off the main thread, where the parser has a worker; `titles` finds a preamble's title
+ *  commands, where the language draws them as blocks */
+export type RegionParser = ((source: string) => RegionParse) & {
+	many?: (sources: string[]) => Promise<RegionParse[]>;
+	titles?: (preamble: string) => { from: number; to: number }[];
+};
 
 const mapTexts = new WeakMap<SourceMap, string>();
 

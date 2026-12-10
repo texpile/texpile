@@ -12,6 +12,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: crop a picture and set it in the text or as a figure (by @louisqli)
 - feat: joining a session opens the shared folder on this computer (by @louisqli)
 - feat: window size and PDF zoom kept between launches (by @louisqli)
+- feat: title page edited in the visual editor (by @louisqli)
 - fix: visual editor tables and pictures looking different from the PDF (by @louisqli)
 - fix: Linux dock showing a second generic icon for the open window (by @louisqli)
 - fix: Keyboard Shortcuts and Preferences not opening after changing a key such as Close Tab (by @louisqli)
