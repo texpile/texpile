@@ -136,7 +136,12 @@ function replacing(state: EditorState, replacements: BlockReplacement[]): Transa
 }
 
 /** the replacements whose document writes the file as it is: a block the build reads otherwise stays as drawn */
-function writingTheFile(state: EditorState, built: BuiltSuggestions, text: string): { shown: BlockReplacement[]; lost: Set<string> } {
+function writingTheFile(
+	state: EditorState,
+	built: BuiltSuggestions,
+	marks: SuggestionMark[],
+	text: string
+): { shown: BlockReplacement[]; lost: Set<string> } {
 	const write = fileWriter.current;
 	const all = built.replacements;
 	const parse = built.now ?? parseOf(state.doc);
@@ -156,13 +161,13 @@ function writingTheFile(state: EditorState, built: BuiltSuggestions, text: strin
 		doc = state.doc;
 	}
 	const drawn = liveSuggestionWords(doc);
-	return { shown, lost: new Set([...liveSuggestionWords(whole).keys()].filter((id) => !drawn.has(id))) };
+	return { shown, lost: new Set(marks.map((m) => m.id).filter((id) => !drawn.has(id))) };
 }
 
 function showBuilt(view: EditorView, built: BuiltSuggestions, marks: SuggestionMark[], source: SuggestionSource): Set<string> {
 	const doc = view.state.doc;
 	const { shown: replacements, lost } = built.replacements.length
-		? writingTheFile(view.state, built, source.text)
+		? writingTheFile(view.state, built, marks, source.text)
 		: { shown: [], lost: new Set<string>() };
 	lastHidden = new Set([...built.hidden, ...lost]);
 	if (!replacements.length) {
