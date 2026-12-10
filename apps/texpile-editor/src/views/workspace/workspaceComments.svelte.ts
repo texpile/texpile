@@ -25,7 +25,7 @@ import type { ParsedLatexFile } from '$lib/workspace/latexRoundtrip';
 import type { SourceEdit } from '$lib/workspace/suggestions/suggestionsController';
 import { editOpenFile } from '$lib/workspace/edits/openEditorEdit';
 import { decideInDoc } from '$lib/editor/visual/suggest/suggestDecide';
-import { noteDecidedDoc } from '$lib/editor/visual/suggest/suggestRebuild';
+import { fileWriter, noteDecidedDoc } from '$lib/editor/visual/suggest/suggestRebuild';
 import { KEEP_AS_IS } from '$lib/editor/visual/suggest/record/suggestRecord';
 import { onDecisionStep } from '$lib/comments/decisionHistory';
 import { markDecision } from '$lib/buffers/fileUndo';
@@ -63,6 +63,7 @@ export class WorkspaceComments {
 			return suggesting.current && !fileMode.current && (!d.guest() || collabGuest.hostRecords) ? 'suggesting' : 'editing';
 		}
 		this.mode = mode;
+		fileWriter.current = (doc) => d.doc.textOf(doc);
 		// a guest has no git repo to fall back to (its root is the 'session' sentinel), but it DOES
 		// have the name it joined with - that is what every peer already sees on its cursor
 		function preferredAuthor(): string {

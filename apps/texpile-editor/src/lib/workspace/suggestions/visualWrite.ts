@@ -7,7 +7,6 @@ import { commonEnds } from '$lib/comments/suggestHunks';
 import { mapToEditor, stripSuggestions } from '$lib/editor/visual/suggest/suggestStrip';
 import type { RegionParser, SourceMap } from '$lib/editor/visual/sourceSpans';
 import { wasRecorded } from '$lib/editor/visual/suggest/record/suggestRecord';
-import { wasMisread } from './buildMisread';
 import {
 	editMode,
 	noteVisualRecord,
@@ -43,7 +42,10 @@ export function noteRecordedSuggestions(format: 'tex' | 'md' | 'typ', meta: File
 		read: () => {
 			if (read) return read;
 			const log = suggestionsLog.current;
-			read = suggestionsWritten(doc, now, (d) => serializeAs(format, meta, d), log ? editSince(meta, log.text, now.text) : undefined);
+			read = {
+				...suggestionsWritten(doc, now, (d) => serializeAs(format, meta, d), log ? editSince(meta, log.text, now.text) : undefined),
+				doc
+			};
 			const marks = log ? marksAfterEdit(log.text, now.text, read) : null;
 			if (marks) noteKnownDoc(doc, now.text, marks);
 			return read;
@@ -92,16 +94,11 @@ export function marksAfterEdit(before: string, text: string, recorded: VisualSug
 	return marks;
 }
 
-/** after a visual edit, the doc rebuilt from the file and its log when it reads differently */
-export function rebuildAfterEdit(
-	doc: PMNode,
-	before: string,
-	now: WrittenFile & { meta: FileMeta; parse: RegionParser | null },
-	recorded: VisualSuggestions | null
-): void {
+/** after a change to the document the editor did not record (a parse patched in), the doc rebuilt from the file and
+ *  its log when they still stand */
+export function rebuildAfterEdit(doc: PMNode, before: string, now: WrittenFile & { meta: FileMeta; parse: RegionParser | null }): void {
 	const view = editorViewStore.current;
-	if (wasMisread(now.text)) return;
-	const marks = marksAfterEdit(before, now.text, recorded);
+	const marks = marksAfterEdit(before, now.text, null);
 	if (marks && view && now.parse)
-		rebuildFromLog(view, doc, marks, { text: now.text, map: now.map, body: bodyOf(now.meta, now.text), parse: now.parse }, !!recorded);
+		rebuildFromLog(view, doc, marks, { text: now.text, map: now.map, body: bodyOf(now.meta, now.text), parse: now.parse });
 }

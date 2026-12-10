@@ -1,4 +1,5 @@
 // turning edits to the open file into suggestions, and accepting or rejecting them
+import type { Node as PMNode } from 'prosemirror-model';
 import { type CommentEvent, type CommentThread, type SuggestionDecision } from '$lib/comments/log';
 import type { EditMode, PlacedSuggestion, TypingSide, WhitespaceChanges } from '$lib/comments/suggestCompare';
 import { isOpenSuggestion } from '$lib/comments/suggest';
@@ -24,6 +25,7 @@ import { fitSuggestions, type Carried } from './suggestionFit';
 import { restoredAnchors, SuggestionReturns } from './suggestionReturns';
 import { placedAgain, renamedFile, restoredOver, type FileState, type RemoteEdit } from './suggestionStates';
 import { sameMark, sameSuggestions, suggestionMarks, withoutRejected } from './suggestionStates';
+import { noteKnownDoc } from '$lib/editor/visual/suggest/suggestRebuild';
 
 const SPACE_WAIT_MS = 1000;
 const VISUAL_IDLE_MS = 400; // the visual document is read for its suggestions when typing pauses
@@ -404,7 +406,7 @@ export class SuggestionsController {
 		if (r.changes.some((c) => c.t === 'close' || c.t === 'withdraw'))
 			this.returns.note(file, current, { text: after, placed: r.placed }, this.deps.store.threads);
 		this.deps.store.stage(...changeEvents(file, after, r, author, agent?.note ?? '', this.deps.store.threads));
-		if (file === this.deps.activeFile()) this.show(after, r.placed);
+		if (file === this.deps.activeFile()) this.show(after, r.placed, how.visual?.doc);
 	}
 
 	// an undo of an edit that took suggestions in lands on the file as it was, and brings those suggestions back
@@ -471,8 +473,10 @@ export class SuggestionsController {
 		if (state) this.show(state.text, state.placed);
 	}
 
-	private show(text: string, placed: PlacedSuggestion[]): void {
+	/** `drawnIn`: the visual editor's document that made this change, which already shows it */
+	private show(text: string, placed: PlacedSuggestion[], drawnIn?: PMNode): void {
 		const marks = suggestionMarks(text, placed, this.me);
+		if (drawnIn) noteKnownDoc(drawnIn, text, marks);
 		const shown = activeSuggestions.current;
 		const log = suggestionsLog.current;
 		// a new text is drawn again even with the same marks, unless the editor built its document from them already

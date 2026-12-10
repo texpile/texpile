@@ -1,4 +1,5 @@
 // the open file's suggestions and the edit mode, shared by both editors
+import type { Node as PMNode } from 'prosemirror-model';
 import { box } from '$lib/runes/box.svelte';
 import type { CommentAnchor } from './anchor';
 import { defaultTypingSide, type EditMode, type TypingSide } from './suggestCompare';
@@ -88,7 +89,13 @@ export function takeEditedPlaces(): EditedPlaces | null {
 }
 
 /** the suggestions the visual editor's document holds after the reader's edit, read off it; `ids` are all it holds */
-export type VisualSuggestions = { after: string; entries: { id: string; from: number; to: number; restore: string }[]; ids: Set<string> };
+export type VisualSuggestions = {
+	after: string;
+	entries: { id: string; from: number; to: number; restore: string }[];
+	ids: Set<string>;
+	/** the document they were read off */
+	doc?: PMNode;
+};
 
 /** the reader's visual edit, read off the document only when the compare takes it: typing never waits for the read */
 export type VisualRecord = { after: string; read: () => VisualSuggestions | null };

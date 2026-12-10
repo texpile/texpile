@@ -11,6 +11,7 @@ import type { TextSpan } from '$lib/comments/editGestures';
 import { dialectWhitespace } from '$lib/comments/suggestHunks';
 import { suggestionVisibility, type VisualSuggestions } from '$lib/comments/activeSuggestions.svelte';
 import { recordedVisually } from './visualSuggestions';
+import { oldVersion, restoresFrom } from './oldVersionRestores';
 
 /** a change as the reader made it: where, which side of old words, and whether an undo or a redo made it */
 export type ComparedChange = {
@@ -45,7 +46,10 @@ export function suggestionsAfter(
 	});
 }
 
-/** the suggestions the visual editor's record leaves; suggesting never changes the old version, so a record that would is null */
+/**
+ * the suggestions the visual editor's record leaves. Suggesting never changes the old version, so where the editor
+ * writes a removed word with other bytes (a line break, a space) the restores are read off the old version instead
+ */
 export function recordedSuggestions(
 	before: { text: string; placed: PlacedSuggestion[] },
 	after: string,
@@ -54,21 +58,14 @@ export function recordedSuggestions(
 	mode: EditMode
 ): ComparedSuggestions | null {
 	const recorded = recordedVisually(before, after, visual, author, suggestionVisibility.current.hidden);
-	return recorded && (mode !== 'suggesting' || keepsOldVersion(before, after, recorded.placed)) ? recorded : null;
-}
-
-function keepsOldVersion(before: { text: string; placed: PlacedSuggestion[] }, after: string, placed: PlacedSuggestion[]): boolean {
-	const old = oldVersion(after, placed);
-	return old !== null && old === oldVersion(before.text, before.placed);
-}
-
-function oldVersion(text: string, placed: readonly PlacedSuggestion[]): string | null {
-	let out = '';
-	let at = 0;
-	for (const s of [...placed].sort((x, y) => x.from - y.from || x.to - y.to)) {
-		if (s.from < at || s.to > text.length) return null;
-		out += text.slice(at, s.from) + s.restore;
-		at = s.to;
-	}
-	return out + text.slice(at);
+	if (!recorded || mode !== 'suggesting') return recorded;
+	const old = oldVersion(before.text, before.placed);
+	if (old === null) return null;
+	if (oldVersion(after, recorded.placed) === old) return recorded;
+	const placed = restoresFrom(old, after, recorded.placed);
+	if (!placed) return null;
+	const changed = new Set(recorded.changes.map((c) => c.id));
+	const was = new Map(recorded.placed.map((s) => [s.id, s.restore]));
+	const revised = placed.filter((s) => s.restore !== was.get(s.id) && !changed.has(s.id)).map((s) => ({ t: 'revise' as const, id: s.id }));
+	return { placed, changes: [...recorded.changes, ...revised] };
 }
