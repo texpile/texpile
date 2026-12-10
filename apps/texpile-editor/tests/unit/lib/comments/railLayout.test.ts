@@ -53,10 +53,11 @@ describe('stackRailItems', () => {
 		expect(overlaps(items, pos, 6)).toBe(false);
 	});
 
-	it('keeps the top when there is no room for both ends', () => {
+	it('spills past the bottom rather than drawing a card over another', () => {
 		const items = [item('a', 0, 100), item('b', 10, 100)];
 		const pos = stackRailItems(items, 'b', 6, { floor: 0, ceiling: 150 });
 		expect(pos.get('a')).toBe(0);
-		expect(pos.get('b')).toBe(50);
+		expect(pos.get('b')).toBe(106);
+		expect(overlaps(items, pos, 6)).toBe(false);
 	});
 });

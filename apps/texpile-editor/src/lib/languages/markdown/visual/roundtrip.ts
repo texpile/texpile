@@ -57,7 +57,9 @@ export function serializeMarkdownFileDetailed(
 	afresh?: ReadonlySet<Node>
 ): { text: string; map: SourceMap } {
 	const { text: body, leadProtected, tailProtected, map } = serializeToMarkdownDetailed(doc, parsed.origins ?? null, afresh);
-	const tail = tailProtected ? '' : '\n';
+	// a file of nothing but white space that is still empty keeps its bytes
+	const blank = !body && parsed.origins?.tail != null ? parsed.origins.tail : null;
+	const tail = tailProtected ? '' : (blank ?? '\n');
 	const bom = parsed.preamble.startsWith(BOM) ? BOM : '';
 	const frontmatter = parsed.preamble.slice(bom.length);
 	let out: string;

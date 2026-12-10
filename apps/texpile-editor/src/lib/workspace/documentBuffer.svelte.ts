@@ -5,12 +5,15 @@
 // serializes straight back into `texSource`, and source mode binds to it directly. No rival copy
 // can drift. Non-.tex text files bypass all that and edit `rawContent` directly.
 import { isDirty } from '$lib/workspace/workspaceStore';
-import { parseLatexRegion, serializeLatexFileDetailed, type ParsedLatexFile } from '$lib/workspace/latexRoundtrip';
-import { parseMarkdownRegion, serializeMarkdownFileDetailed } from '$lib/languages/markdown/visual/roundtrip';
-import { parseTypstRegion, serializeTypstFileDetailed } from '$lib/languages/typst/visual/roundtrip';
-import { emptyMap, type RegionParser, type SourceMap } from '$lib/editor/visual/sourceSpans';
+import { filePartsOf, type ParsedLatexFile } from '$lib/workspace/latexRoundtrip';
+import { latexRegionParser } from '$lib/workspace/regionParse/regionParseClient';
+import { newVersionOf, noteRecordedSuggestions, rebuildAfterEdit, writeVisualFile } from '$lib/workspace/suggestions/visualWrite';
+import { parseMarkdownRegion } from '$lib/languages/markdown/visual/roundtrip';
+import { parseTypstRegion } from '$lib/languages/typst/visual/roundtrip';
+import { emptyMap, mapOfText, type RegionParser, type SourceMap } from '$lib/editor/visual/sourceSpans';
 import { verifiedSerialize } from '$lib/workspace/verifiedSerialize';
-import { replacePreambleSpan, type PreambleSpan } from '$lib/languages/latex/visual/core/title/preambleFields';
+import { metaWithPreamble, metaWritten } from '$lib/workspace/preambleTitles';
+import { BASE_PACKAGE_TABLE } from '$lib/languages/latex/parser/signatures/packageTable';
 import { basename, relativeTo, samePath, type Eol } from '$lib/workspace/fileSystem';
 import { packageFeatures } from '$lib/workspace/document/menuOffers/packageFeatures';
 import { templateFeaturesStore } from '$lib/stores/editorStore';
@@ -35,7 +38,7 @@ import { liveText } from '$lib/buffers/liveText.svelte';
 import { standaloneText, type DocumentText } from '$lib/buffers/documentText';
 
 export type FileKind = 'tex' | 'md' | 'typ' | 'bib' | 'pdf' | 'image' | 'media' | 'binary' | 'text' | null;
-export type DocMeta = Pick<ParsedLatexFile, 'preamble' | 'postamble' | 'hadDocumentEnv' | 'table'> | null;
+export type DocMeta = Pick<ParsedLatexFile, 'preamble' | 'postamble' | 'hadDocumentEnv' | 'table' | 'titleGaps'> | null;
 
 const IMAGE_EXT = /\.(png|jpe?g|gif|svg|webp|bmp|ico)$/i;
 const MEDIA_EXT = /\.(mp4|m4v|webm|mov|mkv|ogv|mp3|m4a|aac|wav|ogg|oga|opus|flac)$/i;
@@ -150,8 +153,7 @@ export class DocumentBuffer {
 	private opened = '';
 	docMeta = $state<DocMeta>(null);
 	visualDoc = $state<PMNode | null>(null);
-	/** the editor's current body doc; needed to re-serialize when an inline preamble-frontmatter
-	 * field rewrites the preamble without touching the body */
+	/** the editor's current doc, written again when editPreamble changes the preamble */
 	lastDoc = $state<PMNode | null>(null);
 	/** the environments the printed heads were read for */
 	private headNames = new Set<string>();
@@ -214,7 +216,7 @@ export class DocumentBuffer {
 		const preamble = this.docMeta?.preamble ?? '';
 		const scan = macros ? `${macros}\n${preamble}` : preamble;
 		const table = this.docMeta?.table;
-		return (src) => parseLatexRegion(src, scan, table);
+		return latexRegionParser(scan, table, () => $state.snapshot(table));
 	}
 
 	/** serialize the visual doc back to source in the open file's dialect, with where its runs
@@ -225,10 +227,8 @@ export class DocumentBuffer {
 	}
 
 	private serializeFile(doc: PMNode, afresh?: ReadonlySet<PMNode>): { text: string; map: SourceMap } {
-		if (!this.docMeta) return { text: this.texSource, map: this.sourceMap };
-		if (this.kind === 'md') return serializeMarkdownFileDetailed(this.docMeta, doc, afresh);
-		if (this.kind === 'typ') return serializeTypstFileDetailed(this.docMeta, doc, afresh);
-		return serializeLatexFileDetailed(this.docMeta, doc, afresh);
+		if (this.docMeta) return writeVisualFile(formatOf(this.kind), this.docMeta, doc, afresh);
+		return { text: this.texSource, map: this.sourceMap };
 	}
 
 	/**
@@ -244,17 +244,18 @@ export class DocumentBuffer {
 		if (path !== this.path || content !== this.texSource || this.lastDocSource !== content) return null;
 		const doc = this.lastDoc;
 		const format = formatOf(this.kind);
+		const shown = newVersionOf(doc);
 		const verified = await verifiedSerialize({
 			format,
-			doc,
+			doc: shown.doc,
 			first: { text: content, map: this.sourceMap },
 			serialize: (d, afresh) => this.serializeFile(d, afresh),
 			reparse: (text) => reparse(text, format)
 		});
 		if (!verified.checked) this.deps.noteSaveUnchecked?.(path);
 		if (verified.rung === 0 || this.lastDoc !== doc || this.texSource !== content) return null;
-		this.sourceMap = verified.map;
-		this.lastDocSource = verified.text;
+		// the first serialization's map is already the editor's
+		this.standOn(verified.text, verified.map === this.sourceMap ? verified.map : shown.toEditor(verified.map));
 		if (verified.difference === null) return verified.text;
 		// once a text: a save the editor could not snap after differs again from the same file
 		const before = this.deps.baselineOf?.(path);
@@ -373,11 +374,10 @@ export class DocumentBuffer {
 	adoptParsed(parsed: ParsedLatexFile, source: string): void {
 		const scans = parsed.scans ?? NO_SCANS;
 		this.deps.adoptingText?.(source, scans.macros);
-		this.docMeta = { preamble: parsed.preamble, postamble: parsed.postamble, hadDocumentEnv: parsed.hadDocumentEnv, table: parsed.table };
+		this.docMeta = filePartsOf(parsed);
 		this.visualDoc = parsed.doc;
 		this.lastDoc = parsed.doc;
-		this.lastDocSource = source;
-		this.sourceMap = parsed.map;
+		this.standOn(source, parsed.map);
 		this.visualStale = false;
 		// the citation menu offers what this document's packages define, so it cannot put an
 		// undefined command in the source. Merged, not replaced: the other features have owners.
@@ -444,32 +444,36 @@ export class DocumentBuffer {
 		const before = this.texSource;
 		this.deps.beforeLocalEdit?.();
 		const { text, map } = this.serializeFile(doc);
+		this.docMeta = this.docMeta && metaWritten(this.docMeta, text);
+		const recorded = noteRecordedSuggestions(formatOf(this.kind), this.docMeta, doc, { text, map });
 		this.write(text, before);
-		this.sourceMap = map;
-		this.lastDocSource = text;
+		this.standOn(text, map);
+		if (!recorded) rebuildAfterEdit(doc, before, { text, map, meta: this.docMeta, parse: this.regionParser });
 		// an environment inserted in the editor (a proof) takes its printed head as one read from the file does
 		if ([...environmentNamesIn(doc)].some((name) => !this.headNames.has(name))) this.headEnvironments();
 		// nodeviews settling on load (or an edit undone back to the saved bytes) fire a docChanged
 		// transaction that serializes right back to disk: that isn't an unsaved change, and the
 		// writer leaves a text equal to disk alone
-		if (text === this.diskBaseline) {
-			if (isDirty.current) isDirty.current = false;
-			return;
-		}
-		isDirty.current = true;
+		isDirty.current = text !== this.diskBaseline;
+		if (!isDirty.current) return;
 		this.deps.noteLocalEdit();
 		this.deps.clearPendingAnchor();
 	}
 
+	/** the text the document stands for, and its map */
+	private standOn(text: string, map: SourceMap): void {
+		this.sourceMap = mapOfText(map, text);
+		this.lastDocSource = text;
+	}
+
 	/** the live doc after a parse of `text` was patched into it, with the parse's file parts and map */
 	adoptPatched(parsed: ParsedLatexFile, liveDoc: PMNode, text: string): void {
-		this.docMeta = { preamble: parsed.preamble, postamble: parsed.postamble, hadDocumentEnv: parsed.hadDocumentEnv, table: parsed.table };
+		this.docMeta = filePartsOf(parsed);
 		// reference handshake: the editor sees its own live doc and skips the state swap
 		this.visualDoc = liveDoc;
 		this.lastDoc = liveDoc;
 		// the patched doc was made from `text`, so what it writes differently is a change to that text
-		this.lastDocSource = text;
-		if (liveDoc.eq(parsed.doc)) this.sourceMap = parsed.map;
+		if (liveDoc.eq(parsed.doc)) this.standOn(text, parsed.map);
 		else this.restate(liveDoc);
 		this.offerInserts();
 	}
@@ -480,27 +484,24 @@ export class DocumentBuffer {
 		if (!this.docMeta) return;
 		const before = this.texSource;
 		const { text, map } = this.serializeFile(doc);
-		this.sourceMap = map;
-		this.lastDocSource = text;
+		this.docMeta = this.docMeta && metaWritten(this.docMeta, text);
+		this.standOn(text, map);
 		if (text === before) return;
 		this.write(text, before);
 		isDirty.current = true;
-	}
-
-	editFrontmatter(span: PreambleSpan, inner: string): void {
-		this.editPreamble((preamble) => replacePreambleSpan(preamble, span, inner));
 	}
 
 	editPreamble(edit: (preamble: string, table: ParsedLatexFile['table']) => string): void {
 		if (!this.docMeta || !this.lastDoc || this.kind !== 'tex') return; // \title/\author is LaTeX-only
 		const edited = edit(this.docMeta.preamble, this.docMeta.table);
 		if (edited === this.docMeta.preamble) return;
-		this.docMeta = { ...this.docMeta, preamble: edited };
+		const meta = metaWithPreamble(this.docMeta, edited, this.lastDoc, this.docMeta.table ?? BASE_PACKAGE_TABLE);
+		if (!meta) return this.replaceSource(edited + this.texSource.slice(this.docMeta.preamble.length));
+		this.docMeta = meta;
 		const before = this.texSource;
-		const { text, map } = serializeLatexFileDetailed(this.docMeta, this.lastDoc);
+		const { text, map } = this.serializeFile(this.lastDoc);
 		this.write(text, before);
-		this.sourceMap = map;
-		this.lastDocSource = text;
+		this.standOn(text, map);
 		isDirty.current = true;
 		this.offerInserts();
 	}

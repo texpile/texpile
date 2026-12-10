@@ -3,12 +3,10 @@ import { join } from 'node:path';
 import type { Node as PMNode, MarkType } from 'prosemirror-model';
 import type { EditorState, Transaction } from 'prosemirror-state';
 import { canSplit } from 'prosemirror-transform';
-import { bodyOffsetOf, parseLatexFile, parseLatexRegion, serializeLatexFile, type ParsedLatexFile } from '$lib/workspace/latexRoundtrip';
+import { parseLatexFile, parseLatexRegion, serializeLatexFile, type ParsedLatexFile } from '$lib/workspace/latexRoundtrip';
 import { parseMarkdownFile, parseMarkdownRegion, serializeMarkdownFile } from '$lib/languages/markdown/visual/roundtrip';
 import { parseTypstFile, parseTypstRegion, serializeTypstFile } from '$lib/languages/typst/visual/roundtrip';
-import { chipLetters } from '$lib/editor/spellcheck/blockSpellText';
 import type { RegionParser } from '$lib/editor/visual/sourceSpans';
-import type { OldRun, PmSuggestionRange, SuggestionSource } from '$lib/editor/visual/extensions/pmSuggestionsPlace';
 
 export type Format = {
 	name: 'tex' | 'md' | 'typ';
@@ -18,39 +16,6 @@ export type Format = {
 	region: (meta: ParsedLatexFile) => RegionParser;
 	files: string[];
 };
-
-/** what a placement reads: the file as parsed, its text, and the stretch of it the document is */
-export function suggestionSource(f: Format, meta: ParsedLatexFile, text: string): SuggestionSource {
-	const from = bodyOffsetOf(meta);
-	const to = meta.hadDocumentEnv ? text.length - meta.postamble.length : text.length;
-	return { text, map: meta.map, body: { from, to }, parse: f.region(meta) };
-}
-
-/** a drawn range's old content the way renderedText reads a document: one # per node that is not text */
-/**
- * What a drawn range reads as once put back, for renderedText: a break mark is the break itself, a
- * node outline is the node it was (a block on its own line, an inline one as the # the reading gives
- * any inline node), a block that only changed kind reads the same, and words are the old words
- */
-export function drawnReading(r: PmSuggestionRange): { from: number; to: number; words: string } | null {
-	if (r.partial) return null;
-	if (r.brk)
-		return r.brk === 'removed'
-			? { from: r.from, to: r.to, words: `\n${oldWordsOf(r)}` }
-			: { from: r.from, to: r.from + 2, words: oldWordsOf(r) };
-	if (r.node) {
-		if (r.format) return null;
-		const was = r.was ? (r.was.isInline ? '#' : `\n${renderedText(r.was)}`) : oldWordsOf(r);
-		return { from: r.from, to: r.to, words: was };
-	}
-	return { from: r.from, to: r.to, words: oldWordsOf(r) };
-}
-
-export function oldWordsOf(r: PmSuggestionRange): string {
-	const runs = (old: OldRun[]) => old.map((run) => (run.node ? '#' : run.text)).join('');
-	if (r.gone) return `${runs(r.gone.head)}\n${r.gone.blocks.map((b) => renderedText(b)).join('\n')}\n${runs(r.gone.tail)}`;
-	return runs(r.old);
-}
 
 const FIXTURES = join(__dirname, '../../../fixtures');
 const LIVE = join(__dirname, '../../../live/fixtures');
@@ -191,32 +156,6 @@ export function spotIn(doc: PMNode, b: Block, rnd: () => number): number | null 
 		if ($p.parent === b.node && !split) return p;
 	}
 	return b.node.content.size === 0 ? b.pos + 1 : null;
-}
-
-/** what a reader sees, with drawn old words spliced in where their suggestion sits */
-export function renderedText(doc: PMNode, drawn: { from: number; to: number; words: string }[] = []): string {
-	let chars: { ch: string; pos: number; old?: boolean }[] = [];
-	doc.descendants((node, pos) => {
-		if (node.isTextblock) chars.push({ ch: '\n', pos: pos + 0.5 });
-		else if (node.isText) for (let i = 0; i < node.text!.length; i++) chars.push({ ch: node.text![i], pos: pos + i });
-		// an accent chip draws as its letter, so it reads as one
-		else if (node.isInline) for (const ch of chipLetters(node) ?? '#') chars.push({ ch, pos });
-		return !node.isInline;
-	});
-	for (const r of [...drawn].sort((a, b) => b.from - a.from)) {
-		const kept = chars.filter((c) => c.old || !(c.pos >= r.from && c.pos < r.to));
-		// past any words already put at this very spot, so two of them keep the order they were given
-		// in: the editor draws them that way, and it is the order the file holds them in
-		const at = kept.findIndex((c) => c.pos >= r.from && !(c.old && c.pos === r.from));
-		kept.splice(at < 0 ? kept.length : at, 0, ...[...r.words].map((ch) => ({ ch, pos: r.from, old: true })));
-		chars = kept;
-	}
-	return chars
-		.map((c) => c.ch)
-		.join('')
-		.replace(/[^\S\n]+/g, ' ')
-		.replace(/ *\n[\s]*/g, '\n')
-		.trim();
 }
 
 export type Edit = { label: string; tr: Transaction };

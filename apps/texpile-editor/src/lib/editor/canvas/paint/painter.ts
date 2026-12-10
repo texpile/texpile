@@ -197,7 +197,7 @@ export function createCanvasPainter(model: DocumentModel, repaintCarets: () => v
 			paintBlockDecorations(ctx, onBlock, frame.decorations.inline, { styles, measure: host.measure, metrics: host.metrics }, px);
 			const held = frame.focus !== 'editor' && heldPassageShown(frame.decorations.inline);
 			const range = held ? null : shadedRange(frame.state.selection);
-			const own = selectionShade(onBlock, range, host, frame.decorations.widgets);
+			const own = selectionShade(onBlock, range, host);
 			const shade =
 				own.under.length || own.over.length
 					? keptInFrames(own, joinedShade(own, reachOf(block, node, range)), shadeFramesOf(onBlock))

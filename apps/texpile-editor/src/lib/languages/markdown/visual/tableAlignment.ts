@@ -17,13 +17,13 @@ function movedSpec(oldTable: PMNode, oldStart: number, newTable: PMNode, newStar
 	const spec = String(oldTable.attrs.colspec).split('|');
 	const before = TableMap.get(oldTable);
 	const after = TableMap.get(newTable);
-	const out = Array<string>(after.width).fill('---');
+	const out = Array<string>(after.width).fill(' --- ');
 	for (let col = 0; col < before.width; col++) {
 		for (let row = 0; row < before.height; row++) {
 			const moved = mapping.mapResult(oldStart + before.map[row * before.width + col], 1);
 			if (moved.deleted) continue;
 			const at = after.map.indexOf(moved.pos - newStart);
-			if (at >= 0) out[at % after.width] = spec[col] || '---';
+			if (at >= 0) out[at % after.width] = spec[col] || ' --- ';
 			break;
 		}
 	}
@@ -31,8 +31,8 @@ function movedSpec(oldTable: PMNode, oldStart: number, newTable: PMNode, newStar
 }
 
 function sideOf(delimiter: string | undefined): CellAlign | null {
-	const left = delimiter?.startsWith(':');
-	const right = delimiter?.endsWith(':');
+	const left = delimiter?.trim().startsWith(':');
+	const right = delimiter?.trim().endsWith(':');
 	return left && right ? 'center' : right ? 'right' : left ? 'left' : null;
 }
 

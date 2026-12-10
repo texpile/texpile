@@ -20,6 +20,8 @@ export type KeybindingItem = {
 	editor?: boolean;
 	/** the user's own entry carries a when clause, as apart from the terminal split added to it */
 	userWhen?: boolean;
+	/** on both halves of a terminal split: the user's entry as written */
+	written?: KeybindingItem;
 };
 
 export type KeybindingTable = {
@@ -59,8 +61,8 @@ function asUserKey(entry: KeybindingItem, defaults: KeybindingItem[]): Keybindin
 	if (own.some((d) => d.editor)) return [{ ...entry, editor: true }];
 	if (!own.some((d) => d.late)) return [entry];
 	return [
-		{ ...entry, when: also(entry.when, { kind: 'not', expr: TERMINAL_FOCUS }) },
-		{ ...entry, when: also(entry.when, TERMINAL_FOCUS), late: true }
+		{ ...entry, when: also(entry.when, { kind: 'not', expr: TERMINAL_FOCUS }), written: entry },
+		{ ...entry, when: also(entry.when, TERMINAL_FOCUS), late: true, written: entry }
 	];
 }
 
@@ -125,5 +127,6 @@ export function menuKeysOf(table: KeybindingTable, command: string): KeySequence
 
 /** every entry on these exact keys, for the define dialog's count and Show Same Keybindings */
 export function itemsOnKeys(table: KeybindingTable, keys: KeySequence): KeybindingItem[] {
-	return table.items.filter((item) => item.keys?.length === keys.length && item.keys.every((c, i) => sameChord(c, keys[i])));
+	const on = table.items.filter((item) => item.keys?.length === keys.length && item.keys.every((c, i) => sameChord(c, keys[i])));
+	return [...new Set(on.map((item) => item.written ?? item))];
 }

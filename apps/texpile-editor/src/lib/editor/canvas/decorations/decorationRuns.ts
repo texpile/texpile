@@ -54,7 +54,12 @@ function sameLayout(a: RunStyle, b: RunStyle): boolean {
 	);
 }
 
-/** padding, a font or spacing: the layout takes it and its key holds it; every other decoration is paint only */
+// a line through or under the words is drawn with them, so the runs carry it too
+function sameLines(a: RunStyle, b: RunStyle): boolean {
+	return a.paint.textDecoration.lines.join() === b.paint.textDecoration.lines.join();
+}
+
+/** padding, a font, spacing or a text line: the layout takes it and its key holds it; every other decoration is paint only */
 export function changesLayout(styles: Pick<CanvasStyles, 'runStyle'>, decoration: InlineDecorationView): boolean {
 	let base = bases.get(styles);
 	if (!base) bases.set(styles, (base = faceElement('p')));
@@ -64,6 +69,9 @@ export function changesLayout(styles: Pick<CanvasStyles, 'runStyle'>, decoration
 	if (memo?.plain !== plain) known.set(styles, (memo = { plain, looks: new Map() }));
 	const chain = decorationChain([decoration]);
 	let changes = memo.looks.get(chain.key);
-	if (changes === undefined) memo.looks.set(chain.key, (changes = !sameLayout(styles.runStyle(base, chain), plain)));
+	if (changes === undefined) {
+		const run = styles.runStyle(base, chain);
+		memo.looks.set(chain.key, (changes = !sameLayout(run, plain) || !sameLines(run, plain)));
+	}
 	return changes;
 }

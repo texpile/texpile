@@ -10,6 +10,7 @@ type PeerState = { user?: unknown; cursor?: { anchor?: unknown; head?: unknown }
 export class SessionPresence {
 	private readonly stands = new Map<number, Awareness>();
 	private destroyed = false;
+	private placing = false;
 
 	constructor(
 		private readonly folder: { doc: Y.Doc; awareness: Awareness },
@@ -17,7 +18,7 @@ export class SessionPresence {
 		private readonly bridges: () => Iterable<TextBridge>
 	) {
 		folder.awareness.on('change', this.sendOwn);
-		session.awareness.on('change', this.placePeers);
+		session.awareness.on('change', this.placeSoon);
 		this.placePeers();
 		this.sendOwn();
 	}
@@ -32,7 +33,7 @@ export class SessionPresence {
 		if (this.destroyed) return;
 		this.destroyed = true;
 		this.folder.awareness.off('change', this.sendOwn);
-		this.session.awareness.off('change', this.placePeers);
+		this.session.awareness.off('change', this.placeSoon);
 		for (const id of [...this.stands.keys()]) this.drop(id);
 	}
 
@@ -70,6 +71,16 @@ export class SessionPresence {
 		const shown = next && next.anchor && next.head ? next : null;
 		const was = this.session.awareness.getLocalState()?.cursor ?? null;
 		if (JSON.stringify(was) !== JSON.stringify(shown)) this.session.awareness.setLocalStateField('cursor', shown);
+	};
+
+	// a caret set inside an editor's update changes the session's awareness at once; the editor takes no dispatch then
+	private readonly placeSoon = (): void => {
+		if (this.placing) return;
+		this.placing = true;
+		queueMicrotask(() => {
+			this.placing = false;
+			this.placePeers();
+		});
 	};
 
 	private readonly placePeers = (): void => {

@@ -37,8 +37,8 @@ function pipeTable(node: Node, core: MarkdownSaveCore): string {
 	}
 	const spec = typeof node.attrs.colspec === 'string' && node.attrs.colspec ? node.attrs.colspec.split('|') : [];
 	const delims: string[] = [];
-	for (let i = 0; i < cols; i++) delims.push(spec[i] || '---');
-	const lines = [pad(header ?? Array(cols).fill('')), `| ${delims.join(' | ')} |`, ...body.map(pad)];
+	for (let i = 0; i < cols; i++) delims.push(spec[i]?.trim() ? spec[i] : ' --- ');
+	const lines = [pad(header ?? Array(cols).fill('')), `|${delims.join('|')}|`, ...body.map(pad)];
 	return lines.join('\n') + '\n\n';
 }
 

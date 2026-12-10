@@ -1,7 +1,8 @@
 // which parse each block came from, and what it knew of its bytes
 import type { Node as PMNode } from 'prosemirror-model';
-import { indexStartingBy, isContainer, spansOf, type Segment, type SourceMap } from './sourceSpans';
+import { indexStartingBy, isContainer, type Segment, type SourceMap } from './sourceSpans';
 import { blockTextReader, type TextReader } from './blockTextReader';
+import { firstLeafOffset, originHolding } from './originLeaves';
 
 /** the text a document was parsed from, and the stretch of it the document stands for (the body of a
  *  file whose preamble and postamble the parse never saw) */
@@ -180,7 +181,10 @@ export function rememberParseMap(doc: PMNode, map: SourceMap, body: ParseBody | 
 		pos = end;
 		i += size;
 	}
-	parse.tail = body && prevEnd != null && prevEnd <= body.to ? body.text.slice(prevEnd, body.to) : null;
+	// a body of nothing but white space is all tail
+	const blank = parse.origins.every((o) => o.srcFrom === undefined && o.node.content.size === 0);
+	const tailFrom = prevEnd ?? (blank && body ? body.from : null);
+	parse.tail = body && tailFrom != null && tailFrom <= body.to ? body.text.slice(tailFrom, body.to) : null;
 	for (const o of parse.origins) blockOrigins.set(o.node, o);
 	docParses.set(doc, parse);
 	rememberContainers(doc, map, body, verbatim, parse.defects, unsound, shown);
@@ -373,7 +377,13 @@ export function blockOriginOf(node: PMNode): BlockOrigin | undefined {
 /** every top-level block of `doc` against its parse: `origins[i]` is the parse's block that child i
  *  still is (the same node, or one equal to it standing in the parse's order); `was[i]` is the block
  *  child i most likely replaced, for a block that changed */
-export type DocOrigins = { parse: ParseOrigins | null; origins: (BlockOrigin | null)[]; was: (BlockOrigin | null)[] };
+export type DocOrigins = {
+	parse: ParseOrigins | null;
+	origins: (BlockOrigin | null)[];
+	was: (BlockOrigin | null)[];
+	/** the file's block a block was split off, which the one before it stands for */
+	splitFrom: (BlockOrigin | null)[];
+};
 
 // a node's gapAttrs say how it sits among its neighbours, which the gap around it writes, not its own bytes
 function sameBytes(parsed: PMNode, node: PMNode): boolean {
@@ -388,11 +398,12 @@ export function originsOf(doc: PMNode, parse: ParseOrigins | null = parseOf(doc)
 	const n = doc.childCount;
 	const origins: (BlockOrigin | null)[] = new Array(n).fill(null);
 	const was: (BlockOrigin | null)[] = new Array(n).fill(null);
-	if (!parse) return { parse: null, origins, was };
+	const splitFrom: (BlockOrigin | null)[] = new Array(n).fill(null);
+	if (!parse) return { parse: null, origins, was, splitFrom };
 	if (!docParses.has(doc)) docParses.set(doc, parse);
 	for (let i = 0; i < n; i++) {
 		const o = blockOrigins.get(doc.child(i));
-		if (o && o.parse === parse) origins[i] = o;
+		origins[i] = o && o.parse === parse ? o : (nodesOf(parse).get(doc.child(i)) ?? null);
 	}
 	// a block the parse does not know by node: the parse's next unclaimed block, when equal to it. An
 	// edit leaves a new node with the old content (a letter typed and deleted, an undo), and equal
@@ -460,30 +471,23 @@ export function originsOf(doc: PMNode, parse: ParseOrigins | null = parseOf(doc)
 			let alike = b - a - 1 === m - k;
 			for (let q = k; alike && q < m; q++) alike = parse.origins[a + 1 + (q - k)].node.type === doc.child(q).type;
 			if (alike) for (let q = k; q < m; q++) was[q] = parse.origins[a + 1 + (q - k)];
+			// a block split or joined: the first one still stands where the file's first one did
+			else if (b - a > 1 && parse.origins[a + 1].node.type === doc.child(k).type) {
+				was[k] = parse.origins[a + 1];
+				// one block split in several: the later ones were part of it too
+				if (b - a === 2) for (let q = k + 1; q < m && doc.child(q).type === doc.child(k).type; q++) splitFrom[q] = was[k];
+			}
 			k = m;
 		}
 		i = j;
 	}
-	return { parse, origins, was };
+	return { parse, origins, was, splitFrom };
 }
 
-/** the body offset the first recorded leaf of `node` came from, or null when no leaf remembers one */
-function firstLeafOffset(node: PMNode): number | null {
-	let found: number | null = null;
-	node.descendants((n) => {
-		if (found !== null) return false;
-		const spans = spansOf(n);
-		if (spans && spans.length > 0) found = spans[0].srcFrom;
-		return found === null;
-	});
-	return found;
-}
-
-/** the parse's block whose bytes hold the file offset `at`, among those with index in [from, to) */
-function originHolding(parse: ParseOrigins, at: number, from: number, to: number): BlockOrigin | null {
-	for (let k = Math.max(0, from); k < Math.min(to, parse.origins.length); k++) {
-		const o = parse.origins[k];
-		if (o.srcFrom !== undefined && o.srcTo !== undefined && at >= o.srcFrom && at < o.srcTo) return o;
-	}
-	return null;
+// a block can be in several parses at once (the file's, and the old and new versions put together from it)
+const parseNodes = new WeakMap<ParseOrigins, Map<PMNode, BlockOrigin>>();
+function nodesOf(parse: ParseOrigins): Map<PMNode, BlockOrigin> {
+	let nodes = parseNodes.get(parse);
+	if (!nodes) parseNodes.set(parse, (nodes = new Map(parse.origins.map((o) => [o.node, o] as const).reverse())));
+	return nodes;
 }

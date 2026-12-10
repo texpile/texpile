@@ -18,6 +18,7 @@ import {
 	placedRuns,
 	rewrapLike,
 	wrapsAsFile,
+	joinedAfter,
 	type Entry,
 	type Splice
 } from './blockAssemblyUtils';
@@ -32,6 +33,10 @@ type AssemblyParts = { leafSplice: Splice; segmentSplice: Splice } & ReturnType<
 // afresh at an edge, or put there in place of the one the file had, keeps the file's gap
 function edgeGaps(neighbours: Neighbour[], parse: ParseOrigins | null): { leadGap: string | null; tailGap: string | null } {
 	if (neighbours.length === 0) return { leadGap: null, tailGap: null };
+	// a body of nothing but white space that is still empty keeps its bytes
+	const blank = parse?.origins.every((o) => o.srcFrom === undefined && o.node.content.size === 0);
+	if (blank && parse?.tail != null)
+		return neighbours.every((n) => n.node.content.size === 0) ? { leadGap: '', tailGap: parse.tail } : { leadGap: null, tailGap: null };
 	const first = neighbours[0].origin ?? neighbours[0].was ?? parse?.origins[0] ?? null;
 	const lastN = neighbours[neighbours.length - 1];
 	const last = lastN.origin ?? lastN.was ?? parse?.origins[parse.origins.length - 1] ?? null;
@@ -108,7 +113,7 @@ export function createDocAssembly(serializeNode: (node: Node, ctx: Ctx) => strin
 		const n = doc.childCount;
 		// the parse the document answers to; one handed in by the caller only stands in for a
 		// document that remembers none
-		const { parse: known, origins, was } = originsOf(doc, parseOf(doc) ?? parse ?? null);
+		const { parse: known, origins, was, splitFrom } = originsOf(doc, parseOf(doc) ?? parse ?? null);
 		if (afresh) {
 			for (let i = 0; i < n; i++) {
 				if (!afresh.has(doc.child(i))) continue;
@@ -181,10 +186,6 @@ export function createDocAssembly(serializeNode: (node: Node, ctx: Ctx) => strin
 			return s;
 		}
 		const runs = createLandedRuns();
-		// `out` is cut back before a separator goes on
-		function cutTo(len: number) {
-			if (len < outLen) runs.cutTo(len);
-		}
 		// the last verbatim-emitted child's origin; null once anything regenerated lands in between.
 		// blocks serializing to '' (empty paragraphs) don't break the chain, so pristine neighbours
 		// separated by a since-emptied paragraph still re-join on their original whitespace.
@@ -245,7 +246,7 @@ export function createDocAssembly(serializeNode: (node: Node, ctx: Ctx) => strin
 					outLen += fixed.length - text.length;
 				}
 			}
-			cutTo(outLen);
+			runs.cutTo(outLen);
 			return rest;
 		}
 		while (i < n) {
@@ -315,8 +316,8 @@ export function createDocAssembly(serializeNode: (node: Node, ctx: Ctx) => strin
 				let partLeaves: Segment[] | null = null;
 				let lead = '';
 				if (!construct) {
-					// a paragraph written afresh keeps the wrap the file gave the one it replaces
-					const wrapWas = wrapsAsFile(doc.child(i), neighbours[i].was);
+					// a paragraph written afresh keeps the wrap the file gave the one it replaces, or was split off
+					const wrapWas = wrapsAsFile(doc.child(i), neighbours[i].was ?? splitFrom[i], joinedAfter(neighbours, i, known));
 					const from = WS.exec(part)![0].length;
 					const to = part.length - WS_END.exec(part)![0].length;
 					const rewrapped = wrapWas && to > from ? rewrapLike(wrapWas, part.slice(from, to), options.endsLine) : null;
@@ -422,7 +423,7 @@ export function createDocAssembly(serializeNode: (node: Node, ctx: Ctx) => strin
 		} else runs.leadTrimmed(0);
 		if (!tailProtected) {
 			out = out.replace(/[ \t\r\n]+$/, '');
-			cutTo(out.length);
+			runs.cutTo(out.length);
 		}
 		const map = runs.map();
 		return {

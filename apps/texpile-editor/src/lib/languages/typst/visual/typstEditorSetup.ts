@@ -13,7 +13,7 @@ import { pmEditorScope } from '$lib/keybindings/editors/editorScopes';
 import { baseKeymap, toggleMark } from 'prosemirror-commands';
 import { history } from 'prosemirror-history';
 import { heldGapCursor } from '$lib/editor/visual/gapArrows';
-import { oldWordsArrowsPlugin } from '$lib/editor/visual/extensions/pmOldWordsCaret';
+import { suggestCaretPlugins } from '$lib/editor/visual/suggest/record/suggestCaret';
 import { caretArrowsPlugin } from '$lib/editor/canvas';
 import { tableEditing, goToNextCell } from 'prosemirror-tables';
 import { wholeTableEdits } from '$lib/editor/visual/extensions/table/wholeTableEdits';
@@ -173,7 +173,7 @@ export function typstEditorPlugins(setup: TypstEditorSetup): Plugin[] {
 		labelRenameUndo,
 		...pluginEditorPlugins('atStart'),
 		typstCopyPlugin,
-		oldWordsArrowsPlugin(),
+		...suggestCaretPlugins(),
 		caretArrowsPlugin(),
 		heldGapCursor(),
 		// Typst is the one dialect where a column drag can be saved: `columns:` takes real lengths and fr.

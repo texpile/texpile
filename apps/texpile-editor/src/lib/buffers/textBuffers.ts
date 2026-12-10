@@ -1,8 +1,7 @@
 // every text file the folder has open, as CRDT text, and the one writer that puts it on disk
 import * as Y from 'yjs';
 import { Awareness } from 'y-protocols/awareness';
-import { LocalFork, splice } from '$lib/collab/localFork';
-import { spliceDiff } from '$lib/collab/spliceDiff';
+import { LocalFork, foldOnto } from '$lib/collab/localFork';
 import { freeTextName, manifestOf, textEntry } from '$lib/collab/session';
 import {
 	DISK_ORIGIN,
@@ -326,9 +325,7 @@ export class TextBuffers {
 		if (!s) return;
 		const t = s.doc.getText(s.name);
 		if (s.doc === this.shared) return this.fork.fold(t, content, before, origin);
-		// nothing merges into the local doc: the editor's text goes in as it differs from the file's
-		const change = spliceDiff(t.toString(), content);
-		if (change) this.local.transact(() => splice(t, change), origin);
+		foldOnto(t, content, before, origin);
 	}
 
 	/** the file changed on disk: its text takes the new content as one undoable edit, never written back */

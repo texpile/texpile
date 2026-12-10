@@ -86,7 +86,7 @@ covered by the `raw-block-node`, `display-node` and `display-gap-*` starts.
 
 ## `caretwalk.json`
 
-The five tests of `tests/integration/caretWalk.spec.ts`, each with its start and keys. `tests[]`: `id`, `file` (the document, as
+The five tests of `tests/integration/visual/caretWalk.spec.ts`, each with its start and keys. `tests[]`: `id`, `file` (the document, as
 the spec writes it, in `perf-drive/parity/keys/caretDocs.mjs`), `spec` (the test title), `start` (`how` and `pos`), `steps[]`
 (`key` pressed, then the selection as the spec reads it: `type` as `TextSelection`, `NodeSelection`, `GapCursor`, `parent` the
 parent or node type name, `text` the first 14 characters of the parent, `anchor`, `head`), `typed` where the spec types

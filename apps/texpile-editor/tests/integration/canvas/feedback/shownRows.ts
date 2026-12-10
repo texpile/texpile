@@ -24,10 +24,7 @@ export function recordShownRows(page: Page): Promise<void> {
 		const sample = (): void => {
 			const probe = w.__canvasProbe?.active();
 			const lines = probe?.paintedLines().lines ?? [];
-			const beside = [
-				...shownIn('.texpile-main-editor > :is(.title-field, .title-field-source)', 'title'),
-				...shownIn('.comment-rail-visual .comment-card', 'card')
-			];
+			const beside = shownIn('.comment-rail-visual .comment-card', 'card');
 			if (!probe || (!lines.length && !beside.length)) return;
 			const rows = [...beside, ...lines.map((line): [string, number] => [line.text, line.top])];
 			const state: ShownRows = { path: probe.path, rows: rows.map(([text, top]) => [text, Math.round(top * 100) / 100]) };

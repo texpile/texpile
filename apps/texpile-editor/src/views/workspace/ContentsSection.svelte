@@ -1,6 +1,6 @@
 <script lang="ts">
 	import SidebarSectionHeader from '$lib/components/SidebarSectionHeader.svelte';
-	import { foldSection, keepForFold } from '$lib/components/sectionFold';
+	import { foldSection, keepForFold } from '$lib/components/fold/sectionFold';
 	import TableOfContents from './TableOfContents.svelte';
 	import { layout, updateLayout } from '$lib/storage/layout';
 	import type { TocList } from '$lib/editor/visual/extensions/tableofcontents/tocStore';

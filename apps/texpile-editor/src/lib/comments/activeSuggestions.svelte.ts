@@ -1,4 +1,5 @@
 // the open file's suggestions and the edit mode, shared by both editors
+import type { Node as PMNode } from 'prosemirror-model';
 import { box } from '$lib/runes/box.svelte';
 import type { CommentAnchor } from './anchor';
 import { defaultTypingSide, type EditMode, type TypingSide } from './suggestCompare';
@@ -17,11 +18,17 @@ export type DrawnSuggestion = { from: number; to: number; restore: string; mine:
 
 export const activeSuggestions = box<SuggestionMark[]>([]);
 
-export const suggestionVisibility = box<{ partial: Set<string>; hidden: Set<string> }>({ partial: new Set(), hidden: new Set() });
+/** the file text and the suggestions the editors stand on: the last log shown, or the editor's own record since */
+export const suggestionsLog = { current: null as { text: string; marks: SuggestionMark[] } | null };
+
+export const suggestionVisibility = box<{ hidden: Set<string> }>({ hidden: new Set() });
 
 export const suggesting = box(false);
 
 export const editMode = box<EditMode>('editing');
+
+/** this window writes the suggestion log; a guest's host and an Overleaf project write it for theirs */
+export const recordsHere = box(true);
 
 /** this window may read the folder and not change it */
 export const viewing = box(false);
@@ -75,5 +82,33 @@ export function noteEditedPlaces(edit: EditedPlaces): void {
 export function takeEditedPlaces(): EditedPlaces | null {
 	const out = edited;
 	edited = null;
+	return out;
+}
+
+/** the suggestions the visual editor's document holds after the reader's edit, read off it; `ids` are all it holds */
+export type VisualSuggestions = {
+	after: string;
+	entries: { id: string; from: number; to: number; restore: string }[];
+	ids: Set<string>;
+	/** the document they were read off */
+	doc?: PMNode;
+};
+
+/** the reader's visual edit, read off the document only when the compare takes it: typing never waits for the read */
+export type VisualRecord = { after: string; read: () => VisualSuggestions | null };
+
+let visual: VisualRecord | null = null;
+
+export function noteVisualSuggestions(v: VisualSuggestions): void {
+	visual = { after: v.after, read: () => v };
+}
+
+export function noteVisualRecord(r: VisualRecord): void {
+	visual = r;
+}
+
+export function takeVisualSuggestions(): VisualRecord | null {
+	const out = visual;
+	visual = null;
 	return out;
 }

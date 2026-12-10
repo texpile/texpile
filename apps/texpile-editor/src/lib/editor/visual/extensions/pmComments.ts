@@ -19,8 +19,7 @@ import { buildAnchor, type CommentAnchor } from '$lib/comments/anchor';
 import { indexStartingBy, pmToSource, type Segment, type SourceMap } from '../sourceSpans';
 
 import { threadAtPointer } from '$lib/comments/threadAtPointer';
-import { focusPmSuggestionMeta, pmSuggestions, pmSuggestionsKey } from './pmSuggestions';
-import { refuseDropOnGoneBlocks } from './goneBlocksRefuseDrop';
+import { focusPmSuggestionMeta, pmSuggestionsKey, suggestionsView } from '../suggest/suggestView';
 import { revealPosInCenter } from '../jumpReveal';
 import { pmSelectionToolbar } from './pmSelectionToolbar';
 
@@ -282,10 +281,5 @@ export function pmComments({ onSelect, onAdd, sourceAnchor, addLabel = 'Comment'
 			}
 		}
 	});
-	return [
-		state,
-		pmSuggestions(),
-		refuseDropOnGoneBlocks(),
-		...(onAdd && sourceAnchor ? [pmSelectionToolbar(onAdd, addLabel, sourceAnchor)] : [])
-	];
+	return [state, suggestionsView(), ...(onAdd && sourceAnchor ? [pmSelectionToolbar(onAdd, addLabel, sourceAnchor)] : [])];
 }

@@ -49,7 +49,7 @@ const threads = foldLog([
 function deps(buffer: string) {
 	const adopt = vi.fn(async () => {});
 	const d = {
-		comments: { threads, store: { writable: true } } as never,
+		comments: { threads, store: { writable: true }, suggestions: { placedIn: () => null } } as never,
 		getLoadedPath: () => '/w/main.tex',
 		getBuffer: () => buffer,
 		adoptDiskChange: adopt

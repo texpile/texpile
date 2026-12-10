@@ -45,7 +45,9 @@ export function sameMark(a: SuggestionMark, b: SuggestionMark): boolean {
 	return a.id === b.id && a.from === b.from && a.to === b.to && a.restore === b.restore && a.mine === b.mine;
 }
 
-export function sameSuggestions(a: PlacedSuggestion[], b: PlacedSuggestion[]): boolean {
+type SuggestionPlace = Pick<PlacedSuggestion, 'id' | 'from' | 'to' | 'restore'>;
+
+export function sameSuggestions(a: SuggestionPlace[], b: SuggestionPlace[]): boolean {
 	return (
 		a.length === b.length && a.every((s, i) => s.id === b[i].id && s.from === b[i].from && s.to === b[i].to && s.restore === b[i].restore)
 	);

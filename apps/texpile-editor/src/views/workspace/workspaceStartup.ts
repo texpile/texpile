@@ -124,6 +124,7 @@ export function startWorkspace(d: StartupDeps): (() => void) | undefined {
 	const offBeforeClose = attachCloseGuard({
 		flushSaves: () => saver.flushAndWait(),
 		hasStranded: () => saver.stranded().length > 0 || hasUnconfirmedEdits(),
+		writeStaged: () => d.commentsCtl.writeStaged(),
 		confirmLeaveUnsaved: () => editFlow.confirmLeaveUnsaved(),
 		endSession: () => collabHost.end()
 	});

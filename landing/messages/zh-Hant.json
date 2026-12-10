@@ -35,7 +35,7 @@
 	"word_deb": ".deb",
 	"home_title": "Texpile - 在本機離線執行的 LaTeX 與 Typst 編輯器",
 	"home_meta_description": "Texpile 是免費開源的 LaTeX、Typst 與 Markdown 編輯器。可視覺化或原始碼編輯，在本機編譯。Texpile 可以替你安裝 TeX Live。",
-	"home_social_description": "用視覺化或原始碼的方式書寫 LaTeX 與 Typst：即時預覽、儲存後位元組完全相同、內建 git、本機編譯。免費、開放原始碼。",
+	"home_social_description": "用視覺化或原始碼的方式書寫 LaTeX 與 Typst：即時預覽、即時協作，還能用你已經在用的 AI 代理。免費、開放原始碼。",
 	"home_jsonld_feature_1": "LaTeX、Typst 與 Markdown 的視覺化與原始碼編輯",
 	"home_jsonld_feature_2": "儲存後與原檔位元組完全相同",
 	"home_jsonld_feature_3": "在本機編譯，完全離線",

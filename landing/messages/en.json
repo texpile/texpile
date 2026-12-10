@@ -35,7 +35,7 @@
 	"word_deb": ".deb",
 	"home_title": "Texpile - a local, offline LaTeX and Typst editor",
 	"home_meta_description": "Texpile is a free, open source editor for LaTeX, Typst, and Markdown. Edit visually or in source and compile on your own machine. Texpile can install TeX Live for you.",
-	"home_social_description": "Write LaTeX and Typst visually or in source, with live preview, byte-perfect saves, built-in git, and local compilation. Free and open source.",
+	"home_social_description": "Write LaTeX and Typst visually or in source, with live preview, real-time collaboration and the AI agent you already use. Free and open source.",
 	"home_jsonld_feature_1": "Visual and source editing for LaTeX, Typst, and Markdown",
 	"home_jsonld_feature_2": "Byte-perfect round-trip saves",
 	"home_jsonld_feature_3": "Local, fully offline compiling",

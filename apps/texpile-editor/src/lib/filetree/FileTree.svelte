@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { FileSymlink } from '@lucide/svelte';
 	import { tick, untrack } from 'svelte';
+	import { motionMs } from '$lib/motion';
 	import FileIcon from './FileIcon.svelte';
 	import FileTreeRow from './FileTreeRow.svelte';
 	import { openFileTreeContextMenu, type TreeTarget } from './fileTreeContextMenu';
@@ -136,13 +137,18 @@
 		void tree;
 		if (!req) return;
 		untrack(() => {
+			const selector = `[data-path="${CSS.escape(req.path)}"]`;
+			// a folder opened for it slides open first, and the row's place is known once it has
+			const wait = treeEl?.querySelector(selector) ? 0 : motionMs();
 			if (!sel.reveal(req.path)) return;
 			sel.selected = [req.path];
 			treeRevealRequest.current = null;
-			void tick().then(() => {
-				const row = treeEl?.querySelector(`[data-path="${CSS.escape(req.path)}"]`);
-				if (row) revealElementInCenter(row);
-			});
+			void tick().then(() =>
+				setTimeout(() => {
+					const row = treeEl?.querySelector(selector);
+					if (row) revealElementInCenter(row);
+				}, wait)
+			);
 		});
 	});
 

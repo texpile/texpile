@@ -115,7 +115,7 @@ describe('markdown serializer output', () => {
 
 	it('table regenerates with alignment', () => {
 		const out = gen('| a | b |\n|:--|--:|\n| 1 | 2 |\n');
-		expect(out).toBe('| a | b |\n| :--- | ---: |\n| 1 | 2 |');
+		expect(out).toBe('| a | b |\n|:--|--:|\n| 1 | 2 |');
 	});
 
 	it('code fences grow past embedded backtick runs', () => {

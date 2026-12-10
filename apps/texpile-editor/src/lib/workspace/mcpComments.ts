@@ -15,6 +15,7 @@ import type { CommentsController } from './commentsController.svelte';
 import type { CommentThread } from '$lib/comments/log';
 import { resolveExactly } from '$lib/comments/anchorSearch';
 import { isOpenSuggestion, isSuggestion } from '$lib/comments/suggest';
+import type { PlacedSuggestion } from '$lib/comments/suggestCompare';
 import { agentSession, shownAgent } from '$lib/ai/agentPanel/agentSession.svelte';
 import { runningAgentName } from '$lib/ai/agent/aiAgents';
 
@@ -120,14 +121,15 @@ type ThreadReport = {
 	messages: { id: string; at: string; by: string; body: string; editedAt: string | null }[];
 };
 
+/** a suggestion where the editor holds it, which edits around it move off its stored bytes */
+function suggestionAt(text: string, t: CommentThread, held: PlacedSuggestion[] | null) {
+	const at = held ? (held.find((s) => s.id === t.id) ?? null) : resolveExactly(text, t.anchor);
+	return at && { from: at.from, to: at.to, exact: true, weak: false };
+}
+
 /** where a thread sits in `text`, or null when its quote is gone */
-function place(text: string, t: CommentThread) {
-	const hit = isSuggestion(t)
-		? (() => {
-				const at = resolveExactly(text, t.anchor);
-				return at && { ...at, exact: true, weak: false };
-			})()
-		: resolveAnchor(text, t.anchor);
+function place(text: string, t: CommentThread, held: PlacedSuggestion[] | null) {
+	const hit = isSuggestion(t) ? suggestionAt(text, t, held) : resolveAnchor(text, t.anchor);
 	if (!hit) return null;
 	return {
 		line: lineOf(text, hit.from),
@@ -165,7 +167,7 @@ export async function commentsPayload(
 			resolved: t.resolved,
 			fileExists: src !== null,
 			// null means detached: the quote is gone from the file, or the file is gone
-			placed: src ? place(src.text, t) : null,
+			placed: src ? place(src.text, t, ctl.suggestions.placedIn(t.file, src.text)) : null,
 			// the open file with unsaved changes: lines refer to the buffer, not to disk
 			unsaved: src?.unsaved ?? false,
 			suggestion: t.restore === undefined ? null : { oldWords: t.restore, decision: t.decision ?? null },
@@ -228,7 +230,7 @@ export async function resolveCommentPayload(deps: McpCommentDeps, a: Args) {
 	if (isSuggestion(thread)) {
 		if (!resolved || thread.resolved) return fail('a decided suggestion cannot be reopened');
 		const src = await textOf(deps, thread.file);
-		if (src && resolveExactly(src.text, thread.anchor))
+		if (src && suggestionAt(src.text, thread, ctl.suggestions.placedIn(thread.file, src.text)))
 			return fail('an open suggestion is decided with decide_suggestion; only one whose words are gone can be resolved');
 	}
 	await ctl.setResolved(thread, resolved, authorOf(a));

@@ -22,7 +22,7 @@ describe('documentMap', () => {
 			(name) => !WRITTEN_ELSEWHERE.includes(name) && !HELD.includes(name) && !nodeSaves.has(name) && !inlineSaves.has(name)
 		);
 		// inline raw is written inside its run
-		const marks = Object.keys(typSchema.marks).filter((name) => name !== 'code' && !markSaves.has(name));
+		const marks = Object.keys(typSchema.marks).filter((name) => name !== 'code' && !name.startsWith('suggest_') && !markSaves.has(name));
 		expect({ nodes, marks }).toEqual({ nodes: [], marks: [] });
 	});
 

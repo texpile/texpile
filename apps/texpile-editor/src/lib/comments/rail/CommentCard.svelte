@@ -7,12 +7,12 @@
 	import { isOpenSuggestion } from '$lib/comments/suggest';
 	import { sized } from './sized';
 	import { m } from '$lib/paraglide/messages';
+	import { closeCard } from './cardClose';
 
 	let {
 		thread,
 		selected,
 		unsure = false,
-		partial = false,
 		hovered = false,
 		top,
 		onSelect,
@@ -27,7 +27,6 @@
 		thread: CommentThread;
 		selected: boolean;
 		unsure?: boolean;
-		partial?: boolean;
 		hovered?: boolean;
 		top: number;
 		onSelect: () => void;
@@ -39,6 +38,9 @@
 		onDeleteMessage: (thread: CommentThread, message: CommentMessage) => void;
 		onSize: (height: number) => void;
 	} = $props();
+
+	// only an Accept or a Reject animates: a card that scrolls out of the rail just goes
+	let decided = false;
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions a11y_click_events_have_key_events -->
@@ -49,6 +51,7 @@
 	style="top: {top}px"
 	data-thread={thread.id}
 	use:sized={onSize}
+	out:closeCard={() => decided}
 	onclick={(e) => {
 		if ((e.target as HTMLElement).closest('button, textarea, input, a')) return;
 		onSelect();
@@ -61,7 +64,6 @@
 		lost={false}
 		hidden={false}
 		{unsure}
-		{partial}
 		{onReply}
 		{onEditMessage}
 		{onDeleteMessage}
@@ -72,7 +74,10 @@
 					class="text-muted hover:preset-tonal rounded-base flex h-7 w-7 shrink-0 items-center justify-center"
 					use:tip={m.suggestmode_accept()}
 					aria-label={m.suggestmode_accept()}
-					onclick={onAccept}
+					onclick={() => {
+						decided = true;
+						onAccept();
+					}}
 				>
 					<Check class="size-4" />
 				</button>
@@ -80,7 +85,10 @@
 					class="text-muted hover:preset-tonal rounded-base flex h-7 w-7 shrink-0 items-center justify-center"
 					use:tip={m.suggestmode_reject()}
 					aria-label={m.suggestmode_reject()}
-					onclick={onReject}
+					onclick={() => {
+						decided = true;
+						onReject();
+					}}
 				>
 					<X class="size-4" />
 				</button>

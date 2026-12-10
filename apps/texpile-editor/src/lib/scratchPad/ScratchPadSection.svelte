@@ -1,6 +1,6 @@
 <script lang="ts">
 	import SidebarSectionHeader from '$lib/components/SidebarSectionHeader.svelte';
-	import { foldSection, keepForFold } from '$lib/components/sectionFold';
+	import { foldSection, keepForFold } from '$lib/components/fold/sectionFold';
 	import { tip } from '$lib/components/tooltip.svelte';
 	import { layout, updateLayout } from '$lib/storage/layout';
 	import { scratchPadText } from './scratchPadText.svelte';

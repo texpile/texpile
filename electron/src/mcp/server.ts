@@ -154,7 +154,12 @@ export async function stop(): Promise<void> {
 	const dir = host?.userDataDir;
 	const server = http;
 	http = null;
-	if (server) await new Promise<void>((r) => server.close(() => r()));
+	// a connected client holds its socket open, and close alone waits on it for good
+	if (server)
+		await new Promise<void>((r) => {
+			server.close(() => r());
+			server.closeAllConnections();
+		});
 	if (dir) removeEndpointFile(dir);
 	host?.onConnectionChange?.(null);
 	host = null;

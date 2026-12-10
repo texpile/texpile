@@ -8,6 +8,7 @@
 		"email": "support@texpile.com"
 	},
 	"homepage": "https://texpile.com",
+	"desktopName": "texpile-desktop.desktop",
 	"main": "electron/dist/main.js",
 	"scripts": {
 		"build": "pnpm -r --if-present run build",

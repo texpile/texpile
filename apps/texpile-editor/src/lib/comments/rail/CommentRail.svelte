@@ -24,6 +24,10 @@
 	import { cmTextExtent, measureCmAnchors, measurePmAnchors, PENDING_ANCHOR } from './railAnchors';
 	import { stackRailItems, type RailBounds, type RailItem } from './railLayout';
 	import CommentCard from './CommentCard.svelte';
+	import { liveCards } from './liveCards';
+	import { userData } from '$lib/storage/userData';
+	import { liveSuggestionWords, type LiveWords } from '$lib/editor/visual/suggest/suggestLiveWords';
+	import { docHoldsSuggestions } from '$lib/editor/visual/suggest/suggestStrip';
 	import CommentComposerCard from './CommentComposerCard.svelte';
 	import { returnToCmText, returnToPmText } from './returnToText';
 	import { backdrop, clipEdge } from './railEdge';
@@ -57,6 +61,7 @@
 	);
 	const geometry = new RailGeometry();
 	const anchors = $derived(geometry.anchors);
+	let live = $state.raw<ReadonlyMap<string, LiveWords>>(new Map());
 
 	$effect(() => {
 		const el = rail;
@@ -70,10 +75,13 @@
 				resize: view.dom,
 				scroll: scroller,
 				// with nothing to place, no layout read on every key and every scroll frame
-				measure: () =>
-					untrack(() => !pending && activeSuggestions.current.length === 0 && threads.every((t) => t.resolved))
+				measure: () => {
+					const marked = docHoldsSuggestions(view.state.doc);
+					live = marked ? liveSuggestionWords(view.state.doc) : new Map();
+					return untrack(() => !pending && !marked && activeSuggestions.current.length === 0 && threads.every((t) => t.resolved))
 						? NOTHING_PLACED
-						: measurePmAnchors(view, el, !!untrack(() => pending))
+						: measurePmAnchors(view, el, !!untrack(() => pending));
+				}
 			});
 		}
 		const view = cmView;
@@ -111,11 +119,17 @@
 	});
 
 	// a Refine result waiting on its keep or discard bar shows no card: the bar is its card until the reader types on
+	const cards = $derived(
+		mode === 'visual'
+			? liveCards(threads, live, ctl.activeFile, userData.current.commentAuthor || userData.current.collabName || '')
+			: threads
+	);
 	const placed = $derived(
-		threads
+		cards
 			.filter((t) => !t.resolved && t.id !== refinePreview.current?.id && anchors.has(t.id))
 			.sort((a, b) => anchors.get(a.id)! - anchors.get(b.id)!)
 	);
+	const placedIds = $derived(placed.map((t) => t.id).join(' '));
 	const composing = $derived(!!pending && anchors.has(PENDING_ANCHOR));
 	const glide: RailGlide = new RailGlide(() => ({
 		rail,
@@ -123,10 +137,15 @@
 		inflow,
 		showing
 	}));
-	const showing: boolean = $derived(placed.length > 0 || composing || glide.leaving);
+	// threads replaced before the editor's next frame measures them keep the column open, which the page would widen into
+	// and so does a suggestion the editor has drawn before its thread is in the log
+	const awaiting = $derived(
+		(geometry.measuring && anchors.size > 0) || [...anchors.keys()].some((id) => id !== PENDING_ANCHOR && !threads.some((t) => t.id === id))
+	);
+	const showing: boolean = $derived(placed.length > 0 || composing || awaiting || glide.leaving);
 	let hadCards = false;
 	$effect.pre(() => {
-		const cards = placed.length > 0 || composing;
+		const cards = placed.length > 0 || composing || awaiting;
 		if (hadCards && !cards) untrack(() => glide.closeColumn());
 		hadCards = cards;
 	});
@@ -256,22 +275,32 @@
 		const box = mode === 'visual' ? scroller : cmView?.scrollDOM;
 		const el = rail;
 		if (!box || !el) return;
-		box.addEventListener('scroll', measureCut, { passive: true });
-		// cards slide to a new place (CSS transitions on top and left): measure where they came to rest
-		el.addEventListener('transitionend', measureCut);
-		const ro = new ResizeObserver(measureCut);
+		let frame = 0;
+		function measureSoon() {
+			frame ||= requestAnimationFrame(() => {
+				frame = 0;
+				measureCut();
+			});
+		}
+		// cards slide sideways to a new place: measure where they came to rest
+		function slid(e: TransitionEvent) {
+			if (e.propertyName !== 'top') measureSoon();
+		}
+		box.addEventListener('scroll', measureSoon, { passive: true });
+		el.addEventListener('transitionend', slid);
+		const ro = new ResizeObserver(measureSoon);
 		ro.observe(box);
 		ro.observe(el);
 		return () => {
-			box.removeEventListener('scroll', measureCut);
-			el.removeEventListener('transitionend', measureCut);
+			cancelAnimationFrame(frame);
+			box.removeEventListener('scroll', measureSoon);
+			el.removeEventListener('transitionend', slid);
 			ro.disconnect();
 		};
 	});
 	$effect(() => {
-		// the cards moved, came or went, or one widened on selection: after they are drawn
-		void positions;
-		void placed;
+		// the cards came or went, slid sideways, or one widened on selection; moving up or down changes no right edge
+		void placedIds;
 		void composing;
 		void ctl.selected;
 		void shift;
@@ -347,7 +376,6 @@
 			thread={t}
 			selected={t.id === ctl.selected}
 			unsure={ctl.weak.has(t.id)}
-			partial={ctl.partial.has(t.id)}
 			hovered={hovered === t.id}
 			top={topOf(t.id)}
 			onSelect={() => onSelect(t.id)}

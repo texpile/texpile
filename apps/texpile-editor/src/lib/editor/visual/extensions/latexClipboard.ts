@@ -13,6 +13,7 @@ import { treeToProseMirror } from '$lib/languages/latex/parser/tree/importTree';
 import { regenerateCopiedLabels } from './paste-uuid-fix';
 import { pasteReadingOfText } from '$lib/editor/paste/pasteReadingOfText';
 import { toLf } from '$lib/workspace/edits/lineEndings';
+import { stripSuggestions } from '$lib/editor/visual/suggest/suggestStrip';
 
 /** serialize a clipboard slice to LaTeX. Inline slices (a selection inside one paragraph) wrap
  *  in a paragraph first; block slices serialize as they are, open ends included (a partially
@@ -22,7 +23,7 @@ export function sliceToLatex(slice: Slice): string {
 	if (frag.childCount === 0) return '';
 	if (frag.firstChild!.isInline) frag = Fragment.from(schema.nodes.paragraph.create(null, frag));
 	// a trailing \par is paragraph-separator noise on a clipboard, not content
-	return serializeToLatex(schema.topNodeType.create(null, frag)).replace(/\s*\\par\s*$/, '');
+	return serializeToLatex(stripSuggestions(schema.topNodeType.create(null, frag)).doc).replace(/\s*\\par\s*$/, '');
 }
 
 /** conservative gate: pasted prose containing one stray backslash must stay plain text. */

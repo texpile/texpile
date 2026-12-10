@@ -302,6 +302,12 @@ describe('an edit meeting a suggestion', () => {
 		expect(shown(after, run(before, after, [pending], mode, { s1: side }))).toEqual(placed);
 	});
 
+	it('takes back two deletions at one place in their order when the text comes back', () => {
+		const before = 'one two three';
+		const pending = [point(before, 'two', 'AAA ', 'me', 'a'), point(before, 'two', 'BBB ', 'me', 'b')];
+		expect(run(before, 'one AAA BBB two three', pending, 'suggesting').placed).toEqual([]);
+	});
+
 	it('suggests a paragraph break made or taken away, and with exact whitespace every space', () => {
 		const suggest = (before: string, after: string, whitespace?: 'exact') =>
 			compareSuggestions({ before, after, pending: [], mode: 'suggesting', author: 'me', newId: () => 'n', whitespace }).placed.map((s) => [
@@ -523,6 +529,14 @@ describe('an edit meeting a suggestion', () => {
 		const r = run(deleted, undone, [point(deleted, 'own', 'br', 'me')], 'suggesting');
 		expect(shown(undone, r)).toEqual([['s1', '', 'b', 'me']]);
 		expect(r.placed[0].from).toBe(undone.indexOf('rown'));
+	});
+
+	it('keeps all of a Backspace deletion when the next typed letter matches its last', () => {
+		const typed = 'theca outside';
+		const r = run(typed, 'thecat outside', [{ id: 's1', from: 5, to: 5, restore: ' dog slept', author: 'me' }], 'suggesting', {
+			s1: 'before'
+		});
+		expect(r.placed.find((s) => s.id === 's1')?.restore).toBe(' dog slept');
 	});
 
 	it('puts a Delete with the deletion it carries on, where the text repeats, and its undo back out of it', () => {

@@ -167,6 +167,13 @@ export class NodeViewDesc {
 		this.dom.marks = chain;
 	}
 
+	/** a wrapper of the canvas's own around the node's element, for what stands before or after it (edgeWidgets) */
+	wrapDom(wrapper: FaceElement): void {
+		wrapper.appendChild(this.nodeDOM);
+		this.dom = wrapper;
+		this.dom.viewDesc = this;
+	}
+
 	selectNode(marker: SelectedNodeMarker): void {
 		if (this.selected) return;
 		this.selected = true;

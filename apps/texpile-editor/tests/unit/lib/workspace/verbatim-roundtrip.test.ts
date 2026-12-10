@@ -147,6 +147,11 @@ describe('verbatim round-trip (no edits)', () => {
 		expect(reserialize(fragment)).toBe(fragment);
 	});
 
+	it('is byte-identical for an empty body or an empty file', () => {
+		for (const file of ['', '  \n', `${PREAMBLE}\n\n\n\\end{document}\n`, `${PREAMBLE}\\end{document}`])
+			expect(reserialize(file)).toBe(file);
+	});
+
 	it('keeps the comment after the last block of a fragment when that block is edited', () => {
 		const fragment = '\\newcommand{\\R}{\\mathbb{R}} % note\n';
 		const parsed = parseLatexFile(fragment);

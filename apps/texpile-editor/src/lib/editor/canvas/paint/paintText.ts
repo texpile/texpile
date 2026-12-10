@@ -25,7 +25,7 @@ type Drawn = { text: string; font: string; paint: PaintStyle; letterSpacing: num
 const STRIKE_EM = 0.3;
 
 function drawnOf(fragment: LineFragment, line: LineBox, block: LayoutStyle, tools: TextPaintTools): Drawn | null {
-	if (fragment.kind === 'text' || fragment.kind === 'struck' || fragment.kind === 'hyphen') {
+	if (fragment.kind === 'text' || fragment.kind === 'hyphen') {
 		if (fragment.kind === 'text' && fragment.text === '\t') return null;
 		const run = tools.run(fragment.run);
 		return {
@@ -96,7 +96,7 @@ export function inlineBackgroundOps(placed: BoxAt, line: LineBox, block: LayoutS
 		open = null;
 	}
 	for (const fragment of line.fragments) {
-		const run = fragment.kind === 'text' || fragment.kind === 'edge' || fragment.kind === 'struck' ? tools.run(fragment.run) : null;
+		const run = fragment.kind === 'text' || fragment.kind === 'edge' ? tools.run(fragment.run) : null;
 		if (!run || run.paint.backgroundColor.a === 0) {
 			close();
 			continue;

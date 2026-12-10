@@ -2,6 +2,7 @@
 // reader back where they were (a switch of mode, a file reopened, a pane shut) land at once instead
 import { EditorView as CMView } from '@codemirror/view';
 import type { EditorView as PMView } from 'prosemirror-view';
+import { motionReduced } from '$lib/motion';
 import { jumpScrollShift } from '$lib/editor/jumpPlacement';
 
 /** smooth to where `to` says, then exact: lines not drawn yet were only estimated when the glide set off */
@@ -16,7 +17,7 @@ function glide(scroller: HTMLElement, to: () => number): void {
 	}
 	const top = target();
 	// already there, there is no scroll to end; nor any glide for a reader who asked for less motion
-	if (Math.abs(scroller.scrollTop - top) <= 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return settle();
+	if (Math.abs(scroller.scrollTop - top) <= 1 || motionReduced()) return settle();
 	const done = new AbortController();
 	function landed() {
 		done.abort();

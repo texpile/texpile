@@ -6,8 +6,8 @@ import { graphemeBoundaries } from '../text/graphemes';
 import type { InlinePiece } from './inlineContent';
 
 export type BreakSiteKind = 'break' | 'hyphen' | 'anywhere';
-/** the characters a break is drawn on, as offsets from the textblock's position; inside struck words, the widget's own */
-export type BreakSite = { from: number; to: number; kind: BreakSiteKind; inside?: { key: string; from: number; to: number } };
+/** the characters a break is drawn on, as offsets from the textblock's position */
+export type BreakSite = { from: number; to: number; kind: BreakSiteKind };
 
 /** what a stretch of the composed text stands for: a piece's text, or the room its mark levels take at one end */
 export type ComposedSpan = {
@@ -100,7 +100,7 @@ export function boundaryOffset(spans: readonly ComposedSpan[], pieces: readonly 
 	const piece = pieces[span.piece];
 	if (piece.kind === 'text') {
 		if (span.role === 'edgeEnd' || (atEnd && span.role === 'content')) return piece.to;
-		if (span.role === 'edgeStart' || piece.struck || piece.to === piece.from) return piece.from;
+		if (span.role === 'edgeStart' || piece.to === piece.from) return piece.from;
 		return piece.from + index - span.from;
 	}
 	if (piece.kind === 'generated') return piece.at;
@@ -147,9 +147,9 @@ export function inlineItems(pieces: readonly InlinePiece[], options: InlineItemO
 		while (span > 0 && spans[span].from > index) span--;
 		return spans[span];
 	}
-	function contentOf(found: ComposedSpan): { at: number; struck: string | null } | null {
+	function contentOf(found: ComposedSpan): { at: number } | null {
 		const piece = pieces[found.piece];
-		if (piece.kind === 'text' && found.role === 'content') return { at: piece.from, struck: piece.struck };
+		if (piece.kind === 'text' && found.role === 'content') return { at: piece.from };
 		return null;
 	}
 	/** the document offset of composed index, or the offset after it */
@@ -158,15 +158,6 @@ export function inlineItems(pieces: readonly InlinePiece[], options: InlineItemO
 	}
 	// the characters from composed index `from` up to `to`, all in one span, as a site
 	function siteOf(from: number, to: number, kind: BreakSiteKind): BreakSite {
-		const found = spanOf(from);
-		const piece = pieces[found.piece];
-		if (piece.kind === 'text' && piece.struck && found.role === 'content')
-			return {
-				from: piece.from - textblockOffset,
-				to: piece.from - textblockOffset,
-				kind,
-				inside: { key: piece.struck, from: from - found.from, to: to - found.from }
-			};
 		return { from: offsetOf(from, false) - textblockOffset, to: offsetOf(to - 1, true) - textblockOffset, kind };
 	}
 	function insideAny(ranges: readonly DocumentRange[], from: number, to: number): boolean {
@@ -212,8 +203,7 @@ export function inlineItems(pieces: readonly InlinePiece[], options: InlineItemO
 		}
 	}
 
-	// TeX hyphenates a word that follows glue, so one that follows a hyphen or a dash is left as it is; struck words
-	// are neither hyphenated nor split
+	// TeX hyphenates a word that follows glue, so one that follows a hyphen or a dash is left as it is
 	function addBoxes(from: number, to: number, hyphenatable: boolean): void {
 		for (let index = from; index < to;) {
 			const found = spanOf(index);
@@ -221,6 +211,9 @@ export function inlineItems(pieces: readonly InlinePiece[], options: InlineItemO
 			const piece = pieces[found.piece];
 			if (piece.kind !== 'object' || held) {
 				const content = contentOf(found);
+				// two chips side by side may wrap between them: an edited chip's old and new copy run past the line otherwise
+				if (piece.kind === 'object' && index > 0 && pieces[spanOf(index - 1).piece].kind === 'object' && items.at(-1)?.kind === 'box')
+					push(WRAP_HERE, index, index);
 				if (!content) push({ kind: 'box', width: widthOfSpan(found) }, index, end);
 				else if (text.slice(index, end).includes(TAB)) addTabbed(text.slice(index, end), index, found.piece);
 				else {
@@ -228,10 +221,10 @@ export function inlineItems(pieces: readonly InlinePiece[], options: InlineItemO
 					const docFrom = offsetOf(index, false);
 					const docTo = offsetOf(end - 1, true);
 					const whole = insideAny(wholeWords, docFrom, docTo) || (unbroken !== null && insideAny([unbroken], docFrom, docTo));
-					if (!content.struck && !whole && measureText(found.piece, token) > splitWiderThan)
+					if (!whole && measureText(found.piece, token) > splitWiderThan)
 						addWord(token, index, found.piece, graphemeCuts(token), 'anywhere');
 					else {
-						const oneWord = hyphenatable && hyphenator !== null && !whole && !content.struck && index === from && end === to;
+						const oneWord = hyphenatable && hyphenator !== null && !whole && index === from && end === to;
 						addWord(token, index, found.piece, oneWord ? patternCuts(token, hyphenator) : [], 'hyphen');
 					}
 				}
@@ -269,7 +262,7 @@ export function inlineItems(pieces: readonly InlinePiece[], options: InlineItemO
 	// which is no character of the text
 	function siteBefore(at: number): boolean {
 		const site = siteOf(at - 1, at, 'break');
-		if (site.to <= site.from && !site.inside) return false;
+		if (site.to <= site.from) return false;
 		sites.set(items.length, site);
 		return true;
 	}

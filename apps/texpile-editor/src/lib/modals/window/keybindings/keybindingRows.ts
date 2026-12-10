@@ -28,8 +28,11 @@ export function buildKeybindingRows(
 	const byId = new Map(catalog.map((c) => [c.id, c]));
 	const rows: KeybindingRow[] = [];
 	const bound = new Set<string>();
-	for (const item of table.items) {
-		if (!item.keys) continue;
+	const rank = new Map<KeybindingItem, number>();
+	for (const [at, split] of table.items.entries()) {
+		const item = split.written ?? split;
+		if (!item.keys || rank.has(item)) continue;
+		rank.set(item, at);
 		bound.add(item.command);
 		rows.push({
 			key: `${item.source}:${item.index}`,
@@ -51,7 +54,6 @@ export function buildKeybindingRows(
 				item: null,
 				builtin: keys
 			});
-	const rank = new Map(table.items.map((item, i) => [item, i]));
 	// keyed rows first, then by title, a user's entry before the default it overrides
 	return rows.sort(
 		(a, b) =>

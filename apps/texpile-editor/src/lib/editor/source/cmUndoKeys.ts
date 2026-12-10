@@ -1,15 +1,34 @@
 import { EditorView as CMView } from '@codemirror/view';
 import type { KeyBinding } from '@codemirror/view';
 import { yUndoManagerKeymap } from 'y-codemirror.next';
-import { changedSpan } from '$lib/editor/changedSpan';
+import type { ChangeSet } from '@codemirror/state';
 import { jumpRevealEffect } from './cmJumpReveal';
+
+let stepped: ChangeSet | null = null;
+let stepping = false;
+
+/** the changes an undo or redo made, read off the editor rather than guessed from the text: "Then The" less "Then " reads as "n The" */
+export const fileHistoryChanges = CMView.updateListener.of((u) => {
+	if (stepping && u.docChanged) stepped = stepped ? stepped.compose(u.changes) : u.changes;
+});
 
 function stepFileHistory(key: KeyBinding) {
 	return (view: CMView): boolean => {
-		const before = view.state.doc.toString();
-		key.run?.(view);
-		const span = changedSpan(before, view.state.doc.toString());
-		if (span) view.dispatch({ selection: { anchor: span.to }, effects: jumpRevealEffect(view, span.to) });
+		// the step reaches the file's history, which a read-only view (Viewing, a read-only project) has no say over
+		if (view.state.readOnly) return true;
+		stepped = null;
+		stepping = true;
+		try {
+			key.run?.(view);
+		} finally {
+			stepping = false;
+		}
+		// set by the listener while the step ran, which the narrowing above cannot see
+		const changes = stepped as ChangeSet | null;
+		stepped = null;
+		let to = -1;
+		changes?.iterChangedRanges((_fromA, _toA, _fromB, toB) => (to = toB));
+		if (to >= 0) view.dispatch({ selection: { anchor: to }, effects: jumpRevealEffect(view, to) });
 		return true;
 	};
 }

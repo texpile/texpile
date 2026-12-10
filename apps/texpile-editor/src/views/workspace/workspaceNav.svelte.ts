@@ -31,7 +31,7 @@ type NavDeps = {
 	syncDraftTo: (page: number, x: number, y: number, w: number, h: number) => void;
 	expectedPdfPath: () => string | null;
 	typstSyncForward: () => Promise<void> | void;
-	typstSyncToLine: (line: number) => void;
+	typstSyncToLine: (line: number, ask?: boolean) => void;
 	statFile: (p: string) => Promise<{ exists: boolean; isDirectory?: boolean }>;
 };
 
@@ -205,10 +205,11 @@ export class WorkspaceNav {
 		void this.syncTex.forwardFromCursor();
 	}
 
-	/** per-language routing for every "jump the output to line N" entry point */
-	syncToLine(line: number): void {
-		if (this.d.kind() === 'typ') this.d.typstSyncToLine(line);
-		else this.forwardToLine(line);
+	/** per-language routing for every "jump the output to line N" entry point.
+	 *  `ask` opens the setup window for a missing program; an agent's jump reports instead */
+	syncToLine(line: number, ask = true): void {
+		if (this.d.kind() === 'typ') this.d.typstSyncToLine(line, ask);
+		else void this.syncTex.forwardToLine(line, 0, ask);
 	}
 
 	/** a split preview's view stands beside a row (or a column) of editors: the jump lands in that one */

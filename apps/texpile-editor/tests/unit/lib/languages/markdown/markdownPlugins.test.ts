@@ -27,7 +27,7 @@ describe('the Markdown plugins', () => {
 			'table_header'
 		]);
 		const marks: string[] = [];
-		mdSchema.spec.marks.forEach((name) => marks.push(name));
+		mdSchema.spec.marks.forEach((name) => void (name.startsWith('suggest_') || marks.push(name)));
 		expect(marks).toEqual(['link', 'em', 'strong', 'code', 's']);
 	});
 

@@ -229,15 +229,21 @@ const theme = EditorView.baseTheme({
 	'.cm-comment-focused': {
 		backgroundColor: 'color-mix(in srgb, var(--comment-tint) 30%, transparent)'
 	},
-	// an inset shadow rather than a border or a dot: it is painted inside the cell that is already
-	// there, so a commented line costs the gutter no width. Scoped to the line-number column,
-	// because gutterLineClass marks the cell in EVERY gutter on that line, the lint one included.
-	'.cm-lineNumbers .cm-comment-line': {
-		boxShadow: 'inset 2px 0 0 color-mix(in srgb, var(--comment-tint) 85%, transparent)',
-		// it selects the thread, so it has to look like it does something
-		cursor: 'pointer'
+	// a tint behind the number on the first row only, so a long wrapped line gets no stripe down its side.
+	// Scoped to the line-number column, because gutterLineClass marks the cell in every gutter on that line
+	'.cm-lineNumbers .cm-comment-line': { position: 'relative', isolation: 'isolate', cursor: 'pointer' },
+	'.cm-lineNumbers .cm-comment-line::before': {
+		content: '""',
+		position: 'absolute',
+		top: '0',
+		left: '2px',
+		right: '0',
+		height: '1lh',
+		borderRadius: '4px',
+		backgroundColor: 'color-mix(in srgb, var(--comment-tint) 30%, transparent)',
+		zIndex: '-1'
 	},
-	'.cm-lineNumbers .cm-comment-line:hover': {
-		boxShadow: 'inset 3px 0 0 var(--comment-tint)'
+	'.cm-lineNumbers .cm-comment-line:hover::before': {
+		backgroundColor: 'color-mix(in srgb, var(--comment-tint) 50%, transparent)'
 	}
 });

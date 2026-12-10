@@ -10,7 +10,6 @@ import { BLOCK_NOTE, PRINT_BLOCK } from '$lib/languages/latex/titleParts';
 import { noteArgument, titleReading, type TitleReading } from './titleReading';
 import { titleLine } from '$lib/editor/visual/extensions/drawnChips/titleBlock/titleLine';
 import { coreElement } from '../looks/coreLooks';
-import './titleMatter.css';
 
 export type TitleMarks = { next(): number };
 export type TitleScope = { part: TitlePart; marks: TitleMarks };

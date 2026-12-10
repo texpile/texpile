@@ -11,51 +11,86 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - run: pnpm --filter texpile-editor check
         env:
           NODE_OPTIONS: --max-old-space-size=7168
-      - run: pnpm --filter texpile-editor lint
-      - run: pnpm --filter texpile-editor testonce
       - run: pnpm --filter texpile-typst-syntax-wasm test
       - run: pnpm --filter mathlive test
       - run: npx tsc -p electron --noEmit
 
-  app:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm --filter texpile-editor lint
 
-      - uses: pnpm/action-setup@v6
+  unit:
+    name: unit (${{ matrix.area }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - area: canvas, draw and electron
+            args: tests/unit/lib/editor/canvas tests/unit/lib/draw tests/unit/electron
+          - area: editor
+            args: tests/unit/lib/editor --exclude 'tests/unit/lib/editor/canvas/**'
+          - area: languages
+            args: tests/unit/lib/languages tests/unit/typst tests/unit/lib/serializer tests/unit/lib/latex-parser tests/unit/lib/markdown
+          # everything the areas above leave out
+          - area: workspace
+            args: >-
+              --exclude 'tests/unit/lib/editor/**' --exclude 'tests/unit/lib/draw/**' --exclude 'tests/unit/electron/**'
+              --exclude 'tests/unit/lib/languages/**' --exclude 'tests/unit/typst/**' --exclude 'tests/unit/lib/serializer/**'
+              --exclude 'tests/unit/lib/latex-parser/**' --exclude 'tests/unit/lib/markdown/**'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm --filter texpile-editor exec vitest run ${{ matrix.args }}
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-      # Save Package File drafts from what TeX reports
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-luatex texlive-latex-base texlive-latex-recommended texlive-pictures fonts-lmodern
-      # the guest projects run the web build in Firefox and WebKit
-      - run: bash scripts/installGuestBrowsers.sh
+  app:
+    name: app (${{ matrix.area }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - area: canvas
+            args: --project=app 'tests/integration/canvas/(?!slice/)'
+          - area: canvas slices and browsers
+            args: --project=app tests/integration/canvas/slice
+            browsers: true
+          - area: visual editor
+            args: --project=app tests/integration/visual tests/integration/blocks
+          - area: workspace and source
+            args: --project=app tests/integration/workspace tests/integration/source
+          - area: compile
+            args: --project=app tests/integration/compile
+            tex: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - if: matrix.tex
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-luatex texlive-latex-base texlive-latex-recommended texlive-pictures fonts-lmodern
+      - if: matrix.browsers
+        run: bash scripts/installGuestBrowsers.sh
       - run: bash scripts/installTestFonts.sh
-      - run: xvfb-run -a -s '-screen 0 1400x900x24' pnpm --filter texpile-editor test:integration
+      - run: xvfb-run -a -s '-screen 0 1400x900x24' pnpm --filter texpile-editor exec playwright test ${{ matrix.args }}
+        env:
+          CI: true
+      # the canvas specs of the harness page, in Chromium without EditContext, Firefox and WebKit
+      - if: matrix.browsers && !cancelled()
+        run: xvfb-run -a -s '-screen 0 1400x900x24' pnpm --filter texpile-editor exec playwright test --project=canvas-web-firefox --project=canvas-web-webkit --project=canvas-textarea --project=canvas-firefox --project=canvas-webkit
         env:
           CI: true
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: app-test-report
+          name: app-test-report-${{ strategy.job-index }}
           path: apps/texpile-editor/tests/integration/report

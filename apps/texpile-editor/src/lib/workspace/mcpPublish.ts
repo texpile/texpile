@@ -14,6 +14,7 @@ import { sourceCmView } from '$lib/stores/editorStore';
 import { relativeTo } from './fileSystem';
 import { collabHost } from '$lib/collab/hostStore.svelte';
 import { compileLane, type CompileLane } from './compileLane';
+import { suggesting, viewing } from '$lib/comments/activeSuggestions.svelte';
 
 export type ViewMode = 'visual' | 'source';
 
@@ -34,6 +35,7 @@ export type WindowStatePayload = {
 	 *  where diagnostics come from, so it belongs in the state an agent reads BEFORE any of that. */
 	livePreview: boolean;
 	compileMode: CompileLane;
+	editMode: 'editing' | 'suggesting' | 'viewing';
 };
 
 type NativeMcp = {
@@ -95,6 +97,7 @@ export function buildWindowState(viewMode: ViewMode | null): WindowStatePayload 
 			})),
 			livePreview: compileConfig.current.latex.liveMode,
 			compileMode: compileLane(),
+			editMode: viewing.current ? 'viewing' : suggesting.current ? 'suggesting' : 'editing',
 			...readCursorAndSelection(viewMode)
 		};
 	});

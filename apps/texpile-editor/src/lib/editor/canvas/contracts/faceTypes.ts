@@ -112,7 +112,7 @@ export type FaceBuildContext = FaceQueryContext & {
 	math(source: MathSource): FaceElement;
 	icon(name: LucideIconName, size: number): FaceElement;
 	checkbox(checked: boolean): FaceElement;
-	/** a PM fragment laid out as nested content (Typst drawTypstMarkup, gone suggestion blocks) */
+	/** a PM fragment laid out as nested content (Typst drawTypstMarkup) */
 	serializeFragment(fragment: PMFragment, inline: boolean): FaceElement;
 	/** a box sized by a mounted overlay (the paper cropper, the no-caption banner) */
 	overlaySlot(name: string): FaceElement;

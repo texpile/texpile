@@ -5,14 +5,14 @@
 //
 // Runs $effects, so it must be called during component init.
 import type { EditorView } from 'prosemirror-view';
-import type { RegionParser, SourceMap } from '../sourceSpans';
+import { textOfMap, type RegionParser, type SourceMap } from '../sourceSpans';
 import type { CommentRange } from './comments';
 import { setPmComments, focusPmComment, placePmComments, setPmCommentPending, pmCommentsKey } from './pmComments';
-import { pmSuggestionsKey, setPmSuggestions } from './pmSuggestions';
-import { placePmSuggestions } from './pmSuggestionsPlace';
-import { activeSuggestions, suggestionVisibility, type SuggestionMark } from '$lib/comments/activeSuggestions.svelte';
+import { drawnAlready, rebuildParsedFirst, sinceOwnEdit } from '../suggest/suggestRebuild';
+import { activeSuggestions, suggestionsLog, suggestionVisibility, type SuggestionMark } from '$lib/comments/activeSuggestions.svelte';
 
 const PLACE_MS = 150;
+const TYPING_PAUSE_MS = 800;
 
 export type PmCommentsSyncArgs = {
 	/** the mounted view, or null until it exists */
@@ -79,6 +79,7 @@ export function syncPmComments(args: PmCommentsSyncArgs): void {
 		);
 		const kept = ranges.filter(keeps).map((r) => ({ ...held.get(r.id)!, resolved: r.resolved }));
 		setPmComments(v, [...kept, ...placed.ranges]);
+		if (swapped && placed.ranges.some((r) => !r.resolved)) holdForCommentColumn(v);
 		args.onPlaced?.(placed.lost);
 	});
 
@@ -87,23 +88,42 @@ export function syncPmComments(args: PmCommentsSyncArgs): void {
 	let lastPatched = -1;
 	let placedAt = 0;
 	let later: ReturnType<typeof setTimeout> | null = null;
+	let waiting = false;
+	let retried = $state(0);
 	function placeSuggestions(v: EditorView, marks: SuggestionMark[]) {
 		if (later) clearTimeout(later);
 		later = null;
 		lastMarks = marks;
 		placedAt = performance.now();
+		const log = suggestionsLog.current;
+		const text = args.text();
+		const mapText = textOfMap(args.map());
+		// marks of another text wait for the compare of this one, and a document behind the text for its patch
+		waiting = (!!log && log.text !== text) || (mapText !== undefined && mapText !== text);
+		if (waiting) return;
 		const parse = args.parse();
 		if (!parse) {
-			setPmSuggestions(v, []);
-			suggestionVisibility.current = { partial: new Set(), hidden: new Set(marks.map((m) => m.id)) };
+			suggestionVisibility.current = { hidden: new Set(marks.map((m) => m.id)) };
 			return;
 		}
-		const placed = placePmSuggestions(v.state.doc, marks, { text: args.text(), map: args.map(), body: args.body(), parse });
-		// a mark of a text the editor has moved past keeps its last placement, mapped through the
-		// edits since; the comparison that follows the edit places it afresh
-		const held = (pmSuggestionsKey.getState(v.state)?.ranges ?? []).filter((r) => placed.stale.has(r.id));
-		setPmSuggestions(v, [...held, ...placed.ranges]);
-		suggestionVisibility.current = { partial: placed.partial, hidden: placed.hidden };
+		const source = { text, map: args.map(), body: args.body(), parse };
+		// a build under the caret waits for typing to pause: the recorder elsewhere sends its record while the reader types
+		const pause = TYPING_PAUSE_MS - sinceOwnEdit(v.state.doc);
+		if (pause > 0 && !drawnAlready(v, log?.marks ?? marks, source)) {
+			later = setTimeout(() => {
+				later = null;
+				if (!v.isDestroyed) placeSuggestions(v, marks);
+			}, pause);
+			return;
+		}
+		void rebuildParsedFirst(v, log?.marks ?? marks, source).then((hidden) => {
+			if (hidden) suggestionVisibility.current = { hidden };
+			else if (lastMarks === marks) {
+				// the document moved on while the file was read: placed again once it settles
+				waiting = true;
+				retried++;
+			}
+		});
 	}
 	$effect(() => {
 		const v = args.view();
@@ -111,8 +131,11 @@ export function syncPmComments(args: PmCommentsSyncArgs): void {
 		const marks = activeSuggestions.current;
 		const epoch = args.epoch();
 		const patched = args.patched?.() ?? 0;
-		if (!v || (marks === lastMarks && epoch === lastMarksEpoch && patched === lastPatched)) return;
-		const swapped = epoch !== lastMarksEpoch || patched !== lastPatched;
+		// a placement that waited tries again once the text or the document moves
+		void retried;
+		const retry = waiting && (args.text(), args.map(), true);
+		if (!v || (!retry && marks === lastMarks && epoch === lastMarksEpoch && patched === lastPatched)) return;
+		const swapped = retry || epoch !== lastMarksEpoch || patched !== lastPatched;
 		lastMarksEpoch = epoch;
 		lastPatched = patched;
 		const wait = placedAt + PLACE_MS - performance.now();
@@ -126,7 +149,7 @@ export function syncPmComments(args: PmCommentsSyncArgs): void {
 		return () => {
 			if (later) clearTimeout(later);
 			lastMarks = null;
-			suggestionVisibility.current = { partial: new Set(), hidden: new Set() };
+			suggestionVisibility.current = { hidden: new Set() };
 		};
 	});
 
@@ -147,4 +170,14 @@ export function syncPmComments(args: PmCommentsSyncArgs): void {
 		lastFocused = id;
 		focusPmComment(v, id);
 	});
+}
+
+// the comment column opens from a frame's measure: the rows show from the frame after it, laid out beside the column
+function holdForCommentColumn(v: EditorView): void {
+	const { promise, resolve } = Promise.withResolvers<void>();
+	const stop = v.canvas.onLayout(() => {
+		stop();
+		resolve();
+	});
+	v.canvas.holdWhilePlacing(promise);
 }

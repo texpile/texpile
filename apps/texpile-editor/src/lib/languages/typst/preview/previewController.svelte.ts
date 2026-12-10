@@ -227,10 +227,10 @@ export class TypstPreviewController {
 	 * not attached - tinymist may still be starting or have died - and MCP's syncToLine bypasses
 	 * the gate entirely. Typst has no SyncTeX: only the live preview can resolve a source
 	 * position, so explain the miss instead of silently no-oping. */
-	private syncUnavailable(): boolean {
+	private syncUnavailable(ask = true): boolean {
 		if (this.scrollTarget() !== null) return false;
 		// "turn on Preview" would be wrong advice with Preview on and nothing to run it
-		if (tinymistMissing.current && askForProgram('tinymist')) return true;
+		if (tinymistMissing.current && ask && askForProgram('tinymist')) return true;
 		toaster.info({ title: m.typst_sync_preview_only_title(), description: m.typst_sync_preview_only_desc(), duration: 5000 });
 		return true;
 	}
@@ -296,8 +296,8 @@ export class TypstPreviewController {
 		this.liveDiags.clear();
 	}
 
-	syncToLine(line1: number): void {
-		if (this.syncUnavailable()) return;
+	syncToLine(line1: number, ask = true): void {
+		if (this.syncUnavailable(ask)) return;
 		const file = this.hooks.getDocPath();
 		const cm = sourceCmView.current;
 		if (!file || !cm) return;

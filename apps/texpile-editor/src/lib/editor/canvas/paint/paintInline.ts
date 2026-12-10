@@ -1,7 +1,7 @@
 // inline decoration fills in the line pass, under the selection and the text (6.3, 9.3)
 import type { Node as PMNode } from 'prosemirror-model';
 import type { InlineDecorationPaint, InlineDecorationView, LinePaintGeometry } from '../contracts/decorationTypes';
-import type { TextMeasure } from '../contracts/layoutTypes';
+import type { LineBox, TextMeasure } from '../contracts/layoutTypes';
 import type { CanvasStyles, Rgba } from '../contracts/styleTypes';
 import { changesLayout, decorationChain } from '../decorations/decorationRuns';
 import { reachOf } from '../decorations/reachRule';
@@ -100,9 +100,15 @@ export function paintBlockDecorations(
 		const end = start + textblock.node.content.size;
 		if (!hole) continue;
 		const paints: InlineDecorationPaint[] = [];
+		const struck: InlineDecorationPaint[] = [];
 		for (const decoration of inline) {
-			if (decoration.to < start || decoration.from > end || changesLayout(tools.styles, decoration)) continue;
+			if (decoration.to < start || decoration.from > end) continue;
 			const style = tools.styles.runStyle(hole, decorationChain([decoration]));
+			if (changesLayout(tools.styles, decoration)) {
+				if (style.paint.textDecoration.lines.includes('line-through'))
+					struck.push({ from: decoration.from - block.frame.pos, to: decoration.to - block.frame.pos, style, reach: 'text' });
+				continue;
+			}
 			paints.push({
 				from: decoration.from - block.frame.pos,
 				to: decoration.to - block.frame.pos,
@@ -110,6 +116,7 @@ export function paintBlockDecorations(
 				reach: reachOf(decoration.classes)
 			});
 		}
+		if (struck.length) for (const line of textblock.lines) paintStruckAtoms(ctx, line, textblock.x, textblock.y, struck, tools, px);
 		if (!paints.length) continue;
 		textblock.lines.forEach((line, index) => {
 			const { metrics } = tools;
@@ -122,5 +129,33 @@ export function paintBlockDecorations(
 			};
 			paintInlineDecorations(ctx, geometry, paints, px);
 		});
+	}
+}
+
+// a line-through reaches text runs only; a chip draws its own face, so it is struck across its box here
+function paintStruckAtoms(
+	ctx: CanvasRenderingContext2D,
+	line: LineBox,
+	left: number,
+	top: number,
+	struck: readonly InlineDecorationPaint[],
+	tools: InlineDecorationTools,
+	px: DevicePixels
+): void {
+	for (const fragment of line.fragments) {
+		if (fragment.kind !== 'atomic') continue;
+		const over = struck.find((decoration) => decoration.from <= fragment.from && decoration.to >= fragment.to);
+		if (!over) continue;
+		const decoration = over.style.paint.textDecoration;
+		const metrics = tools.metrics?.(over.style.fontString);
+		const thickness = typeof decoration.thickness === 'number' ? decoration.thickness : (metrics?.underlineThickness ?? 1);
+		const size = metrics ? metrics.ascent + metrics.descent : line.textBottom - line.textTop;
+		// eslint-disable-next-line no-param-reassign -- painting sets the canvas context's state
+		ctx.fillStyle = fillOf(decoration.color);
+		const rule = snapRect(
+			{ x: left + fragment.x, y: top + line.baseline - size * 0.3 - thickness / 2, width: fragment.width, height: thickness },
+			px
+		);
+		ctx.fillRect(rule.x, rule.y, rule.width, rule.height);
 	}
 }

@@ -26,13 +26,13 @@ import type { CommentRange } from '$lib/editor/visual/extensions/comments';
 import { canChangeMessage, isSuggestion, touchesSuggestions } from '$lib/comments/suggest';
 import { activeSuggestions, suggestionVisibility, viewing } from '$lib/comments/activeSuggestions.svelte';
 import type { EditMode } from '$lib/comments/suggestCompare';
-import { SuggestionsController, type SourceEdit } from './suggestions/suggestionsController';
+import { SuggestionsController, type SourceEdit, type SuggestionsDeps } from './suggestions/suggestionsController';
 import type { RemoteEdit } from './suggestions/suggestionStates';
 import { driftedAnchors, placeThreads, withAnchors } from './threadPlacement';
 import { ghostThreads, placementBadges } from './threadBadges';
 import { PlacementVerdicts } from './placementVerdicts';
 
-type Deps = {
+type Deps = Partial<Pick<SuggestionsDeps, 'decideInEditor'>> & {
 	/** absolute workspace root, or null before a folder is open */
 	root: () => string | null;
 	/** the Preferences name; blank falls back to git */
@@ -121,7 +121,8 @@ export class CommentsController {
 	private readonly verdicts = new PlacementVerdicts({
 		store: this.store,
 		author: () => this.author(),
-		commit: (...events) => this.commit(...events)
+		commit: (...events) => this.commit(...events),
+		recordsSuggestions: () => this.deps.compares?.() ?? true
 	});
 
 	constructor(private readonly deps: Deps) {
@@ -133,6 +134,7 @@ export class CommentsController {
 			author: () => this.author(),
 			commit: (...events) => this.commit(...events),
 			applyEdit: (edit) => deps.applyEdit?.(edit) ?? Promise.resolve(false),
+			decideInEditor: deps.decideInEditor,
 			markDecision: (seq) => deps.markDecision?.(seq),
 			saveNow: () => deps.saveNow?.(),
 			compares: () => deps.compares?.() ?? true,
@@ -142,12 +144,8 @@ export class CommentsController {
 	}
 
 	get notVisible(): Set<string> {
-		const hidden = suggestionVisibility.current.hidden;
+		const { hidden } = suggestionVisibility.current;
 		return this.visual && hidden.size ? new Set([...this.hiddenNow, ...hidden]) : this.hiddenNow;
-	}
-
-	get partial(): Set<string> {
-		return this.visual ? suggestionVisibility.current.partial : new Set();
 	}
 
 	get threads(): CommentThread[] {
@@ -515,6 +513,11 @@ export class CommentsController {
 		this.store.stopSharing();
 	}
 
+	/** staged events wait for their file's next write, and a close has none */
+	async writeStaged(): Promise<void> {
+		if (this.store.hasStaged) await this.store.append();
+	}
+
 	/**
 	 * Someone else changed the session's log: `added` in the order it stands, `dropped` when lines went.
 	 *
@@ -591,7 +594,6 @@ export class CommentsController {
 
 	/** who signs an event: a caller's own name (an MCP client), else this workspace's author */
 	author(by?: string): Promise<string> {
-		const own = by?.trim();
-		return own ? Promise.resolve(own) : resolveAuthor(this.deps.root(), this.deps.preferredAuthor());
+		return by?.trim() ? Promise.resolve(by.trim()) : resolveAuthor(this.deps.root(), this.deps.preferredAuthor());
 	}
 }

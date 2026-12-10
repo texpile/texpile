@@ -48,6 +48,14 @@ function writtenChars(middle: string, bytes: string, write: (s: string, first: b
 	return off === bytes.length ? chars : null;
 }
 
+// a run of spaces reads as one, so spaces typed beside the file's own run add only what it lacks, and the file reads back
+// as the document wrote it
+function newSpaces(y: string, cut: number, cutEnd: number, middle: string, bytes: string, from: number, to: number): string {
+	const typed = /( *)$/.exec(y.slice(0, cut))![1].length + middle.length + /^( *)/.exec(y.slice(y.length - cutEnd))![1].length;
+	const held = /([ \t\r\n]*)$/.exec(bytes.slice(0, from))![1].length + /^([ \t\r\n]*)/.exec(bytes.slice(to))![1].length;
+	return ' '.repeat(Math.max(0, typed - held));
+}
+
 /** each leaf's runs, in the order the origin holds them; the pairs stand in document order, so one pass places every run */
 function runsByPair(pairs: readonly LeafPair[], origin: BlockOrigin): Map<LeafPair, Segment[]> {
 	const held = new Map<LeafPair, Segment[]>();
@@ -175,7 +183,12 @@ export function createLeafSplice(options: BlockAssemblyOptions): Splice {
 			}
 			// a leaf with more bytes than characters (a \ref chip's name) is left to the whole node's splice
 			if (p.parent !== node && cut === 0 && cutEnd === 0 && write(x, true) !== origin.text.slice(from - base, to - base)) return null;
-			let bytes = middle === '' ? '' : write(middle, true);
+			const spacesOnly = /^ +$/.test(middle) && x.length - cutEnd === cut;
+			let bytes = spacesOnly
+				? newSpaces(y, cut, cutEnd, middle, origin.text, from - base, to - base)
+				: middle === ''
+					? ''
+					: write(middle, true);
 			if (bytes === null) return null;
 			// the prefix goes in after every line end, which moves the bytes the characters stand for
 			const chars = middle === '' || (prefix && bytes.includes('\n')) ? null : writtenChars(middle, bytes, write);
@@ -300,6 +313,21 @@ export function createLeafSplice(options: BlockAssemblyOptions): Splice {
 					});
 			}
 			d += delta;
+		}
+		// a run no text leaf holds (a formula or chip written whole) moves with the changes before it
+		const heldRuns = new Set([...(held ?? runsByPair(pairs, origin)).values()].flat());
+		for (const s of origin.leaves) {
+			if (heldRuns.has(s)) continue;
+			const rel = s.pmFrom - origin.pmFrom;
+			let pmShift = 0;
+			for (const p of pairs) if (p.thenPm + p.then.nodeSize <= rel) pmShift += p.now.nodeSize - p.then.nodeSize;
+			leaves.push({
+				...s,
+				pmFrom: rel + pmShift,
+				pmTo: s.pmTo - origin.pmFrom + pmShift,
+				srcFrom: shifted(s.srcFrom) - base,
+				srcTo: shifted(s.srcTo) - base
+			});
 		}
 		leaves.sort((a, b) => a.pmFrom - b.pmFrom);
 		return { text, leaves, inner: [] };

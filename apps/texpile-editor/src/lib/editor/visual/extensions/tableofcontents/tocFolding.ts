@@ -70,3 +70,18 @@ export function tocShownActive(items: TocItem[], visible: boolean[], active: num
 	for (let i = active - 1; i >= 0; i--) if (visible[i] && items[i].level < items[active].level) return i;
 	return -1;
 }
+
+export type TocBranch = { index: number; children: TocBranch[] };
+
+/** the flat rows as the tree they fold as: a row holds the deeper rows after it */
+export function tocTree(items: TocItem[]): TocBranch[] {
+	const root: TocBranch[] = [];
+	const open: { level: number; branch: TocBranch }[] = [];
+	items.forEach((item, index) => {
+		while (open.length && open[open.length - 1].level >= item.level) open.pop();
+		const branch = { index, children: [] };
+		(open.length ? open[open.length - 1].branch.children : root).push(branch);
+		open.push({ level: item.level, branch });
+	});
+	return root;
+}

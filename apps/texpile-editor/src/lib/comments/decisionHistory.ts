@@ -15,3 +15,16 @@ export function onDecisionStep(fn: (step: DecisionStep) => void): () => void {
 export function decisionStepped(step: DecisionStep): void {
 	listener?.(step);
 }
+
+let stepped = false;
+
+/** the open file's history was stepped: its next change is an undo or a redo */
+export function noteHistoryStep(): void {
+	stepped = true;
+}
+
+export function takeHistoryStep(): boolean {
+	const out = stepped;
+	stepped = false;
+	return out;
+}

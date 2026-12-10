@@ -2,6 +2,7 @@
 // change in only when a re-parse lands, so writing its text over the shared one erased whatever was
 // still on the way; its change is made here instead and Yjs merges it with theirs
 import * as Y from 'yjs';
+import { resolveMergeOnto } from '$lib/diff/comparison/mergeResolve';
 import { spliceDiff } from './spliceDiff';
 
 // updates held for a copy that is not asked for; past this the older half is taken in
@@ -35,12 +36,9 @@ export class LocalFork {
 		const caughtUp = before === now;
 		if (caughtUp) this.takeIn(this.held.length);
 		const mine = before === undefined || caughtUp ? null : this.reading(text, before);
-		const change = spliceDiff(mine ? before! : now, content);
+		if (!mine) return foldOnto(text, content, before, origin);
+		const change = spliceDiff(before!, content);
 		if (!change) return;
-		if (!mine) {
-			this.shared.transact(() => splice(text, change), origin);
-			return;
-		}
 		let update: Uint8Array | null = null;
 		function keep(u: Uint8Array) {
 			update = u;
@@ -69,6 +67,24 @@ export class LocalFork {
 	private takeIn(n: number): void {
 		for (const next of this.held.splice(0, n)) Y.applyUpdate(this.copy, next.update);
 	}
+}
+
+/** the editor's change from `before` to `content` onto the text as it is now; an editor still on an older text (a disk
+ *  change it has not parsed yet) puts in only what it changed, and its whole text only where that meets the other change */
+export function foldOnto(text: Y.Text, content: string, before: string | undefined, origin: unknown): void {
+	const now = text.toString();
+	if (before !== undefined && before !== now) {
+		if (content === before) return;
+		const edits = resolveMergeOnto(content, before, now);
+		if (edits) {
+			text.doc!.transact(() => {
+				for (const e of [...edits].reverse()) splice(text, { index: e.from, remove: e.to - e.from, insert: e.insert });
+			}, origin);
+			return;
+		}
+	}
+	const change = spliceDiff(now, content);
+	if (change) text.doc!.transact(() => splice(text, change), origin);
 }
 
 export function splice(t: Y.Text, change: { index: number; remove: number; insert: string }): void {

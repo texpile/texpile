@@ -91,6 +91,8 @@ linux:
       name: BibTeX Bibliography
       mimeType: text/x-bibtex
   category: Office
+  # the .desktop name and StartupWMClass follow desktopName, which Electron makes the window's app ID and WM_CLASS
+  syncDesktopName: true
   synopsis: A local, offline editor for LaTeX, Typst, and Markdown
   icon: build/icons
 

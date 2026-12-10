@@ -1,4 +1,4 @@
-// a paragraph written afresh keeps the wrap the file gave the paragraph it replaces, at the top
+// a paragraph written afresh keeps the file's line breaks around the words that did not change, at the top
 // level and inside a container, in every dialect, and its runs still say where every word is
 import { describe, it, expect } from 'vitest';
 import { Fragment, type Node } from 'prosemirror-model';
@@ -6,7 +6,8 @@ import { parseLatexFile, serializeLatexFileDetailed } from '$lib/workspace/latex
 import { parseMarkdownFile, serializeMarkdownFileDetailed } from '$lib/languages/markdown/visual/roundtrip';
 import { parseTypstFile, serializeTypstFileDetailed } from '$lib/languages/typst/visual/roundtrip';
 import { pmToSource, type SourceMap } from '$lib/editor/visual/sourceSpans';
-import { forgetBlock } from '$lib/editor/visual/parseOrigins';
+import { adoptParse, forgetBlock } from '$lib/editor/visual/parseOrigins';
+import { EditorState } from 'prosemirror-state';
 
 function retype(doc: Node, path: number[], fn: (t: string) => string): Node {
 	function go(node: Node, depth: number): Node {
@@ -47,7 +48,7 @@ function wordsMap(doc: Node, text: string, map: SourceMap, words: string[]): voi
 
 const WRAPPED = 'The quick brown fox jumps over\nthe lazy dog and keeps on\nrunning through the field.';
 
-describe('a paragraph written afresh keeps the wrap of the one it replaces', () => {
+describe('a paragraph written afresh keeps the line breaks of the one it replaces', () => {
 	it('latex: at the top level, written whole', () => {
 		const src = `\\documentclass{article}\n\\begin{document}\n${WRAPPED}\n\nNext one.\n\\end{document}\n`;
 		const parsed = parseLatexFile(src);
@@ -59,10 +60,18 @@ describe('a paragraph written afresh keeps the wrap of the one it replaces', () 
 		const doc = edited.copy(Fragment.fromArray(kids));
 		const { text, map } = serializeLatexFileDetailed(parsed, doc, afresh);
 		const body = text.slice(text.indexOf('The'), text.indexOf('\n\nNext'));
-		expect(body.split('\n').length).toBeGreaterThanOrEqual(3);
-		expect(Math.max(...body.split('\n').map((l) => l.length))).toBeLessThanOrEqual(30);
-		expect(body.replace(/\n/g, ' ')).toBe('The QUICK and nimble brown fox jumps over the lazy dog and keeps on running through the field.');
+		expect(body).toBe('The QUICK and nimble brown fox jumps over\nthe lazy dog and keeps on\nrunning through the field.');
 		wordsMap(doc, text, map, ['QUICK', 'lazy', 'field', 'Next']);
+	});
+
+	it('latex: the half split off a paragraph keeps its lines', () => {
+		const src = `\\documentclass{article}\n\\begin{document}\n${WRAPPED}\n\nNext one.\n\\end{document}\n`;
+		const parsed = parseLatexFile(src);
+		adoptParse(parsed.doc, parsed.origins);
+		const state = EditorState.create({ doc: parsed.doc });
+		const doc = state.apply(state.tr.split(posOf(parsed.doc, 'brown'))).doc;
+		const { text } = serializeLatexFileDetailed(parsed, doc);
+		expect(text).toContain('\n\nbrown fox jumps over\nthe lazy dog and keeps on\nrunning through the field.\n\nNext');
 	});
 
 	it('markdown: inside a list item, under the marker', () => {
@@ -72,7 +81,7 @@ describe('a paragraph written afresh keeps the wrap of the one it replaces', () 
 		const doc = retype(parsed.doc, [1, 0], (t) => t.replace('quick', 'QUICK & nimble'));
 		const { text, map } = serializeMarkdownFileDetailed(parsed, doc);
 		expect(text).toContain(
-			'- first\n- The QUICK & nimble brown fox\n  jumps over the lazy dog and\n  keeps on running through the\n  field.\n- third\n'
+			'- first\n- The QUICK & nimble brown fox jumps over\n  the lazy dog and keeps on\n  running through the field.\n- third\n'
 		);
 		wordsMap(doc, text, map, ['first', 'QUICK', 'lazy', 'field', 'third']);
 		expect(parseMarkdownFile(text).doc.textContent).toBe(doc.textContent);
@@ -92,9 +101,7 @@ describe('a paragraph written afresh keeps the wrap of the one it replaces', () 
 		});
 		const whole = doc.copy(Fragment.fromArray(kids));
 		const { text, map } = serializeTypstFileDetailed(parsed, whole, afresh);
-		expect(text).toContain(
-			'The QUICK and nimble brown fox\njumps over the lazy dog and\nkeeps on running through the\nfield.\n\nNext one.'
-		);
+		expect(text).toContain('The QUICK and nimble brown fox jumps over\nthe lazy dog and keeps on\nrunning through the field.\n\nNext one.');
 		wordsMap(whole, text, map, ['QUICK', 'lazy', 'field', 'Next']);
 	});
 

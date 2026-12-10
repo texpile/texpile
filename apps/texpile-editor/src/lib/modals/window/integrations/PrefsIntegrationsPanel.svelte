@@ -1,5 +1,5 @@
 <script lang="ts">
-	// external apps Texpile talks to, as opposed to the programs it runs. One on/off per integration
+	// external apps Texpile talks to, as opposed to the programs it runs, and the scratch pad. One on/off each
 	import { settings, updateSettings } from '$lib/settings';
 	import PrefsSwitchRow from '../rows/PrefsSwitchRow.svelte';
 </script>
@@ -21,3 +21,4 @@
 	onChange={(v) => updateSettings({ overleafEnabled: v })}
 	docs="https://texpile.com/docs/collaboration/overleaf"
 />
+<PrefsSwitchRow id="scratch-pad" checked={settings.current.scratchPad !== false} onChange={(v) => updateSettings({ scratchPad: v })} />

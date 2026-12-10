@@ -9,6 +9,7 @@ import { m } from '$lib/paraglide/messages';
 import { capsOf, fileMode } from '$lib/workspace/fileMode.svelte';
 import { untrack } from 'svelte';
 import { publishWindowState } from '$lib/workspace/mcpPublish';
+import { suggesting, viewing } from '$lib/comments/activeSuggestions.svelte';
 import { attachMcpCommands } from '$lib/workspace/mcpCommands';
 import { compileConfig } from '$lib/workspace/projectConfigSync.svelte';
 import { attachSessionHandlers } from '$lib/collab/workspaceSession';
@@ -45,7 +46,7 @@ import { doiLookupAvailable } from '$lib/cite/citeByDoi';
 import { citeByDoi as citeByDoiDialog } from '$lib/cite/citeByDoiState.svelte';
 import { compileLog } from '$lib/stores/compileLogStore';
 import { pdfStore } from '$lib/stores/pdfStore';
-import { filePathStore, sourceCmView } from '$lib/stores/editorStore';
+import { filePathStore, sourceCaretMoves, sourceCmView } from '$lib/stores/editorStore';
 import { references } from '$lib/workspace/citations';
 import { bindRefChecks } from './writing/workspaceRefChecks.svelte';
 import { bindProblems } from './writing/workspaceProblems.svelte';
@@ -257,6 +258,9 @@ export class WorkspaceIntegrations {
 			void settings.current;
 			void tabs.list;
 			void compileConfig.current;
+			void suggesting.current;
+			void viewing.current;
+			void sourceCaretMoves.current;
 			publishWindowState(modes.mode);
 		});
 		// the MCP tools that need this window: get_unsaved / get_diagnostics answer here, and the
@@ -270,7 +274,8 @@ export class WorkspaceIntegrations {
 				showDiff: () => modes.set('diff'),
 				setViewMode: (mode) => modes.set(mode),
 				getViewMode: () => modes.mode,
-				syncToLine: (line) => d.nav().syncToLine(line),
+				// an agent's jump never opens the setup window over the reader's folder
+				syncToLine: (line) => d.nav().syncToLine(line, false),
 				runCompile: () => d.compiler().runCompile(),
 				setMainFile: (abs) => d.files().applyMainFile(abs),
 				isCompiling: () => d.compiler().busy,

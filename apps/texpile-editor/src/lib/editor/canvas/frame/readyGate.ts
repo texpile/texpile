@@ -1,6 +1,6 @@
 // onReady after the first painted frame that shows the visible blocks with their fonts, formulas and hyphenation patterns,
 // never sooner (G21): the crash guard, the boot timeline and the caret restore then run against a drawn editor.
-// A font the page loads holds it too: the DOM drawn above the rows (the title fields) grows when one lands
+// A font the page loads holds it too: the DOM drawn above the rows grows when one lands
 import type { PlacedBlock } from '../contracts/engineTypes';
 import type { LayoutBox } from '../contracts/layoutTypes';
 import type { ViewDocument } from '../document/viewDocument';
@@ -33,7 +33,7 @@ function visit(box: LayoutBox, draft: Readiness): void {
 	for (const child of box.children) visit(child, draft);
 	for (const line of box.lines ?? [])
 		for (const fragment of line.fragments) {
-			if (fragment.kind === 'text' || fragment.kind === 'hyphen' || fragment.kind === 'struck') draft.fonts.add(fragment.run.fontString);
+			if (fragment.kind === 'text' || fragment.kind === 'hyphen') draft.fonts.add(fragment.run.fontString);
 			if ((fragment.kind === 'atomic' || fragment.kind === 'widget') && fragment.box) visit(fragment.box, draft);
 		}
 }

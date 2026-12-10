@@ -15,6 +15,7 @@ import { selectionUpdate } from '../../views/nestedEditors';
 import { anchorsOf } from './mathAnchors';
 import { leafMirrored } from '../../caret/mirroredLeaf';
 import { CanvasMathSession, type MathEndReason, type MathEntry } from './mathSession';
+import { isRemoved, suggestionOf } from '$lib/editor/visual/suggest/suggestSchema';
 
 /** the math view a session draws in */
 export type MathHolder = {
@@ -65,12 +66,25 @@ class MathEditing {
 	/** a view built again for the formula being edited takes over its session and draws it */
 	adopt(holder: MathHolder, pos: number, node: PMNode): boolean {
 		const { session } = this;
-		if (!session || this.holder === holder || session.node.type !== node.type || this.posNow() !== pos) return false;
+		if (!session || this.holder === holder || session.node.type !== node.type) return false;
+		if (this.posNow() !== pos && !this.pastOldCopy(pos)) return false;
 		this.holder?.hold(null);
 		this.holder = holder;
 		holder.hold(session);
 		session.attach(holder.formula, true);
 		return true;
+	}
+
+	/** a suggested edit put the formula's old copy where it stood: the edited one is right after it */
+	private pastOldCopy(pos: number): boolean {
+		const { session } = this;
+		const copy = session && nodeAtOrNull(this.view.state.doc, session.pos);
+		return (
+			!!copy &&
+			copy.type === session.node.type &&
+			session.pos + copy.nodeSize === pos &&
+			(!!suggestionOf(copy)?.removed || isRemoved(copy.marks))
+		);
 	}
 
 	/** where the session's formula stands in the state now, through the update being synced */
@@ -135,7 +149,7 @@ class MathEditing {
 		if (reason === 'blur') return keepsMathFocus(this.view.dom.ownerDocument.activeElement) ? null : reason;
 		if (reason !== 'selection') return reason;
 		const pos = this.posNow() ?? session.pos;
-		const node = this.view.state.doc.nodeAt(pos);
+		const node = nodeAtOrNull(this.view.state.doc, pos);
 		if (node?.type !== session.node.type) return 'deleted';
 		if (!session.holding) return reason;
 		this.follow(pos, node);
@@ -171,4 +185,9 @@ export function mathEditingOf(view: VisualView): MathEditing {
 	let editing = editors.get(view);
 	if (!editing) editors.set(view, (editing = new MathEditing(view)));
 	return editing;
+}
+
+// a swapped document can leave the session's place past its end
+function nodeAtOrNull(doc: PMNode, pos: number): PMNode | null {
+	return pos >= 0 && pos < doc.content.size ? doc.nodeAt(pos) : null;
 }

@@ -3,7 +3,7 @@ import type { EditorView as CodeMirrorView } from '@codemirror/view';
 import type { EditorView as ProseMirrorView } from 'prosemirror-view';
 import type { CommentRange } from '$lib/editor/visual/extensions/comments';
 import { pmCommentsKey } from '$lib/editor/visual/extensions/pmComments';
-import { pmSuggestionsKey } from '$lib/editor/visual/extensions/pmSuggestionsState';
+import { pmSuggestionsKey } from '$lib/editor/visual/suggest/suggestView';
 import type { SuggestionRange } from '$lib/editor/source/cmSuggestions';
 
 export const PENDING_ANCHOR = 'pending';

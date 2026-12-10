@@ -49,4 +49,10 @@ describe('paintRange', () => {
 		]);
 		expect(classesOf(withCode, { ...range, from: start + 1, to: withCode.content.size - 1 })).toEqual(['pm-range pm-range-text']);
 	});
+
+	it('gives a formula tinted whole the line band its words would have', () => {
+		const at = 1 + 'before '.length;
+		const painted = paintRange(passage, { from: at, to: at + passage.nodeAt(at)!.nodeSize, tint: 'red', reach: 'text', whole: true });
+		expect(painted.map((deco) => (deco.spec as { canvasLook?: unknown }).canvasLook)).toContainEqual({ look: { backgroundColor: 'red' } });
+	});
 });

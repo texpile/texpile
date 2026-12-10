@@ -1,7 +1,7 @@
 // one file's undo history for every editor on it; a review decision is a step in a map of its own
 import * as Y from 'yjs';
 import { DISK_ORIGIN, EDIT_ORIGIN } from '$lib/collab/sharedFiles';
-import { decisionStepped } from '$lib/comments/decisionHistory';
+import { decisionStepped, noteHistoryStep } from '$lib/comments/decisionHistory';
 
 const DECISION_ORIGIN = 'decision';
 const LINKED = 'linked';
@@ -62,6 +62,7 @@ export function createFileUndo(text: Y.Text, key: string): Y.UndoManager {
 		if (um.undoStack.length > MAX_STEPS) forget(um, um.undoStack.shift()!);
 	});
 	um.on('stack-item-popped', ({ stackItem, type }) => {
+		noteHistoryStep();
 		const seq = stackItem.meta.get('decision');
 		if (typeof seq === 'number') decisionStepped({ seq, undone: type === 'undo' });
 		(stackItem.meta.get(LINKED) as LinkedStep | undefined)?.[type]();

@@ -20,7 +20,10 @@ import {
 	type SuggestionMark
 } from '$lib/comments/activeSuggestions.svelte';
 import type { TextChange } from '$lib/comments/editGestures';
+import { drawTypedChange, typedSuggestionId } from '$lib/comments/typedSuggestion';
 import { docText } from './docText';
+import { cmEditNote } from './cmEditNote';
+import { OldLines, suggestionHunk } from './cmSuggestionHunks';
 import { clickedSide, sideAtOldWords, type CaretSide } from '$lib/comments/oldWordsCaret';
 import type { EditMode, TypingSide } from '$lib/comments/suggestCompare';
 
@@ -44,8 +47,9 @@ const caretSide = StateField.define<CaretSide | null>({
 		// right whatever shape the suggestion there ends up: typing at one makes it a replacement, whose
 		// old words would otherwise go back to the far side of the caret. Not when the reader has already
 		// put the caret on the other side of some
+		// Delete leaves it after, as Word does, so holding Delete strikes on to the right
 		if (!next && tr.docChanged && tr.isUserEvent('delete') && tr.newSelection.main.empty)
-			return { at: tr.newSelection.main.head, side: 'before' };
+			return { at: tr.newSelection.main.head, side: tr.isUserEvent('delete.forward') ? 'after' : 'before' };
 		return next;
 	}
 });
@@ -72,13 +76,30 @@ const ranges = StateField.define<SuggestionRange[]>({
 			if (e.is(setSuggestionRanges)) return e.value.filter((r) => r.from >= 0 && r.to >= r.from && r.to <= tr.newDoc.length);
 		if (!tr.docChanged) return value;
 		const typed = typedAtCaret(tr);
-		return value.flatMap((r) => {
+		const mapped = value.flatMap((r) => {
 			const side = typed && r.restore && r.from === typed.at ? typed.side : undefined;
 			if (side) noteTypedSide(r.id, side);
 			return mapSuggestionEdges(r, (pos, assoc) => tr.changes.mapPos(pos, assoc), side);
 		});
+		return withTyping(tr, value, mapped);
 	}
 });
+
+// the reader's typing in Suggesting, drawn at once; see comments/typedSuggestion.ts
+function withTyping(tr: Transaction, before: SuggestionRange[], mapped: SuggestionRange[]): SuggestionRange[] {
+	if (editMode.current !== 'suggesting' || !(tr.isUserEvent('input') || tr.isUserEvent('delete'))) return mapped;
+	const changes: { from: number; to: number; at: number; inserted: string }[] = [];
+	tr.changes.iterChanges((from, to, at, _end, text) => changes.push({ from, to, at, inserted: text.toString() }));
+	if (changes.length !== 1) return mapped;
+	const [{ from, to, at, inserted }] = changes;
+	const deleted = tr.startState.doc.sliceString(from, to);
+	const drawing = drawTypedChange(before, { from, to, inserted, deleted }, (r) => !!r.restore);
+	if (!drawing) return mapped;
+	if (drawing.kind === 'new')
+		return [...mapped, { id: typedSuggestionId(), from: at, to: at + inserted.length, restore: deleted, mine: true }];
+	const { id } = before[drawing.index];
+	return mapped.map((r) => (r.id !== id ? r : { ...r, restore: drawing.at === 'start' ? deleted + r.restore : r.restore + deleted }));
+}
 
 // A line break has no glyph, so a suggestion that only moves one draws at zero width: splitting a
 // paragraph showed nothing at all and joining two showed an empty box. Every break a suggestion
@@ -186,6 +207,22 @@ function build(state: EditorState): DrawnSuggestions {
 	for (const r of state.field(ranges, false) ?? []) {
 		const on = r.id === focus;
 		const side = caret?.at === r.from ? caret.side : typingSide(r);
+		const hunk = suggestionHunk(state.doc, r);
+		if (hunk) {
+			if (hunk.old.length)
+				out.push(Decoration.widget({ widget: new OldLines(hunk.old, r.id, on), block: true, side: hunk.below ? 1 : -1 }).range(hunk.at));
+			for (const line of hunk.added) {
+				out.push(Decoration.line({ class: `cm-suggest-added-line${on ? ' cm-suggest-focused' : ''}` }).range(line));
+			}
+			if (r.to > r.from && /\S/.test(state.doc.sliceString(r.from, r.to)))
+				out.push(
+					Decoration.mark({ class: `cm-suggest-new${on ? ' cm-suggest-focused' : ''}`, attributes: { 'data-comment': r.id } }).range(
+						r.from,
+						r.to
+					)
+				);
+			continue;
+		}
 		if (r.restore) {
 			// whitespace alone has nothing to strike through, so it is a bar rather than an empty box
 			const widget = /\S/.test(r.restore) ? new SuggestedWords(r.restore, r.id, on, 'old') : new BreakBar(r.id, on);
@@ -283,13 +320,32 @@ function stepAtOldWords(forward: boolean) {
 	};
 }
 
+// Backspace just after struck words, or Delete just before them, would take the words beyond them
+function keepStruckWords(forward: boolean) {
+	return (view: EditorView): boolean => {
+		const sel = view.state.selection;
+		if (sel.ranges.length > 1 || !sel.main.empty) return false;
+		const here = sel.main.head;
+		const struck = struckAt(view.state, here);
+		if (
+			!struck.length ||
+			sideAtOldWords(view.state.field(caretSide, false) ?? null, here, struck.map(typingSide)) !== (forward ? 'before' : 'after')
+		)
+			return false;
+		return true;
+	};
+}
+
 const caretControls = [
 	Prec.high(
 		keymap.of([
 			{ key: 'ArrowLeft', run: stepAtOldWords(false) },
-			{ key: 'ArrowRight', run: stepAtOldWords(true) }
+			{ key: 'ArrowRight', run: stepAtOldWords(true) },
+			{ key: 'Backspace', run: keepStruckWords(false) },
+			{ key: 'Delete', run: keepStruckWords(true) }
 		])
 	),
+	cmEditNote(),
 	EditorView.domEventHandlers({
 		click(e, view) {
 			const sel = view.state.selection.main;
@@ -331,5 +387,31 @@ const theme = EditorView.baseTheme({
 	},
 	'.cm-suggest-old.cm-suggest-focused': {
 		backgroundColor: 'color-mix(in srgb, var(--diff-delete-tint) 30%, transparent)'
+	},
+	'.cm-suggest-old-lines': {
+		backgroundColor: 'color-mix(in srgb, var(--diff-delete-tint) 16%, transparent)',
+		color: 'color-mix(in srgb, currentColor 70%, transparent)',
+		userSelect: 'none'
+	},
+	'.cm-suggest-old-lines.cm-suggest-focused': {
+		backgroundColor: 'color-mix(in srgb, var(--diff-delete-tint) 30%, transparent)'
+	},
+	'.cm-suggest-old-blank': { position: 'relative', height: '0' },
+	'.cm-suggest-old-blank::after': {
+		content: '""',
+		position: 'absolute',
+		left: '0',
+		right: '0',
+		top: '-1px',
+		height: '2px',
+		backgroundColor: 'color-mix(in srgb, var(--diff-delete-tint) 60%, transparent)'
+	},
+	'.cm-suggest-old-blank.cm-suggest-focused::after': { backgroundColor: 'var(--diff-delete-tint)' },
+	'.cm-suggest-old-line': { padding: '0 2px 0 6px', whiteSpace: 'pre-wrap' },
+	'.cm-suggest-added-line': {
+		backgroundColor: 'color-mix(in srgb, var(--diff-insert-tint) 10%, transparent)'
+	},
+	'.cm-suggest-added-line.cm-suggest-focused': {
+		backgroundColor: 'color-mix(in srgb, var(--diff-insert-tint) 20%, transparent)'
 	}
 });

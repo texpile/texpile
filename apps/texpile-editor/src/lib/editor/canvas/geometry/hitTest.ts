@@ -316,14 +316,7 @@ function targetOf(descent: Descent, q: Point, caret: CaretPlace, pos: number, bl
 	const part = partTarget(deepest, block);
 	if (part) return part;
 	if (terminal.kind === 'text') {
-		const { textblock, fragment } = terminal;
-		if (fragment?.kind === 'struck')
-			return {
-				kind: 'widget',
-				key: fragment.widget,
-				pos: block.frame.pos + fragment.at,
-				side: q.x - textblock.x < fragment.x + fragment.width / 2 ? -1 : 1
-			};
+		const { textblock } = terminal;
 		if (!contains(textblock, q)) return boundaryTarget(view, pos);
 		const textblockPos = block.frame.pos + textblock.offset;
 		return caretPolicyOf(view, textblock.node) === 'island'

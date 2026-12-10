@@ -225,6 +225,15 @@ describe('TextBuffers taking in the disk', () => {
 		expect([text.toString(), disk['main.tex']]).toEqual(['one', 'one']);
 	});
 
+	it('keeps a change on disk when an editor that has not taken it in yet writes', async () => {
+		const { buffers, text } = await open({ 'main.tex': '\\documentclass{article}\nAlpha beta.\n' });
+		buffers.adoptDisk('main.tex', '\\documentclass{report}\nAlpha beta.\n');
+		buffers.fold('main.tex', text.toString());
+		buffers.fold('main.tex', '\\documentclass{article}\nAlpha beta.\n', '\\documentclass{article}\nAlpha beta.\n');
+		buffers.fold('main.tex', '\\documentclass{article}\nAlpha NEW beta.\n', '\\documentclass{article}\nAlpha beta.\n');
+		expect(text.toString()).toBe('\\documentclass{report}\nAlpha NEW beta.\n');
+	});
+
 	it('takes a change on disk word by word, so text the disk left alone keeps its place', async () => {
 		const { buffers, text } = await open({ 'main.tex': 'New top.\n\n\\begin{tikzpicture}\n\\node {Hello};\n\\end{tikzpicture}\n' });
 		const kept = Y.createRelativePositionFromTypeIndex(text, text.toString().indexOf('\\begin'), 0);

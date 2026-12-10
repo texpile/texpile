@@ -115,17 +115,19 @@ export type CloseGuardDeps = {
 	flushSaves(): Promise<void>;
 	/** edits still not on disk: a failed write, or a File Cache Conflict */
 	hasStranded(): boolean;
+	writeStaged(): Promise<void>;
 	confirmLeaveUnsaved(): Promise<boolean>;
 	/** guests see the session end instead of waiting for a host that is gone */
 	endSession(): Promise<void>;
 };
 
-/** The window close is HELD by the main process until we answer (with a 2s backstop for a hung
+/** The window close is HELD by the main process until we answer (with a 10s backstop for a hung
  * renderer); the question about stranded edits can outlive the hold, so the close is re-issued after it */
 export function attachCloseGuard(deps: CloseGuardDeps): (() => void) | undefined {
 	return nativeBridge()?.onBeforeClose?.(async () => {
 		await deps.flushSaves();
 		if (!deps.hasStranded()) {
+			await deps.writeStaged();
 			await deps.endSession();
 			nativeBridge()?.closeDecision?.(true);
 			return;

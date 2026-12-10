@@ -17,7 +17,6 @@
 		lost,
 		hidden,
 		unsure = false,
-		partial = false,
 		dense = false,
 		onReply,
 		onEditMessage,
@@ -31,7 +30,6 @@
 		hidden: boolean;
 		/** placed, but the words around the quote changed; see CommentsPanel's weak */
 		unsure?: boolean;
-		partial?: boolean;
 		dense?: boolean;
 		onReply: (thread: CommentThread, body: string) => Promise<string | null> | void;
 		onEditMessage: (message: CommentMessage, body: string) => void;
@@ -92,8 +90,6 @@
 		<p class="text-warning-ink">{m.comments_weak()}</p>
 	{:else if hidden}
 		<p class="text-muted">{isSuggestion(thread) ? m.comments_suggest_not_in_view() : m.comments_not_in_view()}</p>
-	{:else if partial}
-		<p class="text-muted">{m.comments_suggest_partial()}</p>
 	{/if}
 	{#each thread.messages as msg, i (msg.id)}
 		<div class="group/msg flex items-start gap-2 leading-snug">

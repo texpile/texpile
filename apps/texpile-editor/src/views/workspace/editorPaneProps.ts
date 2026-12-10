@@ -1,7 +1,6 @@
 // what WorkspaceMain hands EditorPane; a types file so the surface component stays legible
 import type { ProjectWords } from '$lib/workspace/wordCount/projectWords';
 import type { Node as PMNode } from 'prosemirror-model';
-import type { PreambleSpan } from '$lib/languages/latex/visual/core/title/preambleFields';
 import type { ComponentProps } from 'svelte';
 import type SourceEditor from '$lib/editor/source/SourceEditor.svelte';
 import type { EditSession } from '$lib/collab/editSession';
@@ -111,7 +110,6 @@ export type EditorPaneProps = {
 	onVisualChange: (doc: PMNode) => void;
 	/** visual-editor caret movement (shared-session presence). */
 	onVisualSelection?: () => void;
-	onEditFrontmatter: (span: PreambleSpan, inner: string) => void;
 	/** absent when no preview target can resolve the jump (WorkspaceMain's canSync gate) */
 	onSyncToPdf?: (line: number) => void;
 	onJumpToFile: (names: string[]) => void;

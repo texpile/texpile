@@ -91,8 +91,7 @@ export class DragDropListeners {
 		const box = this.scroller().getBoundingClientRect();
 		const at = dropPosAt(this.view, { x: point.x, y: Math.min(Math.max(point.y, box.top), box.bottom - 1) });
 		const slice = at === null ? null : (this.view.dragging?.slice ?? null);
-		const refused = this.dom.ownerDocument.documentElement.classList.contains('pm-drop-refused');
-		this.indicator.show(at === null || refused ? null : dropBarAt(this.view, at, slice));
+		this.indicator.show(at === null ? null : dropBarAt(this.view, at, slice));
 	}
 
 	private drop(event: DragEvent): void {

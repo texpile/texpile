@@ -26,4 +26,13 @@ describe('keyboard shortcuts rows', () => {
 			'c.unbound none'
 		]);
 	});
+
+	it('gives a user key for a command the terminal also takes one row with its own when (#213)', () => {
+		const defaults = defaultItems([{ command: 'tab.close', key: 'mod+w', when: '!vim', late: true }], 'linux');
+		const user = userItems([{ key: 'ctrl+alt+w', command: 'tab.close' }], false).items;
+		const rows = buildKeybindingRows(buildKeybindingTable(defaults, user), [command('tab.close')], (id) => id, 'linux');
+		const own = rows.filter((r) => r.item?.source === 'user');
+		expect(own).toHaveLength(1);
+		expect(own[0].item?.when).toBeNull();
+	});
 });

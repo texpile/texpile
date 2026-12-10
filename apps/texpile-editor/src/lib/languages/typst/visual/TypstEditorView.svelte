@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { recordVisualEdit } from '$lib/editor/visual/suggest/record/suggestSetup';
 	// The Typst visual editor: its OWN ProseMirror over typSchema, third sibling of EditorView and
 	// MarkdownEditorView. Extensions are shared only where they are schema-agnostic (they read
 	// state.schema); everything whose editing model is LaTeX-shaped (tables, MathLive, images,
@@ -149,9 +150,10 @@
 				language: 'typst',
 				...typstNodeViews(() => docDir),
 				editable: group.editable,
-				dispatchTransaction(this: EditorView, transaction: Transaction) {
+				dispatchTransaction(this: EditorView, incoming: Transaction) {
 					// async plugins (spellcheck) can dispatch into a destroyed view on tab switches
 					if (this.isDestroyed) return;
+					const transaction = recordVisualEdit(this.state, incoming);
 					const newState = this.state.apply(transaction);
 					this.updateState(newState);
 					// collabRemotePatch: a collaborator's edit patched in from the shared doc. It is
@@ -191,6 +193,8 @@
 			mountedPath = path;
 			return;
 		}
+		// the document already in the view, edits and suggestions laid in since, stays
+		if (next === mountedDoc && path === mountedPath) return;
 		// a document held still while this one was parsed: it takes the keyboard the way a fresh build does
 		const takesFocus = wasHeld && untrack(() => live);
 		const kind = docSwapKind(next, editorView.state.doc, path, mountedPath);

@@ -39,11 +39,9 @@
 			transform: translateX(4900%) scaleX(1);
 		}
 	}
-	@media (prefers-reduced-motion: reduce) {
-		.progress-line-bit {
-			animation: none;
-			width: 100%;
-			opacity: 0.5;
-		}
+	:global([data-reduce-motion]) .progress-line-bit {
+		animation: none;
+		width: 100%;
+		opacity: 0.5;
 	}
 </style>

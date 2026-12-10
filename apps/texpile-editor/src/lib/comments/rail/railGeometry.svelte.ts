@@ -8,6 +8,8 @@ export function watchMutations(target: Node, moved: () => void): () => void {
 
 export class RailGeometry {
 	anchors = $state.raw<Map<string, number>>(new Map());
+	/** asked to measure and not yet measured: the anchors are the last ones */
+	measuring = $state(false);
 
 	private frame = 0;
 	private measure: (() => Map<string, number>) | null = null;
@@ -17,13 +19,17 @@ export class RailGeometry {
 		if (this.frame) cancelAnimationFrame(this.frame);
 		this.frame = 0;
 		if (this.measure) this.anchors = this.measure();
+		this.measuring = false;
 	};
 
 	schedule = (): void => {
-		if (this.frame || !this.measure) return;
+		if (!this.measure) return;
+		this.measuring = true;
+		if (this.frame) return;
 		this.frame = requestAnimationFrame(() => {
 			this.frame = 0;
 			if (this.measure) this.anchors = this.measure();
+			this.measuring = false;
 		});
 	};
 
@@ -54,6 +60,7 @@ export class RailGeometry {
 			this.frame = 0;
 			this.measure = null;
 			this.anchors = new Map();
+			this.measuring = false;
 		};
 	}
 }

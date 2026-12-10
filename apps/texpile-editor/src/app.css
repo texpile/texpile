@@ -718,10 +718,6 @@ html .cm-comment-add-card .cm-comment-add:hover {
 	width: 20px;
 }
 
-/* nothing is dropped on it (goneBlocksRefuseDrop.ts), so no drop cursor shows over it either */
-html.pm-drop-refused .pm-drop-cursor {
-	display: none;
-}
 /* Where a paragraph break is being put in or taken out. A bar, the way a diff marks one, rather
    than a pilcrow or a ↵: those are characters the document does not contain and nobody explains. */
 .cm-suggest-break {
@@ -801,10 +797,8 @@ html.pm-drop-refused .pm-drop-cursor {
 .comment-card-pending {
 	z-index: 5;
 }
-@media (prefers-reduced-motion: reduce) {
-	.comment-card {
-		transition: none;
-	}
+[data-reduce-motion] .comment-card {
+	transition: none;
 }
 /* Hold a scroll container's scrollbar 3px in from its right edge, for panes that sit against a
    divider: the grab zone straddles the rule and overhangs 3px into each side, and what lives
@@ -855,12 +849,10 @@ html.pm-drop-refused .pm-drop-cursor {
 	--motion-slow: 300ms;
 	--motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
-@media (prefers-reduced-motion: reduce) {
-	:root {
-		--motion-fast: 0ms;
-		--motion-normal: 0ms;
-		--motion-slow: 0ms;
-	}
+:root[data-reduce-motion] {
+	--motion-fast: 0ms;
+	--motion-normal: 0ms;
+	--motion-slow: 0ms;
 }
 
 /* "Nothing below 300ms" - the whole rule, and the only copy of it. Put this on anything that should

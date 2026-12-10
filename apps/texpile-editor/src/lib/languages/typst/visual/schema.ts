@@ -9,6 +9,7 @@
 import { Schema, type NodeSpec, type MarkSpec } from 'prosemirror-model';
 import { baseNodes, baseMarks } from '$lib/editor/visual/schema/basePMSchema';
 import { typstDocumentPlugins } from './typstDocumentPlugins';
+import { withSuggestionSpecs } from '$lib/editor/visual/suggest/suggestSchema';
 
 // everything the converter can emit, nothing more. Tables and real math nodes arrive with their
 // dedicated converters/views; until then those constructs live in raw islands.
@@ -129,4 +130,4 @@ function widened(name: string, attrs: NodeSpec['attrs']): NodeSpec {
 // typExpr: a body the file wrote as code (a string, an equation, a call), written back as one expression
 gapped = gapped.update('paragraph', widened('paragraph', { typExpr: { default: false } }));
 
-export const typSchema = new Schema({ nodes: gapped, marks: spec.marks });
+export const typSchema = new Schema(withSuggestionSpecs({ nodes: gapped, marks: spec.marks }));

@@ -12,7 +12,8 @@ type WidgetPlace = { base: () => number; offset: number };
 
 function widgetDom(form: CanvasWidget | null, place: WidgetPlace, scope: FaceBuildScope): FaceElement | null {
 	if (form?.kind !== 'inline' && form?.kind !== 'block' && form?.kind !== 'tableRow') return null;
-	return form.build(createFaceBuildContext(scope, { pos: () => place.base() + place.offset, decorations: [], inner: DecorationSet.empty }));
+	const ctx = createFaceBuildContext(scope, { pos: () => place.base() + place.offset, decorations: [], inner: DecorationSet.empty });
+	return form.build(ctx);
 }
 
 export class WidgetViewDesc {
@@ -23,7 +24,7 @@ export class WidgetViewDesc {
 		/** pos counts from the start of the top-level block */
 		readonly widget: WidgetDecorationView,
 		readonly form: CanvasWidget | null,
-		/** null for the forms the caret layer or the inline engine draw without an element (caret, struck, lineEnd) */
+		/** null for the forms the caret layer or the inline engine draw without an element (caret) */
 		readonly dom: FaceElement | null,
 		private readonly place: WidgetPlace
 	) {}

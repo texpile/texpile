@@ -11,7 +11,7 @@ import { history } from 'prosemirror-history';
 import { toggleBlockQuote, toggleHeading, cycleParagraphIndent, splitBlockWithoutDuplicates } from '$lib/editor/visual/helperCommands';
 import { documentKeys } from '$lib/editor/visual/documentKeys';
 import { heldGapCursor } from '$lib/editor/visual/gapArrows';
-import { oldWordsArrowsPlugin } from '$lib/editor/visual/extensions/pmOldWordsCaret';
+import { suggestCaretPlugins } from '$lib/editor/visual/suggest/record/suggestCaret';
 import { caretArrowsPlugin } from '$lib/editor/canvas';
 import { createMathField } from '$lib/editor/visual/extensions/mathlivebridge/mlcommands';
 import { createCodeBlock } from '$lib/editor/visual/extensions/codemirrorbridge/cmcommands';
@@ -119,7 +119,7 @@ export function latexEditorPlugins(setup: LatexEditorSetup): Plugin[] {
 		...pluginEditorPlugins('atStart'),
 		macroJumpPlugin(jumpToDefinition),
 		labelRenameUndo,
-		oldWordsArrowsPlugin(),
+		...suggestCaretPlugins(),
 		caretArrowsPlugin(),
 		heldGapCursor(),
 		// before tableEditing, which only empties the cells

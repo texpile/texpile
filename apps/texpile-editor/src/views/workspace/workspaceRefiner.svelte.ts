@@ -1,7 +1,6 @@
 // Refine wiring: the reader's selection as a span of the open file, and the suggestion path it lands through
 import { SelectionRefiner, refiner } from '$lib/ai/refine/selectionRefiner';
 import { lookUpAgents } from '$lib/ai/agent/aiAgent.svelte';
-import { collabHost } from '$lib/collab/hostStore.svelte';
 import { fileMode } from '$lib/workspace/fileMode.svelte';
 import { sendToAgentTab } from '$lib/ai/agentPanel/agentHandoff';
 import { selectedLines } from '$lib/ai/agentPanel/attach/attached';
@@ -22,7 +21,7 @@ export function wireRefiner(d: RefinerWiring): void {
 		activeText: () => d.comments.activeText(),
 		path: () => d.doc.path,
 		// the same windows WorkspaceComments lets suggest
-		canSuggest: () => !d.guest() && !collabHost.active && !fileMode.current && ctl.store.writable,
+		canSuggest: () => !d.guest() && !fileMode.current && ctl.store.writable,
 		suggestAs: (by, edit, note) => ctl.suggestions.suggestAs(by, edit, note),
 		present: (id, by) => {
 			const thread = ctl.threads.find((t) => t.id === id);

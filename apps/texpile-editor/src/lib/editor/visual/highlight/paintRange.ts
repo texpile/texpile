@@ -60,7 +60,10 @@ function blockAttrsOf(r: PaintedRange, shape?: string): Record<string, string> {
 
 export function paintRange(doc: PMNode, r: PaintedRange): Decoration[] {
 	if (r.to <= r.from) return [];
-	if (r.whole) return [Decoration.node(r.from, r.to, doc.nodeAt(r.from)?.isBlock ? blockAttrsOf(r) : attrsOf(r))];
+	if (r.whole) {
+		if (doc.nodeAt(r.from)?.isBlock) return [Decoration.node(r.from, r.to, blockAttrsOf(r))];
+		return [Decoration.node(r.from, r.to, attrsOf(r)), Decoration.inline(r.from, r.to, attrsOf(r), rangeSpec(r.tint))];
+	}
 
 	const out: Decoration[] = [
 		Decoration.inline(r.from, r.to, attrsOf(r, r.reach === 'line' ? 'pm-range-text' : undefined), rangeSpec(r.tint))
