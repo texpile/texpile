@@ -70,7 +70,7 @@ it('keeps one old and one new copy of a chip or a block written whole on every k
 		state = rewrite(
 			state,
 			(n) => n.type.name === 'raw_latex',
-			(t) => t.replace(']', `${ch}]`)
+			(t) => t.slice(0, t.indexOf(']')) + ch + t.slice(t.indexOf(']'))
 		);
 	}
 	expect(kinds(state.doc, 'inline_latex')).toEqual(['removed', 'added']);

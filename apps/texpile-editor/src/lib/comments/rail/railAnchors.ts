@@ -22,10 +22,6 @@ export function measurePmAnchors(view: ProseMirrorView, rail: HTMLElement, pendi
 	// a point is where old words stand struck, drawn before it
 	for (const { id, from, to } of starts)
 		if (!out.has(id)) out.set(id, Math.round(view.canvas.rangeTop(from, from === to ? -1 : 1).top - top));
-	// a title field above the editor draws the preamble's suggestions
-	for (const field of view.dom.closest('.texpile-main-editor')?.querySelectorAll<HTMLElement>('[data-suggestions]') ?? [])
-		for (const id of field.dataset.suggestions!.split(' '))
-			if (!out.has(id)) out.set(id, Math.round(field.getBoundingClientRect().top - top));
 	// the composer by the selected text's own top, a posted thread by its line's, as the DOM editor placed them
 	const at = pendingWanted || comments?.pending ? caretCoords(view, comments?.pending?.from ?? view.state.selection.from) : null;
 	if (at) out.set(PENDING_ANCHOR, Math.round(at.top - top));
