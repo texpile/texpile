@@ -11,7 +11,8 @@ import type { BlockReplacement, SuggestionSource } from './suggestBuild';
 type Placed = { id: string; from: number; to: number };
 
 export function inPreamble(m: SuggestionMark, source: SuggestionSource): boolean {
-	return m.to <= source.body.from;
+	// a place right where the body starts is the body's (the whole of a file without a preamble)
+	return m.from < source.body.from && m.to <= source.body.from;
 }
 
 function touches(m: { from: number; to: number }, fields: readonly PreambleField[]): boolean {
