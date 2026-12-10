@@ -78,7 +78,7 @@ class MathEditing {
 	/** a suggested edit put the formula's old copy where it stood: the edited one is right after it */
 	private pastOldCopy(pos: number): boolean {
 		const { session } = this;
-		const copy = session && this.view.state.doc.nodeAt(session.pos);
+		const copy = session && nodeAtOrNull(this.view.state.doc, session.pos);
 		return (
 			!!copy &&
 			copy.type === session.node.type &&
@@ -149,7 +149,7 @@ class MathEditing {
 		if (reason === 'blur') return keepsMathFocus(this.view.dom.ownerDocument.activeElement) ? null : reason;
 		if (reason !== 'selection') return reason;
 		const pos = this.posNow() ?? session.pos;
-		const node = this.view.state.doc.nodeAt(pos);
+		const node = nodeAtOrNull(this.view.state.doc, pos);
 		if (node?.type !== session.node.type) return 'deleted';
 		if (!session.holding) return reason;
 		this.follow(pos, node);
@@ -185,4 +185,9 @@ export function mathEditingOf(view: VisualView): MathEditing {
 	let editing = editors.get(view);
 	if (!editing) editors.set(view, (editing = new MathEditing(view)));
 	return editing;
+}
+
+// a swapped document can leave the session's place past its end
+function nodeAtOrNull(doc: PMNode, pos: number): PMNode | null {
+	return pos >= 0 && pos < doc.content.size ? doc.nodeAt(pos) : null;
 }
