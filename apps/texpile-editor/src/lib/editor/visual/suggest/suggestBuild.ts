@@ -45,6 +45,22 @@ function sameNodes(a: readonly PMNode[], b: readonly PMNode[]): boolean {
 	return a.length === b.length && a.every((n, i) => blockEq(n, b[i]));
 }
 
+/** the same blocks but for a list's group stamp, which a parse gives afresh each time */
+function regrouped(a: readonly PMNode[], b: readonly PMNode[]): boolean {
+	return (
+		a.length === b.length &&
+		a.some((n, i) => !n.eq(b[i])) &&
+		a.every((n, i) => n.eq(b[i]) || n.eq(n.type.create({ ...b[i].attrs, envKey: n.attrs.envKey }, b[i].content, b[i].marks)))
+	);
+}
+
+function copiesDoc(nodes: readonly PMNode[]): PMNode {
+	return kidsDoc(
+		nodes[0].type.schema,
+		nodes.map((n) => n.copy(n.content))
+	);
+}
+
 function wordNodes(n: PMNode): PMNode[] {
 	const out: PMNode[] = [];
 	n.forEach((c) => {
@@ -187,9 +203,12 @@ function regionNodes(
 	const { range, marks, now, old, spans } = texts;
 	const { parse } = source;
 	const fresh = parse(now);
-	const regionNow = regionNowOf(kids, region, range, source, fresh);
+	const freshNodes = topNodes(fresh.doc);
 	// the file says what the blocks are: an editor's own reading of them that differs gives way
-	const plain = sameNodes(writtenOf(topNodes(fresh.doc)), writtenOf(own)) ? own : topNodes(fresh.doc);
+	const plain = sameNodes(writtenOf(freshNodes), writtenOf(own)) ? own : freshNodes;
+	// the bytes are placed on copies of the blocks kept, so the save finds them by the editor's own group stamp
+	const placed = plain === own && regrouped(freshNodes, own) ? { doc: copiesDoc(own), map: fresh.map } : fresh;
+	const regionNow = regionNowOf(kids, region, range, source, placed);
 	if (marks.length === 0) return { nodes: plain, now: regionNow };
 	const was = parse(old);
 	const before = topNodes(was.doc);
