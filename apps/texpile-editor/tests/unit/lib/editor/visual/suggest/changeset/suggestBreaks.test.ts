@@ -43,3 +43,13 @@ it('a list item split in two is drawn as the break inside the item', () => {
 	const doc = built(text, { from: head.length, to: head.length + 7, restore: '' });
 	expect(blockSuggestions(doc)).toEqual(['Second point ab|{"split":"s1"}', 'out the data|{}']);
 });
+
+it('a paragraph joined into an environment is drawn as whole blocks, as the editor records it', () => {
+	const head = '\\documentclass{article}\n\\begin{document}\n\\begin{myenv}\nRaw words nobody knows';
+	const text = `${head} the end.\n\\end{myenv}\n\\end{document}\n`;
+	const end = head.length + ' the end.\n\\end{myenv}'.length;
+	const doc = built(text, { from: head.length, to: end, restore: '.\n\\end{myenv}\n\nA sentence the end.' });
+	const tops: string[] = [];
+	doc.forEach((n) => tops.push(`${n.type.name}|${Object.keys(n.attrs.suggest ?? {}).join()}`));
+	expect(tops).toEqual(['environment|removed', 'paragraph|removed', 'environment|added']);
+});

@@ -8,7 +8,7 @@ import { sharedWordsGivenBack, type DiffRange } from '../../diff/sharedWords';
 import { selfRenderedAround, isSelfRendered } from '../../diff/selfRendered';
 import { ADDED, REMOVED } from '../suggestSchema';
 import type { SourceMap } from '../../sourceSpans';
-import { breakDepth, breakOf, writeBreak, type BreakRun } from './suggestBreaks';
+import { breakDepth, breakOf, crossesContainerEdge, writeBreak, type BreakRun } from './suggestBreaks';
 
 /** a run of children of one container, in both versions: old `a0..a1`, new `b0..b1` (end exclusive) */
 type BlockRun = {
@@ -113,6 +113,7 @@ function blockSteps(oldDoc: PMNode, newDoc: PMNode, stamps: Stamp[], texts?: Blo
 			if (a0 === a1 && b0 === b1) continue;
 			// an item split in two is diffed as words across the break, never as an item changed and one added
 			if (depth === 0 && breakDepth(a, a0, a1, b, b0, b1) > 1) asRange(a0, a1, b0, b1);
+			else if (crossesContainerEdge(a, a0, a1, b, b0, b1)) asWhole(a0, a1, b0, b1);
 			else pairContainers(a0, a1, b0, b1);
 		}
 		sameUpTo(a.childCount);

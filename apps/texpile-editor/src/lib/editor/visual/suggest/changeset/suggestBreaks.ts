@@ -115,3 +115,39 @@ export function writeBreak(
 		});
 	}
 }
+
+function edgeLine(node: PMNode, end: boolean): string {
+	let n = node;
+	while (!n.isTextblock && n.childCount) n = end ? n.lastChild! : n.firstChild!;
+	return n.textContent;
+}
+
+function shared(x: string, y: string, end: boolean): number {
+	let k = 0;
+	function at(s: string, i: number): string {
+		return end ? s[s.length - 1 - i] : s[i];
+	}
+	while (k < x.length && k < y.length && at(x, k) === at(y, k)) k++;
+	return k;
+}
+
+/** a textblock beside a container joined into its edge line, or split out of it: the editor records those blocks whole */
+export function crossesContainerEdge(a: PMNode, a0: number, a1: number, b: PMNode, b0: number, b1: number): boolean {
+	function moved(x: PMNode, x0: number, x1: number, y: PMNode, y0: number, y1: number): boolean {
+		for (let i = x0; i + 1 < x1; i++)
+			for (const [box, line, end] of [
+				[x.child(i), x.child(i + 1), true],
+				[x.child(i + 1), x.child(i), false]
+			] as const) {
+				if (box.isTextblock || !line.isTextblock) continue;
+				for (let j = y0; j < y1; j++) {
+					const twin = y.child(j);
+					if (twin.type !== box.type || twin.isTextblock) continue;
+					const now = edgeLine(twin, end);
+					if (shared(now, line.textContent, end) > shared(now, edgeLine(box, end), end)) return true;
+				}
+			}
+		return false;
+	}
+	return moved(a, a0, a1, b, b0, b1) || moved(b, b0, b1, a, a0, a1);
+}
