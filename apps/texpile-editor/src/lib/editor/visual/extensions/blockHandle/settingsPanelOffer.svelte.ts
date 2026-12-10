@@ -6,6 +6,8 @@ import type { BlockSettingsOffer, VisualView } from '$lib/editor/canvas';
 import type { GearPlace } from './blockSettings';
 import { nodeStillAt } from './nodePosition';
 import { placedHost, type PlacedHost } from './placedHost';
+import { takesNoEdits } from '$lib/editor/visual/editLock';
+import { editedCopyAt } from '$lib/editor/visual/suggest/suggestCopies';
 
 /** the props a panel reads its block through; node is read again after each edit, so the panel shows the block as it is */
 export type PanelProps = { view: VisualView; getPos(): number | undefined; readonly node: PMNode };
@@ -47,18 +49,22 @@ export function gearPlaceAt(view: VisualView, pos: number, gear?: DOMRect): Gear
 }
 
 export function settingsPanelOffer<P extends object = PanelProps>(panel: SettingsPanel<P>): BlockSettingsOffer {
-	function open(pos: number, view: VisualView, gear?: DOMRect): void {
+	function open(opened: number, view: VisualView, gear?: DOMRect): void {
+		let pos = opened;
 		closePanel();
+		// settings are all edits: none for a block a suggestion took out, or in Viewing
+		if (takesNoEdits(view.state.doc, pos)) return;
 		const place = gearPlaceAt(view, pos, gear);
 		if (!place) return;
 		const placed = placedHost(view, place);
 		let edits = $state(0);
 		const block: PanelProps = {
 			view,
-			getPos: () => (nodeStillAt(view.state.doc, pos)?.type.name === panel.nodeType ? pos : undefined),
+			getPos: () =>
+				nodeStillAt(view.state.doc, (pos = editedCopyAt(view.state.doc, pos)))?.type.name === panel.nodeType ? pos : undefined,
 			get node(): PMNode {
 				void edits;
-				return nodeStillAt(view.state.doc, pos)!;
+				return nodeStillAt(view.state.doc, (pos = editedCopyAt(view.state.doc, pos)))!;
 			}
 		};
 		// the block gone (undone, deleted) takes its panel with it

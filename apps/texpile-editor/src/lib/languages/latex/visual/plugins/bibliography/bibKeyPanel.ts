@@ -1,7 +1,7 @@
 // an entry's \bibitem head in its field, and the citations of the old key moved to the new one when it closes
 import type { Node } from 'prosemirror-model';
 import type { VisualView } from '$lib/editor/canvas';
-import { openFieldPanel, placedHost } from '$lib/languages/latex/visual/core';
+import { editedCopyAt, openFieldPanel, placedHost } from '$lib/languages/latex/visual/core';
 import { repointCitations } from './repointCitations';
 
 type ItemHead = { key: string; label: string | null };
@@ -37,7 +37,12 @@ function writeHead(view: VisualView, pos: number, command: string, next: string)
 
 /** `box`: where the chip is on screen, which the panel opens under */
 export function openBibKeyPanel(view: VisualView, entryPos: () => number, command: string, box: DOMRectReadOnly): void {
-	const opened = entryAt(view, entryPos());
+	// the panel keeps its own place: a new key redraws the entry, whose old widget no longer knows one
+	let pos = entryPos();
+	function at(): number {
+		return (pos = editedCopyAt(view.state.doc, pos));
+	}
+	const opened = entryAt(view, pos);
 	if (!opened) return;
 	const from = headOf(opened).key;
 	const placed = placedHost(view, () => ({ x: box.left, y: box.top, width: box.width, height: box.height }));
@@ -45,17 +50,18 @@ export function openBibKeyPanel(view: VisualView, entryPos: () => number, comman
 		anchor: placed.host,
 		source: headSource(command, headOf(opened)),
 		view,
-		write: (next) => writeHead(view, entryPos(), command, next),
+		pos,
+		write: (next) => writeHead(view, at(), command, next),
 		onClose: (how) => {
 			placed.remove();
-			const entry = entryAt(view, entryPos());
+			const entry = entryAt(view, at());
 			const to = entry && headOf(entry).key;
 			if (to && from !== to) {
 				const tr = view.state.tr;
 				repointCitations(tr, view.state.doc, from, to);
 				if (tr.docChanged) view.dispatch(tr);
 			}
-			if (how !== 'away') view.focus();
+			if (how === 'escape' || how === 'enter') view.focus();
 		}
 	});
 }

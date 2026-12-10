@@ -28,7 +28,7 @@
 {#if chipPanel.request}
 	{@const request = chipPanel.request}
 	{@const source = chipPanel.source}
-	{@const Settings = request.settingsFor(source)}
+	{@const Settings = request.readOnly ? null : request.settingsFor(source)}
 	{#key request}
 		<div
 			class="drawn-chip-panel card bg-surface-50-950 border-surface-300-700 fixed top-0 left-0 z-[200] flex max-h-[70vh] w-[336px] flex-col gap-2 overflow-y-auto border shadow-lg {request.footer
@@ -62,9 +62,10 @@
 					close={() => closeChipPanel('enter')}
 					heading={!request.footer}
 					caret={request.caret}
-					action={request.action}
+					action={request.readOnly ? null : request.action}
+					readOnly={request.readOnly}
 				/>
-				{#if request.footer}
+				{#if request.footer && !request.readOnly}
 					<ChipPanelFooter footer={request.footer} close={() => closeChipPanel('enter')} />
 				{/if}
 			{/if}

@@ -127,7 +127,8 @@ class MathEditing {
 		this.doc = view.state.doc;
 		this.waiting = null;
 		holder.hold(session);
-		activeMath.current = { view, field: session.field, display: session.display, pos: () => session.pos };
+		// a read-only field (a deleted formula) gets no math toolbar
+		activeMath.current = session.field.readOnly ? null : { view, field: session.field, display: session.display, pos: () => session.pos };
 		view.dom.addEventListener('contextmenu', this.contextMenu, true);
 		session.attach(holder.formula);
 		session.enter(this.entryOf(pos));

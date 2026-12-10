@@ -30,5 +30,5 @@ export type ReviewDocs = {
 	dropComment(docId: string, threadId: string): void;
 	refreshRanges(docId: string): void;
 	/** the next edit that puts `insert` into the doc goes out on its own, untracked */
-	sendUntracked(docId: string, insert: string): void;
+	sendUntracked(docId: string, insert: string, changeIds: readonly string[]): void;
 };

@@ -15,8 +15,8 @@ export type ChipSettingsProps = {
 };
 export type ChipSettings = Component<ChipSettingsProps>;
 
-/** Escape and Enter close from the keyboard and leave the caret after the chip; away is a click somewhere else */
-export type ChipPanelClose = 'escape' | 'enter' | 'away';
+/** Escape and Enter close from the keyboard and leave the caret after the chip; away is a click somewhere else; gone is the chip leaving the pane */
+export type ChipPanelClose = 'escape' | 'enter' | 'away' | 'gone';
 
 /** a note and a link under the LaTeX field; a document's own macro shows its definition and Go to Definition */
 export type ChipPanelFooter = { note: string; action: string; run(): void };
@@ -45,6 +45,8 @@ export type ChipPanelRequest = {
 	/** where the LaTeX field's caret starts */
 	caret?: number;
 	action?: ChipPanelAction | null;
+	/** a chip a suggestion took out, or any chip in Viewing: its source only, read-only */
+	readOnly?: boolean;
 };
 
 export const chipPanel = $state<{ request: ChipPanelRequest | null; source: string }>({ request: null, source: '' });

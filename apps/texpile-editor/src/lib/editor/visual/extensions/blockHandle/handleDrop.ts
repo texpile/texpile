@@ -4,6 +4,7 @@ import type { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';
 import { DropIndicator, dropBarAt } from '$lib/editor/canvas';
 import { handleUnitAt } from './handleUnit';
+import { isPreambleTitle } from '$lib/workspace/preambleTitles';
 
 // `from`: the block being dragged. A table's NodeSelection turns into a CellSelection, so the selection cannot say
 export type HandleDropState = { active: boolean; from?: number };
@@ -53,7 +54,7 @@ function draggedUnit(view: EditorView): { node: PMNode; from: number; to: number
 
 export function showHandleDropLine(view: EditorView, point: { x: number; y: number }) {
 	const dragged = draggedUnit(view);
-	const line = dragged ? dropSpotAt(view, dragged.node, dragged, point.x, point.y) : null;
+	const line = dragged && !isPreambleTitle(dragged.node) ? dropSpotAt(view, dragged.node, dragged, point.x, point.y) : null;
 	dropLine ??= new DropIndicator(view.dom.ownerDocument);
 	dropLine.show(line === null ? null : dropBarAt(view, line, null));
 }

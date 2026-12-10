@@ -36,6 +36,6 @@ export function reviewDocsOf(source: MirrorReviewSource): ReviewDocs {
 		addComment: (docId, from, to, threadId) => source.links.get(docId)?.addComment(from, to, threadId),
 		dropComment: (docId, threadId) => source.links.get(docId)?.dropComment(threadId),
 		refreshRanges: (docId) => source.links.get(docId)?.refreshRangesSoon(),
-		sendUntracked: (docId, insert) => source.links.get(docId)?.sendUntracked(insert)
+		sendUntracked: (docId, insert, changeIds) => source.links.get(docId)?.sendUntracked(insert, changeIds)
 	};
 }

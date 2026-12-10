@@ -57,10 +57,10 @@ export class WorkspaceComments {
 
 	constructor(private d: CommentsDeps) {
 		function mode(): EditMode {
-			// a mirrored folder sends typing tracked and takes the suggestion back from the remote
-			if (mirrorStatus.kind) return 'editing';
-			// a guest suggests only through a host that records it; an older host would take it as editing
-			return suggesting.current && !fileMode.current && (!d.guest() || collabGuest.hostRecords) ? 'suggesting' : 'editing';
+			// a guest suggests only through a host that records it; an older host would take it as editing. A mirrored
+			// folder draws its typing at once as a guest does and takes the record back from the remote (Louis 2026-12-10)
+			const recorded = !d.guest() || collabGuest.hostRecords;
+			return suggesting.current && !fileMode.current && recorded ? 'suggesting' : 'editing';
 		}
 		this.mode = mode;
 		fileWriter.current = (doc) => d.doc.textOf(doc);

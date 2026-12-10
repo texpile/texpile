@@ -13,6 +13,7 @@ import { chipDrawingOf, drawnChipOf } from '../chipShows';
 import { dismissChipPanel, openChipPanel, type ChipPanelClose } from './chipPanel.svelte';
 import { editedCopyAt } from '$lib/editor/visual/suggest/suggestCopies';
 import { isPreambleTitle, titleBlockPos } from '$lib/workspace/preambleTitles';
+import { takesNoEdits } from '$lib/editor/visual/editLock';
 
 export type ChipKindOf = (view: VisualView, block: boolean) => DrawnChipKind;
 
@@ -115,11 +116,14 @@ export function openDrawnChipPanel(view: VisualView, at: number): void {
 	}
 	// `away` is a click elsewhere, which places the caret itself; the keys that close the panel leave it after the chip
 	function closed(how: ChipPanelClose): void {
+		// typed past the command (\looseness=-1q), its face changed and left the pane: the keys go on in the paper
+		const typing = how === 'gone' && !!placed.host.ownerDocument.activeElement?.closest('.drawn-chip-panel');
 		release();
 		const typed = chip()?.textContent;
 		if (typed !== undefined && separated(typed) !== typed) write(separated(typed));
 		const now = chip();
-		if (!now || (now.textContent !== opened && readAgain(now, how !== 'away')) || how === 'away') return;
+		const keys = how === 'escape' || how === 'enter';
+		if (!now || (now.textContent !== opened && readAgain(now, keys || typing)) || !keys) return;
 		view.dispatch(view.state.tr.setSelection(caretAfter(now)).scrollIntoView());
 		view.focus();
 	}
@@ -139,6 +143,7 @@ export function openDrawnChipPanel(view: VisualView, at: number): void {
 		onClose: closed,
 		footer: kind.footerFor?.(opened) ?? null,
 		caret: kind.caretFor?.(opened),
-		action: kind.actionFor?.(opened, pos) ?? null
+		action: kind.actionFor?.(opened, pos) ?? null,
+		readOnly: takesNoEdits(view.state.doc, pos)
 	});
 }

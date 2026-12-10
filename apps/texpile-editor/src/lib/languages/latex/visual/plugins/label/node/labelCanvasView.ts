@@ -4,7 +4,7 @@ import type { Node as PMNode } from 'prosemirror-model';
 import type { Decoration } from 'prosemirror-view';
 import type { CanvasNodeViewConstructor, StyleLook, ViewElementRef, VisualView } from '$lib/editor/canvas';
 import { decorationAttrsOf, setLook } from '$lib/editor/canvas';
-import { liveRefProblems, openFieldPanel, placedHost, refProblemText } from '$lib/languages/latex/visual/core';
+import { editedCopyAt, liveRefProblems, openFieldPanel, placedHost, refProblemText } from '$lib/languages/latex/visual/core';
 import { m } from '$lib/paraglide/messages';
 import { announceLabelMove, readLabelName, setLabelName } from './renameLabel';
 
@@ -28,26 +28,29 @@ function gluedOf(decorations: readonly Decoration[]): string {
 }
 
 function openNamePanel(view: VisualView, getPos: () => number | undefined): void {
-	const pos = getPos();
+	// the panel keeps its own place: a rename redraws the label, whose old view no longer knows one
+	let pos = getPos();
 	const box = pos === undefined ? null : (view.nodeDOM(pos) as ViewElementRef | null)?.getBoundingClientRect();
 	const node = pos === undefined ? null : view.state.doc.nodeAt(pos);
-	if (!box || !node) return;
+	if (pos === undefined || !box || !node) return;
 	const opened = String(node.attrs.name ?? '');
 	const placed = placedHost(view, () => ({ x: box.left, y: box.top, width: box.width, height: box.height }));
+	function at(): number {
+		return (pos = editedCopyAt(view.state.doc, pos!));
+	}
 	openFieldPanel({
 		anchor: placed.host,
 		source: `\\label{${opened}}`,
 		view,
+		pos,
 		write(next) {
 			const name = readLabelName(next);
-			const at = getPos();
-			if (name && at !== undefined) setLabelName(view, at, name);
+			if (name) setLabelName(view, at(), name);
 		},
 		onClose(how) {
 			placed.remove();
-			const at = getPos();
-			announceLabelMove(opened, String((at === undefined ? null : view.state.doc.nodeAt(at))?.attrs.name ?? opened));
-			if (how !== 'away') view.focus();
+			announceLabelMove(opened, String(view.state.doc.nodeAt(at())?.attrs.name ?? opened));
+			if (how === 'escape' || how === 'enter') view.focus();
 		}
 	});
 }

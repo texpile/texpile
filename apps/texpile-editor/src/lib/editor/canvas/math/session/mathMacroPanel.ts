@@ -75,7 +75,7 @@ export function openMathMacroPanel(session: CanvasMathSession, index: number): b
 		redo: () => step(redoVisual),
 		onClose(how) {
 			anchor.remove();
-			if (how === 'away' || session.isOver) return;
+			if (how === 'away' || how === 'gone' || session.isOver) return;
 			view.focus();
 			const again = session.layout.macroCalls.findIndex(
 				(other, i) =>

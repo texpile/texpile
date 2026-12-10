@@ -28,7 +28,7 @@ export function followChip(anchor: HTMLElement) {
 			const box = paneBox(pane, win);
 			const chip = anchor.getBoundingClientRect();
 			if (!chipInPane(chip, box)) {
-				closeChipPanel('away');
+				closeChipPanel('gone');
 				return;
 			}
 			const { x, y } = chipPanelPlacement(chip, card.getBoundingClientRect(), box);

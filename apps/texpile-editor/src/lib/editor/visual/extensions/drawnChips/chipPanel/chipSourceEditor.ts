@@ -1,7 +1,7 @@
 // the chip's LaTeX in its panel: a small CodeMirror in the source editor's colors, whose undo is the document's own
 import { EditorView as CMView, keymap } from '@codemirror/view';
 import { cmDrawnSelection } from '$lib/editor/cmDrawnSelection';
-import { Compartment, Prec } from '@codemirror/state';
+import { Compartment, EditorState, Prec } from '@codemirror/state';
 import { closeCompletion, currentCompletions } from '@codemirror/autocomplete';
 import { defaultKeymap } from '@codemirror/commands';
 import { cmSyntaxHighlight } from '$lib/editor/source/cmHighlight';
@@ -19,6 +19,8 @@ export type ChipSourceEditorOptions = {
 	close(): void;
 	/** where the caret starts, else the start of the text */
 	caret?: number;
+	/** a deleted chip, or Viewing: the caret moves and selects */
+	readOnly?: boolean;
 };
 
 export type ChipSourceEditor = { view: CMView; setText(text: string): void };
@@ -47,6 +49,7 @@ export function chipSourceEditor(parent: HTMLElement, options: ChipSourceEditorO
 				{ key: 'Shift-Mod-z', run: run(options.redo) }
 			]),
 			cmDrawnSelection(),
+			...(options.readOnly ? [EditorState.readOnly.of(true)] : []),
 			CMView.lineWrapping,
 			language.of(options.language === 'latex' ? latex() : []),
 			// after the language, whose Backspace takes out a pair of braces it closed

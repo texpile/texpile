@@ -2,6 +2,7 @@
 import type { CanvasNodeViewConstructor } from '$lib/editor/canvas';
 import type { FigureLanguage } from '$lib/draw/editor';
 import { drawnChipView } from '$lib/editor/visual/extensions/drawnChips/drawnChipView';
+import { insideTakenOut } from '$lib/editor/visual/suggest/record/suggestCaret';
 import { pictureKey } from '../drawingCache';
 import { pictureIndex, pictureOf } from './figureBlocks';
 import { figureCardFace } from './figureCardFace';
@@ -15,13 +16,20 @@ export function figureCardChipView(language: FigureLanguage, title: () => string
 			const pos = getPos();
 			return pos === undefined ? 0 : pictureIndex(language, view, pos);
 		}
+		function deleted(): boolean {
+			const pos = getPos();
+			const at = pos === undefined ? null : view.state.doc.nodeAt(pos);
+			return !!at && insideTakenOut(view.state.doc, pos!, pos! + at.nodeSize);
+		}
 		const face = figureCardFace({
 			key: pictureKey(picture),
 			picture,
 			index,
 			title: title(),
 			fromPdf,
+			deleted,
 			open() {
+				if (deleted()) return;
 				const detail: OpenFigureDetail = { index: index(), source: picture };
 				window.dispatchEvent(new CustomEvent(OPEN_FIGURE, { detail }));
 			}

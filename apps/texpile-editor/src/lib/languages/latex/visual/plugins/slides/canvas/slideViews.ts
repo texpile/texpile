@@ -145,7 +145,7 @@ function openWidth(view: VisualView, getPos: () => number | undefined, chip: DOM
 		redo: () => redoVisual(),
 		onClose(how) {
 			placed.remove();
-			if (how !== 'away') view.focus();
+			if (how === 'escape' || how === 'enter') view.focus();
 		}
 	});
 }

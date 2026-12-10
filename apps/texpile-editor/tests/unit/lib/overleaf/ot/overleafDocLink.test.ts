@@ -175,3 +175,26 @@ it('stores an emoji and a carriage return the way the server would, on both side
 	expect(server.text).toBe('a��b\nc');
 	expect(rewrites).toEqual([['astral', 'carriage-return']]);
 });
+
+it("sends a Reject's words untracked though the editor writes them as a smaller edit", async () => {
+	const server = new FakeOverleafServer(DOC, 'can start.', () => 0.5, 10);
+	const a = connect(server, undefined, { tracked: () => true, userId: 'u1' });
+	await until(a.link.join());
+	type(a, (t) => {
+		t.delete(5, 4);
+		t.insert(5, 'top');
+	});
+	const ids = a.link.ranges.changes.map((change) => change.id);
+	expect(ids.length).toBe(2);
+	a.link.sendUntracked('tart', ids);
+	type(a, (t) => {
+		t.delete(6, 2);
+		t.insert(6, 'art');
+	});
+	expect(a.link.ranges.changes.map((change) => change.op)).toEqual([
+		{ p: 9, d: 'tart' },
+		{ p: 5, i: 't' }
+	]);
+	await settle(server, [a]);
+	expect(server.text).toBe('can start.');
+});

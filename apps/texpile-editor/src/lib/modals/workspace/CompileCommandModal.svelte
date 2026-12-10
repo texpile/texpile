@@ -18,11 +18,14 @@
 	import { buildTypstCommand } from '$lib/workspace/typstCommand';
 	import { DEFAULT_COMPILE_COMMAND } from '$lib/settings';
 	import { collabHost } from '$lib/collab/hostStore.svelte';
+	import { remoteBuild } from '$lib/mirror/remoteBuild.svelte';
 	import { m } from '$lib/paraglide/messages';
 
 	// live mode isn't supported while hosting a shared session (guests can't run the incremental
 	// engine). Typst's Preview is exempt: its stream is relayed to guests (previewRelay).
 	const sessionActive = $derived(collabHost.active);
+	// an Overleaf project compiles there, so nothing below the format applies
+	const remote = $derived(!!remoteBuild.current);
 
 	type Props = {
 		open: boolean;
@@ -73,13 +76,15 @@
 	</div>
 
 	<!-- the lane's own settings, so this block always describes the compiler that will run -->
-	{#if isTypst}
+	{#if remote}
+		<p class="{ROW} text-sm">{m.wsview_compile_on_overleaf()}</p>
+	{:else if isTypst}
 		<TypstCompileSettings {superseded} row={ROW} />
 	{:else}
 		<LatexCompileSettings bind:command {superseded} {sessionActive} segment={SEGMENT} {seg} row={ROW} />
 	{/if}
 
-	{#if !superseded}
+	{#if !superseded && !remote}
 		<div class={ROW}>
 			<div class="flex items-center justify-between gap-4">
 				<span class="text-sm font-medium">{m.wsview_command_label()}</span>
@@ -138,11 +143,11 @@
 		     draft engine or the Typst preview by the same conditions that hid the command above -->
 		<ModalActions
 			size="xs"
-			buttons={superseded
+			buttons={superseded || remote
 				? [
 						{ label: m.wsview_cancel_label(), role: 'cancel', onclick: () => (open = false) },
 						{
-							label: m.wsview_run_preview(),
+							label: remote ? m.wsview_compile_label() : m.wsview_run_preview(),
 							role: 'primary',
 							icon: Play,
 							disabled: !mainFile.current,
