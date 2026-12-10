@@ -9,6 +9,7 @@ import { relayer } from './relay';
 import { registerCommentTools } from './commentTools';
 import { registerSuggestTools } from './suggestTools';
 import { fail, ok } from './toolReply';
+import { withEditModeLine } from './editModeLine';
 import type { McpHost } from './server';
 
 /**
@@ -23,9 +24,11 @@ const INSTRUCTIONS = [
 	'document: no database, no document ids, and saving writes the file back in place.',
 	'',
 	'What this server gives you is the state of the editor the user is actually looking at, and the ability to steer it.',
-	'Its one change to a document is suggest_edit: it puts your edit into the open file as a suggestion under your name,',
-	'which the user accepts or rejects. Use it for wording the author should review (a rewrite, a grammar fix, a fix',
-	'for a compile error), and your own file tools for mechanical edits, which land as plain changes.',
+	'',
+	'Texpile has three edit modes, and every tool reply ends with the current one. Editing: file edits apply as written.',
+	'Suggesting: Texpile records every file edit as a suggestion the user accepts or rejects, in a shared session too, so',
+	'edit with your own file tools. Viewing: Texpile does not block file edits, so edit no file unless the user confirms.',
+	'suggest_edit puts one edit into the open file as a suggestion under your name, with a note, in Editing as well.',
 	'decide_suggestion accepts or rejects a pending suggestion, when the user asks you to.',
 	'',
 	'Before you read a file from disk, check get_editor_state. A tab marked dirty means the editor holds newer content',
@@ -56,20 +59,21 @@ const INSTRUCTIONS = [
 	'a shell, so a command written there waits behind an accept bar until the user takes it. Write the file with your own',
 	'file tools and say what you changed; set_output_paths retargets the build with no such step.',
 	'',
-	'Review comments live in .texpile/comments.jsonl, pinned to the exact text they quote. Rewriting a quoted',
-	'sentence detaches its thread, and a detached thread reads as lost, not as done. So before editing a file, call',
-	'get_comments for it. When your edit addresses a thread, reply_to_comment with what changed, then resolve_comment.',
+	'Review comments and suggestions live in .texpile/comments.jsonl, pinned to the exact text they quote. Read them',
+	'with get_annotations, never from that file. Rewriting a quoted sentence detaches its thread, and a detached thread',
+	'reads as lost, not as done. So before editing a file, call get_annotations for it. When your edit addresses a thread, reply_to_comment with what changed, then resolve_comment.',
 	'When it rewrites the quoted text but the thread should stay open, reanchor_comment it onto the new text; after',
 	'renaming a file, reanchor its threads with the new path. Never write comments.jsonl yourself: the editor holds',
 	'it in memory and its next append overwrites your line, and nothing written straight to disk reaches guests in',
 	'a shared session. add_comment is for review notes of your own, not a replacement for a thread you could not',
 	'reanchor - reply to and resolve that one, or leave it detached with a reply saying why. Pass your own name as',
-	'by on every comment write; it is shown as the author. A thread get_comments marks weak was found, but the words',
+	'by on every comment write; it is shown as the author. A thread get_annotations marks weak was found, but the words',
 	'around it changed: check it is the sentence meant before acting on it.'
 ].join('\n');
 
 export function buildServer(currentHost: () => McpHost | null): McpServer {
 	const server = new McpServer({ name: 'texpile', version: '1' }, { capabilities: { tools: {} }, instructions: INSTRUCTIONS });
+	withEditModeLine(server, (root) => currentHost()?.windowFor(root) ?? null);
 
 	server.registerTool(
 		'get_editor_state',
@@ -84,8 +88,8 @@ export function buildServer(currentHost: () => McpHost | null): McpServer {
 				'project command; live is LaTeX live mode, an engine that rebuilds on each change into ' +
 				'_draft/draft.pdf; typst-preview renders the Typst main in the Preview pane and writes no PDF; ' +
 				'remote compiles an online project where it is hosted. ' +
-				'In the last two, diagnostics come from that engine as it goes. editMode viewing refuses comment and ' +
-				'suggestion writes.',
+				'In the last two, diagnostics come from that engine as it goes. editMode is editing, suggesting or ' +
+				'viewing; viewing refuses comment and suggestion writes. fileEditsTracked says a file edit lands as a suggestion.',
 			inputSchema: {}
 		},
 		async () => {

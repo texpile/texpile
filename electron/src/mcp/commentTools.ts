@@ -1,4 +1,4 @@
-// The review-comment tools: read the threads, and the four writes that touch only the comment log.
+// The review tools: read the comments and suggestions, and the four writes that touch only the comment log.
 // Each is a request the renderer can refuse, and the refusal is passed through whole: an ambiguous
 // quote comes back with the lines of its copies, which is what lets the caller try again with a
 // prefix or a line instead of guessing.
@@ -18,23 +18,22 @@ export function registerCommentTools(server: McpServer, target: TargetWindow): v
 	const relay = relayer(target);
 
 	server.registerTool(
-		'get_comments',
+		'get_annotations',
 		{
-			title: 'Get review comments',
+			title: 'Get comments and suggestions',
 			description:
-				'The review threads in the workspace: file, the quoted text, every message, and where each ' +
-				'thread sits NOW - placed is a 1-based line range, resolved against the editor buffer for the ' +
-				'open file and against disk for the others, and null means detached: the quote is gone from ' +
-				'the file. placed.match says how it was found: exact (nothing moved), relocated (moved, with ' +
-				'its surroundings intact), or weak (found, but the words around it changed - if that sentence ' +
-				'appears more than once in the file this may be another copy, so check it is the one meant ' +
-				'before acting, and reanchor or reply if not). Open threads only unless includeResolved is ' +
-				'set; total and open follow the path filter. Call this before editing a file that has ' +
-				'threads, since they are pinned to the quoted text and an edit that rewrites it detaches ' +
-				'them. unsaved:true means the lines refer to the open buffer, not the file on disk. A thread with ' +
-				'suggestion set is a suggested edit that is already in the file: quote holds the words it put in, ' +
-				'suggestion.oldWords the words it took out, and it stays pending until someone accepts or rejects it ' +
-				'(decide_suggestion).',
+				'Every review thread in the workspace: comments and suggestions, each with kind set. A comment has the ' +
+				'quoted text and its messages, replies included. A suggestion is an edit already in the file, pending ' +
+				'until someone accepts or rejects it (decide_suggestion with its id): suggestion.author made it, ' +
+				'suggestion.newWords are the words it put in, suggestion.oldWords the words it took out. placed is where ' +
+				'each sits NOW: a 1-based line range, resolved against the editor buffer for the open file and against ' +
+				'disk for the others, and null means detached: the quote is gone from the file. placed.match says how ' +
+				'it was found: exact (nothing moved), relocated (moved, with its surroundings intact), or weak (found, ' +
+				'but the words around it changed - if that sentence appears more than once in the file this may be ' +
+				'another copy, so check it is the one meant before acting, and reanchor or reply if not). Open threads ' +
+				'only unless includeResolved is set; total and open follow the path filter. Call this before editing a ' +
+				'file that has threads, since they are pinned to the quoted text and an edit that rewrites it detaches ' +
+				'them. unsaved:true means the lines refer to the open buffer, not the file on disk.',
 			inputSchema: {
 				path: z.string().optional().describe('workspace-relative file to filter to; omit for the whole workspace'),
 				includeResolved: z.boolean().optional().describe('also list resolved threads; default false'),
@@ -74,10 +73,10 @@ export function registerCommentTools(server: McpServer, target: TargetWindow): v
 		{
 			title: 'Reply to a review comment',
 			description:
-				'Append a message to a thread. Say what you changed, or why you did not, so the person who ' +
-				'left the comment sees it in the panel. Thread ids come from get_comments.',
+				'Append a message to a comment or suggestion thread. Say what you changed, or why you did not, so the person who ' +
+				'left the comment sees it in the panel. Thread ids come from get_annotations.',
 			inputSchema: {
-				thread: z.string().describe('thread id, from get_comments'),
+				thread: z.string().describe('thread id, from get_annotations'),
 				body: z.string().describe('the reply'),
 				by: byArg,
 				root: rootArg
@@ -95,7 +94,7 @@ export function registerCommentTools(server: McpServer, target: TargetWindow): v
 				'addressed the thread, and reply first so the resolution is not silent. A resolved thread ' +
 				'stays in the panel under its filter; nothing is deleted.',
 			inputSchema: {
-				thread: z.string().describe('thread id, from get_comments'),
+				thread: z.string().describe('thread id, from get_annotations'),
 				resolved: z.boolean().optional().describe('default true; false reopens'),
 				by: byArg,
 				root: rootArg
@@ -115,7 +114,7 @@ export function registerCommentTools(server: McpServer, target: TargetWindow): v
 				'force it: reply and resolve if your edit addressed it, or leave it detached with a reply ' +
 				'saying why.',
 			inputSchema: {
-				thread: z.string().describe('thread id, from get_comments'),
+				thread: z.string().describe('thread id, from get_annotations'),
 				quote: z.string().describe('the text the thread is about now'),
 				path: z.string().optional().describe("workspace-relative path; defaults to the thread's current file"),
 				...pickArgs,
