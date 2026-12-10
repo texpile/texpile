@@ -181,7 +181,10 @@ export function rememberParseMap(doc: PMNode, map: SourceMap, body: ParseBody | 
 		pos = end;
 		i += size;
 	}
-	parse.tail = body && prevEnd != null && prevEnd <= body.to ? body.text.slice(prevEnd, body.to) : null;
+	// a body of nothing but white space is all tail
+	const blank = parse.origins.every((o) => o.srcFrom === undefined && o.node.content.size === 0);
+	const tailFrom = prevEnd ?? (blank && body ? body.from : null);
+	parse.tail = body && tailFrom != null && tailFrom <= body.to ? body.text.slice(tailFrom, body.to) : null;
 	for (const o of parse.origins) blockOrigins.set(o.node, o);
 	docParses.set(doc, parse);
 	rememberContainers(doc, map, body, verbatim, parse.defects, unsound, shown);

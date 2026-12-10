@@ -33,6 +33,10 @@ type AssemblyParts = { leafSplice: Splice; segmentSplice: Splice } & ReturnType<
 // afresh at an edge, or put there in place of the one the file had, keeps the file's gap
 function edgeGaps(neighbours: Neighbour[], parse: ParseOrigins | null): { leadGap: string | null; tailGap: string | null } {
 	if (neighbours.length === 0) return { leadGap: null, tailGap: null };
+	// a body of nothing but white space that is still empty keeps its bytes
+	const blank = parse?.origins.every((o) => o.srcFrom === undefined && o.node.content.size === 0);
+	if (blank && parse?.tail != null)
+		return neighbours.every((n) => n.node.content.size === 0) ? { leadGap: '', tailGap: parse.tail } : { leadGap: null, tailGap: null };
 	const first = neighbours[0].origin ?? neighbours[0].was ?? parse?.origins[0] ?? null;
 	const lastN = neighbours[neighbours.length - 1];
 	const last = lastN.origin ?? lastN.was ?? parse?.origins[parse.origins.length - 1] ?? null;
