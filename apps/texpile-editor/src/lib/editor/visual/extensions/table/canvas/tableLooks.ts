@@ -2,8 +2,6 @@ import type { StyleLook } from '$lib/editor/canvas';
 import type { CellAlign, CellEdges, RuleWeight } from '../rules/tableRules';
 
 export const DEFAULT_CELL_MIN_WIDTH = 100;
-// an empty cell stays wide enough to click; a narrow column still fits every cell
-const CELL_MIN_WIDTH = '3em';
 
 const RULE = 'var(--color-surface-950-50)';
 const GUIDE = 'var(--color-surface-300-700)';
@@ -90,7 +88,7 @@ export function cellLook({ printed, header, edges, guide }: CellOptions): StyleL
 	const base: Record<string, string> = {
 		position: 'relative',
 		verticalAlign: 'top',
-		minWidth: CELL_MIN_WIDTH,
+		minWidth: `${DEFAULT_CELL_MIN_WIDTH}px`,
 		overflowWrap: 'anywhere',
 		padding: 'calc(var(--spacing) * 1) calc(var(--spacing) * 2)'
 	};

@@ -49,7 +49,7 @@ function cellWidths(cell: GridCell, borders: TableBorders, input: Pick<LayoutInp
 	const content = measureCell(cell.box, used, input);
 	const min = Math.max(content.min, borderBoxPx(layout.minWidth, layout, frame) ?? 0);
 	const stated = statedWidth(layout, frame);
-	return { min, max: Math.max(min, stated ?? content.max), fixed: stated === null ? null : Math.max(min, stated) };
+	return { min, max: Math.max(min, stated ?? content.max), fixed: stated === null ? null : Math.max(min, stated), floor: content.min };
 }
 
 /** spanning cells, narrowest span first, widen the columns they cover in proportion to the columns' max widths */
@@ -83,7 +83,7 @@ export function measureTable(table: LayoutBoxBuilder, input: Pick<LayoutInput, '
 	};
 	const columns: ColumnWidths[] = grid.columns.map((column) => {
 		const fixed = statedWidth(column.box?.style.layout, 0) ?? statedWidth(column.group?.style.layout, 0);
-		return { min: 0, max: fixed ?? 0, fixed };
+		return { min: 0, max: fixed ?? 0, fixed, floor: 0 };
 	});
 	const spans: { cell: GridCell; widths: ColumnWidths }[] = [];
 	for (const cell of grid.cells) {
@@ -94,6 +94,7 @@ export function measureTable(table: LayoutBoxBuilder, input: Pick<LayoutInput, '
 		}
 		const column = columns[cell.column];
 		column.min = Math.max(column.min, widths.min);
+		column.floor = Math.max(column.floor, widths.floor);
 		column.max = Math.max(column.max, widths.max);
 		if (widths.fixed !== null) column.fixed = Math.max(column.fixed ?? 0, widths.fixed);
 	}
@@ -113,7 +114,7 @@ export function tableIntrinsicWidths(table: LayoutBoxBuilder, input: Pick<Layout
 		const stated = columns.reduce((total, column) => total + (column.fixed ?? 0), 0) + around;
 		return { min: stated, max: stated };
 	}
-	const min = columns.reduce((total, column) => total + column.min, 0) + around;
+	const min = columns.reduce((total, column) => total + Math.min(column.floor, column.min), 0) + around;
 	const max = columns.reduce((total, column) => total + column.max, 0) + around;
 	return { min, max };
 }
