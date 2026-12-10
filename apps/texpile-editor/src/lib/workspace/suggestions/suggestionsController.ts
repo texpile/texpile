@@ -406,7 +406,7 @@ export class SuggestionsController {
 		if (r.changes.some((c) => c.t === 'close' || c.t === 'withdraw'))
 			this.returns.note(file, current, { text: after, placed: r.placed }, this.deps.store.threads);
 		this.deps.store.stage(...changeEvents(file, after, r, author, agent?.note ?? '', this.deps.store.threads));
-		if (file === this.deps.activeFile()) this.show(after, r.placed, how.visual?.doc);
+		if (file === this.deps.activeFile()) this.show(after, r.placed, r.drawnIn);
 	}
 
 	// an undo of an edit that took suggestions in lands on the file as it was, and brings those suggestions back

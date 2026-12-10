@@ -9,6 +9,7 @@ import { newVersion, oldVersion, type RegionNow, type RegionOld } from './sugges
 import { attrsEqualExceptStamps, blockEq } from '../blockPatch';
 import { changeOwner, clipToSpans, type OwnedSpan } from './changeset/suggestOwner';
 import { mergeVersions, topBlockTexts } from './changeset/suggestMerge';
+import { suggestionSpans } from './suggestView';
 import { childrenOf, emptyLine, regionsOf, srcRange, type Child, type Region } from './suggestRegions';
 
 export type SuggestionSource = {
@@ -173,7 +174,8 @@ function regionNodes(
 	kids: Child[],
 	region: Region,
 	source: SuggestionSource,
-	hidden: Set<string>
+	hidden: Set<string>,
+	underFirst: Set<string>
 ): { nodes: PMNode[]; old?: RegionOld; now?: RegionNow } {
 	const current = kids.slice(region.first, region.last + 1).map((k) => k.node);
 	const schema = current[0].type.schema;
@@ -198,9 +200,14 @@ function regionNodes(
 	if (
 		sameWordsAll(writtenOf(topNodes(stripSuggestions(shown, 'new').doc)), writtenOf(plain)) &&
 		sameWordsAll(writtenOf(topNodes(stripSuggestions(shown, 'old').doc)), writtenOf(before))
-	)
+	) {
+		// one a neighbour's blocks took in is drawn under that one's card, and listed as not in this view
+		const drawn = new Set(suggestionSpans(shown).map((x) => x.id));
+		for (const m of marks) if (!drawn.has(m.id)) underFirst.add(m.id);
 		return { nodes: topNodes(shown), old: regionOld, now: regionNow };
+	}
 	if (import.meta.env.DEV) console.warn('suggestions: a region is drawn whole', marks.map((m) => m.id).join(' '));
+	for (const m of marks.slice(1)) underFirst.add(m.id);
 	return { nodes: asBlocks(writtenOf(before), writtenOf(plain), marks[0].id), old: regionOld, now: regionNow };
 }
 
@@ -246,10 +253,11 @@ export function* buildInSteps(doc: PMNode, marks: SuggestionMark[], source: Sugg
 	const kids = childrenOf(doc, source.map);
 	const live = liveMarks(marks, source, hidden);
 	const regions = regionsOf(kids, live, hidden);
+	const underFirst = new Set<string>();
 	const built: { old?: RegionOld; now?: RegionNow }[] = [];
 	for (const region of regions) {
 		yield;
-		const drawn = regionNodes(kids, region, source, hidden);
+		const drawn = regionNodes(kids, region, source, hidden, underFirst);
 		const nodes = keepEmptyLines(
 			kids.slice(region.first, region.last + 1).map((k) => k.node),
 			drawn.nodes
@@ -276,7 +284,7 @@ export function* buildInSteps(doc: PMNode, marks: SuggestionMark[], source: Sugg
 	const shown = live.filter((m) => !hidden.has(m.id));
 	return {
 		replacements,
-		hidden,
+		hidden: new Set([...hidden, ...underFirst]),
 		old: shown.length
 			? oldVersion(
 					doc,

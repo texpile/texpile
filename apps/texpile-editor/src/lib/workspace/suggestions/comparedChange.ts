@@ -12,6 +12,7 @@ import { dialectWhitespace } from '$lib/comments/suggestHunks';
 import { suggestionVisibility, type VisualSuggestions } from '$lib/comments/activeSuggestions.svelte';
 import { recordedVisually } from './visualSuggestions';
 import { oldVersion, restoresFrom } from './oldVersionRestores';
+import type { Node as PMNode } from 'prosemirror-model';
 
 /** a change as the reader made it: where, which side of old words, and whether an undo or a redo made it */
 export type ComparedChange = {
@@ -30,9 +31,10 @@ export function suggestionsAfter(
 	mode: EditMode,
 	author: string,
 	how: ComparedChange
-): ComparedSuggestions {
+): ComparedSuggestions & { drawnIn?: PMNode } {
 	const recorded = how.visual && recordedSuggestions(before, after, how.visual, author, mode);
-	if (recorded) return recorded;
+	// the visual editor holds these as drawn; a text compare's ids are its own, and the editor builds them
+	if (recorded) return { ...recorded, drawnIn: how.visual?.doc };
 	return compareSuggestions({
 		before: before.text,
 		after,
