@@ -12,6 +12,7 @@ import {
 	type SuggestionSource
 } from './suggestBuild';
 import { liveSuggestionWords } from './suggestLiveWords';
+import { idsToAdopt, renameSuggestions } from './suggestRename';
 import { KEEP_AS_IS } from './record/suggestRecord';
 import { COUNT_LATER } from '../extensions/nodeNumbers';
 import { adoptParse, parseOf } from '../parseOrigins';
@@ -57,10 +58,50 @@ export function noteKnownDoc(doc: PMNode, text: string, marks: SuggestionMark[])
 	noteKnown(doc, text, marks);
 }
 
+let lastHidden = new Set<string>();
+
+// what a document the editor recorded holds, in the offsets of the file it writes, read when asked
+const docReaders = new WeakMap<PMNode, () => VisualSuggestions>();
+const recordedAt = new WeakMap<PMNode, number>();
+
+export function noteDocReader(doc: PMNode, read: () => VisualSuggestions): void {
+	docReaders.set(doc, read);
+	recordedAt.set(doc, performance.now());
+}
+
+/** how long ago the reader's own edit made `doc`; Infinity for any other document */
+export function sinceOwnEdit(doc: PMNode): number {
+	const at = recordedAt.get(doc);
+	return at === undefined ? Infinity : performance.now() - at;
+}
+
+/** the document already holds the log's suggestions where it says, some under other ids: it takes the log's ids */
+function adoptLogIds(view: EditorView, marks: SuggestionMark[], source: SuggestionSource): boolean {
+	const read = docReaders.get(view.state.doc);
+	const held = read?.();
+	if (!held || held.after !== source.text) return false;
+	const hidden = new Set<string>();
+	const live = marks.filter((m) => {
+		const inBody = m.from >= source.body.from && m.to <= source.body.to;
+		if (inBody && source.text.slice(m.from, m.to) === m.anchor.quote) return true;
+		hidden.add(m.id);
+		return false;
+	});
+	const ids = idsToAdopt(held.entries, live);
+	if (!ids) return false;
+	lastHidden = hidden;
+	if (!ids.size) {
+		noteKnown(view.state.doc, source.text, marks);
+		return true;
+	}
+	const tr = renameSuggestions(view.state, ids);
+	noteKnown(tr.doc, source.text, marks);
+	view.dispatch(tr.setMeta(KEEP_AS_IS, true).setMeta('addToHistory', false));
+	return true;
+}
+
 /** the file the open document writes; a build that would write other bytes is not shown */
 export const fileWriter = { current: null as ((doc: PMNode) => string) | null };
-
-let lastHidden = new Set<string>();
 
 // documents an Accept or a Reject made in the editor: they write the file and the log that follow, as typing does
 const decidedDocs = new WeakSet<PMNode>();
@@ -76,10 +117,15 @@ function knownOrDecided(doc: PMNode, text: string, marks: SuggestionMark[]): boo
 	return true;
 }
 
+/** the document already shows the file and its log, or does once it takes the log's ids */
+export function drawnAlready(view: EditorView, marks: SuggestionMark[], source: SuggestionSource): boolean {
+	return knownOrDecided(view.state.doc, source.text, marks) || adoptLogIds(view, marks, source);
+}
+
 /** builds the blocks that hold suggestions from the file and its log; the ids it could not draw */
 export function rebuildNow(view: EditorView, marks: SuggestionMark[], source: SuggestionSource): Set<string> {
 	// the editor's own edit is never built again, as in Editing: the file and log were written from it
-	if (knownOrDecided(view.state.doc, source.text, marks)) return lastHidden;
+	if (knownOrDecided(view.state.doc, source.text, marks) || adoptLogIds(view, marks, source)) return lastHidden;
 	return showBuilt(view, buildSuggestions(view.state.doc, marks, source), marks, source);
 }
 
@@ -177,7 +223,7 @@ const OFF_THREAD_FROM = 40_000;
 export async function rebuildParsedFirst(view: EditorView, marks: SuggestionMark[], source: SuggestionSource): Promise<Set<string> | null> {
 	const doc = view.state.doc;
 	const many = source.parse.many;
-	if (!many || knownOrDecided(doc, source.text, marks)) return rebuildNow(view, marks, source);
+	if (!many || knownOrDecided(doc, source.text, marks) || adoptLogIds(view, marks, source)) return rebuildNow(view, marks, source);
 	const texts = textsToParse(doc, marks, source);
 	if (texts.reduce((n, t) => n + t.length, 0) < OFF_THREAD_FROM) return rebuildNow(view, marks, source);
 	const parsed = await many(texts);

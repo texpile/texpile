@@ -15,7 +15,7 @@ import {
 	type VisualSuggestions,
 	recordsHere
 } from '$lib/comments/activeSuggestions.svelte';
-import { knownDocWriting, noteKnownDoc, rebuildFromLog } from '$lib/editor/visual/suggest/suggestRebuild';
+import { knownDocWriting, noteDocReader, noteKnownDoc, rebuildFromLog } from '$lib/editor/visual/suggest/suggestRebuild';
 import { editorViewStore } from '$lib/stores/editorStore';
 import { recordedSuggestions } from './comparedChange';
 
@@ -35,18 +35,27 @@ export function writeVisualFile(format: 'tex' | 'md' | 'typ', meta: FileMeta, do
 /** after a recorded Suggesting edit, the suggestions the controller takes instead of a text compare, read off the
  *  document when it takes them; false when the edit is not the reader's own */
 export function noteRecordedSuggestions(format: 'tex' | 'md' | 'typ', meta: FileMeta, doc: PMNode, now: WrittenFile): boolean {
-	if (!recordsHere.current || !wasRecorded(doc)) return false;
-	let read: VisualSuggestions | undefined;
+	if (!wasRecorded(doc)) return false;
+	let held: VisualSuggestions | undefined;
+	function readHeld(): VisualSuggestions {
+		const log = suggestionsLog.current;
+		held ??= {
+			...suggestionsWritten(doc, now, (d) => serializeAs(format, meta, d), log ? editSince(meta, log.text, now.text) : undefined),
+			doc
+		};
+		return held;
+	}
+	noteDocReader(doc, readHeld);
+	if (!recordsHere.current) return false;
+	let taken = false;
 	noteVisualRecord({
 		after: now.text,
 		read: () => {
-			if (read) return read;
+			const read = readHeld();
 			const log = suggestionsLog.current;
-			read = {
-				...suggestionsWritten(doc, now, (d) => serializeAs(format, meta, d), log ? editSince(meta, log.text, now.text) : undefined),
-				doc
-			};
-			const marks = log ? marksAfterEdit(log.text, now.text, read) : null;
+			if (taken || !log) return read;
+			taken = true;
+			const marks = marksAfterEdit(log.text, now.text, read);
 			if (marks) noteKnownDoc(doc, now.text, marks);
 			return read;
 		}

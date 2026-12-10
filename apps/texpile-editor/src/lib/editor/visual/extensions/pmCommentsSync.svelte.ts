@@ -8,10 +8,11 @@ import type { EditorView } from 'prosemirror-view';
 import { textOfMap, type RegionParser, type SourceMap } from '../sourceSpans';
 import type { CommentRange } from './comments';
 import { setPmComments, focusPmComment, placePmComments, setPmCommentPending, pmCommentsKey } from './pmComments';
-import { rebuildParsedFirst } from '../suggest/suggestRebuild';
+import { drawnAlready, rebuildParsedFirst, sinceOwnEdit } from '../suggest/suggestRebuild';
 import { activeSuggestions, suggestionsLog, suggestionVisibility, type SuggestionMark } from '$lib/comments/activeSuggestions.svelte';
 
 const PLACE_MS = 150;
+const TYPING_PAUSE_MS = 800;
 
 export type PmCommentsSyncArgs = {
 	/** the mounted view, or null until it exists */
@@ -104,7 +105,17 @@ export function syncPmComments(args: PmCommentsSyncArgs): void {
 			suggestionVisibility.current = { hidden: new Set(marks.map((m) => m.id)) };
 			return;
 		}
-		void rebuildParsedFirst(v, log?.marks ?? marks, { text, map: args.map(), body: args.body(), parse }).then((hidden) => {
+		const source = { text, map: args.map(), body: args.body(), parse };
+		// a build under the caret waits for typing to pause: the recorder elsewhere sends its record while the reader types
+		const pause = TYPING_PAUSE_MS - sinceOwnEdit(v.state.doc);
+		if (pause > 0 && !drawnAlready(v, log?.marks ?? marks, source)) {
+			later = setTimeout(() => {
+				later = null;
+				if (!v.isDestroyed) placeSuggestions(v, marks);
+			}, pause);
+			return;
+		}
+		void rebuildParsedFirst(v, log?.marks ?? marks, source).then((hidden) => {
 			if (hidden) suggestionVisibility.current = { hidden };
 			else if (lastMarks === marks) {
 				// the document moved on while the file was read: placed again once it settles
