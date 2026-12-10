@@ -4,7 +4,7 @@ import { schema } from '$lib/languages/latex/schema/latexPMSchema';
 import { mdSchema } from '$lib/languages/markdown/visual/schema';
 import type { Node as PMNode } from 'prosemirror-model';
 import { latexParserWorker, resetLatexParserWorker } from './latexParserWorker';
-import { parseBodyOf, type ParsedLatexFile, type ParsePhase } from './latexRoundtrip';
+import { parseBodyOf, rememberLatexParse, type ParsedLatexFile, type ParsePhase } from './latexRoundtrip';
 import { type SourceMap } from '$lib/editor/visual/sourceSpans';
 import { rememberParseMap, warnMapDefects } from '$lib/editor/visual/parseOrigins';
 import type { DocumentScans } from './documentScans';
@@ -42,6 +42,7 @@ type ResultMessage = {
 	map: SourceMap;
 	docJSON: Record<string, unknown>;
 	scans: DocumentScans;
+	titleGaps?: string[];
 };
 
 type ErrorMessage = {
@@ -91,9 +92,11 @@ async function rebuild(pend: PendingRequest, msg: ResultMessage): Promise<void> 
 	settle(pend, () => {
 		// the map crossed as data; the nodes it describes are these, not the worker's
 		const meta = { preamble: msg.preamble, postamble: msg.postamble, hadDocumentEnv: msg.hadDocumentEnv };
-		const origins = rememberParseMap(doc, msg.map, parseBodyOf(meta, pend.request.source));
+		const body = parseBodyOf(meta, pend.request.source);
+		const origins = pend.request.format === 'md' ? rememberParseMap(doc, msg.map, body) : rememberLatexParse(doc, msg.map, body);
 		warnMapDefects('latexParserClient', origins);
-		return { doc, ...meta, warnings: msg.warnings, map: msg.map, origins, table: pend.request.table, scans: msg.scans };
+		const { titleGaps, scans } = msg;
+		return { doc, ...meta, warnings: msg.warnings, map: msg.map, origins, table: pend.request.table, scans, titleGaps };
 	});
 }
 

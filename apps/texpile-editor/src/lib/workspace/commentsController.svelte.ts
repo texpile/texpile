@@ -24,7 +24,7 @@ import { lineOf } from '$lib/comments/anchorLocate';
 import { resolveAuthor, forgetAuthor } from '$lib/comments/author';
 import type { CommentRange } from '$lib/editor/visual/extensions/comments';
 import { canChangeMessage, isSuggestion, touchesSuggestions } from '$lib/comments/suggest';
-import { activeSuggestions, suggestionVisibility, titleSuggestions, viewing } from '$lib/comments/activeSuggestions.svelte';
+import { activeSuggestions, suggestionVisibility, viewing } from '$lib/comments/activeSuggestions.svelte';
 import type { EditMode } from '$lib/comments/suggestCompare';
 import { SuggestionsController, type SourceEdit, type SuggestionsDeps } from './suggestions/suggestionsController';
 import type { RemoteEdit } from './suggestions/suggestionStates';
@@ -144,8 +144,8 @@ export class CommentsController {
 	}
 
 	get notVisible(): Set<string> {
-		const hidden = [...suggestionVisibility.current.hidden].filter((id) => !titleSuggestions.current.has(id));
-		return this.visual && hidden.length ? new Set([...this.hiddenNow, ...hidden]) : this.hiddenNow;
+		const { hidden } = suggestionVisibility.current;
+		return this.visual && hidden.size ? new Set([...this.hiddenNow, ...hidden]) : this.hiddenNow;
 	}
 
 	get threads(): CommentThread[] {

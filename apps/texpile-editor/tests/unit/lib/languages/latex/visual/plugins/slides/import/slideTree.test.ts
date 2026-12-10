@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Node } from 'prosemirror-model';
 import { parseLatexFile } from '$lib/workspace/latexRoundtrip';
+import { splitTitles } from '$lib/workspace/preambleTitles';
 import { find, parseDeck } from '../../../../slideDeck';
 
 function kinds(node: Node): string[] {
@@ -12,9 +13,10 @@ function kinds(node: Node): string[] {
 describe('a beamer deck', () => {
 	it('reads frames, blocks, columns and overlays as slide nodes', async () => {
 		const { parsed } = await parseDeck();
-		const doc = parsed.doc;
-		expect(() => doc.check()).not.toThrow();
-		expect(kinds(doc)).toEqual(['frame', 'frame', 'frame']);
+		expect(() => parsed.doc.check()).not.toThrow();
+		// the preamble's title commands come first
+		expect(kinds(parsed.doc)).toEqual(['raw_latex', 'raw_latex', 'frame', 'frame', 'frame']);
+		const doc = splitTitles(parsed.doc).body;
 
 		// \frame{\titlepage} is the short form around the title page command
 		const opening = doc.child(0);

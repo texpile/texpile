@@ -9,6 +9,7 @@ import { adoptParse, withBlockRuns, type ParseOrigins } from '$lib/editor/visual
 import { caretAtOffset, offsetAtPm } from '$lib/editor/visual/sourceMap';
 import { computeBlockPatches, protectCaretBlock, syncParseAttrs } from '$lib/editor/visual/blockPatch';
 import { carriedOffset, patchAroundCaret } from './caretPatch';
+import { bodyIndexOf } from '$lib/workspace/preambleTitles';
 
 // same walk as EditorView's doc-swap helper: the pane that actually scrolls the editor
 function scrollParent(el: HTMLElement | null): HTMLElement | null {
@@ -38,7 +39,8 @@ export function applyRemotePatch(
 	const caret = patchAroundCaret(tr, parsedDoc, head, oldMap, newMap, oldSource, newSource);
 	function adopt(doc: PMNode): void {
 		const runs = caret?.runs;
-		adoptParse(doc, runs ? withBlockRuns(origins, caret.index, doc.child(caret.index), runs) : origins);
+		const index = caret && bodyIndexOf(doc, caret.index);
+		adoptParse(doc, runs && index != null ? withBlockRuns(origins, index, doc.child(caret.index), runs) : origins);
 	}
 	if (caret) {
 		syncParseAttrs(tr, parsedDoc);

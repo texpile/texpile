@@ -18,6 +18,7 @@ import { COUNT_LATER } from '../extensions/nodeNumbers';
 import { adoptParse, parseOf } from '../parseOrigins';
 import { parseCarryKey } from '../parseCarry';
 import { rememberOldVersion } from './suggestStrip';
+import { titleMarks } from './suggestTitles';
 import { caretAt, caretPlace } from './suggestCaretPlace';
 
 export function marksOf(recorded: VisualSuggestions): SuggestionMark[] {
@@ -81,9 +82,10 @@ function adoptLogIds(view: EditorView, marks: SuggestionMark[], source: Suggesti
 	const held = read?.();
 	if (!held || held.after !== source.text) return false;
 	const hidden = new Set<string>();
+	const titles = new Set(titleMarks(marks, source));
 	const live = marks.filter((m) => {
 		const inBody = m.from >= source.body.from && m.to <= source.body.to;
-		if (inBody && source.text.slice(m.from, m.to) === m.anchor.quote) return true;
+		if ((inBody && source.text.slice(m.from, m.to) === m.anchor.quote) || titles.has(m)) return true;
 		hidden.add(m.id);
 		return false;
 	});

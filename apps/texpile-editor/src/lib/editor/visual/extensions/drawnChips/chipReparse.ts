@@ -10,7 +10,8 @@ function isChipItself(nodes: Node[], chip: Node): boolean {
 }
 
 export function chipReplacement(doc: Node | null, chip: Node, block: boolean): Node[] | null {
-	if (!doc) return null;
+	// a title command the preamble holds stays the one command, whatever was typed into it
+	if (!doc || chip.attrs.preamble != null) return null;
 	// the fragment's blocks know nothing of where they now stand (no parse origins), so they are written out afresh
 	const blocks: Node[] = [];
 	doc.forEach((child) => blocks.push(child));

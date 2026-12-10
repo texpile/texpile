@@ -93,6 +93,8 @@ export const baseNodes = {
 		content: 'text*',
 		marks: '',
 		group: 'block',
+		// a title command the preamble holds: which of its places it is written back to
+		attrs: { preamble: { default: null } },
 		code: true,
 		defining: true,
 		createGapCursor: true, // same boundary contract as code_block above

@@ -36,7 +36,8 @@ self.onmessage = (event: MessageEvent<ParseRequest>) => {
 			warnings: parsed.warnings,
 			map: parsed.map,
 			docJSON: parsed.doc.toJSON(),
-			scans: scanDocument(source)
+			scans: scanDocument(source),
+			titleGaps: parsed.titleGaps
 		});
 	} catch (err) {
 		post({

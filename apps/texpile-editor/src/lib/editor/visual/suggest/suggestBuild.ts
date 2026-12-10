@@ -4,13 +4,15 @@ import { Mark, type Node as PMNode, type Schema } from 'prosemirror-model';
 import type { SuggestionMark } from '$lib/comments/activeSuggestions.svelte';
 import type { RegionParse, RegionParser, SourceMap } from '../sourceSpans';
 import { stripSuggestions } from './suggestStrip';
-import { rememberParseMap, type ParseOrigins } from '../parseOrigins';
+import { adoptParse, parseOf, rememberParseMap, type ParseOrigins } from '../parseOrigins';
 import { newVersion, oldVersion, type RegionNow, type RegionOld } from './suggestOldVersion';
 import { attrsEqualExceptStamps, blockEq } from '../blockPatch';
 import { changeOwner, clipToSpans, type OwnedSpan } from './changeset/suggestOwner';
 import { mergeVersions, topBlockTexts } from './changeset/suggestMerge';
 import { suggestionSpans } from './suggestView';
 import { childrenOf, emptyLine, regionsOf, srcRange, type Child, type Region } from './suggestRegions';
+import { inPreamble, titleReplacement } from './suggestTitles';
+import { isPreambleTitle, splitTitles } from '$lib/workspace/preambleTitles';
 
 export type SuggestionSource = {
 	/** the file's text, which the marks are offsets of and the map describes */
@@ -211,9 +213,10 @@ function regionNodes(
 	return { nodes: asBlocks(writtenOf(before), writtenOf(plain), marks[0].id), old: regionOld, now: regionNow };
 }
 
-// a mark whose words are no longer where the log says is not drawn
+// a mark whose words are no longer where the log says is not drawn; the title blocks draw the preamble's
 function liveMarks(marks: SuggestionMark[], source: SuggestionSource, hidden: Set<string>): SuggestionMark[] {
 	return marks.filter((m) => {
+		if (inPreamble(m, source)) return false;
 		const inBody = m.from >= source.body.from && m.to <= source.body.to;
 		if (inBody && m.to >= m.from && source.text.slice(m.from, m.to) === m.anchor.quote) return true;
 		hidden.add(m.id);
@@ -224,13 +227,25 @@ function liveMarks(marks: SuggestionMark[], source: SuggestionSource, hidden: Se
 /** the stretches of text a build parses, so a parser elsewhere can read them first */
 export function textsToParse(doc: PMNode, marks: SuggestionMark[], source: SuggestionSource): string[] {
 	const hidden = new Set<string>();
-	const kids = childrenOf(doc, source.map);
+	const kids = bodyChildren(childrenOf(doc, source.map));
 	const out: string[] = [];
 	for (const region of regionsOf(kids, liveMarks(marks, source, hidden), hidden)) {
 		const t = regionTexts(kids, region, source, hidden);
 		if (t) out.push(...(t.marks.length ? [t.now, t.old] : [t.now]));
 	}
 	return out;
+}
+
+function bodyChildren(kids: Child[]): Child[] {
+	return kids.filter((k) => !isPreambleTitle(k.node));
+}
+
+// the old and new versions' parses are of the body: the title blocks write into the preamble
+function bodyDocOf(doc: PMNode): PMNode {
+	const { body } = splitTitles(doc);
+	const parse = body !== doc ? parseOf(doc) : undefined;
+	if (parse) adoptParse(body, parse);
+	return body;
 }
 
 function kidsDoc(schema: Schema, nodes: PMNode[]): PMNode {
@@ -250,7 +265,10 @@ export function buildSuggestions(doc: PMNode, marks: SuggestionMark[], source: S
 export function* buildInSteps(doc: PMNode, marks: SuggestionMark[], source: SuggestionSource): Generator<void, BuiltSuggestions> {
 	const hidden = new Set<string>();
 	const replacements: BlockReplacement[] = [];
-	const kids = childrenOf(doc, source.map);
+	const all = childrenOf(doc, source.map);
+	const kids = bodyChildren(all);
+	const titles = titleReplacement(all, marks, source, hidden);
+	if (titles) replacements.push(titles);
 	const live = liveMarks(marks, source, hidden);
 	const regions = regionsOf(kids, live, hidden);
 	const underFirst = new Set<string>();
@@ -282,12 +300,13 @@ export function* buildInSteps(doc: PMNode, marks: SuggestionMark[], source: Sugg
 		replacements.push({ from, to, nodes: nodes.slice(head, nodes.length - tail) });
 	}
 	const shown = live.filter((m) => !hidden.has(m.id));
+	const body = bodyDocOf(doc);
 	return {
 		replacements,
 		hidden: new Set([...hidden, ...underFirst]),
 		old: shown.length
 			? oldVersion(
-					doc,
+					body,
 					kids,
 					regions.map((r, i) => ({ ...r, old: built[i].old })),
 					shown
@@ -295,7 +314,7 @@ export function* buildInSteps(doc: PMNode, marks: SuggestionMark[], source: Sugg
 			: null,
 		now: replacements.length
 			? newVersion(
-					doc,
+					body,
 					kids,
 					regions.map((r, i) => ({ ...r, now: built[i].now }))
 				)

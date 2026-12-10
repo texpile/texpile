@@ -24,7 +24,6 @@
 							onVisualChange={session.onVisualChange}
 							onVisualReady={session.onReady}
 							onMdLink={() => false}
-							onEditFrontmatter={session.editFrontmatter}
 							commentRanges={[]}
 							sourceMap={session.sourceMap}
 							regionParser={session.regionParser}

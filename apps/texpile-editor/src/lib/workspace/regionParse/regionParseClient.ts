@@ -2,7 +2,8 @@
 import { schema } from '$lib/languages/latex/schema/latexPMSchema';
 import type { RegionParse, RegionParser, SourceMap } from '$lib/editor/visual/sourceSpans';
 import { parseLatexRegion } from '../latexRoundtrip';
-import type { PackageTable } from '$lib/languages/latex/parser/signatures/packageTable';
+import { BASE_PACKAGE_TABLE, type PackageTable } from '$lib/languages/latex/parser/signatures/packageTable';
+import { preambleFields } from '../preambleTitles';
 
 type RegionsReply = { id: number; parsed?: { docJSON: Record<string, unknown>; map: SourceMap }[]; error?: string };
 
@@ -50,6 +51,7 @@ export async function parseRegionsInWorker(sources: string[], scan: string, tabl
 /** the file's LaTeX parser for stretches of it; `cloneable` is the table as the worker can take it */
 export function latexRegionParser(scan: string, table: PackageTable | undefined, cloneable: () => PackageTable | undefined): RegionParser {
 	return Object.assign((src: string) => parseLatexRegion(src, scan, table), {
-		many: (sources: string[]) => parseRegionsInWorker(sources, scan, cloneable())
+		many: (sources: string[]) => parseRegionsInWorker(sources, scan, cloneable()),
+		titles: (preamble: string) => preambleFields(preamble, table ?? BASE_PACKAGE_TABLE)
 	});
 }

@@ -204,9 +204,6 @@ export function livePaneProps(s: LivePaneSource): EditorPaneProps {
 		get onVisualSelection() {
 			return s.actions.onVisualSelection;
 		},
-		get onEditFrontmatter() {
-			return s.actions.onEditFrontmatter;
-		},
 		get onSyncToPdf() {
 			return s.canSync ? s.actions.syncToPdf : undefined;
 		},

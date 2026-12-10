@@ -9,7 +9,6 @@ import { setMathMacros } from '$lib/editor/visual/extensions/mathlivebridge/math
 import { retypesetStaticMath } from '$lib/editor/visual/extensions/mathlivebridge/mathStatic';
 import { mergeReferences, references } from '$lib/workspace/citations';
 import { mainFile, workspaceRoot, activeFilePath } from '$lib/workspace/workspaceStore';
-import type { PreambleSpan } from '$lib/languages/latex/visual/core/title/preambleFields';
 import { MemoryFolder } from './memoryFolder';
 
 export type HarnessLoad = {
@@ -121,11 +120,6 @@ export class HarnessSession {
 
 	onVisualChange = (doc: PMNode): void => {
 		this.buffer.onVisualChange(doc);
-		this.mirror();
-	};
-
-	editFrontmatter = (span: PreambleSpan, inner: string): void => {
-		this.buffer.editFrontmatter(span, inner);
 		this.mirror();
 	};
 
