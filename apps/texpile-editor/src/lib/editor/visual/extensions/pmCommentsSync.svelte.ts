@@ -79,6 +79,7 @@ export function syncPmComments(args: PmCommentsSyncArgs): void {
 		);
 		const kept = ranges.filter(keeps).map((r) => ({ ...held.get(r.id)!, resolved: r.resolved }));
 		setPmComments(v, [...kept, ...placed.ranges]);
+		if (swapped && placed.ranges.some((r) => !r.resolved)) holdForCommentColumn(v);
 		args.onPlaced?.(placed.lost);
 	});
 
@@ -169,4 +170,14 @@ export function syncPmComments(args: PmCommentsSyncArgs): void {
 		lastFocused = id;
 		focusPmComment(v, id);
 	});
+}
+
+// the comment column opens from a frame's measure: the rows show from the frame after it, laid out beside the column
+function holdForCommentColumn(v: EditorView): void {
+	const { promise, resolve } = Promise.withResolvers<void>();
+	const stop = v.canvas.onLayout(() => {
+		stop();
+		resolve();
+	});
+	v.canvas.holdWhilePlacing(promise);
 }
