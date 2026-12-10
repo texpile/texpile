@@ -52,10 +52,13 @@
 	} = $props();
 
 	// last group first, pinned ones never
-	const bar = new CollapsingToolbar(() => {
-		const folding = groups.filter((g) => !g.pinned && !g.inMenu);
-		return [...folding.filter((g) => g.foldsFirst), ...folding.filter((g) => !g.foldsFirst).reverse()].map((g) => g.id);
-	});
+	const bar = new CollapsingToolbar(
+		() => {
+			const folding = groups.filter((g) => !g.pinned && !g.inMenu);
+			return [...folding.filter((g) => g.foldsFirst), ...folding.filter((g) => !g.foldsFirst).reverse()].map((g) => g.id);
+		},
+		() => groups.some((g) => g.inMenu)
+	);
 	const hidden = $derived(new Set([...bar.hidden, ...groups.filter((g) => g.inMenu).map((g) => g.id)]));
 	const groupIds = $derived(groups.map((g) => g.id).join());
 	$effect(() => {
@@ -78,7 +81,7 @@
 		</div>{/if}
 	{#each groups as group (group.id)}
 		{#if !hidden.has(group.id)}
-			<div class="preview-toolbar-group" class:align-end={group.alignEnd}>
+			<div class="preview-toolbar-group" class:align-end={group.alignEnd} data-group={group.id}>
 				{@render group.render('bar')}
 			</div>
 		{/if}

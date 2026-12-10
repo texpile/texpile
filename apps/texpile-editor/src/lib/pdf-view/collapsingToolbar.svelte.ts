@@ -2,6 +2,7 @@
 // overflows, restore them as width returns, and run the "..." menu that holds the collapsed ones.
 // A runes class so the toolbar just binds its elements and reads `hidden`/`menu.open`.
 import { AnchoredMenu } from './anchoredMenu.svelte';
+import { roomLeftIn } from './toolbarRoom';
 
 export class CollapsingToolbar {
 	row = $state<HTMLDivElement>();
@@ -12,12 +13,15 @@ export class CollapsingToolbar {
 		return new Set(this.order().slice(0, this.collapsed));
 	}
 
-	// row width when each step was taken; restoring only above it keeps the loop from oscillating
-	private widthAt: number[] = [];
+	// what each folded group took in the row, measured as it folded; it comes back once the row has that room
+	private groupWidth: number[] = [];
 	private frame = 0;
 
 	/** `order` is read live: a bar whose groups come and go still collapses the right ones */
-	constructor(private readonly order: () => readonly string[]) {
+	constructor(
+		private readonly order: () => readonly string[],
+		private readonly menuStays: () => boolean = () => false
+	) {
 		this.attachEffects();
 	}
 
@@ -39,24 +43,31 @@ export class CollapsingToolbar {
 
 	/** a floating bar's width never grows to bring a group back */
 	refit(): void {
-		this.widthAt = [];
+		this.groupWidth = [];
 		this.schedule();
 	}
 
 	private fit() {
 		const el = this.row;
 		if (!el) return;
+		const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
 		const over = el.scrollWidth > el.clientWidth + 1;
 		if (over && this.collapsed < this.order().length) {
-			this.widthAt[this.collapsed + 1] = el.clientWidth;
+			const group = el.querySelector(`[data-group="${CSS.escape(this.order()[this.collapsed])}"]`);
+			this.groupWidth[this.collapsed + 1] = group ? group.getBoundingClientRect().width + gap : NaN;
 			this.collapsed++;
 			this.schedule();
 			return;
 		}
-		if (!over && this.collapsed > 0 && el.clientWidth > (this.widthAt[this.collapsed] ?? 0) + 8) {
-			this.collapsed--;
-			this.schedule();
-		}
+		if (over || this.collapsed === 0) return;
+		const need = this.groupWidth[this.collapsed];
+		// the last group back takes the "..." away with it
+		const dots =
+			this.collapsed === 1 && !this.menuStays() ? (this.menu.button?.parentElement?.getBoundingClientRect().width ?? 0) + gap : 0;
+		// an unmeasured group comes back on trial, and folds again measured if the row overflows
+		if (Number.isFinite(need) && need > roomLeftIn(el) + dots - 2) return;
+		this.collapsed--;
+		this.schedule();
 	}
 
 	private attachEffects(): void {
