@@ -6,6 +6,7 @@ import { recordTransaction } from '$lib/editor/visual/suggest/record/suggestReco
 import { writeVisualFile, noteRecordedSuggestions } from '$lib/workspace/suggestions/visualWrite';
 import { marksOf, rebuildNow } from '$lib/editor/visual/suggest/suggestRebuild';
 import { takeVisualSuggestions } from '$lib/comments/activeSuggestions.svelte';
+import { suggestionsWritten } from '$lib/editor/visual/suggest/suggestWrite';
 
 const FILE =
 	'\\documentclass{article}\n\\begin{document}\nWe observe that past activations recover a fraction of the error.\n\\end{document}\n';
@@ -50,4 +51,25 @@ it('typing over a selection logs the old words and the typed ones as they were m
 		parse: (s: string) => parseLatexRegion(s, rebuilt.preamble, rebuilt.table)
 	});
 	expect(writeVisualFile('tex', rebuilt as never, built.doc).text).toBe(text);
+});
+
+it('a list item turned into a paragraph logs its own lines, not the whole list', () => {
+	const file =
+		'\\documentclass{article}\n\\begin{document}\nIntro.\n\n\\begin{itemize}\n\\item First point\n\\item Second point\n\\end{itemize}\n\\end{document}\n';
+	const lp = parseLatexFile(file);
+	adoptParse(lp.doc, lp.origins);
+	let state = EditorState.create({ doc: lp.doc });
+	let item = -1;
+	state.doc.forEach((n, pos) => {
+		if (item < 0 && n.textContent === 'First point') item = pos;
+	});
+	const node = state.doc.nodeAt(item)!;
+	const setup = { mode: () => 'suggesting' as const, mine: () => true, newId: () => 's1' };
+	state = state.apply(recordTransaction(state, state.tr.replaceWith(item, item + node.nodeSize, node.firstChild!), setup));
+	const now = writeVisualFile('tex', lp as never, state.doc);
+	const [entry] = suggestionsWritten(state.doc, now, (d) => writeVisualFile('tex', lp as never, d)).entries;
+	expect([now.text.slice(entry.from, entry.to), entry.restore]).toEqual([
+		'First point\n\n\\begin{itemize}\n',
+		'\\begin{itemize}\n\\item First point\n'
+	]);
 });

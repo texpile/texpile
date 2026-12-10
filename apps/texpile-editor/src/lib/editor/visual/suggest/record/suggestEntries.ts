@@ -109,7 +109,24 @@ export function suggestionsInDoc(doc: PMNode, now: WrittenVersion, was: WrittenV
 		entries = readEntries(extent, lines, chips, now, was, wide, byWords);
 	}
 	entries = foldStray(entries, now.text, was.text);
-	return { entries: entries.map(({ id, from, to, restore }) => ({ id, from, to, restore })), ids };
+	return {
+		entries: entries
+			.map((e) => (wide.has(e.id) ? changedLines(e, now.text) : e))
+			.map(({ id, from, to, restore }) => ({ id, from, to, restore })),
+		ids
+	};
+}
+
+/** an entry read by its blocks without the whole lines both versions share: a list item's bytes are its whole list's */
+function changedLines<T extends { from: number; to: number; restore: string }>(e: T, text: string): T {
+	const now = text.slice(e.from, e.to);
+	if (!now || !e.restore) return e;
+	const { start, end } = commonEnds(now, e.restore);
+	const head = now.lastIndexOf('\n', start - 1) + 1;
+	let tail = end;
+	while (tail > 0 && now[now.length - tail - 1] !== '\n') tail--;
+	if (head + tail > Math.min(now.length, e.restore.length)) return e;
+	return { ...e, from: e.from + head, to: e.to - tail, restore: e.restore.slice(head, e.restore.length - tail) };
 }
 
 function topBlocksOnly(doc: PMNode, from: number, to: number): boolean {
