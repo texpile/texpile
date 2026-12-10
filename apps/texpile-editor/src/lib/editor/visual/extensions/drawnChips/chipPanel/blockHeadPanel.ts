@@ -8,6 +8,7 @@ import { nodeStillAt } from '$lib/editor/visual/extensions/blockHandle/nodePosit
 import { placedHost } from '$lib/editor/visual/extensions/blockHandle/placedHost';
 import { redoVisual, undoVisual } from '$lib/editor/visual/visualUndo';
 import { takesNoEdits } from '$lib/editor/visual/editLock';
+import { editedCopyAt } from '$lib/editor/visual/suggest/suggestCopies';
 import { dismissChipPanel, openChipPanel, syncChipPanel, type ChipSettings } from './chipPanel.svelte';
 
 export type BlockHead = {
@@ -22,8 +23,10 @@ export type BlockHead = {
 	alsoChange?(tr: Transaction, node: PMNode, attrs: PMNode['attrs']): void;
 };
 
-export function openBlockHeadPanel(view: VisualView, pos: number, place: GearPlace, head: BlockHead): void {
+export function openBlockHeadPanel(view: VisualView, opened: number, place: GearPlace, head: BlockHead): void {
+	let pos = opened;
 	function now(): PMNode | null {
+		pos = editedCopyAt(view.state.doc, pos);
 		const node = nodeStillAt(view.state.doc, pos);
 		return node && head.holds(node) ? node : null;
 	}
@@ -53,7 +56,7 @@ export function openBlockHeadPanel(view: VisualView, pos: number, place: GearPla
 		const tr = view.state.tr.setNodeMarkup(pos, undefined, attrs);
 		head.alsoChange?.(tr, current, attrs);
 		view.dispatch(tr);
-		shown = JSON.stringify(view.state.doc.nodeAt(pos)?.attrs ?? null);
+		shown = JSON.stringify(now()?.attrs ?? null);
 	}
 	openChipPanel({
 		anchor: placed.host,
@@ -70,7 +73,7 @@ export function openBlockHeadPanel(view: VisualView, pos: number, place: GearPla
 		redo: () => redoVisual(),
 		onClose(how) {
 			close();
-			if (how !== 'away') view.focus();
+			if (how === 'escape' || how === 'enter') view.focus();
 		},
 		readOnly: takesNoEdits(view.state.doc, pos)
 	});

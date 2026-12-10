@@ -15,8 +15,8 @@ export type ChipSettingsProps = {
 };
 export type ChipSettings = Component<ChipSettingsProps>;
 
-/** Escape and Enter close from the keyboard and leave the caret after the chip; away is a click somewhere else */
-export type ChipPanelClose = 'escape' | 'enter' | 'away';
+/** Escape and Enter close from the keyboard and leave the caret after the chip; away is a click somewhere else; gone is the chip leaving the pane */
+export type ChipPanelClose = 'escape' | 'enter' | 'away' | 'gone';
 
 /** a note and a link under the LaTeX field; a document's own macro shows its definition and Go to Definition */
 export type ChipPanelFooter = { note: string; action: string; run(): void };

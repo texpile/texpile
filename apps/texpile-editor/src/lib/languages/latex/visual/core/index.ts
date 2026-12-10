@@ -26,6 +26,7 @@ export {
 	type ChipSettingsProps
 } from '$lib/editor/visual/extensions/drawnChips/chipPanel/chipPanel.svelte';
 export { openFieldPanel } from '$lib/editor/visual/extensions/drawnChips/chipPanel/fieldPanel';
+export { editedCopyAt } from '$lib/editor/visual/suggest/suggestCopies';
 export { placedHost } from '$lib/editor/visual/extensions/blockHandle/placedHost';
 export { undoVisual, redoVisual } from '$lib/editor/visual/visualUndo';
 export * as Panel from '$lib/editor/visual/extensions/drawnChips/panel';
