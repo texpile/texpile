@@ -16,8 +16,8 @@ export class ReviewOutbound {
 	/** at the moment the guest's line arrives: a Reject's words follow at once and must not be tracked */
 	arrived(event: CommentEvent, restore: string): void {
 		if (event.t !== 'resolve' || event.decision !== 'rejected') return;
-		const docId = this.ids.suggestions.get(event.thread)?.docId;
-		if (docId) this.docs.sendUntracked(docId, restore);
+		const suggestion = this.ids.suggestions.get(event.thread);
+		if (suggestion) this.docs.sendUntracked(suggestion.docId, restore, suggestion.changeIds);
 	}
 
 	/** what puts the log back in line with Overleaf after `event` could not be done there; `live` is the log without it */

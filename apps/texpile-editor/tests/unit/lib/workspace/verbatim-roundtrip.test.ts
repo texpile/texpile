@@ -278,6 +278,16 @@ describe('edit blast radius is one block', () => {
 		const out = serializeLatexFile(parsed, parsed.doc.copy(Fragment.fromArray(kids)));
 		expect(out).toBe(FILE);
 	});
+
+	it('a paragraph split in two keeps the display after it in the paragraph', () => {
+		const parsed = parseLatexFile(
+			`\\documentclass{article}\n\\begin{document}\nStarting from here:\n\\begin{equation}\nx\n\\end{equation}\n\\end{document}\n`
+		);
+		let at = -1;
+		parsed.doc.descendants((n, pos) => void (n.isText && n.text!.startsWith('Starting') && (at = pos + 'Starting'.length)));
+		const split = new Transform(parsed.doc).split(at).doc;
+		expect(serializeLatexFile(parsed, split)).toContain('Starting\n\nfrom here:\n\\begin{equation}');
+	});
 });
 
 describe('group (one source construct -> many blocks) is all-or-nothing', () => {

@@ -31,13 +31,14 @@ function openNamePanel(view: VisualView, getPos: () => number | undefined): void
 	const pos = getPos();
 	const box = pos === undefined ? null : (view.nodeDOM(pos) as ViewElementRef | null)?.getBoundingClientRect();
 	const node = pos === undefined ? null : view.state.doc.nodeAt(pos);
-	if (!box || !node) return;
+	if (pos === undefined || !box || !node) return;
 	const opened = String(node.attrs.name ?? '');
 	const placed = placedHost(view, () => ({ x: box.left, y: box.top, width: box.width, height: box.height }));
 	openFieldPanel({
 		anchor: placed.host,
 		source: `\\label{${opened}}`,
 		view,
+		pos,
 		write(next) {
 			const name = readLabelName(next);
 			const at = getPos();

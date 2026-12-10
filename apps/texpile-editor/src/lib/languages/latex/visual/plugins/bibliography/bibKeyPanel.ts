@@ -45,6 +45,7 @@ export function openBibKeyPanel(view: VisualView, entryPos: () => number, comman
 		anchor: placed.host,
 		source: headSource(command, headOf(opened)),
 		view,
+		pos: entryPos(),
 		write: (next) => writeHead(view, entryPos(), command, next),
 		onClose: (how) => {
 			placed.remove();

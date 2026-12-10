@@ -1,11 +1,21 @@
 // words and blocks a suggestion took out are read-only: the caret goes in them, an edit there is dropped
 import type { Node as PMNode, ResolvedPos } from 'prosemirror-model';
-import { NodeSelection, Plugin, Selection, TextSelection, type EditorState } from 'prosemirror-state';
+import { NodeSelection, Plugin, Selection, TextSelection, type EditorState, type Transaction } from 'prosemirror-state';
+import {
+	AddMarkStep,
+	AddNodeMarkStep,
+	AttrStep,
+	RemoveMarkStep,
+	RemoveNodeMarkStep,
+	ReplaceAroundStep,
+	ReplaceStep,
+	type Step
+} from 'prosemirror-transform';
 import type { EditorView } from 'prosemirror-view';
 import { keymap } from 'prosemirror-keymap';
 import type { Command } from 'prosemirror-state';
 import { inlineKind, kindAround } from './suggestKinds';
-import { suggestionOf } from '../suggestSchema';
+import { suggestionOf, takenOut } from '../suggestSchema';
 
 function removedInline(node: PMNode | null | undefined, $pos: ResolvedPos): boolean {
 	return !!node?.isInline && inlineKind(node, $pos) === 'removed';
@@ -157,4 +167,29 @@ export function suggestCaretPlugins(): Plugin[] {
 			}
 		})
 	];
+}
+
+export function insideTakenOut(doc: PMNode, from: number, to: number): boolean {
+	const $from = doc.resolve(from);
+	const depth = $from.sharedDepth(to);
+	for (let d = 1; d <= depth; d++) if (takenOut($from.node(d))) return true;
+	return allRemoved(doc, from, to);
+}
+
+function stepRange(step: Step, doc: PMNode): { from: number; to: number } | null {
+	if (step instanceof ReplaceStep || step instanceof ReplaceAroundStep || step instanceof AddMarkStep || step instanceof RemoveMarkStep)
+		return { from: step.from, to: step.to };
+	if (step instanceof AttrStep || step instanceof AddNodeMarkStep || step instanceof RemoveNodeMarkStep) {
+		const node = doc.nodeAt(step.pos);
+		return node ? { from: step.pos, to: step.pos + node.nodeSize } : null;
+	}
+	return null;
+}
+
+/** an edit that reaches only into what a suggestion took out: a chip's panel, a formula, a cell of a deleted table */
+export function editsTakenOut(tr: Transaction): boolean {
+	return tr.steps.some((step, i) => {
+		const range = stepRange(step, tr.docs[i]);
+		return !!range && insideTakenOut(tr.docs[i], range.from, range.to);
+	});
 }

@@ -8,6 +8,7 @@ import { mathFormat, mathSyntaxOf, type MathSyntax } from '$lib/editor/visual/ex
 import { mathUnchanged, mathWriteBack, withoutEmptySlots } from '$lib/editor/visual/extensions/mathlivebridge/mlEquivalent';
 import { themeColorMap } from '$lib/editor/visual/extensions/mathlivebridge/themeBlack';
 import { observe } from '$lib/runes/observe.svelte';
+import { takesNoEdits } from '$lib/editor/visual/editLock';
 import { followSnippetShortcuts } from '$lib/editor/snippets/visual/mathliveSnippets';
 import { isMac } from '$lib/platform';
 import type { MathSession } from '../../contracts/sessionTypes';
@@ -94,7 +95,7 @@ export class CanvasMathSession implements MathSession {
 			value: '',
 			syntax: this.syntax,
 			defaultMode: this.display ? 'math' : 'inline-math',
-			readOnly: !view.editable,
+			readOnly: !view.editable || takesNoEdits(view.state.doc, pos),
 			colorMap: themeColorMap,
 			geometry: this.geometry,
 			pointerCapture: mathPointerCapture(view),

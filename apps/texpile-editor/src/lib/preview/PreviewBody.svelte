@@ -15,6 +15,9 @@
 	import { latexLiveMode } from '$lib/workspace/projectConfigSync.svelte';
 	import { m } from '$lib/paraglide/messages';
 
+	// search, more, layout and close, with the gaps between them
+	const OWN_BUTTONS_PX = 176;
+
 	// DraftView drags in opentype.js; draft mode is opt-in, so it loads only when first shown
 	let DraftViewComp = $state<typeof DraftView | null>(null);
 	$effect(() => {
@@ -129,11 +132,19 @@
 	);
 	/** what the bar calls this pane; live mode is a different thing from a compiled PDF */
 	const previewLabel = $derived(!guest && latexLiveMode() ? m.wsview_live_preview_label() : m.wsview_pdf_preview_label());
+	let paneWidth = $state(0);
+	let controlsWidth = $state(0);
+	// Louis 2026-12-10: a pane too narrow for the project's controls and its own buttons leaves them to the title bar
+	// a frame later: moving the controls inside the resize callback is a layout change it would report as a loop
+	function later(run: () => void): void {
+		requestAnimationFrame(run);
+	}
+	const roomy = $derived(!controlsWidth || paneWidth >= controlsWidth + OWN_BUTTONS_PX);
 	/** docked, every body's bar starts with the project's controls and stands where a tab strip would */
-	const controls = $derived(docked ? (documentControls.current ?? undefined) : undefined);
+	const controls = $derived(docked && roomy && documentControls.current ? measuredControls : undefined);
 	const strip = $derived(docked);
 	$effect(() => {
-		if (!docked) return;
+		if (!docked || !roomy) return;
 		untrack(() => documentControls.previewBars++);
 		return () => untrack(() => documentControls.previewBars--);
 	});
@@ -159,7 +170,13 @@
 	});
 </script>
 
-<div class="relative flex h-full w-full flex-col">
+{#snippet measuredControls()}
+	<div class="flex shrink-0 items-center" bind:offsetWidth={null, (w) => w && later(() => (controlsWidth = w))}>
+		{@render documentControls.current?.()}
+	</div>
+{/snippet}
+
+<div class="relative flex h-full w-full flex-col" bind:clientWidth={null, (w) => later(() => (paneWidth = w))}>
 	{#if !ownsItsBar}
 		<PreviewHeader label={previewLabel} {controls} {onPopout} {onClose} asTabStrip={strip} />
 	{/if}

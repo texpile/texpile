@@ -13,6 +13,7 @@ import { chipDrawingOf, drawnChipOf } from '../chipShows';
 import { dismissChipPanel, openChipPanel, type ChipPanelClose } from './chipPanel.svelte';
 import { editedCopyAt } from '$lib/editor/visual/suggest/suggestCopies';
 import { isPreambleTitle, titleBlockPos } from '$lib/workspace/preambleTitles';
+import { takesNoEdits } from '$lib/editor/visual/editLock';
 
 export type ChipKindOf = (view: VisualView, block: boolean) => DrawnChipKind;
 
@@ -139,6 +140,7 @@ export function openDrawnChipPanel(view: VisualView, at: number): void {
 		onClose: closed,
 		footer: kind.footerFor?.(opened) ?? null,
 		caret: kind.caretFor?.(opened),
-		action: kind.actionFor?.(opened, pos) ?? null
+		action: kind.actionFor?.(opened, pos) ?? null,
+		readOnly: takesNoEdits(view.state.doc, pos)
 	});
 }

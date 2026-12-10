@@ -45,6 +45,18 @@ export function holdsTitles(doc: Node): boolean {
 	return false;
 }
 
+/** the title blocks stand above everything the body writes, the way the preamble comes before it */
+export function titlesFirst(doc: Node): boolean {
+	let body = false;
+	for (let i = 0; i < doc.childCount; i++) {
+		const child = doc.child(i);
+		if (isPreambleTitle(child)) {
+			if (body) return false;
+		} else if (!child.isTextblock || child.content.size > 0) body = true;
+	}
+	return true;
+}
+
 type PlacedTitle = { node: Node; pos: number };
 
 /** the document without its title blocks, and where its positions sit in the whole */

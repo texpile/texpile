@@ -108,7 +108,8 @@ export function cellLook({ printed, header, edges, guide }: CellOptions): StyleL
 		base[`border${side}Color`] = weight ? RULE : guide ? GUIDE : 'transparent';
 	}
 	base.fontWeight = 'inherit';
-	if (edges?.fill) base.backgroundColor = edges.fill;
+	// a fill made for paper turns dark in dark mode, lighter the darker it prints, so the theme's text reads on any of them
+	if (edges?.fill) base.backgroundColor = `light-dark(${edges.fill}, oklch(from ${edges.fill} calc(0.22 + (1 - l) * 0.3) min(c, 0.12) h))`;
 	// a header cell takes the side of the text around it too, where a th would center
 	base.textAlign = edges?.align ?? 'inherit';
 	return base;

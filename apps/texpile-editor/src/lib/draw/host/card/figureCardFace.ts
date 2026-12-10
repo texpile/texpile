@@ -20,6 +20,8 @@ export type FigureCardParts = {
 	title: string;
 	/** a figure the compiled PDF can draw (TikZ; CeTZ has no SyncTeX) */
 	fromPdf: boolean;
+	/** taken out by a suggestion, so it has no figure tab */
+	deleted?(): boolean;
 	open(): void;
 };
 
@@ -70,7 +72,7 @@ function pictureContent(picture: Picture, key: string): ReplacedContent {
 
 /** the card's action in the bar over it while it is selected; a guest has no folder on disk for the figure tab to draw from */
 function cardActions(parts: FigureCardParts): readonly BlockAction[] {
-	if (workspaceRoot.current === GUEST_ROOT) return [];
+	if (workspaceRoot.current === GUEST_ROOT || parts.deleted?.()) return [];
 	return [{ key: 'edit-figure', label: m.figure_edit(), icon: Pencil, run: parts.open }];
 }
 

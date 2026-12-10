@@ -270,9 +270,14 @@ export function createDocAssembly(serializeNode: (node: Node, ctx: Ctx) => strin
 					// after regenerated output: the dialect's boundary; else the file's own gap, when the
 					// regenerated block stood in for the one the file had before this; else exactly one
 					// blank line
+					// the last part of a split textblock ends where the block it came from did
+					const lastAt = last && !last.was ? neighbours.indexOf(last) : -1;
+					const splitEnd = lastAt >= 0 && last!.node.isTextblock ? splitFrom[lastAt] : null;
 					sep = beforeSeparator(
 						settled(
-							fileGap(last?.was ?? null, origin, lastRegenerated != null && writtenAsFile()) ?? dialectBoundary(next) ?? '\n\n',
+							fileGap(last?.was ?? splitEnd, origin, lastRegenerated != null && (writtenAsFile() || splitEnd != null)) ??
+								dialectBoundary(next) ??
+								'\n\n',
 							next
 						),
 						next

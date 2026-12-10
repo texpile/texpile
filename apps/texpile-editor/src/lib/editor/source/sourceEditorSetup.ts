@@ -86,6 +86,12 @@ export type SourceSetupDeps = {
 // one per list marker: the same instance keeps the plugin, and its indents, through a reconfigure
 const lineWraps = new Map<RegExp | null, Extension>();
 
+/** a read-only editor; Viewing keeps the caret and the selection (Louis 2026-12-10) */
+export function readOnlyFacets(readOnly: boolean, caret: boolean): Extension[] {
+	if (!readOnly) return [];
+	return caret ? [EditorState.readOnly.of(true)] : [EditorState.readOnly.of(true), EditorView.editable.of(false)];
+}
+
 export function sourceLineWrap(fileFor: string): Extension {
 	const marker = /\.typ$/i.test(fileFor) ? TYPST_LIST_MARKER : /\.(md|markdown)$/i.test(fileFor) ? MARKDOWN_LIST_MARKER : null;
 	let wrap = lineWraps.get(marker);
@@ -134,7 +140,7 @@ export function buildSourceExtensions(deps: SourceSetupDeps): Extension[] {
 		...(deps.foldsOf ? [foldMemory(deps.foldsOf)] : []),
 		highlightActiveLine(),
 		...(collab ? [yCollab(collab.ytext, collab.awareness, { undoManager: deps.undoManager! }), yRemoteLayoutFix, fileHistoryChanges] : []),
-		deps.roConf.of(deps.readOnly || collab?.readOnly ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []),
+		deps.roConf.of(readOnlyFacets(deps.readOnly || !!collab?.readOnly, !deps.readOnly)),
 		// what a merge left marked, with a choice at each place; a read-only view has no choice to offer
 		...(deps.readOnly || collab?.readOnly ? [] : [cmConflicts()]),
 		deps.keymapConf.of([]),

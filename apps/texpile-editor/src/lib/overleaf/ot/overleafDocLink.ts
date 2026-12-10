@@ -1,5 +1,6 @@
 import type * as Y from 'yjs';
 import { applyOtOp, changesText, type OtOp } from './otOp';
+import { changesSpan, insideSpan, type TextSpan } from './changeSpan';
 import { OtDocState, type OtTracking, type ReceivedUpdate } from './otDocState';
 import { decodeOverleafRanges, shiftRanges, type OverleafRanges } from './overleafRanges';
 import { readJoinDocReply, type JoinDocReply, type OverleafSocket, type OverleafUpdate, type OverleafUpdateMeta } from './overleafSocket';
@@ -51,6 +52,7 @@ export type OverleafDocLinkOptions = {
 const TEXT_OT_TYPE = 'sharejs-text-ot';
 const RANGES_REFRESH_MS = 250;
 const UNTRACKED_WINDOW_MS = 5000;
+
 const SUGGEST_ORIGIN = Symbol('overleaf-suggest');
 
 /** keeps one Overleaf doc and one Y.Text equal, both ways */
@@ -75,7 +77,7 @@ export class OverleafDocLink {
 	private checkLastUpdate = false;
 	private reportedTooLarge = false;
 	private inflightTracked = false;
-	private untrackedNext: { until: number; insert: string } | null = null;
+	private untrackedNext: ({ until: number; insert: string } & TextSpan) | null = null;
 	private rangesTimer: ReturnType<typeof setTimeout> | null = null;
 
 	constructor(private readonly options: OverleafDocLinkOptions) {
@@ -389,9 +391,10 @@ export class OverleafDocLink {
 		return true;
 	}
 
-	/** the next edit that puts `insert` into the text goes out on its own, untracked; a Reject puts words back without marking them */
-	sendUntracked(insert: string): void {
-		this.untrackedNext = { until: Date.now() + UNTRACKED_WINDOW_MS, insert };
+	/** the next edit that puts `insert` back, or stays inside the changes `changeIds`, goes out untracked: a Reject's words, which
+	 *  the editor may write as a smaller edit ("stop" back to "start" as op to art) */
+	sendUntracked(insert: string, changeIds: readonly string[] = []): void {
+		this.untrackedNext = { until: Date.now() + UNTRACKED_WINDOW_MS, insert, ...changesSpan(this.ranges, changeIds) };
 	}
 
 	private takesUntracked(op: OtOp): boolean {
@@ -402,7 +405,7 @@ export class OverleafDocLink {
 			return false;
 		}
 		const inserted = op.map((component) => ('i' in component ? component.i : '')).join('');
-		if (!changesText(op) || inserted !== wanted.insert) return false;
+		if (!changesText(op) || (inserted !== wanted.insert && !insideSpan(op, wanted.from, wanted.to + inserted.length))) return false;
 		this.untrackedNext = null;
 		return true;
 	}

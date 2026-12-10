@@ -45,6 +45,8 @@ export type ChipPanelRequest = {
 	/** where the LaTeX field's caret starts */
 	caret?: number;
 	action?: ChipPanelAction | null;
+	/** a chip a suggestion took out, or any chip in Viewing: its source only, read-only */
+	readOnly?: boolean;
 };
 
 export const chipPanel = $state<{ request: ChipPanelRequest | null; source: string }>({ request: null, source: '' });

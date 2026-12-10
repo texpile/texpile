@@ -7,6 +7,7 @@ import type { GearPlace } from '$lib/editor/visual/extensions/blockHandle/blockS
 import { nodeStillAt } from '$lib/editor/visual/extensions/blockHandle/nodePosition';
 import { placedHost } from '$lib/editor/visual/extensions/blockHandle/placedHost';
 import { redoVisual, undoVisual } from '$lib/editor/visual/visualUndo';
+import { takesNoEdits } from '$lib/editor/visual/editLock';
 import { dismissChipPanel, openChipPanel, syncChipPanel, type ChipSettings } from './chipPanel.svelte';
 
 export type BlockHead = {
@@ -70,6 +71,7 @@ export function openBlockHeadPanel(view: VisualView, pos: number, place: GearPla
 		onClose(how) {
 			close();
 			if (how !== 'away') view.focus();
-		}
+		},
+		readOnly: takesNoEdits(view.state.doc, pos)
 	});
 }

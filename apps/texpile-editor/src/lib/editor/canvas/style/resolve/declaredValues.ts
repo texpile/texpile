@@ -2,7 +2,7 @@
 import type { Rgba, StyleLook, ThemeToken, ThemeTokenText } from '../../contracts/styleTypes';
 import { declarationsOf } from '../../tree/faceStyle';
 import { parseColor } from './colorValue';
-import { resolveLightDark } from '../theme/tokenText';
+import { resolveLightDark, resolveRelativeColors } from '../theme/tokenText';
 import { parseLength } from './cssValues';
 import { expandShorthand } from './shorthands';
 import { isShorthand, LONGHAND_INDEX, SHORTHAND_BY_CSS, type LonghandSpec } from './styleProperties';
@@ -174,7 +174,8 @@ function longhandsOf(property: string, value: string, tokenValue: ThemeTokenText
 	if (property.startsWith('--')) return [];
 	const found = substituteTokens(value.trim(), tokenValue);
 	if (found === null) return [];
-	const substituted = found === UNSET_TOKEN ? 'unset' : found.includes('light-dark(') ? resolveLightDark(found, dark) : found;
+	const branch = found === UNSET_TOKEN ? 'unset' : found.includes('light-dark(') ? resolveLightDark(found, dark) : found;
+	const substituted = branch.includes('oklch(from ') ? resolveRelativeColors(branch) : branch;
 	const shorthand = isShorthand(property) ? property : SHORTHAND_BY_CSS.get(property);
 	if (shorthand) {
 		return expandShorthand(shorthand, substituted).map(([longhand, text]) => [LONGHAND_INDEX.get(longhand)!, text.trim()] as const);

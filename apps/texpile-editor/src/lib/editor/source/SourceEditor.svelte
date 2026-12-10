@@ -24,7 +24,7 @@
 	import { settings } from '$lib/settings';
 	import * as Y from 'yjs';
 	import type { SourceDiagnostic, CollabBinding } from './sourceEditorTypes';
-	import { buildSourceExtensions, applySourceLanguage, sourceLineWrap } from './sourceEditorSetup';
+	import { buildSourceExtensions, applySourceLanguage, readOnlyFacets, sourceLineWrap } from './sourceEditorSetup';
 	import { SourcePositionMemory, restorePoint, reapplyScrollOffset, applyModeSwitchAnchor } from './sourcePositionMemory';
 	import { SourceValueSync } from './sourceValueSync';
 	import { SourceDiagnosticsFeed } from './sourceDiagnosticsFeed';
@@ -261,7 +261,7 @@
 	$effect(() => {
 		const ro = readOnly || !live || (collab?.readOnly ?? false);
 		if (view) {
-			view.dispatch({ effects: roConf.reconfigure(ro ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []) });
+			view.dispatch({ effects: roConf.reconfigure(readOnlyFacets(ro, !readOnly && live)) });
 		}
 	});
 

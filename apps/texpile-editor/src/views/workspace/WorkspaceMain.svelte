@@ -24,6 +24,7 @@
 	import { versionSchemeOf } from '$lib/files/identity/versionUris';
 	import { HISTORY_PANEL_WIDTH } from '$lib/workspace/paneGeometry';
 	import { documentControls as controlsSlot } from '$lib/preview/documentControls.svelte';
+	import { watchViewingTyping } from '$lib/editor/viewingNote';
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the pipelines are structural here
 	type Any = any;
@@ -62,6 +63,7 @@
 	const panePdf = $derived(guest ? session.guestPdf : hostPreview ? collabGuest.pdf : null);
 	const paneTypstOffered = $derived(guest ? guestTypstOffered : hostTypst);
 	let hostPreviewOpened = false;
+	$effect(watchViewingTyping);
 	$effect(() => {
 		if (!hostPreview || hostPreviewOpened) return;
 		hostPreviewOpened = true;

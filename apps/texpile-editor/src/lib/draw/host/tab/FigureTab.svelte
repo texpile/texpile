@@ -15,6 +15,7 @@
 	import { closeFigure, publishFigure } from '../anchor/openFigures.svelte';
 	import { selectedRanges } from '../sourceMarks/selectedRanges';
 	import { SHOW_FIGURE_SOURCE, type FigureSourceDetail } from '../card/figureEvents';
+	import { noteViewing } from '$lib/editor/viewingNote';
 
 	type Props = { path: string; figure: string };
 	const props: Props = $props();
@@ -66,6 +67,12 @@
 	});
 	$effect(() => () => closeFigure(props.figure));
 
+	function write(text: string): void {
+		if (!collabHost.readOnly) return writes.write(text);
+		noteViewing();
+		editor?.sync(follow.text);
+	}
+
 	function showCode(at: number): void {
 		const detail: FigureSourceDetail = { figure: props.figure, line: offsetToRowCol(follow.text, at).row + 1 };
 		window.dispatchEvent(new CustomEvent(SHOW_FIGURE_SOURCE, { detail }));
@@ -79,7 +86,7 @@
 		picture={index}
 		onready={(e) => (editor = e)}
 		history={writes.history}
-		onchange={writes.write}
+		onchange={write}
 		onshowcode={showCode}
 	>
 		<div class="flex min-h-0 min-w-0 flex-1 overflow-clip">
