@@ -26,15 +26,15 @@ function open(doc: PMNode, language: EditorLanguage, decorate?: () => Decoration
 	return { view, at: (pos: number) => view.nodeDOM(pos) as unknown as FaceElement };
 }
 
-it('holds a table to its column sizes and keeps it while a cell is typed in', () => {
+it('holds a table to its column sizes within the column and keeps it while a cell is typed in', () => {
 	const { view, at } = open(schema.nodes.doc.create(null, [grid([null, null, null])]), 'markdown');
 	const holder = at(0);
-	expect(holder.querySelector('table')?.style.cssText).toContain('min-width: 300px');
+	expect(holder.querySelector('table')?.style.cssText).not.toContain('min-width');
 	expect(holder.querySelectorAll('col').length).toBe(3);
 	view.dispatch(view.state.tr.insertText('x', 4));
 	expect(at(0)).toBe(holder);
 	const fixed = open(schema.nodes.doc.create(null, [grid([[120], [80]])]), 'typst').at(0);
-	expect(fixed.querySelector('table')?.style.cssText).toContain('width: 200px');
+	expect(fixed.querySelector('table')?.style.cssText).toContain('width: 200px; max-width: 100%');
 });
 
 it('draws the rules a cell is decorated with as solid sides and leaves the rest as a guide', () => {

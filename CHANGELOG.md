@@ -18,6 +18,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: Keyboard Shortcuts and Preferences not opening after changing a key such as Close Tab (by @louisqli)
 - fix: Typst preview not showing for guests who join in a browser (by @louisqli)
 - fix: table cell colors unreadable in the dark theme (by @louisqli)
+- fix: wide tables cut off behind a scrollbar in a narrow editor (by @louisqli)
 - fix: preview bar buttons cut off when the preview is narrow (by @louisqli)
 - fix: various visual editor and Suggesting bugfixes (by @louisqli)
 - fix: various smaller bugfixes (by @louisqli)

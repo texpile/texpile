@@ -28,7 +28,13 @@ function fixedStated(grid: TableGrid): (number | null)[] {
 
 function columnWidthsFor(draft: LayoutBoxBuilder, table: MeasuredTable, around: number): number[] {
 	const grid = Math.max(0, draft.width - around);
-	return table.fixed ? fixedColumnWidths(fixedStated(table.grid), grid) : autoColumnWidths(table.columns, grid);
+	if (!table.fixed) return autoColumnWidths(table.columns, grid);
+	const stated = fixedStated(table.grid);
+	const known = sum(stated.map((width) => width ?? 0));
+	// a table its max width holds narrower than it states keeps to it: its stated columns narrow in proportion
+	const held = (statedWidth(draft.style.layout, 0) ?? 0) > draft.width + 0.5;
+	if (held && stated.every((width) => width !== null) && known > grid) return shareOut(grid, stated as number[]);
+	return fixedColumnWidths(stated, grid);
 }
 
 /** the row heights the cells need, with rowspans spread over the rows they cover (17.5.3) */
