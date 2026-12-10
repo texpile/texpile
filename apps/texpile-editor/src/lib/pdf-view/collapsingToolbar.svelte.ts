@@ -25,6 +25,10 @@ export class CollapsingToolbar {
 		return this.collapsed > 0;
 	}
 
+	get allCollapsed(): boolean {
+		return this.collapsed >= this.order().length;
+	}
+
 	private schedule = () => {
 		if (this.frame) return;
 		this.frame = requestAnimationFrame(() => {

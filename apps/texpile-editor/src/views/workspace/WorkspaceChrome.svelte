@@ -108,9 +108,11 @@
 		{/if}
 	{/snippet}
 	{#snippet status()}
-		{#if documentControls.current && !documentControls.previewBars}
+		{#if documentControls.current && !documentControls.restBars}
 			<!-- no preview bar to carry them: one place for the project's controls, however the editors are split -->
-			<div class="app-no-drag mr-2 flex items-center self-center">{@render documentControls.current(true)}</div>
+			<div class="app-no-drag mr-2 flex items-center self-center">
+				{@render documentControls.current(true, documentControls.previewBars ? 'rest' : 'all')}
+			</div>
 		{/if}
 		<LayoutControls panes={layout} {termDock} project={!fileMode.current} splittable={previewSplittable} />
 	{/snippet}

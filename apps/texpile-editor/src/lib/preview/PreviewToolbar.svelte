@@ -68,6 +68,7 @@
 	class="preview-toolbar {inEditor ? floatingBarClass : ''}"
 	class:as-tab-strip={asTabStrip}
 	class:in-editor={inEditor}
+	data-folded-all={bar.allCollapsed}
 	bind:this={bar.row}
 	{@attach inEditor ? hangFindBelow : undefined}
 >

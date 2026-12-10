@@ -15,6 +15,7 @@
 	import EditModePicker from './EditModePicker.svelte';
 	import { titleBarLayout } from '$lib/chrome/titleBarLayout.svelte';
 	import OpenAgentButton from '$lib/ai/agentPanel/ui/OpenAgentButton.svelte';
+	import type { DocumentControlsPart } from '$lib/preview/documentControls.svelte';
 	import { ArrowRight, Square, Play, ChevronDown, ShieldQuestion, MessageSquare, FolderOpen, PanelRight } from '@lucide/svelte';
 
 	type Props = {
@@ -68,6 +69,7 @@
 		syncTargetsPreview?: boolean;
 		/** in the title bar: icons at the bar's height, no boxes round the counters */
 		compact?: boolean;
+		part?: DocumentControlsPart;
 	};
 	let {
 		loadedPath,
@@ -104,8 +106,11 @@
 		onTogglePdf,
 		onSyncToCursor = null,
 		syncTargetsPreview = false,
-		compact = false
+		compact = false,
+		part = 'all'
 	}: Props = $props();
+	const withCompile = $derived(part !== 'rest');
+	const withRest = $derived(part !== 'compile');
 	const quiet = $derived(
 		compact
 			? 'btn btn-xs h-[22px] px-1.5 hover:preset-tonal'
@@ -183,7 +188,9 @@
 <div class="flex items-center {compact ? 'gap-0.5' : 'gap-2 @max-[20rem]:gap-0.5'}">
 	<div class="flex items-center {compact ? 'gap-0.5' : 'gap-2 @max-[20rem]:gap-0.5'}">
 		<!-- Compile first: the end of the bar nearest the editor -->
-		{#if fileMode.current}
+		{#if !withCompile}
+			<!-- Compile stays on the preview's bar -->
+		{:else if fileMode.current}
 			<!-- spelled out, and unboxed like Show PDF -->
 			<button
 				class={compact ? 'title-bar-button gap-1' : `btn btn-xs ${COMPILE_TONE.primary}`}
@@ -219,7 +226,7 @@
 				/>
 			</div>
 		{/if}
-		{#if guest && !showPdf}
+		{#if withCompile && guest && !showPdf}
 			<!-- guest: ask the host to compile (its toolchain), in the same spot and style as the
 			     host's Compile so the bar reads the same on both sides. Hidden while the host
 			     streams a live Typst preview: the stream already follows every keystroke, so a
@@ -248,42 +255,44 @@
 				</button>
 			{/if}
 		{/if}
-		<ProblemsIndicator class={quiet} onclick={onShowProblems} />
-		{#if onSyncToCursor}
-			<!-- only while the preview is popped out: its window has no divider chip, and the jump reads the caret in this window -->
-			<button
-				class={quiet}
-				onmousedown={(e) => e.preventDefault()}
-				onclick={onSyncToCursor}
-				use:tip={syncTargetsPreview ? m.wsview_sync_to_preview_title() : m.wsview_sync_to_pdf_title()}
-				aria-label={syncTargetsPreview ? m.wsview_sync_to_preview_aria() : m.wsview_sync_to_pdf_aria()}
-			>
-				<!-- icon-only: the 1lh wrapper stands in for exactly one text-xs line box - the thing
+		{#if withRest}
+			<ProblemsIndicator class={quiet} onclick={onShowProblems} />
+			{#if onSyncToCursor}
+				<!-- only while the preview is popped out: its window has no divider chip, and the jump reads the caret in this window -->
+				<button
+					class={quiet}
+					onmousedown={(e) => e.preventDefault()}
+					onclick={onSyncToCursor}
+					use:tip={syncTargetsPreview ? m.wsview_sync_to_preview_title() : m.wsview_sync_to_pdf_title()}
+					aria-label={syncTargetsPreview ? m.wsview_sync_to_preview_aria() : m.wsview_sync_to_pdf_aria()}
+				>
+					<!-- icon-only: the 1lh wrapper stands in for exactly one text-xs line box - the thing
 				     that gives the neighboring chips their content height (18px in this theme, not
 				     the 16px the Tailwind default would suggest) - while the glyph stays at their 14px -->
-				<span class="flex h-[1lh] items-center"><ArrowRight class="size-3.5" /></span>
-			</button>
-		{/if}
-		{#if commentCount > 0}
-			<!-- unresolved review threads, project-wide; hidden at zero, like Problems after a clean compile -->
-			<button class="{quiet} gap-1" onclick={onShowComments} use:tip={m.wsview_show_comments_title()}>
-				<MessageSquare class="size-3.5" />
-				{commentCount}
-			</button>
-		{/if}
-		{#if onShowAgent}
-			<OpenAgentButton class={quiet} onOpen={onShowAgent} />
-		{/if}
-		{#if onPickMode}
-			<EditModePicker mode={editModeName} onChange={onPickMode} {compact} />
-		{/if}
-		{#if showPdf}
-			<!-- unboxed like Layout beside it: a border made it the heaviest thing in the title bar -->
-			<button class="title-bar-button gap-1" onclick={onTogglePdf} aria-label={m.wsview_show_pdf()} use:tip={m.wsview_show_pdf()}>
-				<PanelRight class="size-3.5" />
-				<!-- in the layout while hidden, so the title bar can measure what the label costs -->
-				<span class={titleBarLayout.pdfIconOnly ? 'invisible absolute' : 'cap-center'} data-title-bar-label>{m.wsview_pdf_label()}</span>
-			</button>
+					<span class="flex h-[1lh] items-center"><ArrowRight class="size-3.5" /></span>
+				</button>
+			{/if}
+			{#if commentCount > 0}
+				<!-- unresolved review threads, project-wide; hidden at zero, like Problems after a clean compile -->
+				<button class="{quiet} gap-1" onclick={onShowComments} use:tip={m.wsview_show_comments_title()}>
+					<MessageSquare class="size-3.5" />
+					{commentCount}
+				</button>
+			{/if}
+			{#if onShowAgent}
+				<OpenAgentButton class={quiet} onOpen={onShowAgent} />
+			{/if}
+			{#if onPickMode}
+				<EditModePicker mode={editModeName} onChange={onPickMode} {compact} />
+			{/if}
+			{#if showPdf}
+				<!-- unboxed like Layout beside it: a border made it the heaviest thing in the title bar -->
+				<button class="title-bar-button gap-1" onclick={onTogglePdf} aria-label={m.wsview_show_pdf()} use:tip={m.wsview_show_pdf()}>
+					<PanelRight class="size-3.5" />
+					<!-- in the layout while hidden, so the title bar can measure what the label costs -->
+					<span class={titleBarLayout.pdfIconOnly ? 'invisible absolute' : 'cap-center'} data-title-bar-label>{m.wsview_pdf_label()}</span>
+				</button>
+			{/if}
 		{/if}
 	</div>
 </div>
