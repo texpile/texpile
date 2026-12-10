@@ -21,7 +21,9 @@ export function changeOwner(spans: readonly OwnedSpan[], newMap: SourceMap, oldM
 		let best = spans[0];
 		let near = Infinity;
 		for (const s of spans) {
-			const d = Math.min(apart(b0, b1, s.from, s.to), apart(a0, a1, s.oldFrom, s.oldTo));
+			// as near, one that also adds or removes as the change does
+			const unlike = +(c.toA > c.fromA && s.oldTo === s.oldFrom) + +(c.toB > c.fromB && s.to === s.from);
+			const d = Math.min(apart(b0, b1, s.from, s.to), apart(a0, a1, s.oldFrom, s.oldTo)) * 4 + unlike;
 			if (d < near) [best, near] = [s, d];
 		}
 		return best.id;

@@ -6,7 +6,8 @@ import { parseLatexFile, serializeLatexFileDetailed } from '$lib/workspace/latex
 import { parseMarkdownFile, serializeMarkdownFileDetailed } from '$lib/languages/markdown/visual/roundtrip';
 import { parseTypstFile, serializeTypstFileDetailed } from '$lib/languages/typst/visual/roundtrip';
 import { pmToSource, type SourceMap } from '$lib/editor/visual/sourceSpans';
-import { forgetBlock } from '$lib/editor/visual/parseOrigins';
+import { adoptParse, forgetBlock } from '$lib/editor/visual/parseOrigins';
+import { EditorState } from 'prosemirror-state';
 
 function retype(doc: Node, path: number[], fn: (t: string) => string): Node {
 	function go(node: Node, depth: number): Node {
@@ -61,6 +62,16 @@ describe('a paragraph written afresh keeps the line breaks of the one it replace
 		const body = text.slice(text.indexOf('The'), text.indexOf('\n\nNext'));
 		expect(body).toBe('The QUICK and nimble brown fox jumps over\nthe lazy dog and keeps on\nrunning through the field.');
 		wordsMap(doc, text, map, ['QUICK', 'lazy', 'field', 'Next']);
+	});
+
+	it('latex: the half split off a paragraph keeps its lines', () => {
+		const src = `\\documentclass{article}\n\\begin{document}\n${WRAPPED}\n\nNext one.\n\\end{document}\n`;
+		const parsed = parseLatexFile(src);
+		adoptParse(parsed.doc, parsed.origins);
+		const state = EditorState.create({ doc: parsed.doc });
+		const doc = state.apply(state.tr.split(posOf(parsed.doc, 'brown'))).doc;
+		const { text } = serializeLatexFileDetailed(parsed, doc);
+		expect(text).toContain('\n\nbrown fox jumps over\nthe lazy dog and keeps on\nrunning through the field.\n\nNext');
 	});
 
 	it('markdown: inside a list item, under the marker', () => {

@@ -109,7 +109,7 @@ export function createDocAssembly(serializeNode: (node: Node, ctx: Ctx) => strin
 		const n = doc.childCount;
 		// the parse the document answers to; one handed in by the caller only stands in for a
 		// document that remembers none
-		const { parse: known, origins, was } = originsOf(doc, parseOf(doc) ?? parse ?? null);
+		const { parse: known, origins, was, splitFrom } = originsOf(doc, parseOf(doc) ?? parse ?? null);
 		if (afresh) {
 			for (let i = 0; i < n; i++) {
 				if (!afresh.has(doc.child(i))) continue;
@@ -312,8 +312,8 @@ export function createDocAssembly(serializeNode: (node: Node, ctx: Ctx) => strin
 				let partLeaves: Segment[] | null = null;
 				let lead = '';
 				if (!construct) {
-					// a paragraph written afresh keeps the wrap the file gave the one it replaces
-					const wrapWas = wrapsAsFile(doc.child(i), neighbours[i].was, joinedAfter(neighbours, i, known));
+					// a paragraph written afresh keeps the wrap the file gave the one it replaces, or was split off
+					const wrapWas = wrapsAsFile(doc.child(i), neighbours[i].was ?? splitFrom[i], joinedAfter(neighbours, i, known));
 					const from = WS.exec(part)![0].length;
 					const to = part.length - WS_END.exec(part)![0].length;
 					const rewrapped = wrapWas && to > from ? rewrapLike(wrapWas, part.slice(from, to), options.endsLine) : null;

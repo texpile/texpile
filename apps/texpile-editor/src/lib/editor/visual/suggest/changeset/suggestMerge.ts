@@ -8,6 +8,7 @@ import { sharedWordsGivenBack, type DiffRange } from '../../diff/sharedWords';
 import { selfRenderedAround, isSelfRendered } from '../../diff/selfRendered';
 import { ADDED, REMOVED } from '../suggestSchema';
 import type { SourceMap } from '../../sourceSpans';
+import { breakDepth, breakOf, writeBreak, type BreakRun } from './suggestBreaks';
 
 /** a run of children of one container, in both versions: old `a0..a1`, new `b0..b1` (end exclusive) */
 type BlockRun = {
@@ -110,7 +111,9 @@ function blockSteps(oldDoc: PMNode, newDoc: PMNode, stamps: Stamp[], texts?: Blo
 			for (; a0 < a1 && b0 < b1 && sameShown(a0, b0); a0++, b0++);
 			for (; a1 > a0 && b1 > b0 && sameShown(a1 - 1, b1 - 1); a1--, b1--);
 			if (a0 === a1 && b0 === b1) continue;
-			pairContainers(a0, a1, b0, b1);
+			// an item split in two is diffed as words across the break, never as an item changed and one added
+			if (depth === 0 && breakDepth(a, a0, a1, b, b0, b1) > 1) asRange(a0, a1, b0, b1);
+			else pairContainers(a0, a1, b0, b1);
 		}
 		sameUpTo(a.childCount);
 	}
@@ -219,7 +222,7 @@ function descends(a: PMNode, b: PMNode): boolean {
 }
 
 /** the level a change sits at: words in one textblock, or a run of blocks of one container */
-function placeChange(c: DiffRange, oldDoc: PMNode, newDoc: PMNode, stamps: Stamp[]): WordRun | BlockRun {
+function placeChange(c: DiffRange, oldDoc: PMNode, newDoc: PMNode, stamps: Stamp[]): WordRun | BlockRun | BreakRun {
 	let a = oldDoc;
 	let b = newDoc;
 	let aStart = 0;
@@ -239,14 +242,20 @@ function placeChange(c: DiffRange, oldDoc: PMNode, newDoc: PMNode, stamps: Stamp
 			b = b.child(b0);
 			continue;
 		}
+		const broken = depth === 0 ? breakOf(c, a, b, { a0, a1, b0, b1, aStart, bStart }) : null;
+		if (broken) return broken;
 		const aFrom = childStart(a, aStart, a0);
 		const bFrom = childStart(b, bStart, b0);
 		return { depth, at: bStart, a0, a1, b0, b1, aFrom, aTo: childStart(a, aStart, a1), bFrom, bTo: childStart(b, bStart, b1) };
 	}
 }
 
-function isBlockRun(r: WordRun | BlockRun): r is BlockRun {
+function isBlockRun(r: WordRun | BlockRun | BreakRun): r is BlockRun {
 	return 'a0' in r;
+}
+
+function isBreakRun(r: WordRun | BlockRun | BreakRun): r is BreakRun {
+	return 'breaks' in r;
 }
 
 /** runs of one container that touch or overlap are one */
@@ -297,9 +306,11 @@ export function mergeVersions(
 	const changes = joinOverlaps(found.changes.map((c) => widenToSelfRendered(clip(c), oldDoc, newDoc)));
 	const placed = changes.map((c) => placeChange(c, oldDoc, newDoc, stamps));
 	const blocks = joinRuns([...placed.filter(isBlockRun), ...found.whole]);
-	const words = placed
-		.filter((p): p is WordRun => !isBlockRun(p))
-		.filter((w) => !blocks.some((r) => w.fromB >= r.bFrom && w.toB <= r.bTo && r.bTo > r.bFrom));
+	function outside(w: WordRun): boolean {
+		return !blocks.some((r) => w.fromB >= r.bFrom && w.toB <= r.bTo && r.bTo > r.bFrom);
+	}
+	const words = placed.filter((p): p is WordRun => !isBlockRun(p) && !isBreakRun(p)).filter(outside);
+	const breaks = placed.filter(isBreakRun).filter(outside);
 	const schema = newDoc.type.schema;
 	type Edit = { at: number; run: () => void };
 	const edits: Edit[] = [];
@@ -340,6 +351,10 @@ export function mergeVersions(
 			}
 		});
 	}
+	function markAdded(from: number, to: number, id: string): void {
+		addMarkDeep(tr, from, to, schema.marks[ADDED].create({ id }));
+	}
+	for (const r of breaks) edits.push({ at: r.fromB, run: () => writeBreak(tr, oldDoc, r, ownerOf, markAdded) });
 	for (const e of edits.sort((x, y) => y.at - x.at)) e.run();
 	return tr.doc;
 }
