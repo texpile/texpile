@@ -2,7 +2,15 @@ import { expect, it } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { tableEditing } from 'prosemirror-tables';
 import { schema } from '$lib/languages/latex/schema/latexPMSchema';
-import { beforeCellStart, dragHead } from '$lib/editor/canvas/interaction/pointer/dragHeads';
+import {
+	beforeCellStart,
+	cellsBetween,
+	dragHead,
+	headPastTable,
+	tableLeftBy,
+	tableReentered
+} from '$lib/editor/canvas/interaction/pointer/dragHeads';
+import { parseLatexFile } from '$lib/workspace/latexRoundtrip';
 import type { CanvasHit } from '$lib/editor/canvas';
 
 const N = schema.nodes;
@@ -33,4 +41,37 @@ it('puts the head on the edge of a block drawn whole, and on the caret over text
 		affinity: 1
 	});
 	expect(dragHead({ pos: 9, inside: 1, caret, target: { kind: 'text', textblock: 0 } } as unknown as CanvasHit)).toBe(caret);
+});
+
+const EMPTY_TABLE =
+	'\\documentclass{article}\n\\begin{document}\n\\begin{table}\n\\caption{Table caption}\n\\begin{tabular}{cc}\n & \\\\\n & \n\\end{tabular}\n\\end{table}\n\n\\input{sections/elsewhere}\n\\end{document}\n';
+
+function emptyCells(doc: ReturnType<typeof parseLatexFile>['doc']): number[] {
+	const cells: number[] = [];
+	doc.descendants((node, pos) => {
+		if (node.type.spec.tableRole === 'cell') cells.push(pos + 2);
+	});
+	return cells;
+}
+
+// an empty table with only an \input after it: a drag from a cell onto the chip showed no selection, then the caption alone
+it('keeps a drag past an empty table on the table, with nothing but a chip after it', () => {
+	const { doc } = parseLatexFile(EMPTY_TABLE);
+	const state = EditorState.create({ doc, plugins: [tableEditing()] });
+	const cells = emptyCells(doc);
+	const chip = doc.content.size - doc.lastChild!.nodeSize;
+	const range = tableLeftBy(doc, cells[2], chip)!;
+	expect(range).toEqual({ from: 2, to: chip });
+	const $head = headPastTable(range.from, doc.content.size, doc.resolve(cells[3]));
+	const next = state.apply(state.tr.setSelection(TextSelection.create(doc, range.from, $head.pos)));
+	expect([next.selection.from, next.selection.to]).toEqual([2, doc.content.size]);
+});
+
+it('takes the cells again when a drag that left the table comes back into it', () => {
+	const { doc } = parseLatexFile(EMPTY_TABLE);
+	const cells = emptyCells(doc);
+	expect(tableReentered(doc, cells[0], cells[3])).toBe(true);
+	expect(tableReentered(doc, cells[0], doc.content.size)).toBe(false);
+	expect(cellsBetween(doc, cells[0], cells[3])?.ranges).toHaveLength(4);
+	expect(cellsBetween(doc, cells[0], cells[0])).toBeNull();
 });

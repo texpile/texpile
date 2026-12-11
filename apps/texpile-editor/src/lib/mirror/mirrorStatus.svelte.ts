@@ -17,6 +17,8 @@ class MirrorStatus {
 	/** the remote's own page for what the folder follows, '' when it has none */
 	projectUrl = $state('');
 	peers = $state<MirrorPeer[]>([]);
+	/** the reader's name on the remote, which its suggestions and comments carry there */
+	selfName = $state('');
 	/** signs in to the remote again, when it asks for that */
 	signIn: (() => Promise<unknown>) | null = null;
 
@@ -28,6 +30,7 @@ class MirrorStatus {
 		this.noReview = false;
 		this.peers = [];
 		this.projectUrl = '';
+		this.selfName = '';
 	}
 
 	end(): void {
@@ -36,6 +39,7 @@ class MirrorStatus {
 		this.readOnly = false;
 		this.noReview = false;
 		this.peers = [];
+		this.selfName = '';
 	}
 }
 

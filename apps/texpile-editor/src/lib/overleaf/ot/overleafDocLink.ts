@@ -4,7 +4,7 @@ import { changesSpan, insideSpan, type TextSpan } from './changeSpan';
 import { OtDocState, type OtTracking, type ReceivedUpdate } from './otDocState';
 import { decodeOverleafRanges, shiftRanges, type OverleafRanges } from './overleafRanges';
 import { readJoinDocReply, type JoinDocReply, type OverleafSocket, type OverleafUpdate, type OverleafUpdateMeta } from './overleafSocket';
-import { trackRanges, TrackSeed } from './trackedRanges';
+import { besideOwnChange, trackRanges, TrackSeed } from './trackedRanges';
 import { decodeOverleafLines, OVERLEAF_MAX_DOC_LENGTH, storableText, type OverleafRewriteKind } from './overleafText';
 import { reconcileTexts } from './reconcileTexts';
 import { applyEdits, applyEditsToText, editsBetween, type MergeEdit } from '$lib/mirror/textEdits';
@@ -349,9 +349,12 @@ export class OverleafDocLink {
 			return;
 		}
 		const rewrite = rewriteUnstorable(this.options.ytext, op, origin);
-		this.localText = applyOtOp(this.localText, rewrite.op);
 		const tracking = transaction.origin === SUGGEST_ORIGIN ? 'tracked' : this.takesUntracked(rewrite.op) ? 'untracked' : 'auto';
-		this.ranges = this.rangesAfter(this.ranges, rewrite.op, tracking, ot.submit(rewrite.op, tracking));
+		const sent = this.tracks(rewrite.op, tracking)
+			? besideOwnChange(rewrite.op, this.localText, this.ranges, this.options.userId ?? '')
+			: rewrite.op;
+		this.localText = applyOtOp(this.localText, sent);
+		this.ranges = this.rangesAfter(this.ranges, sent, tracking, ot.submit(sent, tracking));
 		this.options.onRanges?.();
 		if (rewrite.kinds.length) this.options.onRewrite?.(rewrite.kinds);
 		this.scheduleFlush();

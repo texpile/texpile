@@ -20,8 +20,11 @@ export type FaceDrag = {
 	release(event: MouseEvent, hit: CanvasHit | null): void;
 	readonly cursor?: CursorKind;
 	/** a move that leaves the face for the text: the node it selects whole, from which the drag goes on as the text's */
-	handOff?(event: MouseEvent): { from: number; to: number } | null;
+	handOff?(event: MouseEvent): FaceHandOff | null;
 };
+
+/** `back` is the capture a move into the face again goes on with, null while the pointer is still outside it */
+export type FaceHandOff = { from: number; to: number; back?(event: MouseEvent): FaceDrag | null };
 
 export type FaceEventContext = {
 	readonly view: VisualView;

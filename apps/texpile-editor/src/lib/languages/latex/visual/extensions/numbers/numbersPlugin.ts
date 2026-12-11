@@ -4,7 +4,7 @@ import { Plugin, PluginKey, type Transaction } from 'prosemirror-state';
 import { ReplaceStep } from 'prosemirror-transform';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import type { ChipCountsOf } from '$lib/editor/visual/extensions/drawnChips/footnote/footnoteNumbers';
-import { COUNT_LATER, typedInParagraph } from '$lib/editor/visual/extensions/nodeNumbers';
+import { COUNT_LATER, numbersKeptOnRebuilt, typedInParagraph } from '$lib/editor/visual/extensions/nodeNumbers';
 import { decorateVersions } from '$lib/editor/visual/suggest/suggestView';
 import { nodesAt } from '$lib/editor/visual/extensions/nodesAt';
 
@@ -108,7 +108,7 @@ export function numbersPlugin(setup: NumbersSetup): Plugin<Numbers> {
 				if (!numbers.counted && !asked) return numbers;
 				if (!asked && typedInParagraph(tr)) return { ...numbers, set: numbers.set.map(tr.mapping, tr.doc) };
 				if (!asked && (tr.getMeta(COUNT_LATER) || (performance.now() - countedAt < RECOUNT_MS && editsInsideParents(tr))))
-					return { set: numbers.set.map(tr.mapping, tr.doc), counted: true, stale: true };
+					return { set: numbersKeptOnRebuilt(numbers.set, tr), counted: true, stale: true };
 				countedAt = performance.now();
 				return { set: decorateVersions(tr.doc, (doc) => decorate(doc, setup)), counted: true };
 			}

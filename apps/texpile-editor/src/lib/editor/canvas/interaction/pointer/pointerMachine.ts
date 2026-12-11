@@ -3,7 +3,7 @@ import { NodeSelection, TextSelection, type Selection } from 'prosemirror-state'
 import type { Node as PMNode } from 'prosemirror-model';
 import { isMac } from '$lib/platform';
 import { PLATFORM_RULES, currentPlatform } from '$lib/editor/keys/platformKeys';
-import type { CanvasPointerEvent, FaceDrag } from '../../contracts/faceTypes';
+import type { CanvasPointerEvent, FaceDrag, FaceHandOff } from '../../contracts/faceTypes';
 import { CARET_AFFINITY_META, type CanvasHit, type CaretPlace } from '../../contracts/geometryTypes';
 import type { ViewInputFacts, VisualView } from '../../contracts/viewTypes';
 import type { FaceElement } from '../../tree/faceElement';
@@ -22,7 +22,17 @@ import {
 import { contextClickPlan } from './contextClick';
 import { markPickedSelection } from './pickedSelection';
 import { runFaceHandlers, viewsStopEvent } from './faceHandlers';
-import { beforeCellStart, pastReachedTable, tableLeftBy, dragHead, textHeadToward, wholeNodeEnds } from './dragHeads';
+import {
+	beforeCellStart,
+	cellsBetween,
+	headPastTable,
+	pastReachedTable,
+	tableLeftBy,
+	tableReentered,
+	dragHead,
+	textHeadToward,
+	wholeNodeEnds
+} from './dragHeads';
 
 export type { ClickKind } from './clickCounter';
 export { ClickCounter } from './clickCounter';
@@ -95,6 +105,8 @@ export class PointerMachine {
 	state: PressState = { kind: 'idle' };
 	private readonly clicks = new ClickCounter();
 	private faceDrag: FaceDrag | null = null;
+	/** the face a drag left for the text, which takes the drag back when the pointer returns */
+	private leftFace: { owner: FaceElement; back: NonNullable<FaceHandOff['back']> } | null = null;
 	/** the single press placed no caret yet (a leaf, a range it may drag): the release places it */
 	private caretOwed = false;
 	/** the right press kept the selection or selected an atom: the release runs no click handler on it */
@@ -250,6 +262,7 @@ export class PointerMachine {
 			}
 			this.faceDrag?.release(event, this.hitAt(event));
 			this.faceDrag = null;
+			this.leftFace = whole.back ? { owner: state.owner, back: whole.back } : null;
 			const anchorRange = wholeNodeEnds(this.view.state.doc, whole.from, whole.to);
 			this.state = { kind: 'selecting', by: 'character', anchor: { pos: anchorRange.from, affinity: 1 }, anchorRange };
 		}
@@ -263,6 +276,14 @@ export class PointerMachine {
 			const anchor = this.caretOwed ? state.hit.caret.pos : selection.anchor;
 			this.state = { kind: 'selecting', by: 'character', anchor: { pos: anchor, affinity: 1 }, anchorRange: { from: anchor, to: anchor } };
 			this.caretOwed = false;
+		}
+		const back = this.state.kind === 'selecting' ? this.leftFace?.back(event) : null;
+		if (back && this.leftFace) {
+			this.state = { kind: 'face', owner: this.leftFace.owner };
+			this.faceDrag = back;
+			this.leftFace = null;
+			this.autoscroll.update({ x: event.clientX, y: event.clientY });
+			return;
 		}
 		if (this.state.kind === 'selecting') {
 			this.selectTo(event);
@@ -317,6 +338,7 @@ export class PointerMachine {
 	done(): void {
 		this.state = { kind: 'idle' };
 		this.faceDrag = null;
+		this.leftFace = null;
 		this.caretOwed = false;
 		this.contextHandled = false;
 		this.autoscroll.stop();
@@ -334,9 +356,13 @@ export class PointerMachine {
 		const { doc } = view.state;
 		const $anchor = doc.resolve(anchor);
 		let $head = doc.resolve(head.pos);
-		if (drag) $head = textHeadToward(view, $anchor, $head);
+		if (drag) $head = headPastTable(anchor, head.pos, textHeadToward(view, $anchor, $head));
 		if (drag && head.pos > anchor) $head = beforeCellStart($anchor, $head);
-		const selection = view.someProp('createSelectionBetween', (f) => f(view, $anchor, $head)) ?? TextSelection.between($anchor, $head);
+		// an end past a table stays between blocks: between() would pull it into an empty cell, whose start collapses it
+		const selection =
+			drag && !($anchor.parent.inlineContent && $head.parent.inlineContent)
+				? TextSelection.create(doc, anchor, $head.pos)
+				: (view.someProp('createSelectionBetween', (f) => f(view, $anchor, $head)) ?? TextSelection.between($anchor, $head));
 		if (view.state.selection.eq(selection)) return;
 		const tr = caretTr(view, selection, head);
 		view.dispatch(drag ? tr.setMeta(POINTER_DRAG_META, true) : tr);
@@ -350,16 +376,27 @@ export class PointerMachine {
 		if (!hit) return;
 		const { view } = this;
 		if (state.by === 'character') {
-			const head = dragHead(hit);
-			// out of its table a drag from a cell takes the whole table along, as Google Docs does
-			const table = state.anchorRange.from === state.anchorRange.to && tableLeftBy(view.state.doc, state.anchor.pos, head.pos);
+			const { doc } = view.state;
+			const head = dragHead(hit, doc);
+			const whole = state.anchorRange.from !== state.anchorRange.to;
+			// out of its table a drag from a cell takes the whole table along, as Google Docs does, and back in it is the
+			// cells' drag again
+			const table = !whole && tableLeftBy(doc, state.anchor.pos, head.pos);
 			if (table) {
 				this.hooks.endCellDrag?.();
 				state.anchorRange = table;
+			} else if (whole && tableReentered(doc, state.anchor.pos, head.pos))
+				state.anchorRange = { from: state.anchor.pos, to: state.anchor.pos };
+			const cells = state.anchorRange.from === state.anchorRange.to && cellsBetween(doc, state.anchor.pos, head.pos);
+			if (cells) {
+				if (!view.state.selection.eq(cells))
+					view.dispatch(view.state.tr.setSelection(cells).setMeta('pointer', true).setMeta(POINTER_DRAG_META, true));
+				return;
 			}
 			// a drag out of a formula or a table keeps it whole on whichever side the pointer went
 			const { from, to } = state.anchorRange;
-			const anchor = head.pos < from ? to : from;
+			// back over the range, which side of the press it is on: a caption above a table lies inside its range
+			const anchor = head.pos < from || (head.pos <= to && head.pos < state.anchor.pos) ? to : from;
 			this.extendTo(anchor, pastReachedTable(view.state.doc, anchor, head), true);
 			return;
 		}

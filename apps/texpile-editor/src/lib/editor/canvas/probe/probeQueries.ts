@@ -238,6 +238,10 @@ export function createProbeView(host: ProbeHost): ProbeView {
 			const layer = view.dom.parentElement?.querySelectorAll<HTMLElement>('.canvas-overlay-layer [data-overlay-key]') ?? [];
 			return [...layer].map((el) => ({ key: el.dataset.overlayKey ?? '', rect: el.getBoundingClientRect() }));
 		},
+		selection() {
+			const { selection } = view.state;
+			return { kind: selection.constructor.name, anchor: selection.anchor, head: selection.head };
+		},
 		select(anchor, head = anchor) {
 			view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, anchor, head)));
 		},

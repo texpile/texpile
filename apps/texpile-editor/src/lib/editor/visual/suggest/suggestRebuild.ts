@@ -89,7 +89,7 @@ function adoptLogIds(view: EditorView, marks: SuggestionMark[], source: Suggesti
 		hidden.add(m.id);
 		return false;
 	});
-	const ids = idsToAdopt(held.entries, live);
+	const ids = idsToAdopt(held.entries, live, source.text);
 	if (!ids) return false;
 	lastHidden = hidden;
 	if (!ids.size) {

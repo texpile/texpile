@@ -81,6 +81,7 @@ export function attachWorkspaceMirror(d: WorkspaceMirrorDeps): void {
 				mirrorStatus.signIn = async () => {
 					const account = await window.texpileOverleaf?.signIn(config.server).catch(() => null);
 					if (closed || !account) return;
+					mirrorStatus.selfName = account.name || account.email;
 					if (mirror) active?.retryNow();
 					else if (sameServer(account.server, config.server)) await run(config, root, buffers);
 				};
@@ -92,6 +93,7 @@ export function attachWorkspaceMirror(d: WorkspaceMirrorDeps): void {
 					toaster.error({ title: m.overleaf_error_wrong_server({ server: config.server }) });
 					return;
 				}
+				mirrorStatus.selfName = account ? account.name || account.email : '';
 				await run(config, root, buffers);
 			})();
 		});

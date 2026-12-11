@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { trackRanges, TrackSeed } from '$lib/overleaf/ot/trackedRanges';
+import { besideOwnChange, trackRanges, TrackSeed } from '$lib/overleaf/ot/trackedRanges';
 import type { OverleafRanges } from '$lib/overleaf/ot/overleafRanges';
 
 const me = 'u1';
@@ -35,4 +35,24 @@ describe('trackRanges', () => {
 		r = trackRanges(r, [{ d: 'l', p: 8 }], me, new TrackSeed('e'.repeat(18)));
 		expect(ops(r)).toEqual([{ id: `${'d'.repeat(18)}000001`, op: { p: 8, d: 'ld' } }]);
 	});
+});
+
+it('a space typed after own words goes beside them, where the editor wrote it after the next space', () => {
+	// "past activations" typed over as "prior", then a space: the editor's text diff puts it after the space before "recover"
+	const text = 'We observe that prior recover.';
+	const r = trackRanges(
+		empty,
+		[
+			{ d: 'ast activations', p: 17 },
+			{ i: 'rior', p: 17 }
+		],
+		me,
+		new TrackSeed('a'.repeat(18))
+	);
+	const op = besideOwnChange([{ p: 22, i: ' ' }], text, r, me);
+	expect(op).toEqual([{ p: 21, i: ' ' }]);
+	expect(ops(trackRanges(r, op, me, new TrackSeed('b'.repeat(18)))).map((c) => c.op)).toEqual([
+		{ p: 22, d: 'ast activations' },
+		{ p: 17, i: 'rior ' }
+	]);
 });

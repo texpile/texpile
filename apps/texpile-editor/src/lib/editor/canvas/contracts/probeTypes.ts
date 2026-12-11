@@ -68,6 +68,7 @@ export type ProbeView = {
 	hitAt(x: number, y: number): CanvasHit | null;
 	hoverAt(x: number, y: number): { cursor: CursorKind; hint: string | null; chain: string[] };
 	overlays(): { key: string; rect: DOMRect }[];
+	selection(): { kind: string; anchor: number; head: number };
 	select(anchor: number, head?: number): void;
 	/** puts top-level block `index` (clamped) `offset` px under the pane's top edge, for the drive kits' anchored shots */
 	scrollToBlock(index: number, offset: number): { index: number; count: number };

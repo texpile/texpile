@@ -1,5 +1,6 @@
 // where a drag's head goes for what the pointer is over
 import { Selection } from 'prosemirror-state';
+import { CellSelection } from 'prosemirror-tables';
 import type { Node as PMNode, ResolvedPos } from 'prosemirror-model';
 import type { CanvasHit, CaretPlace } from '../../contracts/geometryTypes';
 import type { VisualView } from '../../contracts/viewTypes';
@@ -7,11 +8,14 @@ import { takesCaret } from '../../geometry/caretPolicy';
 
 /** a drag's head: over a block drawn whole or past the text, that block's edge under the pointer. The nearest text caret
  *  there can lie lines above it, and the range jumped back and forth across what came between */
-export function dragHead(hit: CanvasHit): CaretPlace {
+export function dragHead(hit: CanvasHit, doc?: PMNode): CaretPlace {
 	const { target } = hit;
+	// beside a chip line its nearest caret is in the block above it
+	const besideLeaf = target.kind === 'margin' && !!doc?.nodeAt(hit.pos)?.isBlock && !!doc.nodeAt(hit.pos)?.isAtom;
 	const edge =
 		target.kind === 'leaf' ||
 		target.kind === 'between' ||
+		besideLeaf ||
 		(target.kind === 'formula' && target.display) ||
 		(target.kind === 'margin' && (target.side === 'above' || target.side === 'below'));
 	return edge ? { pos: hit.pos, affinity: 1 } : hit.caret;
@@ -105,15 +109,51 @@ function tableAround(doc: PMNode, pos: number): { start: number; end: number; fr
 	const start = $pos.before(depth);
 	const end = $pos.after(depth);
 	const from = textBeside(doc, start, -1) ?? textAt(doc, start, 1) ?? pos;
-	const to = textBeside(doc, end, 1) ?? textAt(doc, end, -1) ?? pos;
-	return { start, end, from, to };
+	// with no text after it, the table's own end: a range ending at the start of an empty cell collapses
+	return { start, end, from, to: textBeside(doc, end, 1) ?? end };
 }
 
 /** a drag from a cell to past its table: the table whole, which the drag goes on from */
 export function tableLeftBy(doc: PMNode, anchor: number, head: number): { from: number; to: number } | null {
 	const table = tableAround(doc, anchor);
-	if (!table || (head >= table.start && head <= table.end)) return null;
+	if (!table || (head > table.start && head < table.end)) return null;
 	return { from: table.from, to: table.to };
+}
+
+function cellAt(doc: PMNode, pos: number): number | null {
+	const $pos = doc.resolve(pos);
+	for (let depth = $pos.depth; depth > 0; depth--) if (/cell/.test($pos.node(depth).type.spec.tableRole ?? '')) return $pos.before(depth);
+	return null;
+}
+
+/** a drag from a cell that left its table and came back into it: the drag in the table again */
+export function tableReentered(doc: PMNode, anchor: number, head: number): boolean {
+	const table = tableAround(doc, anchor);
+	return !!table && head > table.start && head < table.end && cellAt(doc, head) !== null;
+}
+
+/** a drag between two cells of one table: the cells, as prosemirror-tables' own cell drag selects them */
+export function cellsBetween(doc: PMNode, anchor: number, head: number): CellSelection | null {
+	const from = cellAt(doc, anchor);
+	const to = cellAt(doc, head);
+	if (from === null || to === null || from === to) return null;
+	const table = tableAround(doc, anchor);
+	if (!table || to < table.start || to > table.end) return null;
+	return CellSelection.create(doc, from, to);
+}
+
+function gridDepth($pos: ResolvedPos): number | null {
+	for (let depth = $pos.depth; depth > 0; depth--) if ($pos.node(depth).type.spec.tableRole === 'table') return depth;
+	return null;
+}
+
+/** a drag's text head that went back into a table from beyond it stays past the table, the end the range had */
+export function headPastTable(anchor: number, head: number, $found: ResolvedPos): ResolvedPos {
+	const grid = gridDepth($found);
+	if (grid === null || (anchor > $found.before(grid) && anchor < $found.after(grid))) return $found;
+	const depth = tableDepth($found)!;
+	const pos = head > anchor ? Math.max($found.after(depth), head) : Math.min($found.before(depth), head);
+	return $found.doc.resolve(pos);
 }
 
 /** a drag from outside a table that reaches into it takes the whole table, so a delete never leaves part of one */

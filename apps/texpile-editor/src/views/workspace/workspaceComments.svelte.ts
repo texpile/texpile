@@ -67,6 +67,8 @@ export class WorkspaceComments {
 		// a guest has no git repo to fall back to (its root is the 'session' sentinel), but it DOES
 		// have the name it joined with - that is what every peer already sees on its cursor
 		function preferredAuthor(): string {
+			// Overleaf names the reader's suggestions by the account, so they read as the reader's own
+			if (mirrorStatus.kind === 'overleaf' && mirrorStatus.selfName) return mirrorStatus.selfName;
 			return userData.current.commentAuthor || userData.current.collabName || (d.guest() ? collabGuest.selfName : '');
 		}
 		this.ctl = new CommentsController({
@@ -74,7 +76,10 @@ export class WorkspaceComments {
 			preferredAuthor,
 			// a guest has the name it joined with
 			newId: () => (mirrorStatus.kind ? newHexCommentId() : crypto.randomUUID()),
-			ensureName: () => (d.guest() ? Promise.resolve(true) : ensureName(workspaceRoot.current)),
+			ensureName: () =>
+				d.guest() || (mirrorStatus.kind === 'overleaf' && !!mirrorStatus.selfName)
+					? Promise.resolve(true)
+					: ensureName(workspaceRoot.current),
 			// new anchors and event resolution read the LIVE buffer; the reanchor snapshot goes stale
 			// under remote edits in a shared session (see the controller's activeText comment)
 			activeText: () => this.activeText(),
@@ -103,6 +108,10 @@ export class WorkspaceComments {
 		});
 
 		$effect(() => onDecisionStep((s) => void this.ctl.suggestions.revisitAccept(s.seq, s.undone)));
+		$effect(() => {
+			void mirrorStatus.selfName;
+			untrack(() => void this.ctl.suggestions.learnAuthor());
+		});
 
 		let lastMode = mode();
 		$effect(() => {

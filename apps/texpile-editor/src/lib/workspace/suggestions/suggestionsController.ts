@@ -465,7 +465,8 @@ export class SuggestionsController {
 		if (file === this.deps.activeFile()) this.show(state.text, placed);
 	}
 
-	private async learnAuthor(): Promise<void> {
+	/** reads the reader's name again, which may now be another one */
+	async learnAuthor(): Promise<void> {
 		const me = await this.deps.author();
 		if (me === this.me) return;
 		this.me = me;

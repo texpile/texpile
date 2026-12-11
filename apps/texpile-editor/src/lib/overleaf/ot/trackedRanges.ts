@@ -1,4 +1,4 @@
-import { isDelete, isInsert, type OtComponent, type OtDelete, type OtInsert } from './otOp';
+import { isDelete, isInsert, type OtComponent, type OtDelete, type OtInsert, type OtOp } from './otOp';
 import { shiftRanges, type OverleafRanges, type OverleafTrackedChange } from './overleafRanges';
 
 /** one tracked update's `tc`; the server names the changes it makes the seed, then a count from 1 */
@@ -70,4 +70,29 @@ export function trackRanges(ranges: OverleafRanges, op: readonly OtComponent[], 
 		if (isDelete(component)) return trackDelete(all, component, t);
 		return shiftRanges(all, [component]);
 	}, ranges);
+}
+
+function touchesOwn(ranges: OverleafRanges, p: number, userId: string): boolean {
+	return ranges.changes.some(
+		(c) => (c.metadata?.user_id ?? '') === userId && (c.op.p === p || ('i' in c.op && c.op.p + c.op.i.length === p))
+	);
+}
+
+/** a typed insert moved beside the author's own tracked change where that gives the same text, so the server joins them */
+export function besideOwnChange(op: OtOp, text: string, ranges: OverleafRanges, userId: string): OtOp {
+	const [only] = op;
+	if (op.length !== 1 || !isInsert(only) || !only.i || touchesOwn(ranges, only.p, userId)) return op;
+	if (ranges.changes.some((c) => 'i' in c.op && c.op.p < only.p && only.p < c.op.p + c.op.i.length)) return op;
+	const places: OtInsert[] = [];
+	for (let p = only.p, i = only.i; p > 0 && text[p - 1] === i[i.length - 1];) {
+		i = text[p - 1] + i.slice(0, -1);
+		places.push({ p: --p, i });
+	}
+	for (let p = only.p, i = only.i; p < text.length && text[p] === i[0];) {
+		i = i.slice(1) + text[p];
+		places.push({ p: ++p, i });
+	}
+	places.sort((a, b) => Math.abs(a.p - only.p) - Math.abs(b.p - only.p));
+	const beside = places.find((place) => touchesOwn(ranges, place.p, userId));
+	return beside ? [beside] : op;
 }
