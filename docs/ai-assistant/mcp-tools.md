@@ -35,4 +35,4 @@ Comment tools take `by`, the author name, default "AI assistant". `prefix`, `suf
 
 `suggest_edit` works on the file open in the editor, with a quote that matches exactly once (markup included) and a replacement that differs from it. As a shared session guest it needs Suggesting mode, and the host records the suggestion under your name. In LaTeX it is also refused if the new text cites a key your bibliography lacks or removes a `\label`.
 
-Every tool reply ends with the window's edit mode. In Editing a file edit applies as written. In Suggesting Texpile records every file edit as a suggestion, so an assistant edits with its own file tools. In Viewing Texpile does not block file edits, so an assistant edits a file only after you confirm.
+Every tool reply ends with the window's edit mode, so an assistant knows when its file edits become suggestions.

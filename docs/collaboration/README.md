@@ -32,9 +32,9 @@ On the start screen, click **Join Session** and enter the code (or the whole lin
 
 Session links open the installed version of Texpile. In the portable version, enter the code on its start screen.
 
-The desktop app opens the session as a folder on your computer. Text files appear first and images and other files follow. The folder is temporary and does not appear in Recent. It is deleted when you leave, when the host ends the session, and when you close the window. Source Control is left out.
+The desktop app opens the session as a temporary folder on your computer. It is deleted when the session ends for you.
 
-If your connection drops, the folder is read only and the title bar shows **Offline. Editing resumes when the host reconnects.** Texpile keeps trying and your editing resumes when it is back. **Collaborating** › **Leave** in the title bar keeps the session running for the others. Leaving while the host has not received every edit shows **Some edits have not reached the host yet.** **Wait** keeps the folder open and **Close anyway** deletes it.
+**Collaborating** › **Leave** in the title bar keeps the session running for the others.
 
 ## What is shared
 
