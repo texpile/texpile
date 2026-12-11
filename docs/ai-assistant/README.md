@@ -4,7 +4,7 @@ description: Use an AI agent you install yourself to chat in the Agent tab, rewr
 blurb: The Agent tab, Refine, Convert to LaTeX, and the MCP server.
 icon: bot
 order: 32
-section: AI and integrations
+section: AI Assistant
 ---
 
 # AI Assistant

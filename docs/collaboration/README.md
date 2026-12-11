@@ -51,4 +51,4 @@ Only the host compiles and saves. A guest asks for a compile with **Request Comp
 - Guests name themselves, and comments carry whatever name a guest typed.
 - Sessions are end to end encrypted. Texpile's server sees that a session exists, how many guests are in it, when messages are sent and how big they are, and network addresses. It cannot read files, names, cursors or comments.
 
-Overleaf projects open in Texpile too. See [Overleaf projects](overleaf.md).
+Overleaf projects open in Texpile too. See [Texpile for Overleaf](../integrations/overleaf.md).

@@ -37,9 +37,12 @@ Texpile is a desktop editor for LaTeX, Typst and Markdown, with a visual and a s
 - [Comments and suggestions](comments/README.md)
 - [Real-time collaboration](collaboration/README.md)
 
-## AI and integrations
+## AI Assistant
 
 - [AI Assistant](ai-assistant/README.md)
+
+## Integrations
+
 - [Integrations](integrations/README.md)
 
 ## Customize

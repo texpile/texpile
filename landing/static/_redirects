@@ -230,3 +230,9 @@
 /zh-Hant/vs/* /zh-Hant 301
 /de/overleaf-alternatives /de 301
 /de/vs/* /de 301
+
+# The Overleaf page moved from Collaboration to its own Integrations section.
+/docs/collaboration/overleaf /docs/integrations/overleaf 301
+/zh-Hans/docs/collaboration/overleaf /zh-Hans/docs/integrations/overleaf 301
+/zh-Hant/docs/collaboration/overleaf /zh-Hant/docs/integrations/overleaf 301
+/de/docs/collaboration/overleaf /de/docs/integrations/overleaf 301
