@@ -9,7 +9,7 @@ Suggesting mode works as in Google Docs: your edits become suggestions that some
 
 ![The edit mode menu](../../landing/src/lib/assets/showcase/docs/review/mode-picker.png 'The button turns blue in Suggesting mode.')
 
-The same menu has **Viewing** for reading the document. The editor is locked, and comments, the format bar, **Accept** and **Reject** are left out. Other programs can still change the files, so the [Agent tab](../ai-assistant/agent-panel.md) asks the agent to check with you first.
+The same menu has **Viewing** for reading the document without changing it.
 
 ## Suggestions in source files
 
@@ -19,7 +19,7 @@ In the source editor, spaces and line breaks are suggested like any other text. 
 
 ## Changes from other programs
 
-In Suggesting mode, a change that another program makes to a file in the folder becomes your suggestion. This covers the agent in the Agent tab and any other editor. A change that leaves the file as its last commit has it, such as a pull or a discard, stays as it is. This works in your own folders. An Overleaf project takes its suggestions from Overleaf.
+In Suggesting mode, edits from other programs, such as an AI agent, become your suggestions. A Git pull or discard applies as it is.
 
 ## Accept or reject
 
