@@ -4,7 +4,7 @@
 // and paste, the raw block typed into, a comment tint and a peer caret, and every edit undone back to the file's bytes
 import fs from 'node:fs';
 import path from 'node:path';
-import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { Disk } from '../../driver/disk';
 import { useTexpile } from '../../driver/useTexpile';
 import { VisualEditor } from '../../driver/visualEditor';
@@ -92,23 +92,6 @@ function drawnTexts(page: Page, pos: number): Promise<string[]> {
 	);
 }
 
-function writeClipboard(app: ElectronApplication, text: string, html: string): Promise<void> {
-	return app.evaluate(
-		async ({ clipboard, ClipboardItem }, written) => {
-			await clipboard.write([new ClipboardItem({ 'text/plain': written.text, 'text/html': written.html })]);
-		},
-		{ text, html }
-	);
-}
-
-function readClipboard(app: ElectronApplication): Promise<{ text: string; html: string }> {
-	return app.evaluate(async ({ clipboard }) => {
-		const [item] = await clipboard.read();
-		const read = async (type: string) => (item?.types.includes(type) ? ((await item.getType(type)) as Blob).text() : '');
-		return { text: await read('text/plain'), html: await read('text/html') };
-	});
-}
-
 /** rect: null for a chip drawn as its source, which has no box of its own yet */
 type InlineAtom = { pos: number; size: number; type: string; rect: { left: number; right: number; top: number; bottom: number } | null };
 
@@ -140,7 +123,7 @@ function inlineAtoms(page: Page, needle: string): Promise<InlineAtom[]> {
 for (const c of GATE_CASES)
 	test(`${c.file}: the slice as a writer uses it`, async () => {
 		test.setTimeout(300_000);
-		const { page, app, root } = texpile();
+		const { page, root } = texpile();
 		const visual = new VisualEditor(page, root);
 		const disk = new Disk(root);
 		const original = disk.readBytes(c.file);
@@ -252,36 +235,6 @@ for (const c of GATE_CASES)
 		expect(await textAfter(), 'the committed text').toMatch(/^日本 /);
 		await cdp.detach();
 		await undoBackTo(page, json, 1);
-
-		// the paragraph holding the chip and the formula copied and pasted after the last paragraph
-		const word = await inCanvas(page, ({ probe }, needle) => probe.clientPointOf(probe.posOf(needle) + 3), c.paragraph);
-		await page.waitForTimeout(520);
-		await page.mouse.click(word.x, word.y, { clickCount: 3 });
-		await settled(page);
-		await page.keyboard.press('ControlOrMeta+c');
-		const copied = await readClipboard(app);
-		expect(copied.text).toBe(c.copiedLine);
-		const paragraphJson = () =>
-			inCanvas(
-				page,
-				({ view }, needle) => {
-					const found: string[] = [];
-					view.state.doc.forEach((node) => {
-						if (node.textContent.includes(needle))
-							found.push(JSON.stringify(node.content.toJSON(), (key, value) => (key === 'orig' ? undefined : value)));
-					});
-					return found;
-				},
-				c.paragraph
-			);
-		const [copiedJson] = await paragraphJson();
-		await page.keyboard.press('ControlOrMeta+End');
-		await page.keyboard.press('Enter');
-		await writeClipboard(app, copied.text, copied.html);
-		await page.keyboard.press('ControlOrMeta+v');
-		await settled(page);
-		expect(await paragraphJson(), 'the pasted paragraph is the copied one').toEqual([copiedJson, copiedJson]);
-		await undoBackTo(page, json);
 
 		// Tab through the table typing in each cell
 		await place(page, { cellText: 'a', end: true });

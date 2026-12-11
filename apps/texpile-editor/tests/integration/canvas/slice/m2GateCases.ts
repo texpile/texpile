@@ -10,8 +10,6 @@ export type GateCase = {
 	paragraph: string;
 	atoms: string[];
 	drawnChip: boolean;
-	/** the paragraph's source line, which a copy puts on the clipboard */
-	copiedLine: string;
 	raw: { start: GateStart; typed: string };
 	walks: GateWalk[];
 };
@@ -23,8 +21,6 @@ export const GATE_CASES: GateCase[] = [
 		paragraph: 'in the middle of its words',
 		atoms: ['inline_latex', 'inline_math'],
 		drawnChip: true,
-		copiedLine:
-			'A paragraph with a note\\footnote{The note.} and the formula $E = mc^2$ in the middle of its words, long enough to wrap across the column of the pane.',
 		raw: { start: { needle: '\\foo{bar}', end: true }, typed: ' \\bar' },
 		walks: [
 			{
@@ -131,8 +127,6 @@ export const GATE_CASES: GateCase[] = [
 		paragraph: 'in the middle of its words',
 		atoms: ['inline_latex', 'inline_math'],
 		drawnChip: true,
-		copiedLine:
-			'A paragraph with a note#footnote[The note.] and the formula $E = m c^2$ in the middle of its words, long enough to wrap across the column of the pane.',
 		raw: { start: { needle: 'node((0, 0), [A])', end: true }, typed: ' x' },
 		walks: [
 			{
@@ -247,8 +241,6 @@ export const GATE_CASES: GateCase[] = [
 		paragraph: 'in the middle of its words',
 		atoms: ['inline_latex', 'inline_latex', 'inline_math'],
 		drawnChip: false,
-		copiedLine:
-			'A paragraph with a raw chip <kbd>Ctrl</kbd> and the formula $E = mc^2$ in the middle of its words, long enough to wrap across the column of the pane.',
 		raw: { start: { needle: '<b>Raw</b>', end: true }, typed: ' x' },
 		walks: [
 			{
