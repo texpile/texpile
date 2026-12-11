@@ -2,7 +2,8 @@
 // from the widths the columns state
 
 /** a column's min-content and max-content widths and the width it states, borders and padding of its cells included */
-export type ColumnWidths = { min: number; max: number; fixed: number | null };
+// floor: the min its content needs, below a stated min-width
+export type ColumnWidths = { min: number; max: number; fixed: number | null; floor: number };
 
 function sum(values: readonly number[]): number {
 	return values.reduce((total, value) => total + value, 0);
@@ -21,7 +22,17 @@ export function autoColumnWidths(columns: readonly ColumnWidths[], grid: number)
 	const maxes = columns.map((column) => Math.max(column.min, column.max));
 	const minSum = sum(mins);
 	const maxSum = sum(maxes);
-	if (grid <= minSum) return mins;
+	if (grid <= minSum) {
+		// an editor table never runs past its column: stated min widths give way before content does
+		const floors = columns.map((column) => Math.min(column.floor, column.min));
+		const floorSum = sum(floors);
+		if (grid <= floorSum) return floors;
+		const give = shareOut(
+			grid - floorSum,
+			mins.map((min, i) => min - floors[i])
+		);
+		return floors.map((floor, i) => floor + give[i]);
+	}
 	if (grid <= maxSum) {
 		const share = (grid - minSum) / (maxSum - minSum);
 		return columns.map((_, i) => mins[i] + (maxes[i] - mins[i]) * share);

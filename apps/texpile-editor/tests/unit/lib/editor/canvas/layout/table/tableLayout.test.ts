@@ -73,6 +73,24 @@ it('shares a fixed table width out equally among columns that state none', () =>
 	]);
 });
 
+it('narrows the stated columns of a table its max width holds to the column', () => {
+	const held = [...rules({ width: '1200px', maxWidth: '100%', tableLayout: 'fixed' }), { selector: 'td', look: { width: '400px' } }];
+	const layout = layoutTestBlock(grid(NINE), { rules: held, width: 760 });
+	expect(layout.box.width).toBe(760);
+	const widths = boxesOf(layout.box, 'cell')
+		.slice(0, 3)
+		.map(({ box }) => box.width);
+	expect(Math.round(widths.reduce((a, b) => a + b, 0))).toBeLessThanOrEqual(760);
+	expect(new Set(widths.map(Math.round)).size).toBe(1);
+});
+
+it('gives way on the cells min width before running past the column', () => {
+	const six = [['a', 'b', 'c', 'd', 'e', 'f']];
+	const layout = layoutTestBlock(grid(six), { rules: rules(), width: 400 });
+	expect(layout.box.width).toBeLessThanOrEqual(400);
+	expect(new Set(boxesOf(layout.box, 'cell').map(({ box }) => Math.round(box.width))).size).toBe(1);
+});
+
 it('widens the columns a spanning cell covers in proportion to their max widths', () => {
 	const { table, table_row, table_cell, paragraph } = schema.nodes;
 	const cell = (text: string, attrs = {}) => table_cell.create(attrs, paragraph.create(null, schema.text(text)));

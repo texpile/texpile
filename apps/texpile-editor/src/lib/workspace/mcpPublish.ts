@@ -14,7 +14,7 @@ import { sourceCmView } from '$lib/stores/editorStore';
 import { relativeTo } from './fileSystem';
 import { collabHost } from '$lib/collab/hostStore.svelte';
 import { compileLane, type CompileLane } from './compileLane';
-import { suggesting, viewing } from '$lib/comments/activeSuggestions.svelte';
+import { currentEditMode, fileEditsTracked } from '$lib/ai/agentPanel/attach/editModeNote';
 
 export type ViewMode = 'visual' | 'source';
 
@@ -36,6 +36,7 @@ export type WindowStatePayload = {
 	livePreview: boolean;
 	compileMode: CompileLane;
 	editMode: 'editing' | 'suggesting' | 'viewing';
+	fileEditsTracked: boolean;
 };
 
 type NativeMcp = {
@@ -97,7 +98,8 @@ export function buildWindowState(viewMode: ViewMode | null): WindowStatePayload 
 			})),
 			livePreview: compileConfig.current.latex.liveMode,
 			compileMode: compileLane(),
-			editMode: viewing.current ? 'viewing' : suggesting.current ? 'suggesting' : 'editing',
+			editMode: currentEditMode(),
+			fileEditsTracked: fileEditsTracked(),
 			...readCursorAndSelection(viewMode)
 		};
 	});

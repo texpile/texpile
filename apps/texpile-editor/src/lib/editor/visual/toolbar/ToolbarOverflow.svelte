@@ -17,7 +17,8 @@
 	// The row NEVER scrolls. Collapsing is the only answer to a bar that doesn't fit, so a control is
 	// either on the bar or one click away, never off-screen somewhere you'd have to drag to find.
 	import { windowOf } from '$lib/childWindows/childWindowRegistry.svelte';
-	import { flushSync, getContext } from 'svelte';
+	import { getContext, untrack } from 'svelte';
+	import { OverflowFit } from '$lib/components/overflow/overflowFit.svelte';
 	import { ChevronDown, ChevronUp, MoreHorizontal } from '@lucide/svelte';
 
 	export type OverflowItem = {
@@ -37,7 +38,6 @@
 	}: { items: OverflowItem[]; gapClass?: string; menuLabel?: string } = $props();
 
 	const expander = getContext<ToolbarHost | undefined>(TOOLBAR_HOST);
-	let row = $state<HTMLDivElement>();
 	let menuButton = $state<HTMLButtonElement>();
 	let menuEl = $state<HTMLDivElement>();
 	let menuOpen = $state(false);
@@ -55,9 +55,6 @@
 		}
 		menuOpen = !menuOpen;
 	}
-	/** how many collapsible items are currently in the menu, counting from the last one */
-	let collapsed = $state(0);
-
 	const collapsibleCount = $derived(items.filter((i) => !i.pinned).length);
 	/** ids of the collapsible items, in the order they collapse (last first) */
 	const collapseOrder = $derived(
@@ -66,40 +63,10 @@
 			.map((i) => i.id)
 			.reverse()
 	);
-	const hiddenIds = $derived(new Set(collapseOrder.slice(0, collapsed)));
+	const fit = new OverflowFit(() => collapsibleCount);
+	const hiddenIds = $derived(new Set(collapseOrder.slice(0, fit.collapsed)));
 	const shown = $derived(items.filter((i) => !hiddenIds.has(i.id)));
 	const hidden = $derived(items.filter((i) => hiddenIds.has(i.id)));
-
-	// The row width at which each step was taken. Restoring an item only when the row is wider than
-	// it was when we hid it is what stops the fit loop oscillating: without it, showing one more
-	// overflows, we hide it again, and the toolbar flickers forever at one specific width.
-	const widthAt: number[] = [];
-
-	let frame = 0;
-	function schedule(): void {
-		if (frame) return;
-		frame = requestAnimationFrame(() => {
-			frame = 0;
-			fit();
-		});
-	}
-
-	function fit(): void {
-		// every step in the same frame, re-measured with the item actually gone: a step a frame drew the controls
-		// coming back one by one after a layout change
-		for (let step = 0; step <= collapsibleCount; step++) {
-			const el = row;
-			if (!el) return;
-			// +1 absorbs sub-pixel rounding, which otherwise reads as a permanent 0.5px overflow
-			const over = el.scrollWidth > el.clientWidth + 1;
-			if (over && collapsed < collapsibleCount) {
-				widthAt[collapsed + 1] = el.clientWidth;
-				collapsed++;
-			} else if (!over && collapsed > 0 && el.clientWidth > (widthAt[collapsed] ?? 0) + 8) collapsed--;
-			else return;
-			flushSync();
-		}
-	}
 
 	// Dismiss on any pointer down outside, and on Escape. Deliberately NOT a scrim element: a scrim
 	// only intercepts clicks if it paints above everything, and inside a component it competes in
@@ -128,23 +95,10 @@
 		};
 	});
 
-	$effect(() => {
-		const el = row;
-		if (!el) return;
-		const ro = new ResizeObserver(schedule);
-		ro.observe(el);
-		schedule();
-		return () => {
-			ro.disconnect();
-			if (frame) cancelAnimationFrame(frame);
-			frame = 0;
-		};
-	});
-
 	// re-fit when the item set itself changes (a mode switch swaps the controls out)
 	$effect(() => {
 		void items.length;
-		schedule();
+		untrack(() => fit.refit());
 	});
 </script>
 
@@ -173,7 +127,7 @@
 	</div>
 {:else}
 	<div class="flex min-w-0 flex-1 items-center {gapClass}">
-		<div bind:this={row} class="toolbar-fit flex min-w-0 flex-1 items-center {gapClass}">
+		<div bind:this={fit.row} class="toolbar-fit flex min-w-0 flex-1 items-center {gapClass}">
 			{#each shown as item (item.id)}
 				{@render item.render(item)}
 			{/each}

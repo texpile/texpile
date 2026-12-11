@@ -30,6 +30,8 @@ export type WindowState = {
 	compileMode: 'live' | 'typst-preview' | 'terminal' | 'remote';
 	/** Viewing locks the window's editors and comments; Suggesting turns edits into suggestions */
 	editMode: 'editing' | 'suggesting' | 'viewing';
+	/** in Suggesting, a change to a file from any program is recorded as a suggestion */
+	fileEditsTracked: boolean;
 	/** when the renderer last pushed; exposed so a stale window is visible rather than silently old */
 	updatedAt: number;
 };
@@ -61,6 +63,7 @@ const EMPTY: WindowState = {
 	livePreview: false,
 	compileMode: 'terminal',
 	editMode: 'editing',
+	fileEditsTracked: false,
 	updatedAt: 0
 };
 
@@ -80,4 +83,8 @@ export function snapshotWindows(windows: BrowserWindow[], rootFor: (wcId: number
 			...(byWebContents.get(id) ?? EMPTY)
 		};
 	});
+}
+
+export function stateOfWindow(wcId: number): WindowState | null {
+	return byWebContents.get(wcId) ?? null;
 }

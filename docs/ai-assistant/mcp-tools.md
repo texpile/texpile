@@ -23,7 +23,7 @@ The tools an assistant gets from the [MCP server](mcp.md). Every tool except `ge
 | `compile`            | Compiles. A command compile returns at once, so poll `get_diagnostics` until it finishes. Live mode and the Typst preview rebuild on their own. |
 | `set_live_preview`   | Turns live mode on or off for a LaTeX main file, and the preview for a Typst main file.                                                         |
 | `set_output_paths`   | Changes the output folder, PDF path or log path. An empty string clears one.                                                                    |
-| `get_comments`       | Comment threads with the line each sits on. A thread whose text is gone from the file reads as detached.                                        |
+| `get_annotations`    | Comments and suggestions with the line each sits on. A suggestion lists its author and its old and new words. Detached threads say so.          |
 | `add_comment`        | Adds a thread on a quote that appears exactly once in the file.                                                                                 |
 | `reply_to_comment`   | Replies to a thread.                                                                                                                            |
 | `resolve_comment`    | Resolves a thread. `resolved: false` reopens it.                                                                                                |
@@ -33,4 +33,6 @@ The tools an assistant gets from the [MCP server](mcp.md). Every tool except `ge
 
 Comment tools take `by`, the author name, default "AI assistant". `prefix`, `suffix` and `line` pick between copies of a quote.
 
-`suggest_edit` works on the file open in the editor, with a quote that matches exactly once (markup included) and a replacement that differs from it. It is refused while you host a shared session. In LaTeX it is also refused if the new text cites a key your bibliography lacks or removes a `\label`.
+`suggest_edit` works on the file open in the editor, with a quote that matches exactly once (markup included) and a replacement that differs from it. As a shared session guest it needs Suggesting mode, and the host records the suggestion under your name. In LaTeX it is also refused if the new text cites a key your bibliography lacks or removes a `\label`.
+
+Every tool reply ends with the window's edit mode. In Editing a file edit applies as written. In Suggesting Texpile records every file edit as a suggestion, so an assistant edits with its own file tools. In Viewing Texpile does not block file edits, so an assistant edits a file only after you confirm.

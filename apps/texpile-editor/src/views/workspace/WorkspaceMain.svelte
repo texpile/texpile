@@ -23,7 +23,7 @@
 	import { untrack } from 'svelte';
 	import { versionSchemeOf } from '$lib/files/identity/versionUris';
 	import { HISTORY_PANEL_WIDTH } from '$lib/workspace/paneGeometry';
-	import { documentControls as controlsSlot } from '$lib/preview/documentControls.svelte';
+	import { documentControls as controlsSlot, type DocumentControlsPart } from '$lib/preview/documentControls.svelte';
 	import { watchViewingTyping } from '$lib/editor/viewingNote';
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the pipelines are structural here
@@ -163,8 +163,8 @@
 	});
 </script>
 
-{#snippet documentControls(compact = false)}
-	{#if fileMode.current && hasViewToggle(livePane.loadedPath, livePane.kind, guest)}
+{#snippet documentControls(compact = false, part: DocumentControlsPart = 'all')}
+	{#if part !== 'compile' && fileMode.current && hasViewToggle(livePane.loadedPath, livePane.kind, guest)}
 		<!-- a lone file has no tab strip, so its editor's own controls come up here rather than keep a bar of their own -->
 		<div class="mr-2 flex items-center">
 			<EditorStripControls
@@ -216,6 +216,7 @@
 		onSyncToCursor={layout.pdfPopout && !mainUnset ? syncToCursor : null}
 		syncTargetsPreview={guest ? guestTypstOffered : typstPreviewWanted}
 		{compact}
+		{part}
 	/>
 {/snippet}
 

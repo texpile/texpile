@@ -13,12 +13,14 @@ export function registerSuggestTools(server: McpServer, target: TargetWindow): v
 			title: 'Suggest an edit',
 			description:
 				'Put a change into the open file as a suggestion under your name: the new words go in, the old ones ' +
-				'show struck through, and the reader accepts or rejects it. Use it for wording the author should ' +
-				'review (a rewrite, a grammar fix, a fix for a compile error), and your own file tools for mechanical ' +
-				'edits. The quote must match the editor buffer exactly, markup included, and be found once; pass ' +
-				'prefix, suffix or line to pick between copies. Only the file open in the editor takes suggestions, so ' +
-				'open_file first. Refused when the replacement cites a key the bibliography does not have or drops a ' +
-				'\\label. Replies with the suggestion id; get_comments reports its decision once the reader acts on it.',
+				'show struck through, and the reader accepts or rejects it. In Suggesting mode a plain file edit already ' +
+				'lands as a suggestion, so this is for a suggestion with your name and a note, or one in Editing mode. ' +
+				"In a shared session guest's window it needs Suggesting mode, and the edit syncs through the session " +
+				"as the guest's suggestion. The quote must match the editor buffer exactly, markup included, and be " +
+				'found once; pass prefix, suffix or line to pick between copies. Only the file open in the editor takes ' +
+				'suggestions, so open_file first. Refused when the replacement cites a key the bibliography does not ' +
+				'have or drops a \\label. Replies with the suggestion id; get_annotations reports its decision once the ' +
+				'reader acts on it.',
 			inputSchema: {
 				path: z.string().describe('workspace-relative path of the open file'),
 				quote: z.string().describe('the exact text to replace, as the file has it'),
@@ -41,10 +43,10 @@ export function registerSuggestTools(server: McpServer, target: TargetWindow): v
 			description:
 				'Decide a pending suggestion, as the Accept and Reject buttons on its card do, recorded under your ' +
 				'name. accept keeps the new words; reject puts the old words back, which the editor does in the open ' +
-				'file only, so open_file its file first. Thread ids come from get_comments, where a suggestion has ' +
+				'file only, so open_file its file first. Thread ids come from get_annotations, where a suggestion has ' +
 				'suggestion set. Decide only what the user asked you to: a suggestion is theirs to review.',
 			inputSchema: {
-				thread: z.string().describe('suggestion thread id, from get_comments'),
+				thread: z.string().describe('suggestion thread id, from get_annotations'),
 				decision: z.enum(['accept', 'reject']),
 				by: byArg,
 				root: rootArg

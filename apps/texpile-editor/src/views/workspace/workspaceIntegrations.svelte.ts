@@ -8,6 +8,8 @@ import { toaster } from '$lib/modals/toaster-svelte';
 import { m } from '$lib/paraglide/messages';
 import { capsOf, fileMode } from '$lib/workspace/fileMode.svelte';
 import { untrack } from 'svelte';
+import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
+import { collabGuest } from '$lib/collab/guestStore.svelte';
 import { publishWindowState } from '$lib/workspace/mcpPublish';
 import { suggesting, viewing } from '$lib/comments/activeSuggestions.svelte';
 import { attachMcpCommands } from '$lib/workspace/mcpCommands';
@@ -260,6 +262,9 @@ export class WorkspaceIntegrations {
 			void compileConfig.current;
 			void suggesting.current;
 			void viewing.current;
+			void mirrorStatus.kind;
+			void mirrorStatus.noReview;
+			void collabGuest.hostRecords;
 			void sourceCaretMoves.current;
 			publishWindowState(modes.mode);
 		});

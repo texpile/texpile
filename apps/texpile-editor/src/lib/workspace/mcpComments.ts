@@ -111,13 +111,14 @@ export function locate(src: FileText, rel: string, a: Args) {
 
 type ThreadReport = {
 	id: string;
+	kind: 'comment' | 'suggestion';
 	file: string;
 	quote: string;
 	resolved: boolean;
 	fileExists: boolean;
 	placed: ReturnType<typeof place>;
 	unsaved: boolean;
-	suggestion: { oldWords: string; decision: string | null } | null;
+	suggestion: { author: string; oldWords: string; newWords: string | null; decision: string | null } | null;
 	messages: { id: string; at: string; by: string; body: string; editedAt: string | null }[];
 };
 
@@ -160,17 +161,27 @@ export async function commentsPayload(
 	for (const t of wanted) {
 		if (!texts.has(t.file)) texts.set(t.file, await textOf(deps, t.file));
 		const src = texts.get(t.file) ?? null;
+		const placed = src ? place(src.text, t, ctl.suggestions.placedIn(t.file, src.text)) : null;
 		threads.push({
 			id: t.id,
+			kind: t.restore === undefined ? 'comment' : 'suggestion',
 			file: t.file,
 			quote: t.anchor.quote,
 			resolved: t.resolved,
 			fileExists: src !== null,
 			// null means detached: the quote is gone from the file, or the file is gone
-			placed: src ? place(src.text, t, ctl.suggestions.placedIn(t.file, src.text)) : null,
+			placed,
 			// the open file with unsaved changes: lines refer to the buffer, not to disk
 			unsaved: src?.unsaved ?? false,
-			suggestion: t.restore === undefined ? null : { oldWords: t.restore, decision: t.decision ?? null },
+			suggestion:
+				t.restore === undefined
+					? null
+					: {
+							author: t.messages[0]?.by ?? '',
+							oldWords: t.restore,
+							newWords: src && placed ? src.text.slice(placed.from, placed.to) : null,
+							decision: t.decision ?? null
+						},
 			messages: t.messages.map((m) => ({ id: m.id, at: m.at, by: m.by, body: m.body, editedAt: m.editedAt ?? null }))
 		});
 	}
@@ -199,7 +210,7 @@ export async function reanchorCommentPayload(deps: McpCommentDeps, a: Args) {
 	if (!workspaceRoot.current) return fail('no folder is open');
 	if (!ctl.store.writable) return fail(NO_LOG);
 	const thread = threadOf(ctl, a.thread);
-	if (!thread) return fail('no thread with that id; get_comments lists them');
+	if (!thread) return fail('no thread with that id; get_annotations lists them');
 	if (isSuggestion(thread)) return fail('a suggestion stays on the words it put in the file and cannot be moved');
 	const rel = relOf(a.path) ?? thread.file;
 	const target = await readTarget(deps, rel);
@@ -214,7 +225,7 @@ export async function replyCommentPayload(deps: McpCommentDeps, a: Args) {
 	const ctl = deps.comments;
 	if (!ctl.store.writable) return fail(NO_LOG);
 	const thread = threadOf(ctl, a.thread);
-	if (!thread) return fail('no thread with that id; get_comments lists them');
+	if (!thread) return fail('no thread with that id; get_annotations lists them');
 	const body = str(a.body)?.trim();
 	if (!body) return fail('body is required');
 	const id = await ctl.reply(thread, body, authorOf(a));
@@ -225,7 +236,7 @@ export async function resolveCommentPayload(deps: McpCommentDeps, a: Args) {
 	const ctl = deps.comments;
 	if (!ctl.store.writable) return fail(NO_LOG);
 	const thread = threadOf(ctl, a.thread);
-	if (!thread) return fail('no thread with that id; get_comments lists them');
+	if (!thread) return fail('no thread with that id; get_annotations lists them');
 	const resolved = a.resolved !== false;
 	if (isSuggestion(thread)) {
 		if (!resolved || thread.resolved) return fail('a decided suggestion cannot be reopened');
@@ -241,7 +252,7 @@ export async function decideSuggestionPayload(deps: McpCommentDeps, a: Args) {
 	const ctl = deps.comments;
 	if (!ctl.store.writable) return fail(NO_LOG);
 	const thread = threadOf(ctl, a.thread);
-	if (!thread) return fail('no thread with that id; get_comments lists them');
+	if (!thread) return fail('no thread with that id; get_annotations lists them');
 	if (!isOpenSuggestion(thread))
 		return fail(isSuggestion(thread) ? 'that suggestion is already decided' : 'that thread is a comment, not a suggestion');
 	const by = authorOf(a);

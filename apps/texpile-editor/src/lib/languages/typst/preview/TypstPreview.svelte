@@ -156,6 +156,8 @@
 		viewer: boolean;
 		initialized: boolean;
 		zoom: number | null;
+		/** ms since the page loaded */
+		age?: number;
 	};
 	let status = $state<FrameStatus | null>(null);
 
@@ -181,9 +183,13 @@
 		return () => win.removeEventListener('message', onMessage);
 	});
 
+	const STALL_GRACE_MS = 2000;
+
 	/** null once it is rendering; otherwise the reason it is not. */
 	const stall = $derived.by(() => {
 		if (!frameUrl || error || !status || status.pages > 0) return null;
+		// a page that just loaded (the pane moved, a quick drag) starts its viewer within this; saying it did not is noise
+		if ((status.age ?? Infinity) < STALL_GRACE_MS) return null;
 		if (!status.viewer) return m.typst_preview_stall_no_viewer();
 		if (status.socket !== 1) return m.typst_preview_stall_no_socket();
 		if (!status.initialized) return m.typst_preview_stall_no_document();

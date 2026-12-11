@@ -196,7 +196,8 @@ function injection(opts: PreparePageOptions, sideGap: number): string {
 			secureContext: !!window.isSecureContext,
 			viewer: !!v,
 			initialized: v ? !!v.impl.moduleInitialized : false,
-			zoom: window.texpileZoomPercent ? window.texpileZoomPercent() : null
+			zoom: window.texpileZoomPercent ? window.texpileZoomPercent() : null,
+			age: Math.round(performance.now())
 		};
 	}
 	// tinymist takes one zoom step per 20px of ctrl+wheel, and a trackpad pinch covers one of its steps in about 13px,

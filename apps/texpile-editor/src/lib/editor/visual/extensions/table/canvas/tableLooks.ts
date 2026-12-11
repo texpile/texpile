@@ -76,7 +76,8 @@ export function gridLook(width: { fixed: boolean; total: number } | null, natura
 		...(natural ? { width: 'auto', ...SIDE_MARGINS[natural] } : {}),
 		// a table whose cells state no widths fills the column, as the DOM editor's w-full did
 		...(!natural && !width?.fixed ? { width: '100%' } : {}),
-		...(width ? { [width.fixed ? 'width' : 'minWidth']: `${width.total}px` } : {})
+		// Louis 2026-12-10: no scrollbar in the editor, so a table wider than the column narrows its columns in step
+		...(width?.fixed ? { width: `${width.total}px`, maxWidth: '100%' } : {})
 	};
 }
 
@@ -88,6 +89,7 @@ export function cellLook({ printed, header, edges, guide }: CellOptions): StyleL
 		position: 'relative',
 		verticalAlign: 'top',
 		minWidth: `${DEFAULT_CELL_MIN_WIDTH}px`,
+		overflowWrap: 'anywhere',
 		padding: 'calc(var(--spacing) * 1) calc(var(--spacing) * 2)'
 	};
 	if (!printed) {
