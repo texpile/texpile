@@ -134,13 +134,14 @@
 	/** docked, every body's bar starts with the project's controls and stands where a tab strip would */
 	const controls = $derived(docked && documentControls.current ? barControls : undefined);
 	const strip = $derived(docked);
+	// counted once the bar is on screen: a preview still loading leaves the controls where they were
 	$effect(() => {
-		if (!controls) return;
+		if (!controls || !fit.shown) return;
 		untrack(() => documentControls.previewBars++);
 		return () => untrack(() => documentControls.previewBars--);
 	});
 	$effect(() => {
-		if (!controls || !fit.restInBar) return;
+		if (!controls || !fit.shown || !fit.restInBar) return;
 		untrack(() => documentControls.restBars++);
 		return () => untrack(() => documentControls.restBars--);
 	});
