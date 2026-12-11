@@ -5,6 +5,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-11
+
 - feat: open an Overleaf project and edit it live with people on Overleaf (by @louisqli)
 - feat: Suggesting shows removed and added text and takes an agent's edits as suggestions (by @louisqli)
 - feat: Viewing mode in the edit mode menu (by @louisqli)
