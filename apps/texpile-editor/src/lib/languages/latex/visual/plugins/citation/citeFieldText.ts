@@ -43,6 +43,18 @@ function valueOf(form: CiteFieldForm, reference: BiblatexReference, field: strin
 	return others ? `${shown.join(', ')} et al.` : joined(shown);
 }
 
+const NUMERAL = String.raw`(?:\d+|[ivxlcdm]+|[IVXLCDM]+)`;
+const ONE_PAGE = new RegExp(`^${NUMERAL}$`);
+const PAGES = new RegExp(String.raw`^${NUMERAL}(?:\s*(?:-+|–|,|;|/|&)\s*${NUMERAL}?)+$`);
+
+/** biblatex's postnote format: 12 as p. 12, 12-15 as pp. 12–15 */
+function pageNote(note: string): string {
+	const trimmed = note.trim();
+	if (ONE_PAGE.test(trimmed)) return `p.\u00a0${trimmed}`;
+	if (PAGES.test(trimmed)) return `pp.\u00a0${trimmed.replace(/-+/g, '–')}`;
+	return note;
+}
+
 /** a missing entry prints its key and a missing field its name, as biblatex does in bold */
 export function citeFieldText(
 	form: CiteFieldForm,
@@ -61,5 +73,5 @@ export function citeFieldText(
 			return value ?? (reference ? call.field.trim() : key);
 		});
 	const body = [call.prenote, values.join('; ')].filter(Boolean).join(' ');
-	return { text: [body, call.postnote].filter(Boolean).join(', '), broken };
+	return { text: [body, call.postnote && pageNote(call.postnote)].filter(Boolean).join(', '), broken };
 }

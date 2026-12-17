@@ -6,10 +6,12 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 ## [Unreleased]
 
 - feat: \citefield, \citelist and \citename shown as their cited text in the visual editor (by @louisqli)
-- feat: Format Document on Shift+Alt+F or any key bound to it formats and saves without asking (by @louisqli)
-- fix: Format Document moving the caret to the top of the file (by @louisqli)
+- feat: Format Document from a shortcut formats and saves without asking (by @louisqli)
 - feat: maximum text width setting for the visual editor (by @louisqli)
-- feat: Visual Editor Math preferences with | and superscript digits typed as written by default (by @louisqli)
+- feat: Visual Editor Math preferences (by @louisqli)
+- fix: | in visual math adding a second | (by @louisqli)
+- fix: visual math superscript ending after a digit (by @louisqli)
+- fix: Format Document moving the caret to the top of the file (by @louisqli)
 - fix: Problems listing glossary entries from a preamble file as missing (by @louisqli)
 - fix: tables with many columns cut off in the visual editor (by @louisqli)
 - fix: visual math showing the wrong command while typing after a backslash (by @louisqli)
