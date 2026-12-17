@@ -32,7 +32,7 @@ export type ZoteroInsertDeps = {
 };
 
 /** entry point: check Zotero is reachable, then hand off to the in-app picker dialog */
-export async function insertCitationFromZotero(deps: ZoteroInsertDeps): Promise<void> {
+export async function insertCitationFromZotero(deps: ZoteroInsertDeps, query = ''): Promise<void> {
 	const bridge = window.texpileZotero;
 	if (!bridge || !mainFile.current) return;
 	const probe = await bridge.probe();
@@ -44,7 +44,7 @@ export async function insertCitationFromZotero(deps: ZoteroInsertDeps): Promise<
 		toaster.error({ title: m.zotero_bbt_missing_title(), description: m.zotero_bbt_missing_desc() });
 		return;
 	}
-	zoteroPicker.show(deps);
+	zoteroPicker.show(deps, query);
 }
 
 /** the dialog confirmed a selection: entries into the bib, citation at the caret, toasts out */

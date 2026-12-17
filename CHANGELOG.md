@@ -7,9 +7,12 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 - feat: \citefield, \citelist and \citename shown as their cited text in the visual editor (by @louisqli)
 - feat: add any biblatex field to an entry in the visual .bib editor (by @louisqli)
+- feat: cite several works in one citation from the citation popover (by @louisqli)
+- feat: @ list searches Zotero and papers by title or DOI (by @louisqli)
 - feat: Format Document from a shortcut formats and saves without asking (by @louisqli)
 - feat: maximum text width setting for the visual editor (by @louisqli)
 - feat: Visual Editor Math preferences (by @louisqli)
+- fix: caret lost after closing the Zotero or DOI citation dialog (by @louisqli)
 - fix: | in visual math adding a second | (by @louisqli)
 - fix: visual math superscript ending after a digit (by @louisqli)
 - fix: Format Document moving the caret to the top of the file (by @louisqli)

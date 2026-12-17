@@ -1,4 +1,5 @@
 import { EditorView } from 'prosemirror-view';
+import type { Node as PMNode, ResolvedPos } from 'prosemirror-model';
 import { keymap } from 'prosemirror-keymap';
 import { referenceStore, templateFeaturesStore } from '$lib/stores/editorStore';
 import { hideReferencePicker, selectReferenceAt, showReferencePicker } from './referencePicker.svelte';
@@ -12,6 +13,7 @@ import {
 	filterReferences,
 	type ReferenceItem
 } from './referenceItems';
+import { citeSearchItems, runCiteSearch } from './citeSearch';
 
 export type { ReferenceItem, ReferenceItemMeta } from './referenceItems';
 
@@ -57,7 +59,8 @@ const suggestReference: TexpileSuggester = {
 
 		const allReferences = [...bibliographyItems, ...tableItems, ...figureItems, ...equationItems, ...sectionItems];
 
-		referenceList = filterReferences(allReferences, query.full);
+		const searches = citationsEnabled ? citeSearchItems(query.full.trim()) : [];
+		referenceList = [...filterReferences(allReferences, query.full), ...searches];
 		selectedIndex = 0;
 
 		showReferencePicker(view, range.from, referenceList, query.full, handleReferenceSelection);
@@ -107,6 +110,13 @@ function handleReferenceSelection(item: ReferenceItem) {
 	const state = currentView.state;
 	const tr = state.tr;
 	const { schema } = state;
+	if (item.type === 'zotero' || item.type === 'doi') {
+		const at = typedAt(state.doc, state.selection.$from);
+		if (at !== null) currentView.dispatch(tr.delete(at, state.selection.from));
+		hideDropdown();
+		runCiteSearch(item);
+		return;
+	}
 
 	// the typst editor's single ref atom covers citations and cross-refs alike; the tex editor
 	// keeps its citation/ref split. The check keys off the mounted schema, so tex nodes can
@@ -121,20 +131,20 @@ function handleReferenceSelection(item: ReferenceItem) {
 				// general type - there is no section counter for the kind-specific walk to count
 				schema.nodes.ref.create({ refType: item.type === 'section' ? 'reference' : item.type }, schema.text(item.id));
 
-	// insert first (shifts positions), then walk back to find and delete the @query text
+	// insert first (shifts positions), then delete the @query text
 	tr.insert(state.selection.from, refNode);
-
-	const $from = state.selection.$from;
-	let atPosition = $from.pos;
-	while (atPosition > $from.start() && state.doc.textBetween(atPosition - 1, atPosition) !== '@') {
-		atPosition--;
-	}
-	if (state.doc.textBetween(atPosition - 1, atPosition) === '@') {
-		tr.delete(atPosition - 1, $from.pos);
-	}
+	const at = typedAt(state.doc, state.selection.$from);
+	if (at !== null) tr.delete(at, state.selection.from);
 
 	currentView.dispatch(tr);
 	hideDropdown();
+}
+
+/** where the typed @query starts */
+function typedAt(doc: PMNode, $from: ResolvedPos): number | null {
+	let at = $from.pos;
+	while (at > $from.start() && doc.textBetween(at - 1, at) !== '@') at--;
+	return doc.textBetween(at - 1, at) === '@' ? at - 1 : null;
 }
 
 function hideDropdown() {

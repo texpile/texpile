@@ -8,3 +8,8 @@ export function splitCitationKeys(text: string): string[] {
 		.map((k) => k.trim())
 		.filter(Boolean);
 }
+
+/** the keys written back with the separator the citation already uses */
+export function joinCitationKeys(keys: string[], was: string): string {
+	return keys.join(/,\s/.test(was) ? ', ' : ',');
+}

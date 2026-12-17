@@ -77,7 +77,7 @@ export { bibStyleNames } from './references/bibliographyKind';
 export { deckPreamble } from './title/deckPreamble.svelte';
 export { documentTable } from './title/documentTable.svelte';
 
-export { splitCitationKeys } from '../extensions/citation/citationKeys';
+export { joinCitationKeys, splitCitationKeys } from '../extensions/citation/citationKeys';
 export { FLOAT_HEAD, floatName } from './references/floatName';
 export { undefinedRefs } from '../extensions/ref/undefinedRefs.svelte';
 

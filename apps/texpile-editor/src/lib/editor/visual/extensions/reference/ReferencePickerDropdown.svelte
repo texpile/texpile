@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { BookOpen, Hash, Heading, Image, Table } from '@lucide/svelte';
+	import { BookMarked, BookOpen, BookPlus, Hash, Heading, Image, Table } from '@lucide/svelte';
 	import type { ReferenceItem } from './referenceManagerPlugin';
 	import { keepInView } from '$lib/menus/keepInView';
 
@@ -27,6 +27,10 @@
 				return Table;
 			case 'section':
 				return Heading;
+			case 'zotero':
+				return BookMarked;
+			case 'doi':
+				return BookPlus;
 			default:
 				return BookOpen;
 		}

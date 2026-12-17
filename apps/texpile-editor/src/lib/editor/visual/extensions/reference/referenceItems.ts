@@ -3,7 +3,7 @@
 import type { Node } from 'prosemirror-model';
 import type { EditorView } from 'prosemirror-view';
 import { captionIn } from '$lib/editor/visual/tableUtils';
-import type { BiblatexReference } from '$lib/languages/bib/biblatex';
+import { bibDisplayText, type BiblatexReference } from '$lib/languages/bib/biblatex';
 import { extractChipLabels, type ChipLabel } from '$lib/languages/latex/parser/labels';
 import { commonEnvFacts, holdsMath } from '$lib/languages/latex/knowledge/environments/envFacts';
 import { projectIntelStore } from '$lib/stores/projectIntel';
@@ -21,11 +21,12 @@ export type ReferenceItemMeta = {
 };
 
 export type ReferenceItem = {
-	type: 'bibliography' | 'equation' | 'figure' | 'table' | 'section';
+	/** zotero and doi: a search for a work the bibliography does not hold yet */
+	type: 'bibliography' | 'equation' | 'figure' | 'table' | 'section' | 'zotero' | 'doi';
 	id: string;
 	displayText: string;
 	subtitle?: string;
-	payload: BiblatexReference | ReferenceItemMeta;
+	payload: BiblatexReference | ReferenceItemMeta | { query: string };
 };
 
 // the number the last compile gave a label, or the editor's own count before any compile
@@ -91,8 +92,8 @@ export function convertBibliographyToReferenceItems(citations: BiblatexReference
 	return citations.map((citation) => ({
 		type: 'bibliography',
 		id: citation.key,
-		displayText: `${citation.author || 'Unknown'} (${citation.year || citation.date?.slice(0, 4) || 'n.d.'})`,
-		subtitle: citation.title,
+		displayText: `${citation.author ? bibDisplayText(citation.author) : 'Unknown'} (${citation.year || citation.date?.slice(0, 4) || 'n.d.'})`,
+		subtitle: citation.title && bibDisplayText(citation.title),
 		payload: citation
 	}));
 }
