@@ -4,18 +4,28 @@
 	import { m } from '$lib/paraglide/messages';
 	import { addableFieldNames, extraFieldNames, fieldNameProblem } from './bibExtraFields';
 
-	let { reference = $bindable(), shown }: { reference: Partial<BiblatexReference>; shown: string[] } = $props();
+	let {
+		reference = $bindable(),
+		shown,
+		offered = []
+	}: {
+		reference: Partial<BiblatexReference>;
+		shown: string[];
+		/** the type's own fields the form keeps out of sight while empty, offered first */
+		offered?: string[];
+	} = $props();
 
 	let name = $state('');
 	let problem = $state('');
-	const inputs: Record<string, HTMLInputElement> = {};
+	const inputs: Record<string, HTMLInputElement> = $state({});
 	const extras = $derived(extraFieldNames(reference, shown));
-	const addable = $derived(addableFieldNames(reference.entrytype ?? '', [...shown, ...extras]));
+	const taken = $derived([...shown.filter((f) => !offered.includes(f)), ...extras]);
+	const addable = $derived([...offered, ...addableFieldNames(reference.entrytype ?? '', [...shown, ...extras])]);
 
 	async function addField() {
 		const field = name.trim().toLowerCase();
 		if (!field) return;
-		const found = fieldNameProblem(field, [...shown, ...extras]);
+		const found = fieldNameProblem(field, taken);
 		if (found) {
 			problem = found === 'taken' ? m.bib_add_field_taken({ field }) : m.bib_add_field_invalid();
 			return;
@@ -24,7 +34,7 @@
 		name = '';
 		problem = '';
 		await tick();
-		inputs[field]?.focus();
+		(inputs[field] ?? document.querySelector<HTMLInputElement>(`[data-bib-field="${field}"]`))?.focus();
 	}
 </script>
 

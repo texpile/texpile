@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The typed entry form: type picker, per-type fields, and the citation key under Advanced.
 	// BibManager owns the reference list, validation, and the save/commit path.
-	import { ChevronDown, TriangleAlert } from '@lucide/svelte';
+	import { TriangleAlert } from '@lucide/svelte';
 	import {
 		bibProblemText,
 		getFieldsForType,
@@ -33,8 +33,6 @@
 		onCancel: () => void;
 	} = $props();
 
-	let showAdvanced = $state(false);
-
 	// what biber would say about this entry, from biblatex's own data model. Advisory, never
 	// blocking: an incomplete entry still saves, the same way an incomplete one still compiles.
 	const problems = $derived(
@@ -52,6 +50,9 @@
 	const regularFields = $derived(currentFields.filter((f) => f.name !== 'key'));
 	const keyField = $derived(currentFields.find((f) => f.name === 'key'));
 	const shownFields = $derived(currentFields.map((f) => f.name));
+	// an optional field shows once it holds something; the rest are offered by Add field
+	const visibleFields = $derived(regularFields.filter((f) => f.required || currentReference[f.name] !== undefined || formErrors[f.name]));
+	const hiddenFields = $derived(regularFields.filter((f) => !visibleFields.includes(f)).map((f) => f.name));
 </script>
 
 <form
@@ -69,7 +70,21 @@
 		{#if formErrors.entrytype}<p class="text-error-ink text-sm">{formErrors.entrytype[0]}</p>{/if}
 	</label>
 
-	{#each regularFields as field (field.name)}
+	{#if keyField}
+		<label class="label mb-3 block">
+			<span class="text-sm font-medium">{m.bib_key_label()}</span>
+			<input
+				class="input mt-1 w-full font-mono"
+				type="text"
+				spellcheck="false"
+				bind:value={currentReference.key}
+				placeholder={generateLabel('citation')}
+			/>
+			{#if formErrors.key}<p class="text-error-ink text-sm">{formErrors.key[0]}</p>{/if}
+		</label>
+	{/if}
+
+	{#each visibleFields as field (field.name)}
 		<label class="label mb-3 block">
 			<span class="text-sm font-medium"
 				>{field.label}{#if field.required}<span class="text-error-ink">*</span>{/if}</span
@@ -78,12 +93,14 @@
 				<textarea
 					class="textarea rounded-container mt-1 w-full"
 					rows="3"
+					data-bib-field={field.name}
 					placeholder={field.placeholder}
 					bind:value={currentReference[field.name]}></textarea>
 			{:else}
 				<input
 					class="input mt-1 w-full"
 					type={field.type === 'number' ? 'number' : 'text'}
+					data-bib-field={field.name}
 					placeholder={field.placeholder}
 					bind:value={currentReference[field.name]}
 				/>
@@ -93,18 +110,7 @@
 	{/each}
 
 	{#if currentReference.entrytype}
-		<BibExtraFields bind:reference={currentReference} shown={shownFields} />
-		<button type="button" class="text-muted my-2 flex items-center gap-2 text-sm" onclick={() => (showAdvanced = !showAdvanced)}>
-			<ChevronDown class="size-4 transition-transform {showAdvanced ? 'rotate-180' : ''}" />
-			{m.bib_advanced_citation_key_button()}
-		</button>
-		{#if showAdvanced && keyField}
-			<label class="label mb-3 block pl-6">
-				<span class="text-sm font-medium">{m.bib_key_label()}</span>
-				<input class="input mt-1 w-full text-sm" type="text" bind:value={currentReference.key} placeholder={generateLabel('citation')} />
-				{#if formErrors.key}<p class="text-error-ink text-sm">{formErrors.key[0]}</p>{/if}
-			</label>
-		{/if}
+		<BibExtraFields bind:reference={currentReference} shown={shownFields} offered={hiddenFields} />
 	{/if}
 
 	{#if formErrors.form}<p class="text-error-ink text-sm">{formErrors.form[0]}</p>{/if}

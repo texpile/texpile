@@ -24,6 +24,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import BibEntryForm from './BibEntryForm.svelte';
 	import BibReferenceList from './BibReferenceList.svelte';
+	import BibListHeader from './BibListHeader.svelte';
 	import { fileService } from '$lib/files/service/fileService';
 
 	let {
@@ -42,6 +43,7 @@
 	let refs = $state<BiblatexReference[]>([]);
 	let tokens = $state<BibToken[]>([]);
 	let parseError = $state<string | null>(null);
+	let query = $state('');
 	// initial value by design; the $effect below re-parses on later external changes
 	// svelte-ignore state_referenced_locally
 	let lastSerialized = $state(value);
@@ -334,17 +336,17 @@
 			class="mx-auto flex min-h-0 w-full max-w-7xl flex-1 [scrollbar-gutter:stable_both-edges] flex-col gap-4 overflow-y-auto p-4 @xl:flex-row @xl:overflow-hidden"
 		>
 			<div class="shrink-0 @xl:min-h-0 @xl:w-1/2 @xl:[scrollbar-gutter:stable_both-edges] @xl:overflow-y-auto @xl:pr-3">
-				<button
-					class="btn preset-outlined-surface-200-800 hover:preset-tonal mb-3 w-full"
-					type="button"
-					onclick={() => {
+				<BibListHeader
+					bind:query
+					onNew={() => {
 						resetForm();
 						void revealForm();
-					}}>{m.bib_new_reference_button()}</button
-				>
+					}}
+				/>
 				<ul>
 					<BibReferenceList
 						{refs}
+						{query}
 						cited={citedKeys.current}
 						selectedKey={isEditing ? (currentReference.key ?? null) : null}
 						onEdit={(r) => {
