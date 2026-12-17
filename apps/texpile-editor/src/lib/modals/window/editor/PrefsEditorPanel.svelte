@@ -6,6 +6,7 @@
 	import PrefsSelectRow from '../rows/PrefsSelectRow.svelte';
 	import PrefsSwitchRow from '../rows/PrefsSwitchRow.svelte';
 	import PrefsSliderRow from '../rows/PrefsSliderRow.svelte';
+	import PrefsVisualMathRows from './PrefsVisualMathRows.svelte';
 
 	const hyphenWhy = $derived(settings.current.visualJustify === false ? m.prefs_visual_hyphenate_needs_justify() : '');
 </script>
@@ -54,4 +55,8 @@
 		onChange={(v) => updateSettings({ visualHyphenate: v })}
 		why={hyphenWhy}
 	/>
+</div>
+<PrefsHeading section="visualMath" />
+<div class="pl-4">
+	<PrefsVisualMathRows />
 </div>

@@ -5,6 +5,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 ## [Unreleased]
 
+- feat: Visual Editor Math preferences with | and superscript digits typed as written by default (by @louisqli)
 - fix: Problems listing glossary entries from a preamble file as missing (by @louisqli)
 - fix: visual math showing the wrong command while typing after a backslash (by @louisqli)
 

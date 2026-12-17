@@ -69,6 +69,12 @@ export type AppSettings = {
 	tabOut: boolean;
 	/** in source matrices and aligned equations, Tab adds a column and Shift+Enter a row */
 	matrixKeys: boolean;
+	/** in visual math, (, [ and { add their closing bracket */
+	mathCloseBrackets: boolean;
+	/** in visual math, | adds a second | (only while brackets close) */
+	mathCloseBars: boolean;
+	/** in visual math, a digit typed into an empty superscript leaves it */
+	mathSuperscriptExit: boolean;
 	/** the floating Comment button offered over a selection, in BOTH editors. */
 	commentPill: boolean;
 	/** soft-wrap long lines in Source mode instead of scrolling horizontally. */
@@ -166,6 +172,9 @@ const DEFAULTS: AppSettings = {
 	autoFraction: false,
 	tabOut: false,
 	matrixKeys: false,
+	mathCloseBrackets: true,
+	mathCloseBars: false,
+	mathSuperscriptExit: false,
 	commentPill: true,
 	sourceLineWrap: true,
 	visualJustify: true,
