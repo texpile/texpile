@@ -6,6 +6,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 ## [Unreleased]
 
 - fix: Problems listing glossary entries from a preamble file as missing (by @louisqli)
+- fix: visual math showing the wrong command while typing after a backslash (by @louisqli)
 
 ## [2.2.0] - 2026-12-11
 

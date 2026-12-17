@@ -68,15 +68,21 @@ function strokeInside(ctx: CanvasRenderingContext2D, rects: readonly DocRect[], 
 	fillRects(ctx, edges, color, px);
 }
 
-/** a formula session's selection rects or call outlines in this block, the block's own space (E7, T11) */
-function formulaRectsIn(model: DocumentModel, block: PlacedBlock, which: 'selectionRects' | 'outlineRects'): DocRect[] {
+/** the formula session editing in this block, if any */
+function formulaSessionIn(model: DocumentModel, block: PlacedBlock): MathSession | null {
 	const nested = model.view.canvas?.nested?.();
 	const owner = nested?.kind === 'math' ? (nested as MathSession) : null;
-	const rects = owner?.[which];
-	if (!owner || !rects) return [];
+	if (!owner) return null;
 	const from = block.pos;
 	const to = from + model.block(block.index).node.nodeSize;
-	if (owner.pos < from || owner.pos >= to) return [];
+	return owner.pos < from || owner.pos >= to ? null : owner;
+}
+
+/** a formula session's selection rects or call outlines in this block, the block's own space (E7, T11) */
+function formulaRectsIn(model: DocumentModel, block: PlacedBlock, which: 'selectionRects' | 'outlineRects'): DocRect[] {
+	const owner = formulaSessionIn(model, block);
+	const rects = owner?.[which];
+	if (!owner || !rects) return [];
 	return rects.call(owner).map((rect) => ({ ...rect, y: rect.y - block.top }));
 }
 
@@ -103,6 +109,16 @@ export function createCanvasPainter(model: DocumentModel, repaintCarets: () => v
 		return styles.current(style);
 	}
 	const textTools: TextPaintTools = { metrics: host.metrics, ligatureBreak: host.ligatureBreak, run: runNow, style: styleNow };
+	// a command typed in LaTeX entry changes the formula's glyphs while its source and size stay the same
+	const layoutIds = new WeakMap<object, number>();
+	let lastLayoutId = 0;
+	function formulaLayoutKey(block: PlacedBlock): string {
+		const layout = formulaSessionIn(model, block)?.layout;
+		if (!layout) return '';
+		let id = layoutIds.get(layout);
+		if (id === undefined) layoutIds.set(layout, (id = ++lastLayoutId));
+		return `#${id}`;
+	}
 	function token(name: ThemeToken): Rgba {
 		return styles.token(name);
 	}
@@ -153,9 +169,10 @@ export function createCanvasPainter(model: DocumentModel, repaintCarets: () => v
 			return inkChanges(old.list, listOf(after.layout, after.node, placementOf(after.layout, after.node)));
 		},
 		sessionKey(block, frame) {
-			const flashes = flashesOf(block, frame)
-				.map(({ rect, step }) => `${rect.x},${rect.y},${rect.width},${rect.height}@${step}`)
-				.join(';');
+			const flashes =
+				flashesOf(block, frame)
+					.map(({ rect, step }) => `${rect.x},${rect.y},${rect.width},${rect.height}@${step}`)
+					.join(';') + formulaLayoutKey(block);
 			if (frame.focus !== 'editor') return flashes;
 			const rects = [
 				...formulaRectsIn(model, block, 'selectionRects'),
