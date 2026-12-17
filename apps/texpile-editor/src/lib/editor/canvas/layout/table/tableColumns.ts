@@ -26,7 +26,8 @@ export function autoColumnWidths(columns: readonly ColumnWidths[], grid: number)
 		// an editor table never runs past its column: stated min widths give way before content does
 		const floors = columns.map((column) => Math.min(column.floor, column.min));
 		const floorSum = sum(floors);
-		if (grid <= floorSum) return floors;
+		// then the words break inside the cells
+		if (grid <= floorSum) return shareOut(grid, floors);
 		const give = shareOut(
 			grid - floorSum,
 			mins.map((min, i) => min - floors[i])
