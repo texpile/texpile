@@ -833,7 +833,7 @@
 	"bib_parse_syntax_error_hint": "Beheben Sie die Syntax unten und speichern Sie; der visuelle Editor erscheint wieder, sobald die Datei fehlerfrei geparst werden kann.",
 	"bib_reset_button": "Zurücksetzen",
 	"bib_save_button": "Speichern",
-	"bib_new_button": "Neuer Eintrag",
+	"bib_new_button": "Neu",
 	"bib_search_placeholder": "Literatur durchsuchen",
 	"bib_search_empty": "Keine passenden Einträge.",
 	"bib_no_references_empty": "Keine Referenzen. Fügen Sie eine hinzu oder fügen Sie BibTeX ein →",
