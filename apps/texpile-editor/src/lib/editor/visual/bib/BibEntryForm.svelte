@@ -12,6 +12,7 @@
 	} from '$lib/languages/bib/biblatex';
 	import { generateLabel } from '$lib/editor/visual/label';
 	import { m } from '$lib/paraglide/messages';
+	import BibExtraFields from './BibExtraFields.svelte';
 
 	let {
 		currentReference = $bindable(),
@@ -50,6 +51,7 @@
 	const currentFields = $derived(currentReference.entrytype ? getFieldsForType(currentReference.entrytype) : []);
 	const regularFields = $derived(currentFields.filter((f) => f.name !== 'key'));
 	const keyField = $derived(currentFields.find((f) => f.name === 'key'));
+	const shownFields = $derived(currentFields.map((f) => f.name));
 </script>
 
 <form
@@ -91,6 +93,7 @@
 	{/each}
 
 	{#if currentReference.entrytype}
+		<BibExtraFields bind:reference={currentReference} shown={shownFields} />
 		<button type="button" class="text-muted my-2 flex items-center gap-2 text-sm" onclick={() => (showAdvanced = !showAdvanced)}>
 			<ChevronDown class="size-4 transition-transform {showAdvanced ? 'rotate-180' : ''}" />
 			{m.bib_advanced_citation_key_button()}

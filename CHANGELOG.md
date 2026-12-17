@@ -6,6 +6,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 ## [Unreleased]
 
 - feat: \citefield, \citelist and \citename shown as their cited text in the visual editor (by @louisqli)
+- feat: add any biblatex field to an entry in the visual .bib editor (by @louisqli)
 - feat: Format Document from a shortcut formats and saves without asking (by @louisqli)
 - feat: maximum text width setting for the visual editor (by @louisqli)
 - feat: Visual Editor Math preferences (by @louisqli)
