@@ -1,6 +1,6 @@
 // the files the main file brings in, and the file the Project banner offers as main when none is set
 import { box } from '$lib/runes/box.svelte';
-import { documentFiles, type Read } from '$lib/workspace/document/documentFiles';
+import { documentFilesWithPreamble, type Read } from '$lib/workspace/document/documentFiles';
 import { hasDocumentEnv } from '$lib/workspace/latexRoundtrip';
 import { samePath } from '$lib/workspace/fileSystem';
 
@@ -20,7 +20,7 @@ export async function refreshMainDocument(main: string | null, root: string | nu
 		mainDocument.current = null;
 		return;
 	}
-	const files = await documentFiles(main, root, read).catch(() => null);
+	const files = await documentFilesWithPreamble(main, root, read).catch(() => null);
 	if (my !== documentSeq) return;
 	const paths = files?.flatMap((f) => (f.missing ? [] : [f.path])) ?? [main];
 	const was = mainDocument.current;
@@ -36,7 +36,7 @@ export async function refreshMainCandidate(open: string | null, detected: string
 	const my = ++candidateSeq;
 	let found: string | null = null;
 	if (open && root && /\.(tex|typ)$/i.test(open)) {
-		const files = detected && !samePath(detected, open) ? await documentFiles(detected, root, read).catch(() => []) : [];
+		const files = detected && !samePath(detected, open) ? await documentFilesWithPreamble(detected, root, read).catch(() => []) : [];
 		if (files.some((f) => !f.missing && samePath(f.path, open))) found = detected;
 		else if (/\.typ$/i.test(open) || hasDocumentEnv(await read(open).catch(() => ''))) found = open;
 	}

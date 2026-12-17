@@ -5,6 +5,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 ## [Unreleased]
 
+- fix: Problems listing glossary entries from a preamble file as missing (by @louisqli)
+
 ## [2.2.0] - 2026-12-11
 
 - feat: open an Overleaf project and edit it live with people on Overleaf (by @louisqli)
