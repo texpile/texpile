@@ -6,7 +6,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 ## [Unreleased]
 
 - feat: \citefield, \citelist and \citename shown as their cited text in the visual editor (by @louisqli)
-- feat: Format Document run from a shortcut formats and saves without asking (by @louisqli)
+- feat: Format Document on Shift+Alt+F or any key bound to it formats and saves without asking (by @louisqli)
+- fix: Format Document moving the caret to the top of the file (by @louisqli)
 - feat: maximum text width setting for the visual editor (by @louisqli)
 - feat: Visual Editor Math preferences with | and superscript digits typed as written by default (by @louisqli)
 - fix: Problems listing glossary entries from a preamble file as missing (by @louisqli)

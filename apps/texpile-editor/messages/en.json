@@ -3342,7 +3342,6 @@
 	"keybindings_builtin_go_to_line": "Go to Line",
 	"keybindings_builtin_find_next": "Find Next or Previous",
 	"keybindings_builtin_blank_line": "Insert Line Below",
-	"keybindings_builtin_typst_format": "Format Document (Typst)",
 	"keybindings_builtin_typst_references": "Find References (Typst)",
 	"keybindings_figure_category": "Figure Editor",
 	"keybindings_column_command": "Command",

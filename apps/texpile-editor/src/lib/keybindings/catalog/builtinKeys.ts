@@ -27,7 +27,6 @@ export const BUILTIN_KEYS: BuiltinKey[] = [
 	{ id: 'findNext', title: () => m.keybindings_builtin_find_next(), keys: ['f3', 'shift+f3'] },
 	{ id: 'blankLine', title: () => m.keybindings_builtin_blank_line(), keys: ['mod+enter'] },
 	// tinymist's, through the language server client
-	{ id: 'typstFormat', title: () => m.keybindings_builtin_typst_format(), keys: ['shift+alt+f'] },
 	{ id: 'typstReferences', title: () => m.keybindings_builtin_typst_references(), keys: ['shift+f12'] }
 ];
 

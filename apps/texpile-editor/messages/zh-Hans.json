@@ -3342,7 +3342,6 @@
 	"keybindings_builtin_go_to_line": "转到行",
 	"keybindings_builtin_find_next": "查找下一个或上一个",
 	"keybindings_builtin_blank_line": "在下方插入行",
-	"keybindings_builtin_typst_format": "格式化文档 (Typst)",
 	"keybindings_builtin_typst_references": "查找引用 (Typst)",
 	"keybindings_figure_category": "图形编辑器",
 	"keybindings_column_command": "命令",

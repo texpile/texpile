@@ -3342,7 +3342,6 @@
 	"keybindings_builtin_go_to_line": "Gehe zu Zeile",
 	"keybindings_builtin_find_next": "Nächsten oder vorherigen suchen",
 	"keybindings_builtin_blank_line": "Zeile darunter einfügen",
-	"keybindings_builtin_typst_format": "Dokument formatieren (Typst)",
 	"keybindings_builtin_typst_references": "Verweise suchen (Typst)",
 	"keybindings_figure_category": "Abbildungseditor",
 	"keybindings_column_command": "Befehl",

@@ -11,6 +11,8 @@ import type { WorkspaceDoc } from './workspaceDoc.svelte';
 import type { WorkspaceCompileState } from './workspaceCompileState.svelte';
 import type { CompilePipeline } from '$lib/workspace/compilePipeline.svelte';
 import type { FileWriter } from '$lib/buffers/fileWriter';
+import { diskEdits } from '$lib/files/sync/diskMerge';
+import { sourceCmView, viewMode } from '$lib/stores/editorStore';
 
 type FormattingDeps = {
 	provider: WorkspaceProvider;
@@ -76,6 +78,15 @@ export class WorkspaceFormatting {
 		this.d.wsdoc.save();
 	}
 
+	// word by word through the source editor, so the caret stays where it was typing
+	private applyFormatted(text: string): void {
+		const { doc } = this.d.wsdoc;
+		const view = viewMode.current === 'source' ? sourceCmView.current : null;
+		const shown = view?.state.doc.toString();
+		if (!view || shown !== doc.texSource) return doc.replaceSource(text);
+		view.dispatch({ changes: diskEdits(shown, text), userEvent: 'input.format' });
+	}
+
 	runFormatNow(quiet = false) {
 		const { doc } = this.d.wsdoc;
 		this.formatModalOpen = false;
@@ -87,7 +98,7 @@ export class WorkspaceFormatting {
 			flushSaves: () => this.d.saver().flushAndWait(),
 			format:
 				doc.kind === 'typ' ? (p, text) => formatTypstDocument(workspaceRoot.current, p, text) : (p, text) => fileService.format(p, text),
-			applyFormatted: (text) => doc.replaceSource(text),
+			applyFormatted: (text) => this.applyFormatted(text),
 			setBusy: (b) => (this.formatting = b)
 		});
 	}

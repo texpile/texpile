@@ -35,7 +35,6 @@ export type PaletteActions = {
 	hasSidebar(): boolean;
 	canFormat(): boolean;
 	/** which formatter Format runs for the open file; names the tool in the row's label */
-	formatTool(): 'latexindent' | 'typstyle';
 	canGit(): boolean;
 	openFile(abs: string): void;
 	toggleSidebar(): void;

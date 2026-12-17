@@ -3175,7 +3175,6 @@
 	"keybindings_builtin_go_to_line": "Ir para a linha",
 	"keybindings_builtin_find_next": "Localizar próximo ou anterior",
 	"keybindings_builtin_blank_line": "Inserir linha abaixo",
-	"keybindings_builtin_typst_format": "Formatar documento (Typst)",
 	"keybindings_builtin_typst_references": "Localizar referências (Typst)",
 	"keybindings_figure_category": "Editor de figuras",
 	"keybindings_column_command": "Comando",

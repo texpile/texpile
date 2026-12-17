@@ -25,7 +25,6 @@ function actions(host: boolean): PaletteActions {
 		canSearch: () => host,
 		hasSidebar: () => true,
 		canFormat: () => host,
-		formatTool: () => 'latexindent' as const,
 		canGit: () => host,
 		openFile: () => {},
 		toggleSidebar: () => {},
