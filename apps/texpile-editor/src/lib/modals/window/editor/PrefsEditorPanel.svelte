@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { settings, updateSettings, type AppSettings } from '$lib/settings';
 	import { m } from '$lib/paraglide/messages';
-	import { foldOnOpenStops, keymapOptions } from '../prefsOptions';
+	import { foldOnOpenStops, keymapOptions, visualWidthStops } from '../prefsOptions';
 	import PrefsHeading from '../rows/PrefsHeading.svelte';
 	import PrefsSelectRow from '../rows/PrefsSelectRow.svelte';
 	import PrefsSwitchRow from '../rows/PrefsSwitchRow.svelte';
@@ -54,6 +54,12 @@
 		checked={settings.current.visualHyphenate === true}
 		onChange={(v) => updateSettings({ visualHyphenate: v })}
 		why={hyphenWhy}
+	/>
+	<PrefsSliderRow
+		id="visual-width"
+		value={settings.current.visualWidth ?? 'medium'}
+		stops={visualWidthStops()}
+		onChange={(v) => updateSettings({ visualWidth: v as AppSettings['visualWidth'] })}
 	/>
 </div>
 <PrefsHeading section="visualMath" />

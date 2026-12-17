@@ -129,6 +129,13 @@ const STATIC_ROWS = [
 		note: () => m.prefs_visual_hyphenate_note()
 	},
 	{
+		id: 'visual-width',
+		tab: 'editor',
+		section: 'visual',
+		label: () => m.prefs_visual_width(),
+		note: () => m.prefs_visual_width_note()
+	},
+	{
 		id: 'math-close-brackets',
 		tab: 'editor',
 		section: 'visualMath',
