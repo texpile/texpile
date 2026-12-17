@@ -833,7 +833,7 @@
 	"bib_parse_syntax_error_hint": "修正下方的語法錯誤並儲存；檔案解析成功後視覺化編輯器會重新出現。",
 	"bib_reset_button": "重設",
 	"bib_save_button": "儲存",
-	"bib_new_button": "新增",
+	"bib_new_button": "新增參考文獻",
 	"bib_search_placeholder": "搜尋參考文獻",
 	"bib_search_empty": "沒有符合的參考文獻。",
 	"bib_no_references_empty": "尚無參考文獻。新增一筆，或貼上 BibTeX →",

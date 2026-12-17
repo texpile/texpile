@@ -833,7 +833,7 @@
 	"bib_parse_syntax_error_hint": "Fix the syntax below and save; the visual editor will reappear when the file parses cleanly.",
 	"bib_reset_button": "Reset",
 	"bib_save_button": "Save",
-	"bib_new_button": "New",
+	"bib_new_button": "New reference",
 	"bib_search_placeholder": "Search references",
 	"bib_search_empty": "No references match.",
 	"bib_no_references_empty": "No references. Add one, or paste BibTeX →",

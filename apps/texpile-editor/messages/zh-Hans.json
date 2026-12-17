@@ -833,7 +833,7 @@
 	"bib_parse_syntax_error_hint": "修复下方的语法错误并保存；文件解析成功后可视化编辑器会重新出现。",
 	"bib_reset_button": "重置",
 	"bib_save_button": "保存",
-	"bib_new_button": "新建",
+	"bib_new_button": "新建参考文献",
 	"bib_search_placeholder": "搜索参考文献",
 	"bib_search_empty": "没有匹配的参考文献。",
 	"bib_no_references_empty": "暂无参考文献。添加一条，或粘贴 BibTeX →",
