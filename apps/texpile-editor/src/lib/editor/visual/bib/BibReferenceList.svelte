@@ -20,6 +20,7 @@
 	let {
 		refs,
 		query = '',
+		readOnly = false,
 		selectedKey,
 		cited = null,
 		onEdit,
@@ -27,6 +28,7 @@
 	}: {
 		refs: BiblatexReference[];
 		query?: string;
+		readOnly?: boolean;
 		/** the key being edited, so its row stays highlighted */
 		selectedKey: string | null;
 		/** what the folder's documents cite, or null when that is not known */
@@ -106,19 +108,21 @@
 						{/if}
 					</div>
 				</div>
-				<button
-					type="button"
-					class="btn-icon btn-icon-xs text-muted hover:preset-tonal hover:text-error-ink shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 {selected
-						? 'opacity-100'
-						: ''}"
-					onclick={(e) => {
-						e.stopPropagation();
-						onDelete(ref.key);
-					}}
-					use:tip={m.bib_delete_tooltip()}
-				>
-					<Trash2 class="size-4" />
-				</button>
+				{#if !readOnly}
+					<button
+						type="button"
+						class="btn-icon btn-icon-xs text-muted hover:preset-tonal hover:text-error-ink shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 {selected
+							? 'opacity-100'
+							: ''}"
+						onclick={(e) => {
+							e.stopPropagation();
+							onDelete(ref.key);
+						}}
+						use:tip={m.bib_delete_tooltip()}
+					>
+						<Trash2 class="size-4" />
+					</button>
+				{/if}
 			</li>
 		{/if}
 	{/each}

@@ -13,6 +13,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: Format Document from a shortcut formats and saves without asking (by @louisqli)
 - feat: maximum text width setting for the visual editor (by @louisqli)
 - feat: Visual Editor Math preferences (by @louisqli)
+- fix: .bib editor changing the file in Viewing mode (by @louisqli)
+- fix: .bib field written over two lines showing a wide gap (by @louisqli)
 - fix: caret lost after closing the Zotero or DOI citation dialog (by @louisqli)
 - fix: | in visual math adding a second | (by @louisqli)
 - fix: visual math superscript ending after a digit (by @louisqli)

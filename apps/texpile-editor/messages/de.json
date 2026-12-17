@@ -847,6 +847,8 @@
 	"bib_raw_badge_edit_tooltip": "Das Formular kann diesen Eintrag nicht vollständig darstellen.",
 	"bib_delete_tooltip": "Löschen",
 	"bib_editing_heading": "{key} wird bearbeitet",
+	"bib_viewing_heading": "Ansicht {key}",
+	"bib_viewing_empty": "Wählen Sie einen Eintrag, um seine Felder zu sehen.",
 	"bib_new_reference_heading": "Neue Referenz",
 	"bib_cancel_button": "Abbrechen",
 	"bib_update_reference_button": "Referenz aktualisieren",

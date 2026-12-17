@@ -847,6 +847,8 @@
 	"bib_raw_badge_edit_tooltip": "表单无法完整显示此条目。",
 	"bib_delete_tooltip": "删除",
 	"bib_editing_heading": "正在编辑 {key}",
+	"bib_viewing_heading": "查看 {key}",
+	"bib_viewing_empty": "选择一条参考文献以查看其字段。",
 	"bib_new_reference_heading": "新建参考文献",
 	"bib_cancel_button": "取消",
 	"bib_update_reference_button": "更新参考文献",

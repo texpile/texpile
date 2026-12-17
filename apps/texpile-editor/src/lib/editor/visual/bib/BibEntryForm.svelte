@@ -13,12 +13,14 @@
 	import { generateLabel } from '$lib/editor/visual/label';
 	import { m } from '$lib/paraglide/messages';
 	import BibExtraFields from './BibExtraFields.svelte';
+	import { fieldLineText } from './bibFieldText';
 
 	let {
 		currentReference = $bindable(),
 		formErrors,
 		entryTypeOptions,
 		isEditing,
+		readOnly = false,
 		twins = [],
 		onSave,
 		onCancel
@@ -27,6 +29,7 @@
 		formErrors: Record<string, string[]>;
 		entryTypeOptions: Array<{ value: string; label: string }>;
 		isEditing: boolean;
+		readOnly?: boolean;
 		/** the other entries this one is the same paper as */
 		twins?: SameWork[];
 		onSave: () => void;
@@ -63,7 +66,7 @@
 >
 	<label class="label mb-3 block">
 		<span class="text-sm font-medium">{m.bib_type_label()}</span>
-		<select class="input mt-1 w-full" bind:value={currentReference.entrytype}>
+		<select class="input mt-1 w-full" disabled={readOnly} bind:value={currentReference.entrytype}>
 			<option value="">{m.bib_select_type_option()}</option>
 			{#each entryTypeOptions as opt (opt.value)}<option value={opt.value}>{opt.label}</option>{/each}
 		</select>
@@ -76,6 +79,7 @@
 			<input
 				class="input mt-1 w-full font-mono"
 				type="text"
+				readonly={readOnly}
 				spellcheck="false"
 				bind:value={currentReference.key}
 				placeholder={generateLabel('citation')}
@@ -93,6 +97,7 @@
 				<textarea
 					class="textarea rounded-container mt-1 w-full"
 					rows="3"
+					readonly={readOnly}
 					data-bib-field={field.name}
 					placeholder={field.placeholder}
 					bind:value={currentReference[field.name]}></textarea>
@@ -100,9 +105,10 @@
 				<input
 					class="input mt-1 w-full"
 					type={field.type === 'number' ? 'number' : 'text'}
+					readonly={readOnly}
 					data-bib-field={field.name}
 					placeholder={field.placeholder}
-					bind:value={currentReference[field.name]}
+					bind:value={() => fieldLineText(currentReference[field.name]), (text) => (currentReference[field.name] = text)}
 				/>
 			{/if}
 			{#if formErrors[field.name]}<p class="text-error-ink text-sm">{formErrors[field.name][0]}</p>{/if}
@@ -110,7 +116,7 @@
 	{/each}
 
 	{#if currentReference.entrytype}
-		<BibExtraFields bind:reference={currentReference} shown={shownFields} offered={hiddenFields} />
+		<BibExtraFields bind:reference={currentReference} shown={shownFields} offered={hiddenFields} {readOnly} />
 	{/if}
 
 	{#if formErrors.form}<p class="text-error-ink text-sm">{formErrors.form[0]}</p>{/if}
@@ -141,10 +147,12 @@
 		</div>
 	{/if}
 
-	<div class="mt-3 flex justify-end gap-2">
-		{#if isEditing}<button class="btn hover:preset-tonal" type="button" onclick={onCancel}>{m.bib_cancel_button()}</button>{/if}
-		<button class="btn preset-filled-primary-500" type="submit"
-			>{isEditing ? m.bib_update_reference_button() : m.bib_add_reference_button()}</button
-		>
-	</div>
+	{#if !readOnly}
+		<div class="mt-3 flex justify-end gap-2">
+			{#if isEditing}<button class="btn hover:preset-tonal" type="button" onclick={onCancel}>{m.bib_cancel_button()}</button>{/if}
+			<button class="btn preset-filled-primary-500" type="submit"
+				>{isEditing ? m.bib_update_reference_button() : m.bib_add_reference_button()}</button
+			>
+		</div>
+	{/if}
 </form>

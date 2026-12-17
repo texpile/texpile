@@ -847,6 +847,8 @@
 	"bib_raw_badge_edit_tooltip": "The form cannot show all of this entry.",
 	"bib_delete_tooltip": "Delete",
 	"bib_editing_heading": "Editing {key}",
+	"bib_viewing_heading": "Viewing {key}",
+	"bib_viewing_empty": "Select a reference to see its fields.",
 	"bib_new_reference_heading": "New Reference",
 	"bib_cancel_button": "Cancel",
 	"bib_update_reference_button": "Update Reference",
