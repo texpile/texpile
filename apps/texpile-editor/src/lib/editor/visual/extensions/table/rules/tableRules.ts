@@ -21,6 +21,8 @@ export type CellEdges = {
 	bottomTrim?: RuleTrim;
 	/** a CSS color the cell is filled with */
 	fill?: string;
+	/** the space either side of the cell's text, a CSS length */
+	padX?: string;
 };
 
 export type TableLook = {
@@ -34,6 +36,10 @@ export type TableLook = {
 	linesOf(table: Node): TableLines | null;
 	/** gives the table at `pos` every line, the three of a formal table, or none */
 	setLines(view: EditorView, pos: number, lines: TableLines): void;
+	/** the table's text size against the body's, from a size switch the blocks around it make (\footnotesize) */
+	scaleIn?(holders: readonly Node[]): number | null;
+	/** the space either side of a cell's text the blocks around the table set (\tabcolsep), a CSS length */
+	cellPadIn?(holders: readonly Node[]): string | null;
 };
 
 /** formal: a rule over the table, one under its first row and one under the table, as booktabs sets them */
@@ -64,7 +70,7 @@ type Mark = { from: number; to: number; cls: string; spec: TableRuleSpec };
 
 /** what the canvas grid and cell views read off their node decorations; flat so a decoration set compares equal when nothing changed */
 export type TableRuleSpec = Partial<
-	{ fillsWidth: boolean; side: CellAlign } & { [K in keyof CellEdges as `edge${Capitalize<K>}`]: CellEdges[K] }
+	{ fillsWidth: boolean; side: CellAlign; scale: number } & { [K in keyof CellEdges as `edge${Capitalize<K>}`]: CellEdges[K] }
 >;
 
 const WEIGHTS: RuleWeight[] = ['light', 'double', 'heavy'];
@@ -83,8 +89,13 @@ function ruleSpecOf(edges: CellEdges): TableRuleSpec {
 		edgeAlign: edges.align,
 		edgeTopTrim: edges.topTrim,
 		edgeBottomTrim: edges.bottomTrim,
-		edgeFill: edges.fill
+		edgeFill: edges.fill,
+		edgePadX: edges.padX
 	};
+}
+
+function withScale(scale: number | null): { scale?: number } {
+	return scale === null || scale === 1 ? {} : { scale };
 }
 
 function tableMarks(look: TableLook, table: Node, at: number, holders: readonly Node[], out: Mark[]): void {
@@ -93,9 +104,15 @@ function tableMarks(look: TableLook, table: Node, at: number, holders: readonly 
 		from: at,
 		to: at + table.nodeSize,
 		cls: look.fillsWidth(table) ? 'rules-as-printed' : 'rules-as-printed table-natural-width',
-		spec: { fillsWidth: look.fillsWidth(table), side: inFloat ? 'center' : (look.sideIn(holders) ?? 'left') }
+		spec: {
+			fillsWidth: look.fillsWidth(table),
+			side: inFloat ? 'center' : (look.sideIn(holders) ?? 'left'),
+			...withScale(look.scaleIn?.(holders) ?? null)
+		}
 	});
-	for (const [cell, edges] of look.edgesOf(table, inFloat)) {
+	const padX = look.cellPadIn?.(holders) ?? undefined;
+	for (const [cell, own] of look.edgesOf(table, inFloat)) {
+		const edges = padX ? { ...own, padX } : own;
 		const names = [
 			edges.top && `rule-top-${edges.top}`,
 			edges.bottom && `rule-bottom-${edges.bottom}`,
@@ -104,7 +121,7 @@ function tableMarks(look: TableLook, table: Node, at: number, holders: readonly 
 			edges.align && `cell-${edges.align}`
 		].filter(Boolean);
 		const from = at + 1 + cell;
-		if (names.length) out.push({ from, to: from + table.nodeAt(cell)!.nodeSize, cls: names.join(' '), spec: ruleSpecOf(edges) });
+		if (names.length || padX) out.push({ from, to: from + table.nodeAt(cell)!.nodeSize, cls: names.join(' '), spec: ruleSpecOf(edges) });
 	}
 }
 

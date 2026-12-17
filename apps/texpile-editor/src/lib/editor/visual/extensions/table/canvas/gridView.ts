@@ -42,6 +42,10 @@ function naturalSide(decorations: readonly Decoration[]): CellAlign | null {
 	return spec ? (spec.side ?? 'left') : null;
 }
 
+function scaleOf(decorations: readonly Decoration[]): number | null {
+	return decorations.map((d) => (d.spec as TableRuleSpec).scale).find((scale) => scale !== undefined) ?? null;
+}
+
 export function tableGridView(
 	...[node, view, getPos, decorations]: Parameters<CanvasNodeViewConstructor>
 ): ReturnType<CanvasNodeViewConstructor> {
@@ -49,6 +53,7 @@ export function tableGridView(
 	const inFloat = view.state.doc.resolve(getPos() ?? 0).parent.type.name === 'table_wrapper';
 	let current = node;
 	let natural = naturalSide(decorations);
+	let scale = scaleOf(decorations);
 	const holder = el('div', 'tableWrapper');
 	setLook(holder, GRID_HOLDER_LOOK);
 	const table = holder.appendChild(el('table'));
@@ -63,7 +68,7 @@ export function tableGridView(
 		if (width) col.style.width = `${width}px`;
 	}
 	function dress(target: FaceElement): void {
-		setLook(target, gridLook(sizes.columns.length ? sizes : null, natural, inFloat));
+		setLook(target, gridLook(sizes.columns.length ? sizes : null, natural, inFloat, scale));
 	}
 	dress(table);
 	return {
@@ -73,9 +78,10 @@ export function tableGridView(
 		update(next, nextDecorations) {
 			if (!next.sameMarkup(current) || sizesKey(next) !== sizesKey(current)) return false;
 			current = next;
-			if (naturalSide(nextDecorations) !== natural) {
+			if (naturalSide(nextDecorations) !== natural || scaleOf(nextDecorations) !== scale) {
 				natural = naturalSide(nextDecorations);
-				for (const name of ['marginLeft', 'marginRight', 'width'] as const) table.style.removeProperty(name);
+				scale = scaleOf(nextDecorations);
+				for (const name of ['marginLeft', 'marginRight', 'width', 'fontSize'] as const) table.style.removeProperty(name);
 				dress(table);
 			}
 			return true;

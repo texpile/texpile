@@ -27,8 +27,8 @@ export const CONTENT_LOOK: StyleLook = {
 	display: 'flex',
 	flexDirection: 'column',
 	maxWidth: '100%',
-	overflowX: 'auto',
-	overflowY: 'auto',
+	// no scrollbar in the editor (Louis 2026-12-10): a table narrows to the column
+	overflow: 'hidden',
 	gap: 'calc(var(--spacing) * 2)'
 };
 export const CAPTION_LOOK: StyleLook = {
@@ -67,8 +67,14 @@ const SIDE_MARGINS: Record<CellAlign, StyleLook> = {
 };
 
 /** the table element: fixed layout, the width the columns state or the column's; `natural`: the side of one as wide as its cells */
-export function gridLook(width: { fixed: boolean; total: number } | null, natural: CellAlign | null, inFloat: boolean): StyleLook {
+export function gridLook(
+	width: { fixed: boolean; total: number } | null,
+	natural: CellAlign | null,
+	inFloat: boolean,
+	scale: number | null = null
+): StyleLook {
 	return {
+		fontSize: scale ? `calc(var(--text-base) * ${scale})` : 'var(--text-base)',
 		pointerEvents: 'auto',
 		tableLayout: 'fixed',
 		overflow: 'hidden',
@@ -92,6 +98,7 @@ export function cellLook({ printed, header, edges, guide }: CellOptions): StyleL
 		overflowWrap: 'anywhere',
 		padding: 'calc(var(--spacing) * 1) calc(var(--spacing) * 2)'
 	};
+	if (edges?.padX) base.padding = `calc(var(--spacing) * 1) ${edges.padX}`;
 	if (!printed) {
 		Object.assign(base, { border: '1px solid var(--color-surface-200-800)', fontWeight: header ? '600' : 'inherit' });
 		if (edges?.align) base.textAlign = edges.align;

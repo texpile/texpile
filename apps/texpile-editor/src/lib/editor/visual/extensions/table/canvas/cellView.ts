@@ -19,7 +19,8 @@ function edgesOf(decorations: readonly Decoration[]): CellEdges | null {
 				align: spec.edgeAlign ?? null,
 				topTrim: spec.edgeTopTrim,
 				bottomTrim: spec.edgeBottomTrim,
-				fill: spec.edgeFill
+				fill: spec.edgeFill,
+				padX: spec.edgePadX
 			};
 	}
 	return null;
