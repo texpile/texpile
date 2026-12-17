@@ -69,10 +69,18 @@ export class WorkspaceFormatting {
 		this.formatModalOpen = true;
 	}
 
-	runFormatNow() {
+	/** the shortcut's Format Document: no dialog and no toast, then saved, so it can take Ctrl+S */
+	async formatAndSave(): Promise<void> {
+		if (this.formatting) return;
+		await this.runFormatNow(true);
+		this.d.wsdoc.save();
+	}
+
+	runFormatNow(quiet = false) {
 		const { doc } = this.d.wsdoc;
 		this.formatModalOpen = false;
 		return runFormat({
+			quiet,
 			getLoadedPath: () => doc.path,
 			getSource: () => doc.texSource,
 			getEol: () => doc.eol,

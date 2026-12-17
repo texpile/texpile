@@ -387,7 +387,7 @@ export function makePaletteActions(d: ActionSurfaceDeps) {
 		terminalAvailable: () => d.termDock().available,
 		newTerminal: () => d.termDock().newTerminal(),
 		openCompileModal: () => d.fmt.openCompileModal(),
-		openFormatModal: () => d.fmt.openFormatModal(),
+		formatDocument: () => void d.fmt.formatAndSave(),
 		openGlobalSearch: () => void d.openGlobalSearch(),
 		openPreferences: () => {
 			preferencesOpen.current = true;

@@ -41,7 +41,7 @@ function actions(host: boolean): PaletteActions {
 		terminalAvailable: () => host,
 		newTerminal: () => {},
 		openCompileModal: () => {},
-		openFormatModal: () => {},
+		formatDocument: () => {},
 		openGlobalSearch: () => {},
 		openSourceControl: () => {},
 		openPreferences: () => {},

@@ -83,6 +83,8 @@ export type FormatDeps = {
 	/** install the reindented text and re-derive both views */
 	applyFormatted(text: string): void;
 	setBusy(busy: boolean): void;
+	/** a key's format, the one bound to Ctrl+S too, shows no toast */
+	quiet?: boolean;
 };
 
 /** Reindent via latexindent and swap the source for the result; both views re-derive from it.
@@ -93,9 +95,12 @@ export async function runFormat(deps: FormatDeps): Promise<void> {
 	deps.setBusy(true);
 	try {
 		await deps.flushSaves();
-		const formatted = toLf(await deps.format(path, fromLf(deps.getSource(), deps.getEol())));
+		const source = deps.getSource();
+		const formatted = toLf(await deps.format(path, fromLf(source, deps.getEol())));
+		// typed while the formatter ran: its result is for text that is gone
+		if (deps.getSource() !== source || deps.getLoadedPath() !== path) return;
 		deps.applyFormatted(formatted);
-		toaster.success({ title: m.wsview_toast_formatted_title(), description: basename(path) });
+		if (!deps.quiet) toaster.success({ title: m.wsview_toast_formatted_title(), description: basename(path) });
 	} catch (e) {
 		const missing = programNotFound(e);
 		if (missing && askForProgram(missing)) return;

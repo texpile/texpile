@@ -53,7 +53,7 @@ export type PaletteActions = {
 	terminalAvailable(): boolean;
 	newTerminal(): void;
 	openCompileModal(): void;
-	openFormatModal(): void;
+	formatDocument(): void;
 	openGlobalSearch(): void;
 	/** the Source Control panel, keyboard in its message box */
 	openSourceControl(): void;
