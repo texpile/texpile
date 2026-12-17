@@ -57,6 +57,9 @@ export type CiteForm =
 	| 'auto'
 	| 'full'
 	| 'title'
+	| 'field'
+	| 'list'
+	| 'names'
 	| 'nocite';
 
 export type EnvironmentBody = 'math-display' | 'math-inline' | 'verbatim' | 'literal' | 'comment' | 'code';

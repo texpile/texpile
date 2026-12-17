@@ -5,6 +5,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 ## [Unreleased]
 
+- feat: \citefield, \citelist and \citename shown as their cited text in the visual editor (by @louisqli)
 - feat: maximum text width setting for the visual editor (by @louisqli)
 - feat: Visual Editor Math preferences with | and superscript digits typed as written by default (by @louisqli)
 - fix: Problems listing glossary entries from a preamble file as missing (by @louisqli)

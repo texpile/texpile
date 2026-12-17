@@ -82,6 +82,7 @@ export { FLOAT_HEAD, floatName } from './references/floatName';
 export { undefinedRefs } from '../extensions/ref/undefinedRefs.svelte';
 
 export { referenceStore, templateFeaturesStore } from '$lib/stores/editorStore';
+export { bibDisplayText, type BiblatexReference } from '$lib/languages/bib/biblatex';
 export { projectIntelStore, type ProjectIntel } from '$lib/stores/projectIntel';
 
 export { pictureKey } from '$lib/draw/host/drawingCache';

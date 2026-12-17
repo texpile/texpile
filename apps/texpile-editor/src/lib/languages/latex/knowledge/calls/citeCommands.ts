@@ -20,6 +20,14 @@ export function citeFormOf(command: string): CiteForm | null {
 	return commonCommand(command.replace(/\*$/, ''))?.cite ?? null;
 }
 
+export type CiteFieldForm = 'field' | 'list' | 'names';
+
+/** \citefield, \citelist and \citename: what one field of an entry prints */
+export function citeFieldForm(command: string): CiteFieldForm | null {
+	const form = citeFormOf(command);
+	return form === 'field' || form === 'list' || form === 'names' ? form : null;
+}
+
 export function aliasCiteForm(command: string): 'text' | 'paren' | null {
 	if (!command.endsWith('alias')) return null;
 	const form = citeFormOf(command.slice(0, -'alias'.length));
