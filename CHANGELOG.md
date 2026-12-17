@@ -13,6 +13,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: maximum text width setting for the visual editor (by @louisqli)
 - feat: Visual Editor Math preferences (by @louisqli)
 - fix: caret lost after closing the Zotero or DOI citation dialog (by @louisqli)
+- fix: citation key in the .bib entry list lighting up on hover (by @louisqli)
 - fix: | in visual math adding a second | (by @louisqli)
 - fix: visual math superscript ending after a digit (by @louisqli)
 - fix: Format Document moving the caret to the top of the file (by @louisqli)

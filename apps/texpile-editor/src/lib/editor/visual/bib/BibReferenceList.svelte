@@ -84,9 +84,7 @@
 					<!-- date is biblatex's spelling and year the older one; a row showing "No year"
 					     next to date = {1843} was reading only half the document -->
 					<span>{ref.year || ref.date || m.bib_no_year_placeholder()}</span>
-					<span class="chip preset-outlined-surface-400-600 max-w-full min-w-0 font-mono [--chip-size:var(--text-xs)]">
-						<span class="truncate">{ref.key}</span>
-					</span>
+					<span class="max-w-full min-w-0 truncate font-mono">{ref.key}</span>
 					{#if problems.length > 0}
 						<!-- what the entry would be reported for, where the entries are actually read:
 						     a warning only in the edit form is one nobody goes looking for -->
