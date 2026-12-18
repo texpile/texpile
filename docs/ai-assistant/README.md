@@ -20,7 +20,8 @@ Install the agent and sign in outside Texpile, then pick it from the **Agent** m
 | Claude Code | Run `claude`            | Claude plan                                        |
 | Codex       | `codex login`           | ChatGPT plan                                       |
 | OpenCode    | `opencode auth login`   | Any model: Ollama, LM Studio, a university gateway |
-| Gemini      | Run `gemini`            | Google account                                     |
+| Antigravity | `agy login`             | Google account                                     |
+| Gemini      | Run `gemini`            | Gemini API key or Google Cloud                     |
 | Copilot     | Run `copilot`           | GitHub Copilot plan                                |
 
 A local model or your own API key runs through OpenCode. See [Other models and API keys](other-models.md).

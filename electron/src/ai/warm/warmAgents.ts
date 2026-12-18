@@ -71,6 +71,7 @@ const NAMES: Record<AiAgent, string> = {
 	claude: 'Claude Code',
 	codex: 'Codex',
 	opencode: 'OpenCode',
+	antigravity: 'Antigravity',
 	gemini: 'Gemini',
 	copilot: 'Copilot',
 	custom: 'The agent'

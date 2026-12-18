@@ -34,12 +34,12 @@ function emptyList(v: unknown): boolean {
 	return Array.isArray(v) && v.length === 0;
 }
 
-/** Refine's agent first, as the one most used; agy's place goes to Gemini, Google's agent that speaks ACP */
+/** Refine's agent first, as the one most used; agy is Antigravity */
 function agentOf(old: Record<string, unknown>): AiAgent | '' {
 	const refine = Array.isArray(old.refineAgents) ? old.refineAgents[0] : old.aiAgent;
 	const command = text(old.agentPanelCommand);
 	const usable = (a: unknown): a is AiAgent => isAiAgent(a) && (a !== 'custom' || !!command);
-	return [refine === 'agy' ? 'gemini' : refine, old.agentPanel].find(usable) ?? '';
+	return [refine === 'agy' ? 'antigravity' : refine, old.agentPanel].find(usable) ?? '';
 }
 
 /** each agent's Refine model, which was the one model it ran */

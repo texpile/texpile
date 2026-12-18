@@ -46,6 +46,7 @@ const AUTHORS: Record<Exclude<AiAgent, 'custom'>, string> = {
 	claude: 'Claude',
 	codex: 'Codex',
 	opencode: 'OpenCode',
+	antigravity: 'Antigravity',
 	gemini: 'Gemini',
 	copilot: 'Copilot'
 };

@@ -19,6 +19,7 @@ const PRESETS: Record<PresetAgent, Preset> = {
 	codex: { cli: 'codex', adapter: 'codex-acp.mjs', cliEnv: 'CODEX_PATH' },
 	claude: { cli: 'claude', adapter: 'claude-agent-acp.mjs', cliEnv: 'CLAUDE_CODE_EXECUTABLE' },
 	opencode: { cli: 'opencode', args: ['acp'] },
+	antigravity: { cli: 'agy', args: ['acp'] },
 	copilot: { cli: 'copilot', args: ['--acp'] },
 	gemini: { cli: 'gemini', args: ['--acp'] }
 };

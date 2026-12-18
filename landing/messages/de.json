@@ -119,7 +119,7 @@
 	"comments_body": "Wir schreiben Texte, keinen Code. Also gehört das natürlich dazu.",
 	"comments_shot_alt": "Ein Kommentar-Thread und eine vorgeschlagene Einfügung neben dem Text im visuellen Editor",
 	"ai_heading": "KI-Integration",
-	"ai_body": "Nutzt Claude Code, Codex, Gemini, Copilot oder OpenCode, je nachdem, was schon auf deinem Computer ist, mit deinem eigenen Abo statt eines API-Schlüssels.",
+	"ai_body": "Nutzt Claude Code, Codex, Antigravity, Gemini, Copilot oder OpenCode, je nachdem, was schon auf deinem Computer ist, mit deinem eigenen Abo statt eines API-Schlüssels.",
 	"ai_shot_alt": "Claude Code im Agent-Tab, seine Änderung an der Zusammenfassung wartet als Vorschlag",
 	"history_heading": "Versionsverlauf",
 	"history_body": "Texpile verfolgt Änderungen und gelöschte Dateien getrennt von Git, falls dir ein Fehler passiert.",

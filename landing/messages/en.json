@@ -119,7 +119,7 @@
 	"comments_body": "We write, right? Not code. So of course this is here.",
 	"comments_shot_alt": "A comment thread and a suggested insertion beside the text, in the visual editor",
 	"ai_heading": "AI integration",
-	"ai_body": "Uses Claude Code, Codex, Gemini, Copilot or OpenCode, whichever is already on your computer, with your own subscription rather than an API key.",
+	"ai_body": "Uses Claude Code, Codex, Antigravity, Gemini, Copilot or OpenCode, whichever is already on your computer, with your own subscription rather than an API key.",
 	"ai_shot_alt": "Claude Code in the Agent tab, its edit to the abstract waiting as a suggestion",
 	"history_heading": "Version history",
 	"history_body": "Texpile tracks changes and deleted files separately from git, in case you make a mistake.",
