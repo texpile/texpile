@@ -28,6 +28,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: Problems listing glossary entries from a preamble file as missing (by @louisqli)
 - fix: tables with many columns cut off in the visual editor (by @louisqli)
 - fix: visual math showing the wrong command while typing after a backslash (by @louisqli)
+- fix: opening a Typst table with fr columns rewriting the file (by @louisqli)
 
 ## [2.2.0] - 2026-12-11
 

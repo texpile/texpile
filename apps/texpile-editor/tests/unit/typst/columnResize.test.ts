@@ -17,6 +17,7 @@ import { parseTypstFile, serializeTypstFile } from '$lib/languages/typst/visual/
 import { parseTracks, distribute, toFrTracks, snapFr } from '$lib/languages/typst/visual/serialize/tracks';
 import { snapWidthToFr } from '$lib/editor/visual/extensions/table/snapWidth';
 import type { Node } from 'prosemirror-model';
+import { EditorState } from 'prosemirror-state';
 
 const PLAIN = '#table(\n  columns: 3,\n  [a], [b], [c],\n)\n';
 
@@ -65,6 +66,17 @@ describe('a dragged column reaches the file', () => {
 		expect(roundtripOf(tuple)).toBe(tuple);
 		const sized = '#table(\n  columns: (1.5fr, 0.75fr, 0.75fr),\n  [a], [b], [c],\n)\n';
 		expect(roundtripOf(sized)).toBe(sized);
+	});
+
+	it('widths the view measures on open keep the file as written', () => {
+		const src = '#table(\n  columns: (1fr, auto),\n  inset: 5pt,\n  align: horizon,\n  [a],\n  $ x $,\n)\n';
+		const parsed = parseTypstFile(src);
+		let tr = EditorState.create({ doc: parsed.doc }).tr;
+		parsed.doc.descendants((node, pos) => {
+			if (node.type.name === 'table_cell')
+				tr = tr.setNodeMarkup(pos, undefined, { ...node.attrs, colwidth: [node.textContent === 'a' ? 600 : 0] });
+		});
+		expect(serializeTypstFile(parsed, tr.doc)).toBe(src);
 	});
 });
 

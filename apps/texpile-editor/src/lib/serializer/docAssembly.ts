@@ -121,6 +121,16 @@ export function createDocAssembly(serializeNode: (node: Node, ctx: Ctx) => strin
 				origins[i] = null;
 			}
 		}
+		// a change the block's text cannot show (a column width the view measured on open) keeps the file's bytes
+		for (let i = 0; i < n; i++) {
+			const replaced = was[i];
+			const node = doc.child(i);
+			if (origins[i] || !replaced || replaced.size !== 1 || afresh?.has(node) || origins.includes(replaced)) continue;
+			if (node.type !== replaced.node.type || node.textContent !== replaced.node.textContent) continue;
+			if (serializeNode(node, ctxFor(doc, i, n)) !== serializeNode(replaced.node, ctxFor(doc, i, n))) continue;
+			origins[i] = replaced;
+			was[i] = null;
+		}
 		const neighbours: Neighbour[] = [];
 		for (let i = 0; i < n; i++) neighbours.push({ node: doc.child(i), origin: origins[i], was: was[i] });
 		const pmStarts: number[] = [];

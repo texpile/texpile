@@ -132,9 +132,10 @@ function sync(view: EditorView): boolean {
 		}
 
 		if (asWritten) {
-			// the fr columns share what the auto columns leave of the pane, which shows once the fr columns have a width
-			const taken = sized === 0 ? 0 : tracks.reduce((sum, track, i) => sum + (track.kind === 'auto' ? m.widths[i] : 0), 0);
-			applyWidths(view, node, pos, cols, distribute(tracks, m.total - taken));
+			// the fr columns share what the auto columns leave of the pane
+			const taken = tracks.reduce((sum, track, i) => sum + (track.kind === 'auto' ? m.widths[i] : 0), 0);
+			// rounded up: half a pixel less wraps the last letter of an auto column's widest word
+			applyWidths(view, node, pos, cols, distribute(tracks, m.total - Math.ceil(taken)));
 			return false;
 		}
 
