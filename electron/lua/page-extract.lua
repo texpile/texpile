@@ -69,6 +69,37 @@ TEXPILE_TELE_CARRY.pageextract = {
 	end,
 }
 
+-- luacolor's attribute values and the PDF color each stands for; its table is a local of luacolor.lua
+local function luacolor_state()
+	local lc = oberdiek and oberdiek.luacolor
+	if not (lc and lc.getvalue and lc.getattribute and lc.getattribute()) then return nil end
+	for i = 1, 16 do
+		local name, map = debug.getupvalue(lc.getvalue, i)
+		if not name then return nil end
+		if name == "map" and type(map) == "table" then return { attr = lc.getattribute(), map = map } end
+	end
+end
+
+-- a teleported run resumes nodes whose attribute numbers this run gave out, so it takes the same numbering
+TEXPILE_TELE_CARRY.luacolor = {
+	get = function()
+		local s = luacolor_state()
+		local colors = {}
+		if s then for i = 1, s.map.n do colors[i] = s.map[i] end end
+		return { colors = colors }
+	end,
+	set = function(v)
+		local s = luacolor_state()
+		if not s then return end
+		for i = 1, s.map.n do
+			s.map[s.map[i]] = nil
+			s.map[i] = nil
+		end
+		for i, color in ipairs(v.colors) do s.map[i], s.map[color] = color, i end
+		s.map.n = #v.colors
+	end,
+}
+
 -- Each paragraph stamps its first source line and file onto the nodes it produces, so the walker can say which
 -- line of the document a line of the page came from. Line numbers are file-local, hence the file id. Not covered:
 -- \item, whose paragraph starts after \inputlineno has moved on.
@@ -132,6 +163,7 @@ function page_extract(boxnum)
 	pageno = pageno + 1
 	-- the PDF color stack carries over page breaks: the walker starts from what it held when this page began
 	walker.skipAttr = TEXPILE_TELE_SKIP_ATTR
+	walker.luacolor = walker.luacolor or luacolor_state()
 	local seed = TEXPILE_TELE_PREPAGE and TEXPILE_TELE_PREPAGE(b) or nil
 	local ok, records, stats = pcall(walker.lines, b.head, nil, seed)
 	pages[pageno] = { w = (b.width or 0) / 65536, h = ((b.height or 0) + (b.depth or 0)) / 65536, unc = ok and stats and stats.uncertified or nil }

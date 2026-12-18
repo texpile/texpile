@@ -14,6 +14,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: maximum text width setting for the visual editor (by @louisqli)
 - feat: Visual Editor Math preferences (by @louisqli)
 - feat: Antigravity as an AI agent (by @louisqli)
+- fix: Live mode drawing \highLight, \colorbox and luacolor colors black after an edit (by @louisqli)
 - fix: .bib editor changing the file in Viewing mode (by @louisqli)
 - fix: .bib field written over two lines showing a wide gap (by @louisqli)
 - fix: wide margins around the PDF preview pages (by @louisqli)
