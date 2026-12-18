@@ -154,6 +154,7 @@
 	"visual_width_narrow": "窄",
 	"visual_width_medium": "中",
 	"visual_width_wide": "宽",
+	"visual_width_full": "全宽",
 	"prefs_group_visual_math": "可视化编辑器中的数学",
 	"prefs_math_close_brackets": "自动闭合括号",
 	"prefs_math_close_brackets_note": "在公式中输入 (、[ 或 { 时自动添加闭合括号。",

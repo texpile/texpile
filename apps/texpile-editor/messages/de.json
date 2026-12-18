@@ -154,6 +154,7 @@
 	"visual_width_narrow": "Schmal",
 	"visual_width_medium": "Mittel",
 	"visual_width_wide": "Breit",
+	"visual_width_full": "Voll",
 	"prefs_group_visual_math": "Mathematik im visuellen Editor",
 	"prefs_math_close_brackets": "Klammern schließen",
 	"prefs_math_close_brackets_note": "Tippst du in einer Formel (, [ oder {, wird die schließende Klammer ergänzt.",

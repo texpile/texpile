@@ -31,7 +31,8 @@ export function visualWidthStops(): { value: AppSettings['visualWidth']; label: 
 	return [
 		{ value: 'narrow', label: m.visual_width_narrow() },
 		{ value: 'medium', label: m.visual_width_medium() },
-		{ value: 'wide', label: m.visual_width_wide() }
+		{ value: 'wide', label: m.visual_width_wide() },
+		{ value: 'full', label: m.visual_width_full() }
 	];
 }
 

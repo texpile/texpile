@@ -84,7 +84,7 @@ export type AppSettings = {
 	/** long words may split at line ends in justified text. The hyphens are drawn, never written to the file. */
 	visualHyphenate: boolean;
 	/** the widest the visual editor's text column grows */
-	visualWidth: 'narrow' | 'medium' | 'wide';
+	visualWidth: 'narrow' | 'medium' | 'wide' | 'full';
 	/** family of the visual editor's text; '' follows the theme */
 	textFont: string;
 	/** formatting, tables and Markdown from other apps are converted on paste; off pastes their plain text */

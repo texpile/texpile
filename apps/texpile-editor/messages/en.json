@@ -154,6 +154,7 @@
 	"visual_width_narrow": "Narrow",
 	"visual_width_medium": "Medium",
 	"visual_width_wide": "Wide",
+	"visual_width_full": "Full",
 	"prefs_group_visual_math": "Visual Editor Math",
 	"prefs_math_close_brackets": "Close brackets",
 	"prefs_math_close_brackets_note": "Typing (, [ or { in a formula adds its closing bracket.",

@@ -108,7 +108,7 @@
 	);
 	const spelling = $derived(spellingFor(loadedPath, texSource));
 	// a selection in any of the editors, as the range of texSource its characters are
-	const MEASURE = { narrow: 'max-w-2xl', medium: 'max-w-3xl', wide: 'max-w-6xl' } as const;
+	const MEASURE = { narrow: 'max-w-2xl', medium: 'max-w-3xl', wide: 'max-w-6xl', full: 'max-w-none' } as const;
 	const measure = $derived(MEASURE[settings.current.visualWidth ?? 'medium'] ?? MEASURE.medium);
 	function sourceAnchor(doc: PMNode, from: number, to: number): CommentAnchor | null {
 		return sourceAnchorFor(doc, sourceMap, texSource, from, to);
