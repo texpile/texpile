@@ -14,6 +14,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: search and any biblatex field in the visual .bib editor (by @louisqli)
 - feat: \citefield, \citelist and \citename shown as their cited text in the visual editor (by @louisqli)
 - fix: Live mode drawing \highLight, \colorbox and luacolor colors black after an edit (by @louisqli)
+- fix: Live mode showing bibliography data as text after changing the main file (by @louisqli)
 - fix: opening a Typst table with fr columns rewriting the file (by @louisqli)
 - fix: visual editor tables ignoring \footnotesize, \tabcolsep and \cellcolor (by @louisqli)
 - fix: visual math doubling | and ending superscripts after a digit (by @louisqli)

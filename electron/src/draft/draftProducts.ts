@@ -76,6 +76,23 @@ function removeQuietly(file: string): void {
 	}
 }
 
+const MAIN_STAMP = 'main.txt';
+
+/** _draft's products are one main file's: another main starts without them, or it reads the last one's aux */
+export function claimProducts(outAbs: string, root: string, mainRel: string): void {
+	const stamp = path.join(outAbs, MAIN_STAMP);
+	let was = '';
+	try {
+		was = fs.readFileSync(stamp, 'utf8');
+	} catch {
+		/* first compile, or one from before the stamp */
+	}
+	if (was === mainRel) return;
+	for (const f of fs.readdirSync(outAbs)) if (f.startsWith('draft.') && !VIEW_FILES.includes(f)) removeQuietly(path.join(outAbs, f));
+	for (const r of auxUnder(outAbs, root)) removeQuietly(path.join(outAbs, r));
+	fs.writeFileSync(stamp, mainRel);
+}
+
 /** a finished pass's products become _draft's: the log, aux files and the page records; the PDF and synctex wait in LAST_PASS */
 export function promote(engineAbs: string, outAbs: string, root: string, readBack: ReadBackFiles): void {
 	for (const f of fs.readdirSync(outAbs)) if (/^page-\d+\.jsonl$/.test(f) || f === 'pages.json') removeQuietly(path.join(outAbs, f));

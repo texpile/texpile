@@ -2,7 +2,7 @@ import { it, expect, afterAll } from 'vitest';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { promote, publishView, readPage } from '../../../../../../electron/src/draft/draftProducts';
+import { claimProducts, promote, publishView, readPage } from '../../../../../../electron/src/draft/draftProducts';
 import { isPreviewFile } from '../../../../../../electron/src/draft/previewFiles';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'texpile-page-'));
@@ -44,4 +44,17 @@ it('publishes the last pass whole, synctex included', () => {
 	publishView(out);
 	expect(read('draft.pdf')).toBe('new pdf');
 	expect(fs.existsSync(path.join(out, 'draft.synctex.gz'))).toBe(false);
+});
+
+// a main file without biblatex read the last main's aux and printed its \abx@aux lines as text
+it('starts another main file without the last one aux', () => {
+	const { out } = passFolders('switch');
+	fs.writeFileSync(path.join(out, 'draft.aux'), '\\abx@aux@cite{0}{knuth1984}');
+	claimProducts(out, path.join(dir, 'switch'), 'main.tex');
+	fs.writeFileSync(path.join(out, 'draft.aux'), '\\abx@aux@cite{0}{knuth1984}');
+	claimProducts(out, path.join(dir, 'switch'), 'main.tex');
+	expect(fs.existsSync(path.join(out, 'draft.aux'))).toBe(true);
+	claimProducts(out, path.join(dir, 'switch'), 'other.tex');
+	expect(fs.existsSync(path.join(out, 'draft.aux'))).toBe(false);
+	expect(fs.existsSync(path.join(out, 'draft.pdf'))).toBe(true);
 });
