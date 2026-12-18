@@ -3,7 +3,7 @@ import type { ChildProcess } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { killTree } from '../../shell/killTree';
-import { lastLine, makeRunFolder, removeRunFolder, startAgentProcess } from '../agentProcess';
+import { lastLine, makeRunFolder, reasonLine, removeRunFolder, startAgentProcess } from '../agentProcess';
 import type { AgentPrompt, AgentResult } from '../agentPrompt';
 
 export type WarmAgent = {
@@ -61,7 +61,7 @@ export function startHeldProcess(
 		onExit(error);
 	}
 	child.on('error', (e) => exited(e.message));
-	child.on('close', (code) => exited(lastLine(stderr) ?? `${name} exited with code ${code}`));
+	child.on('close', (code) => exited(reasonLine(stderr) ?? `${name} exited with code ${code}`));
 	return {
 		child,
 		dir,

@@ -13,6 +13,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: cite several works in one citation from the citation popover (by @louisqli)
 - feat: search and any biblatex field in the visual .bib editor (by @louisqli)
 - feat: \citefield, \citelist and \citename shown as their cited text in the visual editor (by @louisqli)
+- fix: AI agent that quits at start showing only ACP connection closed (by @louisqli)
 - fix: Live mode drawing \highLight, \colorbox and luacolor colors black after an edit (by @louisqli)
 - fix: opening a Typst table with fr columns rewriting the file (by @louisqli)
 - fix: visual editor tables ignoring \footnotesize, \tabcolsep and \cellcolor (by @louisqli)
