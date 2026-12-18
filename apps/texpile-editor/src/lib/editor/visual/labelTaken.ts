@@ -49,3 +49,16 @@ export function labelledNodeAt(doc: PMNode, pos: number): number {
 	for (let depth = $pos.depth; depth > 1; depth--) if ($pos.node(depth).type.name === 'list') return $pos.before(depth);
 	return $pos.depth ? $pos.before(1) : pos;
 }
+
+/** every name an anchor in the document answers to */
+export function labelsIn(doc: PMNode): Set<string> {
+	const names = new Set<string>();
+	doc.descendants((node) => {
+		const own = node.type.name === 'label' ? node.attrs.name : node.attrs.label;
+		if (typeof own === 'string' && own) names.add(own);
+		if (Array.isArray(node.attrs.lineLabels)) for (const name of node.attrs.lineLabels) names.add(String(name));
+		const written = node.type.name === 'inline_latex' ? /^<([^<>]+)>$/.exec(node.textContent) : null;
+		if (written) names.add(written[1]);
+	});
+	return names;
+}
