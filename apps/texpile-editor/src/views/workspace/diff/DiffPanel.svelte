@@ -238,9 +238,12 @@
 		height: 100%;
 		font-size: 0.875rem;
 	}
-	.diff-panel :global(.cm-mergeView),
-	.diff-panel :global(.cm-mergeViewEditors) {
+	.diff-panel :global(.cm-mergeView) {
 		height: 100%;
+	}
+	/* min, not height: the editors clip what runs past their row, so a capped row cut a long side off */
+	.diff-panel :global(.cm-mergeViewEditors) {
+		min-height: 100%;
 	}
 	.diff-panel :global(.cm-scroller) {
 		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, Monaco, Geneva, monospace;
