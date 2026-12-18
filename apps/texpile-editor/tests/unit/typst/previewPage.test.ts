@@ -102,7 +102,7 @@ const heightMargin = this.isContentPreview ? 6 * scale : 5 * scale;
 const widthMargin = 0;
 const calculatedPaddedY = accumulatedHeight + (i == 0 ? 0 : heightMargin);
 const newHeight = accumulatedHeight;</script>`;
-		expect(preparePreviewPage(spaced, OPTS)).toContain('var GAPS = 40;');
+		expect(preparePreviewPage(spaced, OPTS)).toContain('var GAPS = 32;');
 		expect(preparePreviewPage(SERVED, OPTS)).toContain('var GAPS = 0;');
 	});
 
