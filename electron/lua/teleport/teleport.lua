@@ -30,6 +30,7 @@ if latex < "2021-06-01" then
 end
 
 dofile(DIR .. "/serial.lua")(T)
+dofile(DIR .. "/paramtext.lua")(T)
 dofile(DIR .. "/scan.lua")(T)
 dofile(DIR .. "/apply.lua")(T)
 dofile(DIR .. "/reader.lua")(T)

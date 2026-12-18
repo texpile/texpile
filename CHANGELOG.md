@@ -17,6 +17,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: AI agent that quits at start showing only ACP connection closed (by @louisqli)
 - fix: Live mode drawing \highLight, \colorbox and luacolor colors black after an edit (by @louisqli)
 - fix: Live mode showing bibliography data as text after changing the main file (by @louisqli)
+- fix: Live mode slow in documents that use glossaries (by @louisqli)
 - fix: opening a Typst table with fr columns rewriting the file (by @louisqli)
 - fix: visual editor tables ignoring \footnotesize, \tabcolsep and \cellcolor (by @louisqli)
 - fix: visual math doubling | and ending superscripts after a digit (by @louisqli)
