@@ -6,7 +6,7 @@ import * as path from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import * as acp from '@agentclientprotocol/sdk';
 import { killTree } from '../../shell/killTree';
-import { lastLine, startAgentProcess } from '../agentProcess';
+import { lastLine, reasonLine, startAgentProcess } from '../agentProcess';
 import { PermissionQueue, type PermissionEvent } from './acpPermissions';
 import { onOwnFileOp, onOwnWrite, type OwnFileOp } from './ownWrites';
 import {
@@ -113,7 +113,7 @@ export class AcpSession {
 		const child = this.child;
 		child.stderr?.setEncoding('utf8').on('data', (d: string) => (this.stderr = (this.stderr + d).slice(-MOST_STDERR)));
 		child.on('error', (e) => this.failed(e.message));
-		child.on('exit', (code) => this.failed(lastLine(this.stderr) ?? `exited with code ${code}`));
+		child.on('exit', (code) => this.failed(reasonLine(this.stderr) ?? `exited with code ${code}`));
 		const stream = acp.ndJsonStream(Writable.toWeb(child.stdin!), Readable.toWeb(child.stdout!) as ReadableStream<Uint8Array>);
 		this.connection = acp
 			.client({ name: 'texpile' })

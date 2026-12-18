@@ -71,8 +71,16 @@ export class AcpWarm implements WarmAgent {
 			})
 			.then(
 				(init): Started => ({ ok: true, init }),
-				(e): Started => ({ ok: false, error: message(e) })
+				async (e): Promise<Started> => ({ ok: false, error: await this.why(e) })
 			);
+	}
+
+	/** an agent that quit says why on stderr or in its exit code, which arrive after its output closes */
+	private async why(e: unknown): Promise<string> {
+		const said = message(e);
+		if (!/connection closed/i.test(said)) return said;
+		const ended = await Promise.race([this.exited, new Promise<null>((done) => setTimeout(() => done(null), 3000))]);
+		return ended && !ended.ok && ended.error ? ended.error : said;
 	}
 
 	private startedOrExited(): Promise<Started> {
@@ -114,7 +122,7 @@ export class AcpWarm implements WarmAgent {
 			if (!option) return { ok: false, error: `${this.o.name} lists no models` };
 			return { ok: true, models: selectValues(option).map((v) => ({ id: v.value, name: v.name, description: v.description ?? '' })) };
 		} catch (e) {
-			return { ok: false, error: message(e) };
+			return { ok: false, error: await this.why(e) };
 		}
 	}
 
@@ -156,7 +164,7 @@ export class AcpWarm implements WarmAgent {
 		} catch (e) {
 			if ((e as { code?: unknown })?.code === acp.RequestError.authRequired().code)
 				return { ok: false, error: `${name} is not signed in. Run it once in a terminal to sign in.` };
-			return { ok: false, error: message(e) };
+			return { ok: false, error: await this.why(e) };
 		}
 	}
 

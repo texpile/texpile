@@ -32,6 +32,16 @@ export function startAgentProcess(program: string, args: string[], cwd: string, 
 	return spawn(program, args, options);
 }
 
+/** why an agent quit: a command line tool's Error line, which comes before its usage text, else its last line */
+export function reasonLine(text: string): string | undefined {
+	const error = text
+		.replace(COLOR, '')
+		.split(/\r?\n/)
+		.map((l) => l.trim())
+		.find((l) => /^(error|fatal)\b/i.test(l));
+	return error ?? lastLine(text);
+}
+
 /** the last line that says something, for an error the reader can act on; a crash ends in stack frames */
 export function lastLine(text: string): string | undefined {
 	return text
