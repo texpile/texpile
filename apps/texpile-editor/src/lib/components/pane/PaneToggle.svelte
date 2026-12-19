@@ -19,10 +19,10 @@
 	const place = $derived(props.hang === 'right' ? 'left-0' : props.hang === 'left' ? 'right-0' : 'left-1/2 -translate-x-1/2');
 </script>
 
-<!-- shown only while the pointer is on the rule near it: across, it stays clear of the scrollbar beside it -->
+<!-- shown while the rule is lit or the pointer is on the rule near it: across, it stays clear of the scrollbar beside it -->
 <button
 	{@attach revealNear({ x: 0, y: 56 })}
-	class="bg-surface-300-700 hover:bg-primary-500 group pointer-events-auto absolute top-1/2 z-30 flex h-[72px] w-[7px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-white opacity-0 transition duration-(--motion-fast) focus-visible:opacity-100 data-near:opacity-100 {place}"
+	class="bg-surface-300-700 hover:bg-primary-500 group pointer-events-auto absolute top-1/2 z-30 flex h-[72px] w-[7px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-white opacity-0 transition duration-(--motion-fast) group-has-[[data-lit]:hover]/split:opacity-100 focus-visible:opacity-100 data-near:opacity-100 {place}"
 	onmousedown={(e) => e.preventDefault()}
 	onclick={props.onclick}
 	use:tip={props.label}
