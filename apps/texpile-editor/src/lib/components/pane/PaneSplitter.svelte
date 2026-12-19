@@ -1,5 +1,5 @@
 <script lang="ts">
-	// A pane divider: 1px of rule and a 7px grab zone that costs no layout.
+	// A pane divider: 1px of rule and an 11px grab zone, lit 7px wide, that costs no layout.
 	//
 	// Overleaf's 7px channel was tried: horizontal rules meet the divider at heights nothing here can know
 	// split, the terminal dock, the PDF toolbar. Every one of them stopped short of the rule with a
@@ -32,7 +32,9 @@
 	<!-- the WAI-ARIA window-splitter pattern (role=separator + tabindex); svelte's a11y rule doesn't special-case it -->
 	<!-- eslint-disable-next-line svelte/valid-compile -->
 	<div
-		class="absolute -inset-x-[3px] transition-colors {resizable ? 'hover:bg-primary-wash active:bg-primary-flood cursor-col-resize' : ''}"
+		class="absolute -inset-x-[5px] bg-clip-content px-[2px] transition-colors {resizable
+			? 'hover:bg-primary-wash active:bg-primary-flood cursor-col-resize'
+			: ''}"
 		style="top: 0; bottom: {bottomInset}px"
 		onmousedown={resizable ? onStartResize : undefined}
 		onkeydown={resizable ? onResizeByKey : undefined}
