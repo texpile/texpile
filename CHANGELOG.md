@@ -21,6 +21,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: opening a Typst table with fr columns rewriting the file (by @louisqli)
 - fix: visual editor tables ignoring \footnotesize, \tabcolsep and \cellcolor (by @louisqli)
 - fix: visual math doubling | and ending superscripts after a digit (by @louisqli)
+- fix: Typst op("...") shown as plain text while typing it in visual math (by @louisqli)
 - fix: .bib editor changing the file in Viewing mode (by @louisqli)
 - fix: various visual editor bugfixes (by @louisqli)
 - fix: various smaller bugfixes (by @louisqli)

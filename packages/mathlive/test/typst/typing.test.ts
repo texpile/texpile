@@ -280,4 +280,12 @@ describe('a Typst field', () => {
     expect(mf.getValue('typst')).toBe(`${edited} + delta`);
     mf.remove();
   });
+
+  it('draws a call as its source reads once its `)` is typed', () => {
+    const mf = field();
+    type(mf, 'op("rank") (A+B)');
+    const latex = mf.getValue('latex-expanded');
+    mf.remove();
+    expect(latex).toBe('\\operatorname{\\mathrm{rank}}\\left(A+B\\right)');
+  });
 });

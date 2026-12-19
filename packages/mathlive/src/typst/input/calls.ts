@@ -15,7 +15,9 @@ import {
 } from '../symbols';
 import { callGroup } from '../read/read-call';
 import { createGrid } from '../read/read-grid';
-import { enterBranch } from './state';
+import { readTypst } from '../read/read';
+import { atomToTypst } from '../write';
+import { enterBranch, replaceAtoms } from './state';
 
 const BOX = '\\placeholder{}';
 
@@ -141,7 +143,16 @@ export function closeCall(mf: _Mathfield): boolean {
   const call = callOf(caret.parent);
   if (!call) return false;
   model.position = model.offsetOf(call);
+  if (call.typstSpelling?.call) settleCall(mf, call);
   return true;
+}
+
+/** a call typed as a name and parentheses takes what reading its source gives: `op("rank")` is an operator */
+function settleCall(mf: _Mathfield, call: Atom): void {
+  const { atoms } = readTypst(atomToTypst(call), call.style);
+  if (atoms.length !== 1 || atoms[0].typstSpelling?.call) return;
+  atoms[0].typstLead = call.typstLead;
+  replaceAtoms(mf, [call], atoms[0]);
 }
 
 /** `,` or `;` between a call's arguments: the caret moves on to the next one */
