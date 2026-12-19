@@ -226,7 +226,7 @@ function readWrap(
 }
 
 /** `phi(x)`, `qty(1, "m")`: a symbol or a name Typst defines elsewhere, its arguments in parentheses */
-function readGenericCall(
+export function readGenericCall(
   r: TypstReader,
   callee: string,
   argsNode: TypstSyntaxNode

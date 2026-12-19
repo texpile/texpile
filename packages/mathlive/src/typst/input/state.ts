@@ -31,6 +31,8 @@ export type TypstTyping = {
   spaced: boolean;
   /** the mode a key switches to once its step is over: a step's selection change would undo it */
   switchTo?: 'text' | 'latex' | 'command';
+  /** a named argument's name, which the code typed after it starts with */
+  named?: { text: string; lead: string | undefined };
   /** a string being typed after `after`; its first character starts a string of its own */
   string?: { after: Atom; apart: boolean };
   /** the content the last undo step holds, so a step that changed nothing takes none */

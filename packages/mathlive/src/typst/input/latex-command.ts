@@ -3,8 +3,11 @@ import { getDefinition } from '../../latex-commands/definitions-utils';
 /** what a Typst field reads from LaTeX mode: `#code` as Typst, `\frac{a}{b}` as the LaTeX a writer is used to */
 export function typedGroupValue(source: string): {
   value: string;
-  format: 'typst' | 'latex';
+  format: 'typst' | 'latex' | 'code';
 } {
+  // a call's named argument, `delim: "["`, is code only a call's parentheses read
+  if (/^[\p{L}_][\p{L}\p{N}_-]*:/u.test(source))
+    return { value: source.trimEnd(), format: 'code' };
   if (!source.startsWith('\\')) return { value: source, format: 'typst' };
   const name = /^\\[a-zA-Z]+/.exec(source)?.[0];
   // a name LaTeX does not know is the Typst name it spells

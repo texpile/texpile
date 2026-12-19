@@ -288,4 +288,17 @@ describe('a Typst field', () => {
     mf.remove();
     expect(latex).toBe('\\operatorname{\\mathrm{rank}}\\left(A+B\\right)');
   });
+
+  it('writes a named argument typed in a call as typed, and draws the call as its source reads', () => {
+    const typst =
+      'mat(delim: "[", 1, 2; 3, 4) cancel(x, cross: #true) lr((a mid(|) b))';
+    const mf = field();
+    type(mf, typst);
+    const typed = [mf.getValue('typst'), mf.getValue('latex-expanded')];
+    mf.setValue(typst, { format: 'typst' });
+    const read = mf.getValue('latex-expanded');
+    mf.remove();
+    expect(typed).toEqual([typst, read]);
+    expect(read).toContain('\\xcancel');
+  });
 });

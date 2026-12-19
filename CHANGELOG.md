@@ -22,6 +22,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: visual editor tables ignoring \footnotesize, \tabcolsep and \cellcolor (by @louisqli)
 - fix: visual math doubling | and ending superscripts after a digit (by @louisqli)
 - fix: Typst op("...") shown as plain text while typing it in visual math (by @louisqli)
+- fix: Typst named arguments such as delim: typed in visual math written as separate letters (by @louisqli)
 - fix: CeTZ text written as $...$ not editable in the figure editor (by @louisqli)
 - fix: .bib editor changing the file in Viewing mode (by @louisqli)
 - fix: various visual editor bugfixes (by @louisqli)
