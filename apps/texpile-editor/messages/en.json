@@ -412,6 +412,7 @@
 	"wsview_live_preview_label": "Live Preview",
 	"wsview_pdf_preview_label": "PDF Preview",
 	"wsview_close_preview": "Close preview",
+	"wsview_show_preview": "Show preview",
 	"wsview_popout_preview": "Open preview in its own window",
 	"pdf_split": "Split the preview",
 	"pdf_split_close": "Close the split",

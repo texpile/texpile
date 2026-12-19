@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { PictureInPicture2, X } from '@lucide/svelte';
+	import { PanelRightClose, PictureInPicture2 } from '@lucide/svelte';
 	import { tip } from '$lib/components/tooltip.svelte';
 	import { m } from '$lib/paraglide/messages';
 
@@ -12,6 +12,6 @@
 </button>
 {#if props.onClose}
 	<button onclick={props.onClose} use:tip={m.wsview_close_preview()} aria-label={m.wsview_close_preview()}>
-		<X size={16} />
+		<PanelRightClose size={16} />
 	</button>
 {/if}

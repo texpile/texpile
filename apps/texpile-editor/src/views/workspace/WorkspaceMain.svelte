@@ -10,7 +10,7 @@
 	import { livePaneProps } from './livePaneProps';
 	import PreviewPane from '$lib/preview/PreviewPane.svelte';
 	import PreviewPopout from '$lib/preview/PreviewPopout.svelte';
-	import PaneSplitter from '$lib/components/PaneSplitter.svelte';
+	import PaneSplitter from '$lib/components/pane/PaneSplitter.svelte';
 	import TerminalDock from '$lib/terminal/TerminalDock.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { activeCompare, setSuggesting, setViewing, workspaceRoot } from '$lib/workspace/workspaceStore';
@@ -25,6 +25,7 @@
 	import { HISTORY_PANEL_WIDTH } from '$lib/workspace/paneGeometry';
 	import { documentControls as controlsSlot, type DocumentControlsPart } from '$lib/preview/documentControls.svelte';
 	import { watchViewingTyping } from '$lib/editor/viewingNote';
+	import { ChevronLeft } from '@lucide/svelte';
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the pipelines are structural here
 	type Any = any;
@@ -90,6 +91,10 @@
 		const width = compare && versionSchemeOf(compare) === 'history' ? HISTORY_PANEL_WIDTH : 0;
 		untrack(() => layout.setEditorAside(width));
 	});
+	function showPreview() {
+		if (layout.pdfPopout) layout.setPdfPopout(false);
+		else layout.setPdfPaneOpen(true);
+	}
 	const syncToCursor = $derived(canSync ? (actions.syncForward as () => void) : null);
 	// a lone file has no project to hold the log, so the menus drop their Add comment entry
 	const canComment = $derived(!fileMode.current);
@@ -270,6 +275,7 @@
 				onStartResize={layout.startPdfResize}
 				onResizeByKey={layout.resizePdfByKey}
 				bottomInset={termDock.shrink || !termDock.visible ? 0 : termDock.height}
+				toggle={{ icon: ChevronLeft, onclick: showPreview, label: m.wsview_show_preview(), hang: 'left' }}
 				class="z-30"
 				style="grid-column: 3; grid-row: 2 / -1"
 			/>

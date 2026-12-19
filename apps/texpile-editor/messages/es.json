@@ -219,6 +219,7 @@
 	"wsview_live_preview_label": "Vista previa en tiempo real",
 	"wsview_pdf_preview_label": "Vista previa del PDF",
 	"wsview_close_preview": "Cerrar vista previa",
+	"wsview_show_preview": "Mostrar vista previa",
 	"wsview_popout_preview": "Abrir la vista previa en una ventana independiente",
 	"pdf_split": "Dividir la vista previa",
 	"pdf_split_close": "Cerrar la división",

@@ -5,6 +5,8 @@
 	// split, the terminal dock, the PDF toolbar. Every one of them stopped short of the rule with a
 	// visible notch, and the heights move with the view mode and the TOC fraction, so there is no
 	// static set of stubs that closes them. A divider with no width has nothing to disconnect.
+	import PaneToggle, { type PaneToggleProps } from './PaneToggle.svelte';
+
 	type Props = {
 		/** false while the pane it borders is collapsed: there is nothing to size */
 		resizable: boolean;
@@ -13,11 +15,13 @@
 		onResizeByKey: (e: KeyboardEvent) => void;
 		/** the bottom dock's height when the divider spans past it: the drag zone stops short of it */
 		bottomInset?: number;
+		/** the arrow that hides or shows the pane */
+		toggle?: PaneToggleProps;
 		/** grid or absolute placement, which only the caller knows */
 		class?: string;
 		style?: string;
 	};
-	let { resizable, resizeLabel, onStartResize, onResizeByKey, bottomInset = 0, class: extra = '', style = '' }: Props = $props();
+	let { resizable, resizeLabel, onStartResize, onResizeByKey, bottomInset = 0, toggle, class: extra = '', style = '' }: Props = $props();
 </script>
 
 <!-- the 1px of paint is the container itself, so it costs exactly what the pane border it replaced
@@ -37,4 +41,10 @@
 		aria-label={resizeLabel}
 		tabindex={resizable ? 0 : -1}
 	></div>
+	{#if toggle}
+		<!-- a sibling of the separator: inside it, hovering the arrow lit the whole drag strip -->
+		<div class="pointer-events-none absolute inset-x-0" style="top: 0; bottom: {bottomInset}px">
+			<PaneToggle {...toggle} />
+		</div>
+	{/if}
 </div>

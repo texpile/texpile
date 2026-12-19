@@ -412,6 +412,7 @@
 	"wsview_live_preview_label": "即時預覽",
 	"wsview_pdf_preview_label": "PDF 預覽",
 	"wsview_close_preview": "關閉預覽",
+	"wsview_show_preview": "顯示預覽",
 	"wsview_popout_preview": "在獨立視窗中開啟預覽",
 	"pdf_split": "分割預覽",
 	"pdf_split_close": "關閉分割",

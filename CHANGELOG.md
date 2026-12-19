@@ -13,6 +13,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: cite several works in one citation from the citation popover (by @louisqli)
 - feat: search and any biblatex field in the visual .bib editor (by @louisqli)
 - feat: \citefield, \citelist and \citename shown as their cited text in the visual editor (by @louisqli)
+- feat: arrows on the pane dividers that hide and show the sidebar and the preview (by @louisqli)
 - fix: side by side diff cut off with no way to scroll to the rest (by @louisqli)
 - fix: AI agent that quits at start showing only ACP connection closed (by @louisqli)
 - fix: Live mode drawing \highLight, \colorbox and luacolor colors black after an edit (by @louisqli)
@@ -25,6 +26,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: Typst named arguments such as delim: typed in visual math written as separate letters (by @louisqli)
 - fix: CeTZ text written as $...$ or a string not editable in the figure editor (by @louisqli)
 - fix: .bib editor changing the file in Viewing mode (by @louisqli)
+- fix: preview and Agent panel close buttons looking like the window close button (by @louisqli)
 - fix: various visual editor bugfixes (by @louisqli)
 - fix: various smaller bugfixes (by @louisqli)
 

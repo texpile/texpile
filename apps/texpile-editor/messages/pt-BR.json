@@ -330,6 +330,7 @@
 	"wsview_live_preview_label": "Visualização ao vivo",
 	"wsview_pdf_preview_label": "Visualização de PDF",
 	"wsview_close_preview": "Fechar visualização",
+	"wsview_show_preview": "Mostrar visualização",
 	"wsview_popout_preview": "Abrir visualização em sua própria janela",
 	"pdf_split": "Dividir a pré-visualização",
 	"pdf_split_close": "Fechar a divisão",

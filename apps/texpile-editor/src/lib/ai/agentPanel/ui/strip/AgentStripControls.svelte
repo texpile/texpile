@@ -16,15 +16,16 @@
 	const current = $derived(shownAgent());
 </script>
 
+<!-- wide: a text button on the preview's bar, where the side panel draws these -->
 <button
-	class="hover:preset-tonal rounded-base flex max-w-40 items-center gap-1.5 px-2 py-1 disabled:opacity-50 disabled:hover:bg-transparent"
+	class="wide hover:preset-tonal rounded-base flex max-w-40 items-center gap-1.5 px-2 py-1 disabled:opacity-50 disabled:hover:bg-transparent"
 	disabled={props.disabled}
 	use:tip={m.agent_panel_change_agent()}
 	onclick={() => openPreferencesAt('ai')}
 >
 	<Bot class="size-3.5 shrink-0" />
-	<!-- drops out first when the dock narrows, as the shell name does: the icon still says what it is -->
-	<span class="truncate font-medium @max-[30rem]:hidden"
+	<!-- drops out first when the dock narrows, as the shell name does; the side panel keeps it -->
+	<span class="truncate font-medium @max-[30rem]/dock:hidden"
 		>{current ? runningAgentName(current, agentSession.name) : m.agent_panel_choose()}</span
 	>
 </button>

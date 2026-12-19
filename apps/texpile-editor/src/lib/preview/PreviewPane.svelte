@@ -4,10 +4,10 @@
 	// the aside on the workspace grid. What shows inside is PreviewBody's five-way cascade, shared
 	// with the popped-out preview window (PreviewPopout), which is why none of it lives here.
 	// Renders two grid siblings, so it must sit in a display:contents wrapper on the editor grid.
-	import { ArrowRight } from '@lucide/svelte';
+	import { ArrowRight, ChevronRight } from '@lucide/svelte';
 	import { slide } from 'svelte/transition';
-	import PaneHandle from '$lib/components/PaneHandle.svelte';
-	import PaneSplitter from '$lib/components/PaneSplitter.svelte';
+	import PaneHandle from '$lib/components/pane/PaneHandle.svelte';
+	import PaneSplitter from '$lib/components/pane/PaneSplitter.svelte';
 	import PreviewBody from './PreviewBody.svelte';
 	import { editorGroups } from '$lib/workspace/groups/editorGroups.svelte';
 	import type { DraftController } from '$lib/draft/draftController.svelte';
@@ -87,6 +87,7 @@
 	resizeLabel={m.wsview_resize_pdf_preview_aria()}
 	{onStartResize}
 	{onResizeByKey}
+	toggle={onClose ? { icon: ChevronRight, onclick: onClose, label: m.wsview_close_preview() } : undefined}
 	class="z-30"
 	style="grid-column: 2; grid-row: {dockShrunk ? '2 / -1' : '2'}"
 />

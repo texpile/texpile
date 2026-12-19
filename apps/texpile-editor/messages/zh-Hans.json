@@ -412,6 +412,7 @@
 	"wsview_live_preview_label": "实时预览",
 	"wsview_pdf_preview_label": "PDF 预览",
 	"wsview_close_preview": "关闭预览",
+	"wsview_show_preview": "显示预览",
 	"wsview_popout_preview": "在独立窗口中打开预览",
 	"pdf_split": "拆分预览",
 	"pdf_split_close": "关闭拆分",
