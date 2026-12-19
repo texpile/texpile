@@ -1,8 +1,11 @@
 // the input surface of engines without EditContext (11.1): a hidden textarea at the caret holding the caret block's text
 import type { InputSink, InputSurface, MirrorRange, TextMirror } from '../../contracts/inputTypes';
 
-const TEXTAREA_STYLE =
-	'position:absolute;left:0;top:0;width:1px;height:1em;padding:0;border:0;opacity:0;resize:none;overflow:hidden;white-space:pre;z-index:-1';
+const LINE_PX = 16;
+const FONT = `${LINE_PX}px sans-serif`;
+const TEXTAREA_STYLE = `position:absolute;left:0;top:0;width:1px;height:${LINE_PX}px;padding:0;border:0;opacity:0;resize:none;overflow:hidden;white-space:pre;z-index:-1;font:${FONT};line-height:${LINE_PX}px`;
+// room for what an IME composes past the block's own text
+const COMPOSE_ROOM_PX = 2000;
 
 function textareaRange(area: HTMLTextAreaElement): MirrorRange {
 	return { start: area.selectionStart, end: area.selectionEnd };
@@ -18,6 +21,12 @@ function replacedRange(before: string, after: string): { range: MirrorRange; tex
 	return { range: { start, end: before.length - tail }, text: after.slice(start, after.length - tail) };
 }
 
+function measureWith(doc: Document): (text: string) => number {
+	const context = doc.createElement('canvas').getContext('2d');
+	if (context) context.font = FONT;
+	return (text) => context?.measureText(text).width ?? 0;
+}
+
 export function createTextareaSurface(root: HTMLElement, sink: InputSink): InputSurface {
 	const area = root.ownerDocument.createElement('textarea');
 	area.setAttribute('data-canvas-input', '');
@@ -26,7 +35,18 @@ export function createTextareaSurface(root: HTMLElement, sink: InputSink): Input
 	area.spellcheck = false;
 	area.style.cssText = TEXTAREA_STYLE;
 	root.appendChild(area);
+	const widthOf = measureWith(root.ownerDocument);
 	let composing = false;
+
+	// Firefox on Windows clips the IME's text rect to the textarea's box, so the text runs unscrolled with the caret's offset on the caret
+	function place(mirror: TextMirror, caret: DOMRect, control: DOMRect): void {
+		const lines = mirror.text.slice(0, mirror.selection.end).split('\n');
+		const lineCount = mirror.text.split('\n').length;
+		area.style.left = `${caret.left - control.left - widthOf(lines[lines.length - 1])}px`;
+		area.style.top = `${caret.top - control.top - (lines.length - 1) * LINE_PX}px`;
+		area.style.width = `${widthOf(mirror.text.replaceAll('\n', '')) + COMPOSE_ROOM_PX}px`;
+		area.style.height = `${lineCount * LINE_PX}px`;
+	}
 
 	function push(mirror: TextMirror): void {
 		if (composing) return;
@@ -98,9 +118,7 @@ export function createTextareaSurface(root: HTMLElement, sink: InputSink): Input
 		hasFocus: () => area.ownerDocument.activeElement === area && area.ownerDocument.hasFocus(),
 		sync(mirror, caret, control) {
 			push(mirror);
-			if (!caret) return;
-			area.style.left = `${caret.left - control.left}px`;
-			area.style.top = `${caret.top - control.top}px`;
+			if (caret && !composing) place(mirror, caret, control);
 		},
 		destroy() {
 			for (const [type, listener] of listeners) area.removeEventListener(type, listener);
