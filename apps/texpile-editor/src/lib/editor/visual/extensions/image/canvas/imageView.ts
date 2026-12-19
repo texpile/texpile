@@ -17,7 +17,7 @@ import { imageSettingsOffer } from './imageSettingsOffer';
 import { inlineImageView } from './inlineImageView';
 import { watchPictureFiles } from './pictureFileWatch';
 
-const ROOT_LOOK: StyleLook = { display: 'flex', flexDirection: 'column', position: 'relative', borderRadius: 'var(--radius-base)' };
+const ROOT_LOOK: StyleLook = { display: 'flex', flexDirection: 'column', position: 'relative' };
 const CAPTION_LOOK: StyleLook = { textAlign: 'center' };
 const HIDDEN_LOOK: StyleLook = { display: 'none' };
 const MISSING_LOOK: StyleLook = { display: 'block', textAlign: 'center', color: 'var(--muted-text)' };
