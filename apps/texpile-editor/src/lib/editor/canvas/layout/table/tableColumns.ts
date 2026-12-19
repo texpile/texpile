@@ -15,6 +15,18 @@ export function shareOut(amount: number, weights: readonly number[]): number[] {
 	return weights.map((weight) => (total > 0 ? (amount * weight) / total : amount / Math.max(1, weights.length)));
 }
 
+/** every column held to one cap, the one that makes them fill `grid` */
+function capWidest(grid: number, widths: readonly number[]): number[] {
+	const sorted = [...widths].sort((a, b) => a - b);
+	let below = 0;
+	for (const [i, width] of sorted.entries()) {
+		const cap = (grid - below) / (sorted.length - i);
+		if (cap <= width) return widths.map((each) => Math.min(each, cap));
+		below += width;
+	}
+	return [...widths];
+}
+
 /** the fr columns share what the others' content leaves by their weights, none below its own min (in `widths`) */
 function frColumnWidths(widths: readonly number[], grows: readonly number[], grid: number): number[] {
 	const out = [...widths];
@@ -43,8 +55,8 @@ export function autoColumnWidths(columns: readonly ColumnWidths[], grid: number,
 		// an editor table never runs past its column: stated min widths give way before content does
 		const floors = columns.map((column) => Math.min(column.floor, column.min));
 		const floorSum = sum(floors);
-		// then the words break inside the cells
-		if (grid <= floorSum) return shareOut(grid, floors);
+		// then the widest columns give way first, so a narrow label column keeps its words whole
+		if (grid <= floorSum) return capWidest(grid, floors);
 		const give = shareOut(
 			grid - floorSum,
 			mins.map((min, i) => min - floors[i])
