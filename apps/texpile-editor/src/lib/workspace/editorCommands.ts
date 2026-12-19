@@ -85,6 +85,8 @@ export type FormatDeps = {
 	setBusy(busy: boolean): void;
 	/** a key's format, the one bound to Ctrl+S too, shows no toast */
 	quiet?: boolean;
+	/** false once the result may no longer go in, as in Viewing */
+	canApply?: () => boolean;
 };
 
 /** Reindent via latexindent and swap the source for the result; both views re-derive from it.
@@ -95,11 +97,15 @@ export async function runFormat(deps: FormatDeps): Promise<boolean> {
 	if (!path) return false;
 	deps.setBusy(true);
 	try {
+		function stillOn() {
+			return deps.getLoadedPath() === path && (deps.canApply?.() ?? true);
+		}
 		await deps.flushSaves();
+		if (!stillOn()) return false;
 		const source = deps.getSource();
 		const formatted = toLf(await deps.format(path, fromLf(source, deps.getEol())));
 		// typed while the formatter ran: its result is for text that is gone
-		if (deps.getSource() !== source || deps.getLoadedPath() !== path) return false;
+		if (deps.getSource() !== source || !stillOn()) return false;
 		deps.applyFormatted(formatted);
 		if (!deps.quiet) toaster.success({ title: m.wsview_toast_formatted_title(), description: basename(path) });
 		return true;

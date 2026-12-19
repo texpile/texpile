@@ -93,6 +93,7 @@ export class WorkspaceFormatting {
 		this.formatModalOpen = false;
 		return runFormat({
 			quiet,
+			canApply: () => !viewing.current,
 			getLoadedPath: () => doc.path,
 			getSource: () => doc.texSource,
 			getEol: () => doc.eol,
