@@ -7,7 +7,7 @@ import { writePlacement } from './moves/placement';
 import { readElementRef, writeElementRef } from './nodes/nodeAnchors';
 import { outlinePoints } from './nodes/nodeOutline';
 import { ensureNodeName, nodeName, nameArg } from './nodes/nodeNames';
-import { bodyOf, contentTextSpan, EQUATION, textCall } from './nodes/nodeText';
+import { bodyMarkup, bodyOf, EQUATION, textCall } from './nodes/nodeText';
 import { readPicture, type CetzStatement } from './picture';
 import { arcStretchEdits } from './shapes/arcs';
 import { typedText, typstText } from './typstText';
@@ -93,10 +93,10 @@ export function letGoOf(
 }
 
 export function readContentLines(source: string, st: CetzStatement) {
-	const span = contentTextSpan(source, st);
-	return span
-		? source
-				.slice(span.from, span.to)
+	const call = textCall(st);
+	const body = call && bodyOf(source, call);
+	return body
+		? bodyMarkup(source, body)
 				.split(/\s*\\\s+/)
 				.map(typedText)
 		: null;
@@ -107,6 +107,8 @@ export function writeContentLines(source: string, st: CetzStatement, lines: stri
 	const body = call && bodyOf(source, call);
 	if (!body) return null;
 	const text = lines.map(typstText).join(' \\ ');
-	const written = body.equation && !EQUATION.test(text) ? `[${text}]` : text;
+	if (text === bodyMarkup(source, body)) return source;
+	// an equation stays bare while the text is one
+	const written = body.bare && !(body.bare === 'equation' && EQUATION.test(text)) ? `[${text}]` : text;
 	return source.slice(0, body.text.from) + written + source.slice(body.text.to);
 }

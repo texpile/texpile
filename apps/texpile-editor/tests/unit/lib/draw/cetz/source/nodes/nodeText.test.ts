@@ -10,12 +10,19 @@ function edit(body: string, text: string) {
 	return { read: cetzLanguage.readText(source, st), written: cetzLanguage.writeText(source, st, text)?.split('\n')[3].trim() };
 }
 
-describe('the text of a CeTZ content written as an equation', () => {
+describe('the text of a CeTZ content written as an equation or a string', () => {
 	it('reads and writes `$...$`, which takes brackets once it holds more than the equation', () => {
 		expect(edit('content((1, 2), $ket(+i)$, anchor: "west")', '$ket(-i)$')).toEqual({
 			read: '$ket(+i)$',
 			written: 'content((1, 2), $ket(-i)$, anchor: "west")'
 		});
 		expect(edit('content((1, 2), $a, b$)', 'is $a, b$').written).toBe('content((1, 2), [is $a, b$])');
+	});
+
+	it('reads a string as its characters and writes the text as markup', () => {
+		expect(edit('content((0, 0), "a_b \\"c\\"")', 'a_b "d"')).toEqual({
+			read: 'a_b "c"',
+			written: 'content((0, 0), [a\\_b "d"])'
+		});
 	});
 });

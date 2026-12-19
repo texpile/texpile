@@ -10,6 +10,8 @@ export const TEXT_SIZES = [
 ] as const;
 const POINTS: Record<string, string> = { small: '9pt', large: '14pt', Large: '17pt' };
 export const EQUATION = /^\$(?:\\.|[^$\\])*\$$/;
+const STRING = /^"(?:\\.|[^"\\])*"$/;
+const ESCAPES: Record<string, string> = { n: '\n', t: '\t', r: '\r' };
 
 export function textCall(st: CetzStatement): CetzCall | null {
 	if (st.kind !== 'node') return null;
@@ -21,9 +23,10 @@ export function bodyOf(source: string, call: CetzCall) {
 	if (!arg) return null;
 	const at = arg.value.from;
 	if (source[at] === '[') return { arg, styled: null, text: { from: at + 1, to: arg.value.to - 1 } };
-	// `$ket(+i)$` is text that is one equation, as `[$ket(+i)$]` is
-	if (source[at] === '$' && EQUATION.test(source.slice(at, arg.value.to)))
-		return { arg, styled: null, equation: true, text: { from: at, to: arg.value.to } };
+	// `$ket(+i)$` and `"A"` are text, as `[$ket(+i)$]` and `[A]` are
+	const bare = source[at] === '$' ? EQUATION : source[at] === '"' ? STRING : null;
+	if (bare?.test(source.slice(at, arg.value.to)))
+		return { arg, styled: null, bare: bare === EQUATION ? 'equation' : 'string', text: { from: at, to: arg.value.to } };
 	const m = /^text\s*\(/.exec(source.slice(at, arg.value.to));
 	if (!m) return null;
 	const open = at + m[0].length - 1;
@@ -31,6 +34,18 @@ export function bodyOf(source: string, call: CetzCall) {
 	const bracket = close < 0 ? -1 : source.indexOf('[', close);
 	if (bracket < 0 || source.slice(close + 1, bracket).trim() || closingBracket(source, bracket) !== arg.value.to - 1) return null;
 	return { arg, styled: { open, close, args: splitArgs(source, open, close) }, text: { from: bracket + 1, to: arg.value.to - 1 } };
+}
+
+/** a body's text as markup: a string's characters unquoted and escaped */
+export function bodyMarkup(source: string, body: NonNullable<ReturnType<typeof bodyOf>>) {
+	const text = source.slice(body.text.from, body.text.to);
+	if (body.bare !== 'string') return text;
+	return text
+		.slice(1, -1)
+		.replace(/\\(u\{([0-9a-fA-F]+)\}|[\s\S])/g, (_, e: string, hex?: string) =>
+			hex ? String.fromCodePoint(parseInt(hex, 16)) : (ESCAPES[e] ?? e)
+		)
+		.replace(/[*_#@<[\]`\\$]/g, '\\$&');
 }
 
 export function contentTextSpan(source: string, st: CetzStatement) {
@@ -64,7 +79,7 @@ export function writeTextStyle(source: string, st: CetzStatement, change: { text
 	if (change.textColor && change.textColor !== 'black') items.push(`fill: ${change.textColor}`);
 	if (change.textSize && POINTS[change.textSize]) items.push(`size: ${POINTS[change.textSize]}`);
 	if (!('textColor' in change) && !change.textSize) return source;
-	const text = `[${source.slice(body.text.from, body.text.to)}]`;
+	const text = `[${bodyMarkup(source, body)}]`;
 	const written = items.length ? `text(${items.join(', ')})${text}` : text;
 	return source.slice(0, body.arg.value.from) + written + source.slice(body.arg.value.to);
 }
