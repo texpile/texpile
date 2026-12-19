@@ -20,7 +20,7 @@
 	const shape = $derived(
 		hang === 'both'
 			? 'bg-surface-300-700 hover:bg-primary-500 left-1/2 h-[72px] w-[7px] -translate-x-1/2 rounded-full'
-			: `h-24 w-3 ${hang === 'right' ? 'left-0' : 'right-0'}`
+			: `h-[72px] w-[7px] ${hang === 'right' ? 'left-0' : 'right-0'}`
 	);
 </script>
 
