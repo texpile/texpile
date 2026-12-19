@@ -28,6 +28,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: CeTZ text written as $...$ or a string not editable in the figure editor (by @louisqli)
 - fix: .bib editor changing the file in Viewing mode (by @louisqli)
 - fix: IME candidates shown away from the caret in Firefox (by @louisqli)
+- fix: figure editor text selected only by a click on its letters (by @louisqli)
 - fix: various visual editor bugfixes (by @louisqli)
 - fix: various smaller bugfixes (by @louisqli)
 

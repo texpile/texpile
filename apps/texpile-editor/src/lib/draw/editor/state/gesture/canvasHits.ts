@@ -37,6 +37,23 @@ export function laidOutAt(ed: FigureEditorState, [x, y]: Point, exclude: number[
 	return inside.sort((a, b) => (a.x2 - a.x1) * (a.y2 - a.y1) - (b.x2 - b.x1) * (b.y2 - b.y1))[0] ?? null;
 }
 
+/** the node drawn at a point, gaps between its letters included */
+export function textAt(ed: FigureEditorState, [x, y]: Point) {
+	if (!ed.drawingMatchesText) return null;
+	const texts = new Set(ed.picture?.statements.filter((s) => s.kind === 'node').map((s) => s.i));
+	const inside = ed.snapBoxes.filter(
+		(b) =>
+			texts.has(b.stmt) &&
+			ed.tree.byId.get(b.stmt)?.kind !== 'frame' &&
+			!ed.flags.lockedAll.has(b.stmt) &&
+			b.x1 <= x &&
+			x <= b.x2 &&
+			b.y1 <= y &&
+			y <= b.y2
+	);
+	return inside.sort((a, b) => (a.x2 - a.x1) * (a.y2 - a.y1) - (b.x2 - b.x1) * (b.y2 - b.y1))[0] ?? null;
+}
+
 export function isBareLine(ed: FigureEditorState) {
 	if (ed.selection.length !== 1 || ed.selectedStatement?.kind === 'node') return false;
 	if (ed.handles.filter((h) => h.key[0] === 'p' || h.key[0] === 'e').length !== 2) return false;
