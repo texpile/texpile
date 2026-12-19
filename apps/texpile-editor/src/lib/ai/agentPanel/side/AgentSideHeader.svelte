@@ -1,6 +1,6 @@
 <script lang="ts">
 	// at the top of the window it sits beside the preview's bar, so it is drawn as one
-	import { PanelBottom, PanelRightClose } from '@lucide/svelte';
+	import { PanelBottom, X } from '@lucide/svelte';
 	import { tip } from '$lib/components/tooltip.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import PreviewToolbar from '$lib/preview/PreviewToolbar.svelte';
@@ -31,7 +31,7 @@
 		<PanelBottom />
 	</button>
 	<button use:tip={m.agent_side_hide()} aria-label={m.agent_side_hide()} onclick={() => agentSide.setOpen(false)}>
-		<PanelRightClose />
+		<X />
 	</button>
 {/snippet}
 
