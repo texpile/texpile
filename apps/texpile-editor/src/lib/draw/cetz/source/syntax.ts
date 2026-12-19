@@ -15,9 +15,10 @@ function skipQuoted(src: string, at: number, markup: boolean): number {
 		return end < 0 ? src.length : end + fence.length;
 	}
 	if (markup && src[at] === '\\') return Math.min(at + 2, src.length);
-	if (!markup && src[at] === '"') {
+	// a string, or an equation written in code: `content((0, 0), $a, b$)`
+	if (!markup && (src[at] === '"' || src[at] === '$')) {
 		let k = at + 1;
-		while (k < src.length && src[k] !== '"') k += src[k] === '\\' ? 2 : 1;
+		while (k < src.length && src[k] !== src[at]) k += src[k] === '\\' ? 2 : 1;
 		return Math.min(k + 1, src.length);
 	}
 	return at;

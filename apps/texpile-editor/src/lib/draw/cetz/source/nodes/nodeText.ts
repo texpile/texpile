@@ -9,6 +9,7 @@ export const TEXT_SIZES = [
 	{ value: 'Large', label: 'XL' }
 ] as const;
 const POINTS: Record<string, string> = { small: '9pt', large: '14pt', Large: '17pt' };
+export const EQUATION = /^\$(?:\\.|[^$\\])*\$$/;
 
 export function textCall(st: CetzStatement): CetzCall | null {
 	if (st.kind !== 'node') return null;
@@ -20,6 +21,9 @@ export function bodyOf(source: string, call: CetzCall) {
 	if (!arg) return null;
 	const at = arg.value.from;
 	if (source[at] === '[') return { arg, styled: null, text: { from: at + 1, to: arg.value.to - 1 } };
+	// `$ket(+i)$` is text that is one equation, as `[$ket(+i)$]` is
+	if (source[at] === '$' && EQUATION.test(source.slice(at, arg.value.to)))
+		return { arg, styled: null, equation: true, text: { from: at, to: arg.value.to } };
 	const m = /^text\s*\(/.exec(source.slice(at, arg.value.to));
 	if (!m) return null;
 	const open = at + m[0].length - 1;
