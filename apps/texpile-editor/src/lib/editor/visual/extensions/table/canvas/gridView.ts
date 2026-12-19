@@ -6,6 +6,7 @@ import { setLook } from '$lib/editor/canvas';
 import type { CellAlign, TableRuleSpec } from '../rules/tableRules';
 import { DEFAULT_CELL_MIN_WIDTH, GRID_HOLDER_LOOK, gridLook } from './tableLooks';
 import { COLUMN_RESIZE_KEY, columnResizeKey } from './columnResize';
+import { parseTracks, type Track } from '$lib/languages/typst/visual/serialize/tracks';
 
 export type TableColumnSizes = { readonly columns: readonly (number | null)[]; readonly total: number; readonly fixed: boolean };
 
@@ -30,6 +31,13 @@ function withDragged(sizes: TableColumnSizes, dragged: ReadonlyMap<number, numbe
 	const columns = sizes.columns.map((width, col) => dragged.get(col) ?? width);
 	const total = columns.reduce<number>((sum, width) => sum + (width ?? DEFAULT_CELL_MIN_WIDTH), 0);
 	return { columns, total, fixed: columns.every((width) => width !== null) };
+}
+
+/** a Typst table's `columns:` while no column was dragged: the layout sizes its auto, fixed and fr tracks itself */
+function writtenTracksOf(table: PMNode, sizes: TableColumnSizes): Track[] | null {
+	if (sizes.columns.some((width) => width !== null)) return null;
+	const tracks = parseTracks(table.attrs.colspec, sizes.columns.length);
+	return tracks?.some((track) => track.kind !== 'auto') ? tracks : null;
 }
 
 function sizesKey(table: PMNode): string {
@@ -63,12 +71,16 @@ export function tableGridView(
 	const body = table.appendChild(el('tbody'));
 	const dragged = view.canvas.build.read(COLUMN_RESIZE_KEY, () => columnResizeKey.getState(view.state)?.displayWidths.get(getPos() ?? -1));
 	const sizes = dragged ? withDragged(tableColumnSizesOf(node), dragged) : tableColumnSizesOf(node);
-	for (const width of sizes.columns) {
+	const tracks = writtenTracksOf(node, sizes);
+	for (const [i, width] of sizes.columns.entries()) {
 		const col = colgroup.appendChild(el('col'));
+		const track = tracks?.[i];
 		if (width) col.style.width = `${width}px`;
+		else if (track?.kind === 'abs') col.style.width = `${track.px}px`;
+		else if (track?.kind === 'fr') setLook(col, { flexGrow: String(track.value) });
 	}
 	function dress(target: FaceElement): void {
-		setLook(target, gridLook(sizes.columns.length ? sizes : null, natural, inFloat, scale));
+		setLook(target, gridLook(sizes.columns.length ? sizes : null, natural, inFloat, scale, !!tracks));
 	}
 	dress(table);
 	return {
@@ -81,7 +93,7 @@ export function tableGridView(
 			if (naturalSide(nextDecorations) !== natural || scaleOf(nextDecorations) !== scale) {
 				natural = naturalSide(nextDecorations);
 				scale = scaleOf(nextDecorations);
-				for (const name of ['marginLeft', 'marginRight', 'width', 'fontSize'] as const) table.style.removeProperty(name);
+				for (const name of ['marginLeft', 'marginRight', 'width', 'fontSize', 'tableLayout'] as const) table.style.removeProperty(name);
 				dress(table);
 			}
 			return true;

@@ -1,19 +1,11 @@
-// Column widths for Typst tables, measured on the canvas layout.
+// Column widths for Typst tables, measured on the canvas layout while a column is dragged.
 //
-// Everything here exists because `fr` is a SHARE, and a share can only be turned into pixels once
-// something has measured the table. Two jobs, both needing that measurement:
+// prosemirror-tables writes colwidth onto the dragged column only. The serializer needs every column to compute
+// proportions, so the rest are measured and filled in, and the whole set is snapped to quarter-fr steps so the column
+// lands on a round layout. A table as its file writes it carries no widths: the layout sizes its tracks (gridView).
 //
-//   on open   a table whose source says `(2fr, 1fr, 1fr)` should LOOK like that. The converter
-//             cannot do it - it has no DOM, and a nominal pixel count would pin the table to a
-//             width unrelated to the pane.
-//   on drag   prosemirror-tables writes colwidth onto the dragged column only. The serializer needs
-//             every column to compute proportions, so the rest are measured and filled in, and the
-//             whole set is snapped to quarter-fr steps so the column lands on a round layout.
-//
-// Both paths end at `distribute`, which spends exactly the table's own width. That matters more
-// than it sounds: updateColumnsOnResize pins a FULLY sized table to the sum of its columns
-// (table.style.width), so being a few pixels over the container is the difference between a table
-// that fits and one with a scrollbar under it.
+// `distribute` spends exactly the table's own width: a FULLY sized table is pinned to the sum of its columns, so being
+// a few pixels over the container is the difference between a table that fits and one cut off.
 import { Plugin, PluginKey } from 'prosemirror-state';
 import { GapCursor } from 'prosemirror-gapcursor';
 import type { EditorView } from 'prosemirror-view';
@@ -120,22 +112,17 @@ function sync(view: EditorView): boolean {
 		if (cols === 0) return false;
 		const { sized, bare } = sizedCounts(node);
 
-		// the widths the file's own tracks give: nothing was dragged, and the file keeps the sizes it has
+		// the widths the file's own tracks give: the layout sizes them (gridView), so a width left over from a drag goes
 		const tracks = parseTracks(node.attrs.colspec, cols);
-		const asWritten = !!tracks && (sized === 0 || followsTracks(columnWidthsOf(node, cols), tracks));
-		if (sized === 0 && !(asWritten && tracks.some((t) => t.kind !== 'auto'))) return false;
+		if (tracks && (sized === 0 || followsTracks(columnWidthsOf(node, cols), tracks))) {
+			if (sized > 0) applyWidths(view, node, pos, cols, new Array(cols).fill(null));
+			return false;
+		}
+		if (sized === 0) return false;
 
 		const m = measure(view, pos, node, cols);
 		if (!m) {
 			complete = false; // laid out later; try again
-			return false;
-		}
-
-		if (asWritten) {
-			// the fr columns share what the auto columns leave of the pane
-			const taken = tracks.reduce((sum, track, i) => sum + (track.kind === 'auto' ? m.widths[i] : 0), 0);
-			// rounded up: half a pixel less wraps the last letter of an auto column's widest word
-			applyWidths(view, node, pos, cols, distribute(tracks, m.total - Math.ceil(taken)));
 			return false;
 		}
 

@@ -20,6 +20,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: Live mode showing bibliography data as text after changing the main file (by @louisqli)
 - fix: Live mode slow in documents that use glossaries (by @louisqli)
 - fix: opening a Typst table with fr columns rewriting the file (by @louisqli)
+- fix: Typst tables mixing fr and auto columns drawn with a collapsed column (by @louisqli)
 - fix: visual editor tables ignoring \footnotesize, \tabcolsep and \cellcolor (by @louisqli)
 - fix: visual math doubling | and ending superscripts after a digit (by @louisqli)
 - fix: Typst op("...") shown as plain text while typing it in visual math (by @louisqli)

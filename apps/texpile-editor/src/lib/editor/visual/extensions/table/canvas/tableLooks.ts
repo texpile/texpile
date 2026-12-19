@@ -66,17 +66,19 @@ const SIDE_MARGINS: Record<CellAlign, StyleLook> = {
 	right: { marginLeft: 'auto' }
 };
 
-/** the table element: fixed layout, the width the columns state or the column's; `natural`: the side of one as wide as its cells */
+/** the table element: fixed layout, the width the columns state or the column's; `natural`: the side of one as wide as its cells;
+ * `tracks`: the cols carry a Typst table's tracks, which auto layout sizes */
 export function gridLook(
 	width: { fixed: boolean; total: number } | null,
 	natural: CellAlign | null,
 	inFloat: boolean,
-	scale: number | null = null
+	scale: number | null = null,
+	tracks = false
 ): StyleLook {
 	return {
 		fontSize: scale ? `calc(var(--text-base) * ${scale})` : 'var(--text-base)',
 		pointerEvents: 'auto',
-		tableLayout: 'fixed',
+		tableLayout: tracks ? 'auto' : 'fixed',
 		overflow: 'hidden',
 		margin: inFloat ? '0px' : 'calc(var(--spacing) * 4) 0',
 		...(natural ? { width: 'auto', ...SIDE_MARGINS[natural] } : {}),
