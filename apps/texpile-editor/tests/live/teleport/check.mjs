@@ -1,4 +1,4 @@
-// Teleport exactness on one folder: a recording pass, then one served teleport per chosen point, whose shipped
+// Teleport exactness on one folder: a recording pass, then one served teleport per chosen point, whose streamed
 // pages must equal the recording pass's own, record for record.
 //   node tests/live/teleport/check.mjs <folder> <main.tex> [--max=8] [--json=out.json]
 import { spawn } from 'node:child_process';
@@ -50,16 +50,15 @@ function finished(child) {
 	return new Promise((resolve) => child.on('exit', (code) => resolve(code)));
 }
 
+function pageRecords(lines) {
+	const recs = lines.map((l) => JSON.parse(l));
+	const fonts = new Map(recs.filter((r) => r.t === 'font').map((r) => [r.id, `${r.file}@${r.size}`]));
+	return recs.filter((r) => r.t !== 'font').map((r) => JSON.stringify(r.f !== undefined ? { ...r, f: fonts.get(r.f) } : r));
+}
 function pageOf(dir, n) {
 	const p = path.join(root, dir, `page-${String(n).padStart(3, '0')}.jsonl`);
 	if (!fs.existsSync(p)) return null;
-	const recs = fs
-		.readFileSync(p, 'utf8')
-		.split('\n')
-		.filter(Boolean)
-		.map((l) => JSON.parse(l));
-	const fonts = new Map(recs.filter((r) => r.t === 'font').map((r) => [r.id, `${r.file}@${r.size}`]));
-	return recs.filter((r) => r.t !== 'font').map((r) => JSON.stringify(r.f !== undefined ? { ...r, f: fonts.get(r.f) } : r));
+	return pageRecords(fs.readFileSync(p, 'utf8').split('\n').filter(Boolean));
 }
 function samePage(a, b) {
 	if (!a || !b) return { ok: false, why: a ? 'missing in teleport' : 'missing in reference' };
@@ -117,11 +116,16 @@ const pick = [
 	)
 ];
 
-const lua = (v) =>
-	JSON.stringify(v)
-		.replace(/\[/g, '{')
-		.replace(/\]/g, '}')
-		.replace(/"(\w+)":/g, '$1=');
+// the plan goes on stdin as one line of Lua, as the app sends it (planLua.ts)
+function lua(v) {
+	if (typeof v === 'string') return JSON.stringify(v).replace(/\\u([\da-f]{4})/g, (_, h) => `\\u{${h}}`);
+	if (Array.isArray(v)) return `{${v.map(lua).join(',')}}`;
+	if (v && typeof v === 'object')
+		return `{${Object.entries(v)
+			.map(([k, x]) => `${k}=${lua(x)}`)
+			.join(',')}}`;
+	return String(v);
+}
 const results = [];
 for (const [k, p] of pick.entries()) {
 	const out = `_draft/s${k}`;
@@ -129,22 +133,37 @@ for (const [k, p] of pick.entries()) {
 	for (const f of fs.readdirSync(seedDir)) fs.copyFileSync(path.join(seedDir, f), path.join(abs, f));
 	const chain = chainFor(p).map((c) => ({ rec: c.file, stack: c.stack.map(([f, l]) => ({ f, l })) }));
 	const stops = index.filter((q) => q.id > p.id).map((q) => ({ rec: q.file, stack: q.stack.map(([f, l]) => ({ f, l })), q: q.q }));
-	fs.writeFileSync(path.join(abs, 'plan.lua'), `return ${lua({ chain, stops, selfcheck: !!process.env.TELE_SELF })}\n`);
+	const plan = `return ${lua({ chain, stops, selfcheck: !!process.env.TELE_SELF })}`;
 	const child = start(out, true);
 	const lines = [];
 	let applied = null;
 	let stop = null;
 	let refused = null;
 	const pages = [];
+	// a served page's record lines follow its PAGE line
+	const served = new Map();
+	let page = null;
 	const t1 = performance.now();
 	readline.createInterface({ input: child.stdout }).on('line', (l) => {
+		if (page) {
+			page.lines.push(l);
+			if (--page.left === 0) {
+				served.set(page.n, pageRecords(page.lines));
+				page = null;
+			}
+			return;
+		}
 		const m = l.match(/^@@TELE (\w+) ?(.*)$/);
 		if (!m) return;
 		lines.push(l);
-		if (m[1] === 'READY') child.stdin.write(`TELE ${out}/plan.lua\n`);
-		else if (m[1] === 'APPLIED') applied = { ms: Number(m[2]), at: performance.now() - t1 };
-		else if (m[1] === 'PAGE') pages.push(Number(m[2].split(' ')[0]));
-		else if (m[1] === 'STOP') stop = Number(m[2].split(' ')[0]);
+		if (m[1] === 'READY') child.stdin.write(`TELE ${plan}\n`);
+		else if (m[1] === 'APPLIED') applied = { ms: Number(m[2].split(' ')[0]), at: performance.now() - t1 };
+		else if (m[1] === 'PAGE') {
+			const [n, , , count] = m[2].split(' ').map(Number);
+			pages.push(n);
+			if (count > 0) page = { n, left: count, lines: [] };
+			else served.set(n, []);
+		} else if (m[1] === 'STOP') stop = Number(m[2].split(' ')[0]);
 		else if (m[1] === 'REFUSED') refused = m[2];
 		else if (m[1] === 'SELF') console.error('    SELF ' + m[2].slice(0, 900));
 	});
@@ -155,7 +174,7 @@ for (const [k, p] of pick.entries()) {
 	let bad = null;
 	if (!refused)
 		for (let n = p.shipped + 1; n <= last; n++) {
-			const c = samePage(pageOf(recDir, n), pageOf(out, n));
+			const c = samePage(pageOf(recDir, n), served.get(n) ?? null);
 			if (!c.ok) {
 				bad = { page: n, ...c };
 				break;

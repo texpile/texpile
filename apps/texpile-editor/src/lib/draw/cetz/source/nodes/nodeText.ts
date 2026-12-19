@@ -45,7 +45,7 @@ export function bodyMarkup(source: string, body: NonNullable<ReturnType<typeof b
 		.replace(/\\(u\{([0-9a-fA-F]+)\}|[\s\S])/g, (_, e: string, hex?: string) =>
 			hex ? String.fromCodePoint(parseInt(hex, 16)) : (ESCAPES[e] ?? e)
 		)
-		.replace(/[*_#@<[\]`\\$]/g, '\\$&');
+		.replace(/[*_#@<[\]`\\$/~'"=+-]|\.(?=\.)|(?<=\.)\./g, '\\$&');
 }
 
 export function contentTextSpan(source: string, st: CetzStatement) {

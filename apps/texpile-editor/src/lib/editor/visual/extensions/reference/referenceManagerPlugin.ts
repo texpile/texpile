@@ -25,8 +25,9 @@ let currentRange: { from: number; to: number } | null = null;
 const suggestReference: TexpileSuggester = {
 	char: '@',
 	name: 'reference-manager',
-	supportedCharacters: /[a-zA-Z0-9\s_]/,
-	maxQueryLength: 30,
+	// keys, DOIs (10.1234/x-y) and titles in any script, for the Zotero and title or DOI rows
+	supportedCharacters: /[a-zA-Z0-9\u00C0-\uFFFF\s_.:/'&-]/,
+	maxQueryLength: 100,
 	suggestClassName:
 		'bg-primary-tint text-primary-ink rounded-base px-0.5 underline decoration-wavy decoration-primary-500 dark:decoration-primary-400',
 	suggestLook: {

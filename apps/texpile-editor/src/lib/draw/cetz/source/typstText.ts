@@ -1,6 +1,6 @@
 import { m } from '$lib/paraglide/messages';
-// outside math, what Typst's markup reads as its own: emphasis, code, labels, references, brackets and escapes
-const IN_MARKUP = /(?<!\\)([*_#@<[\]`\\])/g;
+// outside math, what Typst's markup reads as its own: emphasis, code, labels, references, brackets, escapes and comments
+const IN_MARKUP = /(?<!\\)([*_#@<[\]`\\]|\/(?=\/)|(?<=\/)\/)/g;
 
 export function typstText(text: string) {
 	return text
@@ -10,7 +10,7 @@ export function typstText(text: string) {
 }
 
 export function typedText(text: string) {
-	return text.replace(/\\([*_#@<[\]`\\])/g, '$1');
+	return text.replace(/\\([*_#@<[\]`\\/~'"=+.-])/g, '$1');
 }
 
 /** text that would take the rest of the picture with it: an unclosed math */

@@ -13,9 +13,31 @@ function joined(items: string[]): string {
 	return `${items.slice(0, -1).join(', ')}, and ${items.at(-1)}`;
 }
 
+/** cut at each match of `sep` outside braces: {Acme, Inc.} and {Barnes and Noble} stay whole */
+function splitOutsideBraces(text: string, sep: RegExp): string[] {
+	const at = new RegExp(sep.source, 'y');
+	const parts: string[] = [];
+	let depth = 0;
+	let start = 0;
+	for (let i = 0; i < text.length; i++) {
+		if (text[i] === '{') depth++;
+		else if (text[i] === '}') depth = Math.max(0, depth - 1);
+		else if (depth === 0) {
+			at.lastIndex = i;
+			const match = at.exec(text);
+			if (match?.[0]) {
+				parts.push(text.slice(start, i));
+				start = i + match[0].length;
+				i = start - 1;
+			}
+		}
+	}
+	return [...parts, text.slice(start)];
+}
+
 /** Knuth, Donald E. as Donald E. Knuth */
 function givenFirst(name: string): string {
-	const parts = name.split(',').map((p) => p.trim());
+	const parts = splitOutsideBraces(name, /,/).map((p) => p.trim());
 	if (parts.length === 1) return parts[0];
 	const [family, ...rest] = parts;
 	const given = rest.at(-1) ?? '';
@@ -24,8 +46,7 @@ function givenFirst(name: string): string {
 }
 
 function listItems(raw: string): string[] {
-	return raw
-		.split(/\s+and\s+/)
+	return splitOutsideBraces(raw, /\s+and\s+/)
 		.map((item) => item.trim())
 		.filter(Boolean);
 }

@@ -48,7 +48,7 @@
 						class="btn-icon btn-icon-sm hover:preset-tonal shrink-0"
 						aria-label={m.citation_remove_work()}
 						use:tip={m.citation_remove_work()}
-						onclick={() => onChangeKeys(keys.filter((other) => other !== k))}><X class="size-4" /></button
+						onclick={() => onChangeKeys(keys.filter((_, j) => j !== i))}><X class="size-4" /></button
 					>
 				{/if}
 			</div>
