@@ -41,9 +41,10 @@ export class StyleValues {
 	private readonly paints = new Map<string, { id: number; paint: PaintStyle }>();
 	private readonly computed = new WeakMap<ComputedStyle, ComputedValues>();
 
-	/** the one style for these values; the whole values key it, so what children inherit stays apart */
-	intern(values: ComputedValues): ComputedStyle {
-		const key = values.join('\u0001');
+	/** the one style for these values from one origin (what declared them, under which parent); values alone would make
+	 *  two elements that match under one theme one style, then resolve both from either after a theme switch */
+	intern(values: ComputedValues, origin = ''): ComputedStyle {
+		const key = `${origin}\u0005${values.join('\u0001')}`;
 		let style = this.styles.get(key);
 		if (style) return style;
 		const read = readValues(values);

@@ -1,6 +1,6 @@
 // prosemirror-view's MarkViewDesc: a mark's view or its toDOM, as run chain levels from dom down to contentDOM
 import type { Mark } from 'prosemirror-model';
-import type { CanvasBuildHelpers, CanvasMarkView, CanvasMarkViews } from '../contracts/nodeViewTypes';
+import type { CanvasBuildHelpers, CanvasMarkView, CanvasMarkViews, MarkSurroundings } from '../contracts/nodeViewTypes';
 import type { RunChain, RunChainLevel } from '../contracts/styleTypes';
 import type { VisualView } from '../contracts/viewTypes';
 import { inBuild } from '../views/buildScope';
@@ -32,25 +32,31 @@ export class MarkViewDesc {
 		/** null: a mark without toDOM, drawn as its text alone */
 		readonly dom: FaceElement | null,
 		readonly contentDOM: FaceElement | null,
-		readonly spec: CanvasMarkView | null
+		readonly spec: CanvasMarkView | null,
+		key: string
 	) {
-		const key = markKey(mark);
 		const levels: LevelOfChain[] = [];
 		for (let at: FaceElement | null = dom; at; at = at === contentDOM ? null : (at.firstElementChild ?? null))
 			levels.push({ key: `${key}:${levels.length}`, level: levelOfElement(at) });
 		this.levels = levels;
 	}
 
-	static create(mark: Mark, inline: boolean, views: MarkViewDescs): MarkViewDesc {
+	static create(
+		mark: Mark,
+		inline: boolean,
+		views: MarkViewDescs,
+		around: MarkSurroundings = { run: [mark], onFill: false },
+		key = markKey(mark)
+	): MarkViewDesc {
 		const custom = views.constructorOf(mark);
 		if (custom) {
-			const spec = views.build(() => custom(mark, views.view!, inline));
-			return new MarkViewDesc(mark, spec.dom, spec.contentDOM ?? null, spec);
+			const spec = views.build(() => custom(mark, views.view!, inline, around));
+			return new MarkViewDesc(mark, spec.dom, spec.contentDOM ?? null, spec, key);
 		}
 		const toDom = mark.type.spec.toDOM;
-		if (!toDom) return new MarkViewDesc(mark, null, null, null);
+		if (!toDom) return new MarkViewDesc(mark, null, null, null, key);
 		const { dom, contentDOM } = renderFaceSpec(toDom(mark, inline));
-		return new MarkViewDesc(mark, dom, contentDOM, null);
+		return new MarkViewDesc(mark, dom, contentDOM, null, key);
 	}
 
 	destroy(): void {
@@ -81,16 +87,17 @@ export class MarkViewDescs {
 		return this.tools ? inBuild(this.tools(), run) : run();
 	}
 
-	levelsOf(mark: Mark): readonly LevelOfChain[] {
-		const key = markKey(mark);
+	levelsOf(mark: Mark, around: MarkSurroundings = { run: [mark], onFill: false }): readonly LevelOfChain[] {
+		const surroundingsKey = this.constructorOf(mark)?.surroundingsKey;
+		const key = surroundingsKey ? `${markKey(mark)}@${surroundingsKey(around)}` : markKey(mark);
 		let desc = this.descs.get(key);
-		if (!desc) this.descs.set(key, (desc = MarkViewDesc.create(mark, true, this)));
+		if (!desc) this.descs.set(key, (desc = MarkViewDesc.create(mark, true, this, around, key)));
 		return desc.levels;
 	}
 
 	/** the marks around an inline node as prosemirror-view nests them; null without marks */
-	chainOf(marks: readonly Mark[]): RunChain | null {
-		return marks.length ? chainOf(marks.flatMap((mark) => this.levelsOf(mark))) : null;
+	chainOf(marks: readonly Mark[], onFill = false): RunChain | null {
+		return marks.length ? chainOf(marks.flatMap((mark) => this.levelsOf(mark, { run: marks, onFill }))) : null;
 	}
 
 	destroy(): void {

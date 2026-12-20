@@ -10,6 +10,11 @@ import { createStyleBase } from './base/styleBase';
 import { CanvasStyleResolver } from './canvasStyles';
 import { StyleEpoch, type StyleSettings } from './theme/styleEpoch';
 import { groundOf, ThemeTokens } from './theme/themeTokens';
+import { DOCUMENT_PAGE_TOKEN, INK_TOKEN_PREFIX, inkOfToken, liftedInk, samePage } from './theme/documentInk';
+import { colorText } from './resolve/declaredValues';
+
+const WHITE: Rgba = { r: 1, g: 1, b: 1, a: 1 };
+const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 };
 
 export class CanvasViewStyles implements ViewStyles {
 	readonly tokens: ThemeTokens;
@@ -25,6 +30,8 @@ export class CanvasViewStyles implements ViewStyles {
 	private settings: { readonly epoch: number; readonly base: BaseSettings } | null = null;
 	private groundRead: { readonly epoch: number; readonly color: Rgba | null } | null = null;
 	private groundReads = 0;
+	private inks: { readonly epoch: number; readonly texts: Map<string, string> } | null = null;
+	private paper = '';
 
 	constructor(private readonly setup: ViewStylesSetup) {
 		const { root } = setup;
@@ -34,7 +41,7 @@ export class CanvasViewStyles implements ViewStyles {
 		const { epochs, tokens } = this;
 		this.resolver = new CanvasStyleResolver({
 			base: createStyleBase({ nodeOf: setup.nodeOf, doc: setup.doc }, () => this.baseSettings()),
-			tokens: tokens.declaredText,
+			tokens: (name) => (name.startsWith(INK_TOKEN_PREFIX) ? this.inkText(name) : tokens.declaredText(name)),
 			// only the theme and the settings change a style: a font load relays and repaints, and resolves nothing again
 			epochs: {
 				get epoch() {
@@ -49,9 +56,16 @@ export class CanvasViewStyles implements ViewStyles {
 			dark: () => tokens.dark(),
 			viewport: () => ({ width: win.innerWidth, height: win.innerHeight })
 		});
-		// page view and read only are classes the app toggles on the root
-		this.observer = new win.MutationObserver(() => this.checkSettings());
-		this.observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+		// page view and read only are classes the app toggles on the root, the document's page a property it sets there;
+		// both change the colors read under it
+		this.observer = new win.MutationObserver(() => {
+			this.checkSettings();
+			const paper = `${root.style.getPropertyValue(DOCUMENT_PAGE_TOKEN)}|${setup.pageView()}`;
+			if (paper === this.paper) return;
+			this.paper = paper;
+			epochs.bump('attributes');
+		});
+		this.observer.observe(root, { attributes: true, attributeFilter: ['class', 'style'] });
 		this.checkSettings();
 	}
 
@@ -77,6 +91,22 @@ export class CanvasViewStyles implements ViewStyles {
 			this.themeReadMs += performance.now() - start;
 		}
 		return this.groundRead.color;
+	}
+
+	/** a document color as drawn: as written on its own paper, lifted on an editor page unlike it */
+	private inkText(name: string): string | null {
+		const epoch = this.epochs.styles;
+		if (this.inks?.epoch !== epoch) this.inks = { epoch, texts: new Map() };
+		let text = this.inks.texts.get(name);
+		if (text === undefined) {
+			const ink = inkOfToken(name);
+			if (!ink) return null;
+			const page = this.setup.pageView() ? this.tokens.color('--page-sheet') : (this.ground() ?? (this.tokens.dark() ? BLACK : WHITE));
+			const paper = this.tokens.documentPage() ?? WHITE;
+			text = colorText(samePage(page, paper) ? ink : liftedInk(ink, page));
+			this.inks.texts.set(name, text);
+		}
+		return text;
 	}
 
 	styleOf(el: FaceElement, pseudo?: GeneratedPart): ComputedStyle | null {

@@ -21,6 +21,8 @@ export { faceDocument, renderFaceSpec, serializeFaceFragment, type FaceDocument 
 export { canvasViewProps, composeNodeViews, type CanvasViewProps } from './views/composeNodeViews';
 export { mathNodeViews } from './math/mathViews';
 export { coreMarkViews, coreNodeViews } from './nodes/coreNodeViews';
+export { documentColorMarkViews, type DocumentColors } from './nodes/documentColorViews';
+export { DOCUMENT_FILL_ATTR, documentInk, showDocumentPage, textOnFill } from './style/theme/documentInk';
 export { generatedPart } from './nodes/generatedPart';
 export { bulletMarker, dressListItem } from './nodes/listView';
 export { islandNodeViews } from './islands/islandViews';

@@ -1,7 +1,7 @@
 // a cell styles itself from its node decorations: the rules it prints, its side, the guide under the caret and a selected cell's wash
 import type { Decoration, EditorView } from 'prosemirror-view';
 import type { CanvasNodeViewConstructor, OverlaySpec, VisualView } from '$lib/editor/canvas';
-import { decorationAttrsOf, FaceElement, faceElement, renderFaceSpec, setLook } from '$lib/editor/canvas';
+import { decorationAttrsOf, DOCUMENT_FILL_ATTR, FaceElement, faceElement, renderFaceSpec, setLook } from '$lib/editor/canvas';
 import type { CellEdges, TableRuleSpec } from '../rules/tableRules';
 import { cellHoverLook, cellLook, SELECTED_CELL_LOOK, trimmedRuleLook } from './tableLooks';
 import ColumnResizeHandle from './ColumnResizeHandle.svelte';
@@ -74,6 +74,8 @@ export function tableCellView(printed: boolean): CanvasNodeViewConstructor {
 			const edges = edgesOf(outer);
 			dom.states = printed ? { hover: cellHoverLook(edges) } : null;
 			setLook(dom, cellLook({ printed, header, edges, guide: outer.some((d) => (d.spec as { caretGuide?: boolean }).caretGuide) }));
+			if (printed && edges?.fill) dom.setAttribute(DOCUMENT_FILL_ATTR, '');
+			else dom.removeAttribute(DOCUMENT_FILL_ATTR);
 			dom.generatedBefore = printed ? trimmedRuleOf(edges) : null;
 			dom.generatedAfter = washOf(outer);
 		}

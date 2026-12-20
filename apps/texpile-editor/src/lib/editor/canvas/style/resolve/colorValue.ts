@@ -72,6 +72,12 @@ function linearFromLab([l, a, b]: Triple): Triple {
 	];
 }
 
+/** sRGB channels of an oklch color, unclamped: one outside 0 to 1 is out of gamut */
+export function srgbFromOklch([l, c, h]: Triple): Triple {
+	const rad = (h * Math.PI) / 180;
+	return linearFromOklab([l, c * Math.cos(rad), c * Math.sin(rad)]).map(gammaEncode) as Triple;
+}
+
 /** oklch of an sRGB color: lightness, chroma, hue in degrees */
 export function oklchOf(color: Rgba): Triple {
 	const [l, a, b] = oklabFromLinear([color.r, color.g, color.b].map(gammaDecode) as Triple);
