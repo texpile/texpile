@@ -129,6 +129,70 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://texpile.com/download" />
   </url>
   <url>
+    <loc>https://texpile.com/themes</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://texpile.com/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://texpile.com/zh-Hans/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://texpile.com/zh-Hans/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-SG" href="https://texpile.com/zh-Hans/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://texpile.com/zh-Hant/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://texpile.com/zh-Hant/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-HK" href="https://texpile.com/zh-Hant/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-MO" href="https://texpile.com/zh-Hant/themes" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://texpile.com/de/themes" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://texpile.com/themes" />
+  </url>
+  <url>
+    <loc>https://texpile.com/zh-Hans/themes</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://texpile.com/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://texpile.com/zh-Hans/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://texpile.com/zh-Hans/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-SG" href="https://texpile.com/zh-Hans/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://texpile.com/zh-Hant/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://texpile.com/zh-Hant/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-HK" href="https://texpile.com/zh-Hant/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-MO" href="https://texpile.com/zh-Hant/themes" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://texpile.com/de/themes" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://texpile.com/themes" />
+  </url>
+  <url>
+    <loc>https://texpile.com/zh-Hant/themes</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://texpile.com/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://texpile.com/zh-Hans/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://texpile.com/zh-Hans/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-SG" href="https://texpile.com/zh-Hans/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://texpile.com/zh-Hant/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://texpile.com/zh-Hant/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-HK" href="https://texpile.com/zh-Hant/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-MO" href="https://texpile.com/zh-Hant/themes" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://texpile.com/de/themes" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://texpile.com/themes" />
+  </url>
+  <url>
+    <loc>https://texpile.com/de/themes</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://texpile.com/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://texpile.com/zh-Hans/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://texpile.com/zh-Hans/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-SG" href="https://texpile.com/zh-Hans/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://texpile.com/zh-Hant/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://texpile.com/zh-Hant/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-HK" href="https://texpile.com/zh-Hant/themes" />
+    <xhtml:link rel="alternate" hreflang="zh-MO" href="https://texpile.com/zh-Hant/themes" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://texpile.com/de/themes" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://texpile.com/themes" />
+  </url>
+  <url>
     <loc>https://texpile.com/latex-editor</loc>
     <lastmod>2026-10-05</lastmod>
     <changefreq>weekly</changefreq>

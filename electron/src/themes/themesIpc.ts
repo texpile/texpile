@@ -1,7 +1,9 @@
 // the user's themes folder under userData: a theme is a .css there, its fonts and images in a folder of the same name
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, net, shell } from 'electron';
 import * as fs from 'node:fs';
 import { join } from 'node:path';
+import { handleFs } from '../ipc/ipcResult';
+import { fetchGalleryShot, installTheme, listGallery, removeTheme } from './themeGallery';
 
 export function themesDir(): string {
 	return join(app.getPath('userData'), 'themes');
@@ -38,11 +40,20 @@ function watchThemes(): void {
 	}
 }
 
+function fetch(url: string, init: RequestInit): Promise<Response> {
+	return net.fetch(url, init);
+}
+
 export function registerThemesIpc(): void {
 	ipcMain.handle('themes:list', () => listThemes());
 	ipcMain.handle('themes:open', async () => {
 		await fs.promises.mkdir(themesDir(), { recursive: true });
 		return shell.openPath(themesDir());
 	});
+	const userAgent = `Texpile/${app.getVersion()} (https://texpile.com)`;
+	ipcMain.handle('themes:gallery', () => listGallery(fetch, userAgent, themesDir()));
+	ipcMain.handle('themes:galleryShot', (_e, name: unknown) => fetchGalleryShot(fetch, userAgent, name));
+	handleFs('themes:install', async (name: unknown) => installTheme(fetch, userAgent, themesDir(), name));
+	handleFs('themes:remove', async (name: unknown) => removeTheme(themesDir(), name));
 	watchThemes();
 }

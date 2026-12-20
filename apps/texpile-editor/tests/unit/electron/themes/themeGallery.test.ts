@@ -1,0 +1,39 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { clearGalleryCache, galleryEntry, installTheme } from '../../../../../../electron/src/themes/themeGallery';
+
+function file(path: string, body: string) {
+	return { path, size: Buffer.byteLength(body), sha256: createHash('sha256').update(body).digest('hex') };
+}
+
+const ENTRY = { name: 'sepia', label: 'Sepia', author: 'someone', description: 'Warm paper.' };
+
+describe('galleryEntry', () => {
+	// the index comes from the web, and its paths become paths in the themes folder
+	it.each(['../sepia.css', 'sepia/../../evil.css', 'other.css', 'sepia/run.js', '/etc/sepia.css', 'sepia/'])('refuses %s', (path) => {
+		expect(galleryEntry({ ...ENTRY, files: [file('sepia.css', 'a{}'), file(path, 'x')] })).toBeNull();
+	});
+});
+
+describe('installTheme', () => {
+	beforeEach(() => clearGalleryCache());
+
+	it('writes nothing when a file does not match its hash', async () => {
+		const dir = mkdtempSync(join(tmpdir(), 'themes-'));
+		const files = [file('sepia.css', 'a{}'), file('sepia/paper.png', 'png')];
+		const served: Record<string, string> = { 'sepia.css': 'a{}', 'sepia/paper.png': 'tampered' };
+		const fetch = async (url: string) =>
+			url.endsWith('index.json')
+				? new Response(JSON.stringify({ v: 1, themes: [{ ...ENTRY, files }] }))
+				: new Response(served[url.split('/files/sepia/')[1]]);
+		await expect(installTheme(fetch, 'test', dir, 'sepia')).rejects.toThrow('does not match');
+		expect(readdirSync(dir)).toEqual([]);
+		served['sepia/paper.png'] = 'png';
+		await installTheme(fetch, 'test', dir, 'sepia');
+		expect(readFileSync(join(dir, 'sepia/paper.png'), 'utf8')).toBe('png');
+		expect(readdirSync(dir).sort()).toEqual(['sepia', 'sepia.css']);
+	});
+});

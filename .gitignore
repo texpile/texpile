@@ -42,3 +42,6 @@ apps/texpile-editor/tests/integration/results/
 
 # node writes its compile cache here when the temp folder is the repo
 node-compile-cache/
+
+# built from github.com/texpile/themes by the landing workflow
+landing/static/themes/

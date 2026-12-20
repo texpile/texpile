@@ -5,6 +5,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 ## [Unreleased]
 
+- feat: shared themes gallery with one-click install (by @louisqli)
+
 ## [2.3.0] - 2026-12-20
 
 - feat: Antigravity as an AI agent (by @louisqli)

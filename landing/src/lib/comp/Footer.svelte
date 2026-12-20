@@ -22,6 +22,9 @@
 						<a href={localizeHref('/download')} class="text-surface-300 hover:text-white">{m.footer_download()}</a>
 					</li>
 					<li>
+						<a href={localizeHref('/themes')} class="text-surface-300 hover:text-white">{m.footer_themes()}</a>
+					</li>
+					<li>
 						<a href="https://github.com/texpile/texpile" target="_blank" rel="noopener noreferrer" class="text-surface-300 hover:text-white"
 							>{m.footer_source_code()}</a
 						>

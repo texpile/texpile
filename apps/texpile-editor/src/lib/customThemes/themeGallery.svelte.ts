@@ -1,0 +1,80 @@
+// The shared themes from texpile.com/themes: listed when the gallery opens, installed into the themes folder
+import { setThemeName, themeName } from '$lib/theme';
+import { bridgeErrorText } from '$lib/workspace/templates/templateBridge';
+import { themesBridge, type GalleryTheme } from './customThemes.svelte';
+import { customThemeName } from './themeFiles';
+
+export type ThemeGalleryStatus =
+	| { kind: 'idle' }
+	| { kind: 'loading' }
+	| { kind: 'ready'; themes: GalleryTheme[] }
+	| { kind: 'error'; reason: 'offline' | 'failed'; error?: string };
+
+class ThemeGalleryState {
+	open = $state(false);
+	status = $state.raw<ThemeGalleryStatus>({ kind: 'idle' });
+	/** picture urls by theme name; '' when there is none to show */
+	shots = $state.raw<ReadonlyMap<string, string>>(new Map());
+	busy = $state<string | null>(null);
+	failed = $state<{ name: string; error: string } | null>(null);
+
+	show(): void {
+		this.open = true;
+		this.failed = null;
+		void this.load();
+	}
+
+	hide(): void {
+		this.open = false;
+	}
+
+	async load(): Promise<void> {
+		if (this.status.kind !== 'ready') this.status = { kind: 'loading' };
+		try {
+			const res = await themesBridge()!.gallery();
+			this.status = res.ok ? { kind: 'ready', themes: res.themes } : { kind: 'error', reason: res.reason, error: res.error };
+		} catch (e) {
+			this.status = { kind: 'error', reason: 'failed', error: bridgeErrorText(e) };
+		}
+		if (this.status.kind === 'ready') for (const t of this.status.themes) void this.fetchShot(t.name);
+	}
+
+	private async fetchShot(name: string): Promise<void> {
+		if (this.shots.has(name)) return;
+		this.shots = new Map(this.shots).set(name, '');
+		const got = await themesBridge()!
+			.galleryShot(name)
+			.catch(() => ({ ok: false as const }));
+		if (got.ok) this.shots = new Map(this.shots).set(name, URL.createObjectURL(new Blob([got.bytes as BlobPart], { type: got.type })));
+	}
+
+	/** installing a theme also puts it on, the way a writer browsing themes wants to see it */
+	async install(name: string): Promise<void> {
+		await this.run(name, async () => {
+			await themesBridge()!.install(name);
+			setThemeName(customThemeName(`${name}.css`));
+		});
+	}
+
+	async remove(name: string): Promise<void> {
+		await this.run(name, async () => {
+			await themesBridge()!.remove(name);
+			if (themeName.current === customThemeName(`${name}.css`)) setThemeName('theme');
+		});
+	}
+
+	private async run(name: string, action: () => Promise<void>): Promise<void> {
+		this.busy = name;
+		this.failed = null;
+		try {
+			await action();
+		} catch (e) {
+			this.failed = { name, error: bridgeErrorText(e) };
+		} finally {
+			this.busy = null;
+		}
+		await this.load();
+	}
+}
+
+export const themeGallery = new ThemeGalleryState();

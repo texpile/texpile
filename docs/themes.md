@@ -1,6 +1,6 @@
 ---
-description: Pick a light or dark mode and one of 25 color themes for Texpile, write your own theme in CSS, and turn on a transparent window, from Preferences › Appearance.
-blurb: Light or dark mode, 25 color themes, your own CSS themes, and a transparent window.
+description: Pick a light or dark mode and one of 25 color themes for Texpile, install themes other users share, write your own theme in CSS, and turn on a transparent window, from Preferences › Appearance.
+blurb: Light or dark mode, 25 color themes, shared and custom CSS themes, and a transparent window.
 icon: palette
 order: 35
 section: Customize
@@ -15,6 +15,12 @@ Preferences › Appearance has 25 color themes, each in light and dark.
 **Transparent window** blurs the desktop behind Texpile. Windows 11 and macOS only.
 
 **Text font** sets the font of the visual editor text, headings included. The picker lists the fonts installed on the computer and shows each in its own face. Default follows the theme. A font chosen here overrides the font of a theme. The interface and math keep their fonts.
+
+## Shared themes
+
+Preferences › Appearance › Browse Themes lists the themes Texpile users share at [texpile.com/themes](https://texpile.com/themes). **Install** downloads a theme into the themes folder and turns it on. **Update** shows when your copy differs from the gallery's. **Remove** deletes the theme's files.
+
+To share your theme, open a pull request on [texpile/themes](https://github.com/texpile/themes). Its README lists what a theme needs.
 
 ## Custom themes
 
