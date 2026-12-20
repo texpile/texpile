@@ -6,6 +6,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 ## [Unreleased]
 
 - feat: removed the transparent window (by @louisqli)
+- fix: buttons on the editor and preview bars at uneven heights (by @louisqli)
 
 ## [2.3.0] - 2026-12-20
 
