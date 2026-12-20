@@ -5,6 +5,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-20
+
 - feat: Antigravity as an AI agent (by @louisqli)
 - feat: maximum text width setting for the visual editor (by @louisqli)
 - feat: Visual Editor Math preferences (by @louisqli)
