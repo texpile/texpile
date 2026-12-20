@@ -99,8 +99,7 @@ export function figureCardFace(parts: FigureCardParts): ChipFace {
 		setLook(ground, {
 			display: 'flex',
 			justifyContent: 'center',
-			backgroundColor: 'light-dark(transparent, white)',
-			borderRadius: 'var(--radius-base)'
+			backgroundColor: 'light-dark(transparent, white)'
 		});
 		const image = ground.appendChild(faceElement('img', 'compiled-picture'));
 		image.setAttribute('alt', parts.title);

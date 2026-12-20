@@ -6,7 +6,7 @@ import { ACCENT_COMMANDS, SYMBOLS } from './knowledge/commands/texCharacters';
 import { definesGlossaryEntries, glossaryUse } from './knowledge/commands/glossaryUse';
 import { commonEnvFacts } from './knowledge/environments/envFacts';
 import { verbatimCommandNames } from './knowledge/calls/verbatimCalls';
-import { citationFaceCommands, citeFormOf, referencesLabel } from './knowledge/calls/citeCommands';
+import { citationFaceCommands, citeFieldForm, citeFormOf, referencesLabel } from './knowledge/calls/citeCommands';
 
 function sizesOf(names: string[], unit: string): Record<string, number> {
 	return Object.fromEntries(
@@ -129,6 +129,7 @@ export function drawnName(name: string): boolean {
 		glossaryUse(name) !== null ||
 		citationFaceCommands().has(name) ||
 		citeFormOf(name) === 'nocite' ||
+		citeFieldForm(name) !== null ||
 		referencesLabel(name)
 	);
 }

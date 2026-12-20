@@ -36,6 +36,7 @@ describe('what a reference to a label prints', () => {
 		const labels = numbers(`#figure(rect(), caption: [R])\n\n${DOC}`)!;
 		expect(labels.get('fig')).toBeNull();
 		expect(typstRefFace({ target: 'fig', supplement: null }, null, labels).text).toBe('@fig');
+		expect(typstRefFace({ target: 'fig', supplement: null }, null, null, new Set(['fig'])).known).toBe(true);
 	});
 
 	// before any compile the heading and the equation show these, so they are written as Typst prints them

@@ -71,7 +71,7 @@ export const rendererStyles = `
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	padding: var(--pdf-top-inset, 20px) 20px 20px;
+	padding: var(--pdf-top-inset, 16px) 16px 16px;
 	gap: 16px;
 	min-width: fit-content;
 }

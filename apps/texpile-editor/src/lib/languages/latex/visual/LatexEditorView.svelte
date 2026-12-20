@@ -19,7 +19,8 @@
 	import { groupView } from '$lib/editor/visual/groupView.svelte';
 	import { preferences } from '$lib/stores/preferencesStore.svelte';
 	import { padTablesInState } from '$lib/editor/visual/padTables';
-	import { createCanvasView } from '$lib/editor/canvas';
+	import { createCanvasView, showDocumentPage } from '$lib/editor/canvas';
+	import { texPageColor } from './core/reading/texPageColor';
 	import { canvasMount } from '$lib/editor/visual/mount/canvasMount.svelte';
 	import '$lib/editor/canvas/frame/canvasRoot.css';
 	import { syncPmComments } from '$lib/editor/visual/extensions/pmCommentsSync.svelte';
@@ -127,6 +128,10 @@
 	let editor: HTMLElement | null = $state(null);
 	let editorView: EditorView | null = $state(null);
 	const group = groupView({ view: () => editorView, live: () => live, path: () => docPath ?? null });
+	const documentPage = $derived(texPageColor(texSource));
+	$effect(() => {
+		if (editorView) showDocumentPage(editorView.dom, documentPage);
+	});
 	function isMainFile(): boolean {
 		const main = documentMainFile();
 		return !main || !docPath || samePath(main, docPath);

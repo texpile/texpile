@@ -5,6 +5,35 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 ## [Unreleased]
 
+- feat: Antigravity as an AI agent (by @louisqli)
+- feat: maximum text width setting for the visual editor (by @louisqli)
+- feat: Visual Editor Math preferences (by @louisqli)
+- feat: Format Document from a shortcut formats and saves without asking (by @louisqli)
+- feat: @ list searches Zotero and papers by title or DOI (by @louisqli)
+- feat: cite several works in one citation from the citation popover (by @louisqli)
+- feat: search and any biblatex field in the visual .bib editor (by @louisqli)
+- feat: \citefield, \citelist and \citename shown as their cited text in the visual editor (by @louisqli)
+- feat: arrows on the pane dividers that hide and show the sidebar and the preview (by @louisqli)
+- fix: side by side diff cut off with no way to scroll to the rest (by @louisqli)
+- fix: AI agent that quits at start showing only ACP connection closed (by @louisqli)
+- fix: Live mode drawing \highLight, \colorbox and luacolor colors black after an edit (by @louisqli)
+- fix: Live mode showing bibliography data as text after changing the main file (by @louisqli)
+- fix: Live mode slow in documents that use glossaries (by @louisqli)
+- fix: opening a Typst table with fr columns rewriting the file (by @louisqli)
+- fix: Typst tables mixing fr and auto columns drawn with a collapsed column (by @louisqli)
+- fix: visual editor tables ignoring \footnotesize, \tabcolsep and \cellcolor (by @louisqli)
+- fix: visual math doubling | and ending superscripts after a digit (by @louisqli)
+- fix: Typst op("...") shown as plain text while typing it in visual math (by @louisqli)
+- fix: Typst named arguments such as delim: typed in visual math written as separate letters (by @louisqli)
+- fix: CeTZ text written as $...$ or a string not editable in the figure editor (by @louisqli)
+- fix: .bib editor changing the file in Viewing mode (by @louisqli)
+- fix: IME candidates shown away from the caret in Firefox (by @louisqli)
+- fix: colored text hard to read on dark and tinted themes in the visual editor (by @louisqli)
+- fix: page view in dark mode drawing white text on the white page (by @louisqli)
+- fix: figure editor text selected only by a click on its letters (by @louisqli)
+- fix: various visual editor bugfixes (by @louisqli)
+- fix: various smaller bugfixes (by @louisqli)
+
 ## [2.2.0] - 2026-12-11
 
 - feat: open an Overleaf project and edit it live with people on Overleaf (by @louisqli)

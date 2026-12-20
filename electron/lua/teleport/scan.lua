@@ -280,54 +280,6 @@ return function(T)
 	end
 	T.reg_bound, T.regs_now, T.fams_now, T.codes_now, T.box_dump = reg_bound, regs_now, fams_now, codes_now, box_dump
 
-	-- a parameter text read back from its meaning: a space as 10 and anything else 12; letters are refused
-	local name_set
-	local function hash_has(nm)
-		if not name_set or name_set.count ~= status.cs_count then
-			name_set = { count = status.cs_count, s = {} }
-			for k, v in pairs(tex.hashtokens()) do
-				local n = type(k) == "string" and k or v
-				if type(n) == "string" then name_set.s[n] = true end
-			end
-		end
-		return name_set.s[nm]
-	end
-	local function param_items(ptxt)
-		local items, i = {}, 1
-		while i <= #ptxt do
-			local c = ptxt:sub(i, i)
-			if c == "#" then
-				local d = ptxt:sub(i + 1, i + 1)
-				if not d:match("%d") then return nil end
-				items[#items + 1] = { -1, tonumber(d) }
-				i = i + 2
-			elseif c == "\\" then
-				local rest = ptxt:sub(i + 1)
-				local sp = rest:find(" ", 1, true)
-				local word = sp and rest:sub(1, sp - 1) or rest
-				if sp and utf8.len(word) and utf8.len(word) > 1 and hash_has(word) then
-					items[#items + 1] = word
-					i = i + 1 + #word + 1
-				else
-					local ch = rest:match("^[%z\1-\127\194-\244][\128-\191]*")
-					if not ch then return nil end
-					items[#items + 1] = ch
-					i = i + 1 + #ch
-					if ch:match("^%a$") and rest:sub(#ch + 1, #ch + 1) == " " then i = i + 1 end
-				end
-			else
-				local ch = ptxt:match("^[%z\1-\127\194-\244][\128-\191]*", i)
-				-- a meaning shows no catcodes: a letter here is 11 when written and 12 out of \tl_to_str
-				if ch:match("^%a$") then return nil, true end
-				-- a brace ending the parameter text is TeX's #{
-				if ch == "{" and i + #ch > #ptxt then items[#items + 1] = { -2 }
-				else items[#items + 1] = { ch == " " and 10 or 12, utf8.codepoint(ch) } end
-				i = i + #ch
-			end
-		end
-		return items
-	end
-
 	-- what a record changes, by kind and name
 	function T.keys_of(rec)
 		local k = { names = {}, params = {}, regs = {}, codes = {}, fams = {} }
@@ -379,11 +331,11 @@ return function(T)
 			local cmd = tk.cmdname
 			if cmd == "call" or cmd == "long_call" or cmd == "outer_call" or cmd == "long_outer_call" then
 				local m = token.get_meaning(nm) or ""
-				local ptxt = m:match("^(.-)%->") or ""
-				local items, letters = {}, false
-				if ptxt ~= "" then items, letters = param_items(ptxt) end
-				if letters then refuse[#refuse + 1] = "letters delimit a parameter of " .. nm
-				elseif not items or (ptxt ~= "" and cmd:find("outer")) then rec.unsupported[#rec.unsupported + 1] = "macro " .. nm
+				local outer = cmd:find("outer") and m:sub(1, 2) ~= "->"
+				local items, why
+				if not outer then items, why = T.param_text(nm, tk, m) end
+				if why then refuse[#refuse + 1] = why
+				elseif not items then rec.unsupported[#rec.unsupported + 1] = "macro " .. nm
 				else
 					local mac = { n = nm, p = items, long = cmd:find("long") ~= nil, outer = cmd:find("outer") ~= nil, prot = tk.protected, h = md5.sumhexa(m) }
 					rec.macros[#rec.macros + 1] = mac

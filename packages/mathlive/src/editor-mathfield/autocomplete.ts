@@ -19,6 +19,7 @@ import { ModeEditor } from './mode-editor';
 import { ParseMode } from '../public/core-types';
 import { computeInsertStyle } from './styling';
 import { typedGroupValue } from '../typst/input/latex-command';
+import { codeAtom } from '../typst/read/read';
 
 export function removeSuggestion(mathfield: _Mathfield): void {
   const group = getLatexGroupBody(mathfield.model).filter(
@@ -125,10 +126,7 @@ export function acceptCommandSuggestion(model: _Model): boolean {
 export function complete(
   mathfield: _Mathfield,
   completion:
-    | 'reject'
-    | 'accept'
-    | 'accept-suggestion'
-    | 'accept-all' = 'accept',
+    'reject' | 'accept' | 'accept-suggestion' | 'accept-all' = 'accept',
   options?: { mode?: ParseMode; selectItem?: boolean }
 ): boolean {
   hideSuggestionPopover(mathfield);
@@ -175,12 +173,17 @@ export function complete(
     mathfield.options.syntax === 'typst'
       ? typedGroupValue(latex)
       : { value: latex, format: 'latex' as const };
-  ModeEditor.insert(mathfield.model, typed.value, {
-    selectionMode: (options?.selectItem ?? false) ? 'item' : 'placeholder',
-    format: typed.format,
-    mode: 'math',
-    style,
-  });
+  if (typed.format === 'code') {
+    const code = codeAtom(typed.value);
+    newPos.parent!.addChildAfter(code, newPos);
+    mathfield.model.position = mathfield.model.offsetOf(code);
+  } else
+    ModeEditor.insert(mathfield.model, typed.value, {
+      selectionMode: (options?.selectItem ?? false) ? 'item' : 'placeholder',
+      format: typed.format,
+      mode: 'math',
+      style,
+    });
   const first = newPos.parent ? newPos.rightSibling : undefined;
   if (lead !== undefined && first) first.typstLead ??= lead;
   // `\sqrt` accepted bare: what is typed next goes in its empty body, where insert selected the command itself

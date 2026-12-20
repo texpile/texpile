@@ -3,20 +3,24 @@ import { Plugin } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { untrack } from 'svelte';
 import { windowInvalidation } from '$lib/editor/canvas';
-import { ownNumbersOf, referenceStore, type LabelNumber } from '$lib/languages/typst/visual/core';
+import { labelsIn, ownNumbersOf, referenceStore, type LabelNumber } from '$lib/languages/typst/visual/core';
 
-export type RefNumbers = { labels: Map<string, LabelNumber> | null };
+/** held: every label the document holds, numbered or not */
+export type RefNumbers = { labels: Map<string, LabelNumber> | null; held: Set<string> };
 
 class RefNumbersStore implements RefNumbers {
 	labels = $state<Map<string, LabelNumber> | null>(null);
+	held = $state<Set<string>>(new Set());
 	private key = '';
 
 	read(view: EditorView): void {
 		const labels = ownNumbersOf(view.state.doc)?.labels ?? null;
-		const key = JSON.stringify(labels ? [...labels] : null);
+		const held = labelsIn(view.state.doc);
+		const key = JSON.stringify([labels ? [...labels] : null, [...held]]);
 		if (this.key === key) return;
 		this.key = key;
 		this.labels = labels;
+		this.held = held;
 		relayReferences(view);
 	}
 }

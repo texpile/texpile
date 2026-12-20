@@ -13,9 +13,19 @@ import {
   typstAccentCommand,
   typstSymbolValue,
 } from '../symbols';
-import { callGroup } from '../read/read-call';
+import { callGroup, readGenericCall } from '../read/read-call';
 import { createGrid } from '../read/read-grid';
-import { enterBranch } from './state';
+import { readTypst } from '../read/read';
+import { parseTypstSyntax, type TypstSyntaxNode } from '../syntax';
+import { atomToTypst } from '../write';
+import {
+  enterBranch,
+  insertAtom,
+  isInside,
+  nameText,
+  replaceAtoms,
+  typstTyping,
+} from './state';
 
 const BOX = '\\placeholder{}';
 
@@ -100,6 +110,7 @@ export function typstCallAtom(name: string, style: PrivateStyle): Atom {
 
 /** the caret in a call just built: its first placeholder, or inside its parentheses */
 export function enterCall(mf: _Mathfield, call: Atom): void {
+  if (call.typstSpelling?.call) typstTyping(mf).calls.push(call);
   const placeholder = call.children.find((x) => x.type === 'placeholder');
   if (placeholder) {
     const offset = mf.model.offsetOf(placeholder);
@@ -141,7 +152,29 @@ export function closeCall(mf: _Mathfield): boolean {
   const call = callOf(caret.parent);
   if (!call) return false;
   model.position = model.offsetOf(call);
+  if (call.typstSpelling?.call) settleCall(mf, call);
   return true;
+}
+
+/** the typed calls the caret has left, however it left (an arrow, a click, a `)` typed or closed for it) */
+export function settleLeftCalls(mf: _Mathfield): void {
+  const typing = typstTyping(mf);
+  if (!typing.calls.length) return;
+  const caret = mf.model.at(mf.model.position);
+  typing.calls = typing.calls.filter((call) => {
+    if (!call.parent) return false;
+    if (isInside(caret, call)) return true;
+    settleCall(mf, call);
+    return false;
+  });
+}
+
+/** a call typed as a name and parentheses takes what reading its source gives: `op("rank")` is an operator */
+function settleCall(mf: _Mathfield, call: Atom): void {
+  const { atoms } = readTypst(atomToTypst(call), call.style);
+  if (atoms.length !== 1 || atoms[0].typstSpelling?.call) return;
+  atoms[0].typstLead = call.typstLead;
+  replaceAtoms(mf, [call], atoms[0]);
 }
 
 /** `,` or `;` between a call's arguments: the caret moves on to the next one */
@@ -189,4 +222,68 @@ function nextCell(
   }
   enterBranch(mf, grid.getCell(row, column + 1)!);
   return true;
+}
+
+function firstCall(node: TypstSyntaxNode): TypstSyntaxNode | undefined {
+  if (node.kind === 'MathCall') return node;
+  for (const child of node.children) {
+    const call = firstCall(child);
+    if (call) return call;
+  }
+  return undefined;
+}
+
+/**
+ * A call whose structure holds no more arguments, `cancel(x, cross: #true)`, as the name and
+ * parentheses it is written with, until its `)`; the caret at the end of them
+ */
+export function widenCall(mf: _Mathfield): boolean {
+  const { model } = mf;
+  const caret = model.at(model.position);
+  const call = caret.parent && callOf(caret.parent);
+  if (!call || call.typstSpelling?.call) return false;
+  // a style's argument is its body, which takes no more
+  if (TYPST_STYLE_CALLS.has(call.typstSpelling?.name ?? '')) return false;
+  // only typed at its end: what is after the caret has no place among the arguments
+  if (model.at(model.offsetOf(call) - 1) !== caret) return false;
+  const src = atomToTypst(call).trim();
+  const node = firstCall(parseTypstSyntax(src));
+  if (!node || node.from !== 0 || node.to !== src.length) return false;
+  const [callee, args] = node.children;
+  const r = { src, style: call.style };
+  const wide = readGenericCall(r, src.slice(callee.from, callee.to), args);
+  wide.typstLead = call.typstLead;
+  replaceAtoms(mf, [call], wide);
+  const parens = wide.body!.find((x) => x instanceof LeftRightAtom)!;
+  // what is typed next goes before the `)`, with no space before it
+  parens.typstSpelling = { ...parens.typstSpelling, close: ')' };
+  model.position = model.offsetOf(parens.body![parens.body!.length - 1]);
+  return true;
+}
+
+/**
+ * `name:` at the start of a call's argument: the name goes, and the caret is where its code is
+ * typed, after a `,` when the call needs one. Returns the name
+ */
+export function namedArgument(
+  mf: _Mathfield,
+  names: readonly Atom[]
+): string | undefined {
+  const text = nameText(names);
+  const first = names[0];
+  const before = first.leftSibling;
+  const call = first.parent && callOf(first.parent);
+  if (!call || !/^[\p{L}_][\p{L}\p{N}_-]*$/u.test(text)) return undefined;
+  if (before.type !== 'first' && before.value !== ',') return undefined;
+  const { model } = mf;
+  const wide = !call.typstSpelling?.call;
+  if (wide && model.at(model.offsetOf(call) - 1) !== names[names.length - 1])
+    return undefined;
+  model.position = model.offsetOf(before);
+  for (const atom of names) atom.parent!.removeChild(atom);
+  if (wide && widenCall(mf)) {
+    const end = model.at(model.position);
+    if (end.type !== 'first' && end.value !== ',') insertAtom(mf, ',');
+  }
+  return text;
 }

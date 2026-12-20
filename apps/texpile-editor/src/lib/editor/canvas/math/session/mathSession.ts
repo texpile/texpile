@@ -28,6 +28,7 @@ import { anchorsOf } from './mathAnchors';
 import { completeTypedMacro, selectedMacroCall } from './mathMacroKeys';
 import { enterAtGoal } from './mathGoalEntry';
 import { commitTypedCommand } from './mathTypedCommand';
+import { mathTypingPrefs } from './mathTypingPrefs';
 
 /** how the session was entered: at an end, at a pressed point, or at the atom nearest a goal x (A5) */
 export type MathEntry = { kind: 'start' | 'end' } | { kind: 'vertical'; dir: -1 | 1; x: number };
@@ -110,6 +111,7 @@ export class CanvasMathSession implements MathSession {
 		});
 		this.field.setValue(node.textContent, { format: mathFormat(this.syntax), mode: 'math', silenceNotifications: true });
 		if (isMac) this.field.keybindings = this.field.keybindings.filter((binding) => binding.key !== '[IntlBackslash]');
+		Object.assign(this.field, mathTypingPrefs(this.field.keybindings));
 		this.exit = new MathExit(this);
 		this.listen();
 	}

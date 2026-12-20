@@ -7,7 +7,17 @@ import * as crypto from 'node:crypto';
 import { seedBbl, auxCycle } from './draftBib';
 import { OUT } from './compileJob';
 import { terminalNotes } from './terminalNotes';
-import { collectSeeds, endedOpen, promote, promoteLog, publishView, readPage, type DraftPage, type ReadBackFiles } from './draftProducts';
+import {
+	claimProducts,
+	collectSeeds,
+	endedOpen,
+	promote,
+	promoteLog,
+	publishView,
+	readPage,
+	type DraftPage,
+	type ReadBackFiles
+} from './draftProducts';
 import { takeEngine, diskPreamble, stampOf, stopPool } from './teleport/enginePool';
 import { PointIndex, readIndexFile } from './teleport/pointIndex';
 import { adoptIndex, keepsIndex, liveMark, livePassed, stopCount, sweepLive } from './teleport/teleportService';
@@ -185,6 +195,7 @@ async function compilePasses(body: DraftBody, owned: CompileOwned, stops: number
 		}).join(' ');
 	}
 	const t0 = Date.now();
+	claimProducts(outAbs, root, mainRel);
 	const auxExisted = fs.existsSync(path.join(outAbs, 'draft.aux'));
 	const refsBefore = refState();
 	seedBbl(root, outAbs, body.mainFile);

@@ -269,7 +269,7 @@
 				bind:this={vp.scroller}
 				bind:clientWidth={vp.containerW}
 				onscroll={() => vp.onScroll()}
-				class="flex flex-1 [scrollbar-gutter:stable] flex-col items-center-safe gap-4 overflow-auto p-5"
+				class="flex flex-1 [scrollbar-gutter:stable] flex-col items-center-safe gap-4 overflow-auto p-4"
 			>
 				{#each ctrl.pages as p (p.n)}
 					<div class="relative rounded-[2px] shadow-(--page-shadow)">

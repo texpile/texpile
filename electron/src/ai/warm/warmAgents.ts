@@ -15,7 +15,7 @@ import { ClaudeWarm } from './claudeWarm';
 import { CodexWarm } from './codexWarm';
 import { watchStop, type WarmAgent } from './heldProcess';
 import { openCodePlace } from './openCodePlace';
-import { signInError } from '../agentSignIn';
+import { agentHint } from '../agentHints';
 
 /** test is Preferences' Test agent, released once it answers */
 export type AgentTask = AiTask | 'test';
@@ -71,6 +71,7 @@ const NAMES: Record<AiAgent, string> = {
 	claude: 'Claude Code',
 	codex: 'Codex',
 	opencode: 'OpenCode',
+	antigravity: 'Antigravity',
 	gemini: 'Gemini',
 	copilot: 'Copilot',
 	custom: 'The agent'
@@ -169,8 +170,8 @@ export async function askAgent(
 	// a process of the test's own goes; one the tasks share stays warm for them
 	if (task === 'test' && !starter.shared) release(starter.slot);
 	else idleFrom(starter.slot);
-	const signIn = answer.ok ? null : signInError(agent, answer.error);
-	return signIn ? { ok: false, error: signIn } : answer;
+	const hint = answer.ok ? null : agentHint(agent, answer.error);
+	return hint ? { ok: false, error: hint } : answer;
 }
 
 /** starts the task's process ahead of its first request, as the math search opens */
@@ -204,7 +205,8 @@ export async function listModels(agent: AiAgent, s: Record<string, unknown>): Pr
 		setTimeout(() => done({ ok: false, error: `${NAMES[agent]} did not answer` }), 30_000)
 	);
 	try {
-		return await Promise.race([warm.models(), timeout]);
+		const list = await Promise.race([warm.models(), timeout]);
+		return list.ok ? list : { ok: false, error: agentHint(agent, list.error) ?? list.error };
 	} finally {
 		warm.close();
 	}

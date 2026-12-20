@@ -8,6 +8,7 @@ import { islandHighlighterOf, tokenLookOf } from '../../islands/islandHighlight'
 import { FaceElement } from '../../tree/faceElement';
 import { chainOf, levelOfElement, type LevelOfChain, type MarkViewDescs } from '../../tree/markViewDesc';
 import { canvasFontOf } from '../text/fontStrings';
+import { DOCUMENT_FILL_ATTR } from '../../style/theme/documentInk';
 
 export type InlineText = {
 	readonly kind: 'text';
@@ -93,6 +94,12 @@ function tokenLevelOf(classes: string): LevelOfChain {
 function tokenRunsOf(hole: FaceElement, node: PMNode, contentStart: number): readonly TokenRun[] {
 	const spans = islandHighlighterOf(hole)?.spansOf(node.textContent) ?? [];
 	return spans.map((span) => ({ from: contentStart + span.from, to: contentStart + span.to, level: tokenLevelOf(span.classes) }));
+}
+
+function onDocumentFill(hole: FaceElement): boolean {
+	for (let at: FaceElement | HTMLElement | null = hole; at instanceof FaceElement; at = at.parentElement)
+		if (at.getAttribute(DOCUMENT_FILL_ATTR) !== null) return true;
+	return false;
 }
 
 function holeOf(root: FaceElement): FaceElement | null {
@@ -202,6 +209,7 @@ export function textblockContent(source: TextblockSource): InlinePiece[] {
 	const roots = new Map(source.hole.children.map((child) => [positions.posOf(child), child]));
 	const decorations = decorationsIn(source, contentStart, contentEnd);
 	let tokens = tokenRunsOf(source.hole, node, contentStart);
+	const onFill = onDocumentFill(source.hole);
 	const pieces: InlinePiece[] = [];
 	const chains = new Map<InlineText, readonly LevelOfChain[]>();
 	let nextEvent = 0;
@@ -233,7 +241,7 @@ export function textblockContent(source: TextblockSource): InlinePiece[] {
 			for (const edged of [...decorations, ...tokens])
 				for (const edge of [edged.from, edged.to]) if (edge > at && edge < end) cuts.add(edge);
 			for (let i = nextEvent; i < events.length && events[i].at < end; i++) cuts.add(events[i].at);
-			const levels = [...outer, ...child.marks.flatMap((mark) => source.marks.levelsOf(mark))];
+			const levels = [...outer, ...child.marks.flatMap((mark) => source.marks.levelsOf(mark, { run: child.marks, onFill }))];
 			let start = at;
 			for (const cut of [...[...cuts].sort((a, b) => a - b), end]) {
 				eventsUpTo(start);
@@ -252,7 +260,11 @@ export function textblockContent(source: TextblockSource): InlinePiece[] {
 		// an inline node whose face holds its content (an unported chip, as source): its text flows in the line
 		const levels =
 			!child.isAtom && style.layout.display === 'inline' && !element.replaced && holdsContent(element) ? nodeLevels(element) : null;
-		const wrapping = levels && [...outer, ...child.marks.flatMap((mark) => source.marks.levelsOf(mark)), ...levels];
+		const wrapping = levels && [
+			...outer,
+			...child.marks.flatMap((mark) => source.marks.levelsOf(mark, { run: child.marks, onFill })),
+			...levels
+		];
 		if (!wrapping) {
 			pieces.push({ kind: 'object', at, size: child.nodeSize, element, style, side: null });
 			return;

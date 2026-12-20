@@ -7,6 +7,7 @@
 	import { citeWork, lookUpWork, searchPapers, type Hit, type Lookup, type Search } from './citeByDoi';
 	import { citeByDoi } from './citeByDoiState.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { untrack } from 'svelte';
 
 	let input = $state('');
 	/** the identifier typed, when it is one */
@@ -28,7 +29,8 @@
 	// fresh state every open; gen invalidates any lookup still in flight from the last session
 	$effect(() => {
 		if (!citeByDoi.open) return;
-		input = '';
+		const start = citeByDoi.query;
+		input = start;
 		id = null;
 		result = null;
 		hits = null;
@@ -38,6 +40,11 @@
 		looking = false;
 		gen++;
 		queueMicrotask(() => field?.focus());
+		// opened from the @ list with what was typed after the @
+		if (start) {
+			pasted = true;
+			untrack(onInput);
+		}
 	});
 
 	function searchable(q: string): boolean {

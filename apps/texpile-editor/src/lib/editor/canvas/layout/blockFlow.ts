@@ -70,7 +70,8 @@ export function blockWidth(
 	if (width === 'auto' && !fits) used = available;
 	else if (width === 'auto' || width === 'fit-content') {
 		const { min, max } = intrinsic();
-		used = Math.min(Math.max(min, available), max);
+		// an editor table never runs past its column: its columns narrow below their content instead
+		used = style.display === 'table' && !shrinks ? Math.min(available, max) : Math.min(Math.max(min, available), max);
 	} else if (width === 'min-content' || width === 'max-content') used = intrinsic()[width === 'min-content' ? 'min' : 'max'];
 	else used = lengthPx(width, containing) + (style.boxSizing === 'border-box' ? 0 : padding);
 	used = clampWidth(style, used, containing, padding);

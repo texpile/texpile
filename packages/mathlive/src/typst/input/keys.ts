@@ -11,7 +11,13 @@ import { hideSuggestionPopover } from '../../editor/suggestion-popover';
 import { mightProducePrintableCharacter } from '../../ui/events/utils';
 import { TYPST_MATH_SHORTHANDS } from '../symbol-data';
 import { named, symbolAtom } from '../read/read';
-import { closeCall, nextArgument } from './calls';
+import {
+  closeCall,
+  namedArgument,
+  nextArgument,
+  settleLeftCalls,
+  widenCall,
+} from './calls';
 import {
   acceptSuggestion,
   continuesName,
@@ -127,6 +133,14 @@ function typeChar(
       typeIntoName(mf, typing, c);
       return;
     }
+    const lead = typing.name[0].typstLead;
+    const name = c === ':' ? namedArgument(mf, typing.name) : undefined;
+    if (name) {
+      typing.name = [];
+      typing.switchTo = 'latex';
+      typing.named = { text: `${name}:`, lead };
+      return;
+    }
     // expands once the name ends (`limsup` is not `lim`), then the ending key is typed
     if (expandShortcut(mf, typing)) {
       // a space only ended the name, and would delete the slot the shortcut selected
@@ -179,11 +193,15 @@ function typeChar(
     case '{':
     case '}':
     case '|':
-      if (!fence(c, typingStyle(mf))) insertAtom(mf, c);
+      // `mid(|)`: the bar is the call's own
+      if ((c === '|' && inCall(mf, 'mid')) || !fence(c, typingStyle(mf)))
+        insertAtom(mf, c);
       return;
     case ',':
     case ';':
-      if (!nextArgument(mf, c)) typeSymbol(mf, typing, c);
+      if (nextArgument(mf, c)) return;
+      if (c === ',') widenCall(mf);
+      typeSymbol(mf, typing, c);
       return;
     case '^':
     case '_':
@@ -259,10 +277,13 @@ export function insertTypstChar(
   typing.switchTo = undefined;
   if (mode === 'text') mf.switchMode('text');
   else if (mode === 'latex' || mode === 'command') {
-    mf.switchMode('latex', '', mode === 'latex' ? '#' : '\\');
+    const named = typing.named;
+    typing.named = undefined;
+    mf.switchMode('latex', '', named?.text ?? (mode === 'latex' ? '#' : '\\'));
     // `x #h(1em)`: what is typed apart from what is before it stays apart once it is read
     const group = getLatexGroupBody(model)[0]?.parent;
-    if (spaced && before.type !== 'first' && group) group.typstLead = ' ';
+    if (named && group) group.typstLead = named.lead;
+    else if (spaced && before.type !== 'first' && group) group.typstLead = ' ';
   }
   recordTyping(mf, `insert-${model.at(model.position).type}`);
   suggestNames(mf, typing);
@@ -283,6 +304,8 @@ function markString(mf: _Mathfield, typing: TypstTyping): void {
 /** whether `c` goes on with `#code` whose brackets are closed: `.field`, `(args)`, `[content]` */
 function continuesCode(code: string, c: string): boolean {
   if (code === '#' || code.endsWith('.') || '.(['.includes(c)) return true;
+  // `#200%`
+  if (c === '%' && /\d$/.test(code)) return true;
   // an identifier goes on with letters, digits, `_` and `-`
   return /[\p{L}\p{N}_-]$/u.test(code) && /[\p{L}\p{N}_-]/u.test(c);
 }
@@ -301,6 +324,14 @@ function isCodeComplete(code: string): boolean {
 }
 
 const ENDING_KEYS = ['[Escape]', '[Tab]', '[Enter]', '[Return]'];
+
+const NAMED = /^[\p{L}_][\p{L}\p{N}_-]*:/u;
+
+/** whether the caret is right inside the parentheses of the call `name()` */
+function inCall(mf: _Mathfield, name: string): boolean {
+  const parent = mf.model.at(mf.model.position).parent;
+  return parent?.parent?.typstSpelling?.call === name;
+}
 
 /**
  * A key after `\`: the letters and arguments of a LaTeX command, which any other key ends and
@@ -350,10 +381,19 @@ export function onTypstKeystroke(
     const source = getLatexGroupBody(model)
       .map((x) => x.value)
       .join('');
+    // `delim: "["` ends where its argument does
+    const c = keyboardEventToChar(evt);
+    const ends = ENDING_KEYS.includes(keystroke);
+    if (
+      NAMED.test(source) &&
+      (ends || (',)'.includes(c) && c.length === 1 && isCodeComplete(source)))
+    ) {
+      complete(mf, 'accept-all');
+      return !ends;
+    }
     const code = source.startsWith('#') && isCodeComplete(source);
     if (keystroke !== '[Space]') {
       // `#h(1em)_2`: the code ends where Typst's does, before what cannot go on with it
-      const c = keyboardEventToChar(evt);
       if (!code || c.length !== 1 || continuesCode(source, c)) return undefined;
       complete(mf, 'accept-all');
       // and the key is typed as math, where the caret now is
@@ -429,6 +469,7 @@ export function finishTypstTyping(mf: _Mathfield): void {
   typing.operands = typing.operands.filter((op) => isInside(caret, op.atom));
   typing.spaced = false;
   markString(mf, typing);
+  settleLeftCalls(mf);
   if (!name) {
     typing.name = [];
     return;

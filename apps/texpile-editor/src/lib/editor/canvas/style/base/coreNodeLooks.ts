@@ -10,7 +10,8 @@ const PARAGRAPH_BY_SPACING: Readonly<Record<ParagraphSpacing, StyleLook>> = {
 	body: { ...PARAGRAPH, marginBottom: FLOW_MARGIN },
 	tight: PARAGRAPH,
 	list: PARAGRAPH,
-	cell: PARAGRAPH,
+	// a cell takes its table's size, which a size switch around the table sets (gridLook)
+	cell: { ...PARAGRAPH, fontSize: 'inherit' },
 	abstract: { ...PARAGRAPH, lineHeight: 'var(--leading-relaxed)', margin: 'calc(var(--spacing) * 2) 0' }
 };
 export type ParagraphLead = 'hanging' | 'inline' | null;

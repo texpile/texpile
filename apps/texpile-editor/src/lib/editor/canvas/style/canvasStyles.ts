@@ -300,7 +300,7 @@ export class CanvasStyleResolver implements CanvasStyles {
 		let style = this.resolved.get(cacheKey);
 		if (!style) {
 			const values = resolveValues(declarations, parent && this.values.valuesOf(parent), this.env);
-			this.resolved.set(cacheKey, (style = this.values.intern(values)));
+			this.resolved.set(cacheKey, (style = this.values.intern(values, cacheKey)));
 		}
 		return style;
 	}

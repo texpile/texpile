@@ -20,7 +20,7 @@ type TabDef = { id: PrefsTab; label: () => string; desktopOnly?: true; sections?
 
 export const PREFS_TABS: TabDef[] = [
 	{ id: 'appearance', label: () => m.prefs_appearance() },
-	{ id: 'editor', label: () => m.prefs_group_editor(), sections: ['source', 'visual'] },
+	{ id: 'editor', label: () => m.prefs_group_editor(), sections: ['source', 'visual', 'visualMath'] },
 	{ id: 'latex', label: () => m.prefs_group_latex(), sections: ['completion', 'checks', 'format', 'folderChecks'] },
 	{ id: 'typst', label: () => m.prefs_group_typst() },
 	{ id: 'snippets', label: () => m.prefs_group_snippets() },

@@ -14,6 +14,7 @@ import type { PrefsTab } from './prefsTabs';
 const SECTIONS = {
 	source: () => m.prefs_group_source(),
 	visual: () => m.prefs_group_visual(),
+	visualMath: () => m.prefs_group_visual_math(),
 	completion: () => m.prefs_group_completion(),
 	checks: () => m.prefs_group_checks(),
 	format: () => m.wsview_format_modal_title(),
@@ -126,6 +127,41 @@ const STATIC_ROWS = [
 		section: 'visual',
 		label: () => m.prefs_visual_hyphenate(),
 		note: () => m.prefs_visual_hyphenate_note()
+	},
+	{
+		id: 'visual-width',
+		tab: 'editor',
+		section: 'visual',
+		label: () => m.prefs_visual_width(),
+		note: () => m.prefs_visual_width_note()
+	},
+	{
+		id: 'math-close-brackets',
+		tab: 'editor',
+		section: 'visualMath',
+		label: () => m.prefs_math_close_brackets(),
+		note: () => m.prefs_math_close_brackets_note()
+	},
+	{
+		id: 'math-close-bars',
+		tab: 'editor',
+		section: 'visualMath',
+		label: () => m.prefs_math_close_bars(),
+		note: () => m.prefs_math_close_bars_note()
+	},
+	{
+		id: 'math-superscript-exit',
+		tab: 'editor',
+		section: 'visualMath',
+		label: () => m.prefs_math_superscript_exit(),
+		note: () => m.prefs_math_superscript_exit_note()
+	},
+	{
+		id: 'math-shortcuts',
+		tab: 'editor',
+		section: 'visualMath',
+		label: () => m.prefs_math_shortcuts(),
+		note: () => m.prefs_math_shortcuts_note()
 	},
 
 	{

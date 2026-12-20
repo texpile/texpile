@@ -2,7 +2,7 @@
   every change re-serialises and flows back through onInput -->
 <script lang="ts">
 	import { tip } from '$lib/components/tooltip.svelte';
-	import { Pencil, Code, Info } from '@lucide/svelte';
+	import { Code, Info } from '@lucide/svelte';
 	import { generateLabel } from '$lib/editor/visual/label';
 	import {
 		type BiblatexReference,
@@ -24,7 +24,9 @@
 	import { m } from '$lib/paraglide/messages';
 	import BibEntryForm from './BibEntryForm.svelte';
 	import BibReferenceList from './BibReferenceList.svelte';
+	import BibListHeader from './BibListHeader.svelte';
 	import { fileService } from '$lib/files/service/fileService';
+	import { viewing } from '$lib/comments/activeSuggestions.svelte';
 
 	let {
 		value = '',
@@ -42,6 +44,7 @@
 	let refs = $state<BiblatexReference[]>([]);
 	let tokens = $state<BibToken[]>([]);
 	let parseError = $state<string | null>(null);
+	let query = $state('');
 	// initial value by design; the $effect below re-parses on later external changes
 	// svelte-ignore state_referenced_locally
 	let lastSerialized = $state(value);
@@ -135,7 +138,7 @@
 		const text = serializeBibtex(tokens, refsByKey);
 		lastSerialized = text;
 		referenceStore.current = [...refs];
-		onInput?.(text);
+		if (!viewing.current) onInput?.(text);
 	}
 
 	function mapIssues(issues: ZodIssue[]) {
@@ -252,7 +255,7 @@
 		parseError = null;
 		lastSerialized = fileRawText;
 		referenceStore.current = [...refs];
-		onInput?.(fileRawText);
+		if (!viewing.current) onInput?.(fileRawText);
 	}
 
 	function renderReferenceAsBibText(ref: BiblatexReference): string {
@@ -305,15 +308,17 @@
 			</div>
 		</div>
 		<div class="rounded-container border-surface-200-800 min-h-0 flex-1 overflow-hidden border">
-			<CodeMirrorLatex bind:value={fileRawText} language="bibtex" />
+			<CodeMirrorLatex bind:value={fileRawText} language="bibtex" readonly={viewing.current} />
 		</div>
 		{#if fileRawError}
 			<p class="text-error-ink text-sm">{fileRawError}</p>
 		{/if}
-		<div class="flex justify-end gap-2">
-			<button class="btn hover:preset-tonal" type="button" onclick={() => (fileRawText = value)}>{m.bib_reset_button()}</button>
-			<button class="btn preset-filled-primary-500" type="button" onclick={saveFileRaw}>{m.bib_save_button()}</button>
-		</div>
+		{#if !viewing.current}
+			<div class="flex justify-end gap-2">
+				<button class="btn hover:preset-tonal" type="button" onclick={() => (fileRawText = value)}>{m.bib_reset_button()}</button>
+				<button class="btn preset-filled-primary-500" type="button" onclick={saveFileRaw}>{m.bib_save_button()}</button>
+			</div>
+		{/if}
 	</div>
 {:else}
 	<!-- list above form until the pane is @xl wide: with the PDF preview open two half columns cram the cards -->
@@ -333,18 +338,20 @@
 		<div
 			class="mx-auto flex min-h-0 w-full max-w-7xl flex-1 [scrollbar-gutter:stable_both-edges] flex-col gap-4 overflow-y-auto p-4 @xl:flex-row @xl:overflow-hidden"
 		>
-			<div class="shrink-0 @xl:min-h-0 @xl:w-1/2 @xl:[scrollbar-gutter:stable_both-edges] @xl:overflow-y-auto @xl:pr-3">
-				<button
-					class="btn preset-outlined-surface-200-800 hover:preset-tonal mb-3 w-full"
-					type="button"
-					onclick={() => {
+			<div class="flex shrink-0 flex-col @xl:min-h-0 @xl:w-1/2 @xl:pr-3">
+				<BibListHeader
+					bind:query
+					canAdd={!viewing.current}
+					onNew={() => {
 						resetForm();
 						void revealForm();
-					}}>{m.bib_new_reference_button()}</button
-				>
-				<ul>
+					}}
+				/>
+				<ul class="@xl:min-h-0 @xl:flex-1 @xl:[scrollbar-gutter:stable] @xl:overflow-y-auto">
 					<BibReferenceList
 						{refs}
+						{query}
+						readOnly={viewing.current}
 						cited={citedKeys.current}
 						selectedKey={isEditing ? (currentReference.key ?? null) : null}
 						onEdit={(r) => {
@@ -362,8 +369,9 @@
 			>
 				<div class="mb-2 flex items-center gap-2 text-base font-semibold">
 					{#if isEditing}
-						<Pencil class="size-4" />
-						{m.bib_editing_heading({ key: currentReference.key ?? '' })}
+						{viewing.current
+							? m.bib_viewing_heading({ key: currentReference.key ?? '' })
+							: m.bib_editing_heading({ key: currentReference.key ?? '' })}
 						{#if editMode === 'raw'}
 							<span
 								class="border-surface-300-700 text-muted rounded-base ml-1 inline-flex items-center gap-0.5 border px-1 py-px text-[10px]"
@@ -373,22 +381,27 @@
 								{m.bib_raw_badge_text()}
 							</span>
 						{/if}
-					{:else}{m.bib_new_reference_heading()}{/if}
+					{:else if !viewing.current}{m.bib_new_reference_heading()}{/if}
 				</div>
 
 				{#if editMode === 'raw'}
 					<div class="border-surface-200-800 rounded-container min-h-[16rem] overflow-hidden border">
-						<CodeMirrorLatex bind:value={rawEntryText} language="bibtex" />
+						<CodeMirrorLatex bind:value={rawEntryText} language="bibtex" readonly={viewing.current} />
 					</div>
 					{#if rawEntryError}
 						<p class="text-error-ink mt-2 text-sm">{rawEntryError}</p>
 					{/if}
-					<div class="mt-3 flex justify-end gap-2">
-						<button class="btn hover:preset-tonal" type="button" onclick={resetForm}>{m.bib_cancel_button()}</button>
-						<button class="btn preset-filled-primary-500" type="button" onclick={saveRawEntry}>{m.bib_update_reference_button()}</button>
-					</div>
+					{#if !viewing.current}
+						<div class="mt-3 flex justify-end gap-2">
+							<button class="btn hover:preset-tonal" type="button" onclick={resetForm}>{m.bib_cancel_button()}</button>
+							<button class="btn preset-filled-primary-500" type="button" onclick={saveRawEntry}>{m.bib_update_reference_button()}</button>
+						</div>
+					{/if}
+				{:else if viewing.current && !isEditing}
+					<p class="text-muted text-sm">{m.bib_viewing_empty()}</p>
 				{:else}
 					<BibEntryForm
+						readOnly={viewing.current}
 						bind:currentReference
 						{formErrors}
 						{entryTypeOptions}
@@ -399,7 +412,7 @@
 					/>
 				{/if}
 
-				{#if !isEditing}
+				{#if !isEditing && !viewing.current}
 					<div class="border-surface-200-800 mt-4 border-t pt-4">
 						<div class="text-sm font-semibold">{m.bib_paste_bibtex_heading()}</div>
 						<textarea

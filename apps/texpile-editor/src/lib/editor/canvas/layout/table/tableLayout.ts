@@ -28,7 +28,12 @@ function fixedStated(grid: TableGrid): (number | null)[] {
 
 function columnWidthsFor(draft: LayoutBoxBuilder, table: MeasuredTable, around: number): number[] {
 	const grid = Math.max(0, draft.width - around);
-	if (!table.fixed) return autoColumnWidths(table.columns, grid);
+	if (!table.fixed)
+		return autoColumnWidths(
+			table.columns,
+			grid,
+			table.grid.columns.map((column) => column.box?.style.layout.flex.grow ?? 0)
+		);
 	const stated = fixedStated(table.grid);
 	const known = sum(stated.map((width) => width ?? 0));
 	// a table its max width holds narrower than it states keeps to it: its stated columns narrow in proportion

@@ -27,6 +27,15 @@ export function foldOnOpenStops(): { value: AppSettings['foldOnOpen']; label: st
 	];
 }
 
+export function visualWidthStops(): { value: AppSettings['visualWidth']; label: string }[] {
+	return [
+		{ value: 'narrow', label: m.visual_width_narrow() },
+		{ value: 'medium', label: m.visual_width_medium() },
+		{ value: 'wide', label: m.visual_width_wide() },
+		{ value: 'full', label: m.visual_width_full() }
+	];
+}
+
 export function uiLocaleOptions(): { value: AppSettings['uiLocale']; label: string }[] {
 	return (Object.entries(LOCALE_META) as [AppSettings['uiLocale'], (typeof LOCALE_META)[AppSettings['uiLocale']]][]).map(
 		([value, meta]) => ({ value, label: meta.label })

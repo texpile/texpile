@@ -366,7 +366,6 @@ export function makePaletteActions(d: ActionSurfaceDeps) {
 		isProject: () => capsOf(d.provider).project,
 		canSearch: () => d.provider.caps.search,
 		canFormat: () => d.fmt.canFormatDoc(),
-		formatTool: () => (d.wsdoc.doc.kind === 'typ' ? 'typstyle' : 'latexindent') as 'typstyle' | 'latexindent',
 		canGit: () => d.provider.caps.git,
 		openFile: (abs: string) => d.editFlow().activateTab({ path: abs }),
 		hasSidebar: () => !fileMode.current,
@@ -387,7 +386,7 @@ export function makePaletteActions(d: ActionSurfaceDeps) {
 		terminalAvailable: () => d.termDock().available,
 		newTerminal: () => d.termDock().newTerminal(),
 		openCompileModal: () => d.fmt.openCompileModal(),
-		openFormatModal: () => d.fmt.openFormatModal(),
+		formatDocument: () => void d.fmt.formatAndSave(),
 		openGlobalSearch: () => void d.openGlobalSearch(),
 		openPreferences: () => {
 			preferencesOpen.current = true;

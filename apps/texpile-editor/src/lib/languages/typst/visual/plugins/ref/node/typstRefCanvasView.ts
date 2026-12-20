@@ -50,7 +50,7 @@ export function typstRefCanvasView(parse: (source: string) => PMNode): CanvasNod
 		const { el, read } = view.canvas.build;
 		// the bibliography loads after the doc first draws; the reference upgrades from @key when it lands
 		const face = read({ kind: 'store', name: 'typstNames' }, () =>
-			typstRefFace(node.attrs, referenceStore.current, refNumbersOf(view).labels)
+			typstRefFace(node.attrs, referenceStore.current, refNumbersOf(view).labels, refNumbersOf(view).held)
 		);
 		const dom = el('span', 'typ-ref', face.text);
 		setLook(dom, face.known ? (face.kind === 'label' ? { ...KNOWN, ...LABEL } : KNOWN) : UNKNOWN);
@@ -73,7 +73,8 @@ export function typstRefCanvasView(parse: (source: string) => PMNode): CanvasNod
 		return {
 			dom,
 			update: (next) =>
-				next.type === node.type && JSON.stringify(typstRefFace(next.attrs, referenceStore.current, refNumbersOf(view).labels)) === drawn
+				next.type === node.type &&
+				JSON.stringify(typstRefFace(next.attrs, referenceStore.current, refNumbersOf(view).labels, refNumbersOf(view).held)) === drawn
 		};
 	};
 }

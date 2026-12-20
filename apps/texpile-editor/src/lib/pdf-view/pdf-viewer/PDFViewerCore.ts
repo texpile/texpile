@@ -56,8 +56,9 @@ const RENDERED_PAGES_TO_KEEP = 15;
 // model below reconstructs page offsets arithmetically (no per-page DOM reads on scroll), so these
 // must track that CSS: the first page starts firstPageTop from the top, pages are PAGE_GAP apart,
 // and each rendered height is floored (PDFPageView sets style.height = Math.floor(height)).
-const CONTAINER_PAD = 20;
 const PAGE_GAP = 16;
+// the margin around the pages matches the gap between them (#199)
+const CONTAINER_PAD = PAGE_GAP;
 
 export class PDFViewerCore {
 	readonly container: HTMLElement;

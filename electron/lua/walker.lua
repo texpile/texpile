@@ -270,6 +270,15 @@ end
 
 local M = {}
 
+-- luacolor keeps a color in an attribute and writes it into the page at shipout, after this walk has run
+local function nodeCol(n, colorStack)
+	local lc = M.luacolor
+	local v = lc and node.has_attribute(n, lc.attr)
+	local col = v and parseColorOp(lc.map[v])
+	if col then return ',"col":"' .. col .. '"' end
+	return colSuffix(colorStack)
+end
+
 local virtualFont = dofile((TEXPILE_ENGINE_DIR or ".") .. "/virtualFont.lua")()
 local GLYPH_RECORD = '{"t":"g","c":%d,"f":%d,"x":%.4f,"y":%.4f,"w":%.4f,"ef":%d,"xo":%.4f,"yo":%.4f%s%s}'
 -- what the glyph being expanded shares with each glyph its virtual font draws
@@ -492,7 +501,7 @@ local function walk(head, parent, x, y, emit, fonts, last_ef, colorStack, rtl, s
 			last_ef = ef
 			local w = n.width * (1 + ef / 1000000.0)
 			if rtl then x = x - w end
-			vfOut.emit, vfOut.fonts, vfOut.ef, vfOut.col = emit, fonts, ef, colSuffix(colorStack)
+			vfOut.emit, vfOut.fonts, vfOut.ef, vfOut.col = emit, fonts, ef, nodeCol(n, colorStack)
 			vfOut.xo, vfOut.yo = n.xoffset or 0, n.yoffset or 0
 			if not virtualFont.expand(infoFor(n.font).face, n, x, y, 1 + ef / 1000000.0, vfOut) then
 				fonts[n.font] = true
@@ -513,7 +522,7 @@ local function walk(head, parent, x, y, emit, fonts, last_ef, colorStack, rtl, s
 				-- effective width, not its own (often RUNNING) width.
 				local h, d = resolveRuleHD(n.leader, parent)
 				emit(string.format('{"t":"rule","x":%.4f,"y":%.4f,"w":%.4f,"h":%.4f,"d":%.4f%s}',
-					x / pt, y / pt, eff / pt, h / pt, d / pt, colSuffix(colorStack)))
+					x / pt, y / pt, eff / pt, h / pt, d / pt, nodeCol(n, colorStack)))
 			end
 			if not rtl then x = x + eff end
 		elseif id == DISC then
@@ -525,7 +534,7 @@ local function walk(head, parent, x, y, emit, fonts, last_ef, colorStack, rtl, s
 				local h, d = resolveRuleHD(n, parent)
 				if rtl then x = x - n.width end
 				emit(string.format('{"t":"rule","x":%.4f,"y":%.4f,"w":%.4f,"h":%.4f,"d":%.4f%s}',
-					x / pt, y / pt, n.width / pt, h / pt, d / pt, colSuffix(colorStack)))
+					x / pt, y / pt, n.width / pt, h / pt, d / pt, nodeCol(n, colorStack)))
 				if not rtl then x = x + n.width end
 			end
 		elseif id == HLIST then
@@ -700,7 +709,7 @@ walk_vlist = function(head, parent, x, y, emit, fonts, colorStack)
 				-- parent can be an ins node (no width field) when walking a footnote body
 				-- ld: the ink of the glue below it, not an item of the list
 				emit(string.format('{"t":"rule","x":%.4f,"y":%.4f,"w":%.4f,"h":%.4f,"d":%.4f%s,"ld":1}',
-					x / pt, (cy + h) / pt, (parent.width or 0) / pt, h / pt, d / pt, colSuffix(colorStack)))
+					x / pt, (cy + h) / pt, (parent.width or 0) / pt, h / pt, d / pt, nodeCol(n, colorStack)))
 			end
 			-- EVERY vertical glue, rigid included. The stretchables say where the engine would
 			-- absorb a height change (vpack distributes linearly over them); the rigid ones --
@@ -730,7 +739,7 @@ walk_vlist = function(head, parent, x, y, emit, fonts, colorStack)
 			if w == RUNNING then w = parent.width or 0 end
 			-- v: a rule on a vertical list is an item of it, where one inside a line (a strut) is ink
 			emit(string.format('{"t":"rule","x":%.4f,"y":%.4f,"w":%.4f,"h":%.4f,"d":%.4f%s%s%s,"v":1}',
-				x / pt, (cy + h) / pt, w / pt, h / pt, d / pt, colSuffix(colorStack), listSuffix(n), anchorSuffix(n)))
+				x / pt, (cy + h) / pt, w / pt, h / pt, d / pt, nodeCol(n, colorStack), listSuffix(n), anchorSuffix(n)))
 			cy = cy + h + d
 		elseif id == DIR then
 			flags.dir = true

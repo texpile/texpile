@@ -15,3 +15,8 @@
 	position: relative !important;
 	overflow: visible clip !important;
 }
+
+/* the page view sheet is paper white in both modes, so what stands on it takes the light colors */
+.ProseMirror[data-canvas-root].page-view {
+	color-scheme: light;
+}

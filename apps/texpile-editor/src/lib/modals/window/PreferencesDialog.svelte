@@ -58,7 +58,7 @@
      sheet blur a switch that keeps focus while a setting changes scrolled the whole card off its content -->
 <Modal bind:open card="flex h-[36rem] max-h-full max-w-3xl overflow-clip p-0">
 	<nav class="border-surface-300-700 bg-surface-100-900 flex w-52 shrink-0 flex-col border-r">
-		<div class="min-h-0 flex-1 overflow-y-auto p-2">
+		<div class="shrink-0 px-2 pt-2">
 			<div class="mb-2 px-3 pt-2 pb-3">
 				<button
 					type="button"
@@ -72,6 +72,8 @@
 				</button>
 			</div>
 			<PrefsSearchField {navigation} />
+		</div>
+		<div class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
 			{#each PREFS_TABS as tab (tab.id)}
 				{@const current = !navigation.searching && navigation.tab === tab.id}
 				{@const sections = (tab.sections ?? []).filter((id) => sectionShown(tab.id, id))}

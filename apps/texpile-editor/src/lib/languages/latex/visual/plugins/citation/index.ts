@@ -1,14 +1,15 @@
-import { citationFaceCommands, citeFormOf } from '$lib/languages/latex/knowledge/calls/citeCommands';
+import { citationFaceCommands, citeFieldForm, citeFormOf } from '$lib/languages/latex/knowledge/calls/citeCommands';
 import { mandatoryArgs, type LatexPlugin } from '$lib/languages/latex/visual/core';
 import { citeCallFace } from './citeCallFace';
 import { citeGroupsOf } from './citeGroups';
 import { nociteFace } from './nociteFace';
+import { citeFieldCallOf, citeFieldFace } from './citeFieldFace';
 import { citationDocument } from './document';
 import { citationView } from './citationView';
 import { citationKeys } from './citationForm';
 
 function drawsAsCitation(name: string): boolean {
-	return citationFaceCommands().has(name) || citeFormOf(name) === 'nocite';
+	return citationFaceCommands().has(name) || citeFormOf(name) === 'nocite' || citeFieldForm(name) !== null;
 }
 
 function citesInFootnote(name: string): boolean {
@@ -32,6 +33,9 @@ export const citation: LatexPlugin = {
 			if (groups) return citeCallFace(name, groups, core.source, core.nextFootnote);
 		}
 		if (citeFormOf(name) === 'nocite' && args.length) return nociteFace(core.text(args[0]), core.source);
+		const fieldForm = citeFieldForm(name);
+		const fieldCall = fieldForm && citeFieldCallOf(call, core.src);
+		if (fieldForm && fieldCall) return citeFieldFace(fieldForm, fieldCall, core.source);
 		return undefined;
 	},
 	document: citationDocument,

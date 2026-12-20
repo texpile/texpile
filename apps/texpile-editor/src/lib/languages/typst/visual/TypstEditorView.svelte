@@ -18,7 +18,8 @@
 	import { swapParsedDoc, swapDocForNewFile, docSwapKind } from '$lib/editor/visual/docSwap';
 	import { referenceStore } from '$lib/stores/editorStore';
 	import { groupView } from '$lib/editor/visual/groupView.svelte';
-	import { createCanvasView, windowInvalidation } from '$lib/editor/canvas';
+	import { createCanvasView, showDocumentPage, windowInvalidation } from '$lib/editor/canvas';
+	import { typstPageFill } from './extensions/css/typstPageFill';
 	import { canvasMount } from '$lib/editor/visual/mount/canvasMount.svelte';
 	import type { BiblatexReference } from '$lib/languages/bib/biblatex';
 	import ContextMenu from '$lib/editor/visual/contextMenu/ContextMenu.svelte';
@@ -108,6 +109,10 @@
 	let editor: HTMLElement = $state(null!);
 	let editorView: EditorView | null = $state(null);
 	const group = groupView({ view: () => editorView, live: () => live, path: () => docPath ?? null });
+	const documentPage = $derived(typstPageFill(texSource));
+	$effect(() => {
+		if (editorView) showDocumentPage(editorView.dom, documentPage);
+	});
 	const mount = canvasMount({
 		view: () => editorView,
 		path: () => docPath ?? null,

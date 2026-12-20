@@ -80,8 +80,7 @@ export function editorCommands(a: PaletteActions): CommandImpl[] {
 		{
 			id: 'editor.format',
 			enabled: () => a.hasFile() && a.canFormat(),
-			title: () => m.menubar_format_document({ tool: a.formatTool() }),
-			run: () => a.openFormatModal()
+			run: () => a.formatDocument()
 		},
 		// the Paste As button's choices, for a paste not made yet
 		{

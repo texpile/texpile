@@ -2,6 +2,7 @@
 	// One of three ProseMirrors, by dialect - each an entirely separate editor over its own
 	// schema (see lib/languages/*) - plus the mounting shimmer.
 	import type { Node as PMNode } from 'prosemirror-model';
+	import { settings } from '$lib/settings';
 	import VisualLoading from '$lib/editor/visual/VisualLoading.svelte';
 	import LatexEditorView from '$lib/languages/latex/visual/LatexEditorView.svelte';
 	import MarkdownEditorView from '$lib/languages/markdown/visual/MarkdownEditorView.svelte';
@@ -107,6 +108,8 @@
 	);
 	const spelling = $derived(spellingFor(loadedPath, texSource));
 	// a selection in any of the editors, as the range of texSource its characters are
+	const MEASURE = { narrow: 'max-w-2xl', medium: 'max-w-3xl', wide: 'max-w-6xl', full: 'max-w-none' } as const;
+	const measure = $derived(MEASURE[settings.current.visualWidth ?? 'medium'] ?? MEASURE.medium);
 	function sourceAnchor(doc: PMNode, from: number, to: number): CommentAnchor | null {
 		return sourceAnchorFor(doc, sourceMap, texSource, from, to);
 	}
@@ -126,7 +129,7 @@
 	role="presentation"
 >
 	<!-- the measure: past it a wide window pads with empty space rather than stretching the line length -->
-	<div class="texpile-main-editor mx-auto w-full max-w-3xl min-w-0">
+	<div class="texpile-main-editor mx-auto w-full {measure} min-w-0">
 		{#if showRenderBar}
 			<!-- no height of its own, so it hangs over the top of the editor root rather than moving it: that
 			     root grows to the foot of the pane (app.css), which had been pushing the bar off the bottom of

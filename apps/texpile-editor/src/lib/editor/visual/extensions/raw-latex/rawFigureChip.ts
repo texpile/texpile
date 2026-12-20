@@ -44,7 +44,7 @@ function stripOf(text: string, imageDir: () => string, read: (key: string) => vo
 		img.setAttribute('alt', path);
 		img.hint = path;
 		img.replaced = pictureContent(picture);
-		setLook(img, { maxHeight: '10rem', maxWidth: '100%', borderRadius: 'var(--radius-base)' });
+		setLook(img, { maxHeight: '10rem', maxWidth: '100%' });
 	}
 	return strip;
 }

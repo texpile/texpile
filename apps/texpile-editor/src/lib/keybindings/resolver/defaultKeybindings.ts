@@ -91,6 +91,7 @@ export const DEFAULT_KEYBINDINGS: DefaultKeybinding[] = [
 	// VS Code's keys for its chat, on both systems
 	{ command: 'view.agent', key: 'mod+alt+i', mac: 'ctrl+mod+i' },
 	{ command: 'editor.refine', key: 'mod+shift+i', when: '!terminalFocus && !dialogFocus' },
+	{ command: 'editor.format', key: 'shift+alt+f', mac: 'mod+alt+f', when: '!terminalFocus && !dialogFocus' },
 	{ command: 'view.zoomIn', key: 'mod+=', late: true },
 	{ command: 'view.zoomIn', key: 'mod+shift+=', late: true },
 	{ command: 'view.zoomOut', key: 'mod+-', late: true },

@@ -15,7 +15,8 @@ function labelText(number: NonNullable<LabelNumber>, supplement: string | null):
 export function typstRefFace(
 	attrs: Attrs,
 	references: BiblatexReference[] | null,
-	labels: ReadonlyMap<string, LabelNumber> | null = null
+	labels: ReadonlyMap<string, LabelNumber> | null = null,
+	held: ReadonlySet<string> | null = null
 ): TypstRefFace {
 	const target = String(attrs.target ?? '');
 	const supplement = typeof attrs.supplement === 'string' ? attrs.supplement : null;
@@ -24,7 +25,9 @@ export function typstRefFace(
 		const number = labels?.get(target);
 		const text = number ? labelText(number, supplement) : null;
 		if (text) return { text, known: true, title: `@${target}`, kind: 'label' };
-		return { text: supplement == null ? `@${target}` : `@${target}[${supplement}]`, known: false, title: target, kind: 'written' };
+		const written = supplement == null ? `@${target}` : `@${target}[${supplement}]`;
+		if (labels?.has(target) || held?.has(target)) return { text: written, known: true, title: `@${target}`, kind: 'written' };
+		return { text: written, known: false, title: target, kind: 'written' };
 	}
 	const author = bibAuthorShort(bib.author) || 'Unknown';
 	const year = bib.year ?? bib.date?.slice(0, 4) ?? 'n.d.';

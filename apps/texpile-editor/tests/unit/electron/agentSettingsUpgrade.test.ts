@@ -6,11 +6,11 @@ const { upgradeAgentSettings } = await import('../../../../../electron/src/ai/ag
 
 const DEFAULTS = { claude: { proofread: 'haiku', refine: 'sonnet', convert: 'opus' } };
 
-it("takes Refine's agent, with agy's place going to Gemini, and its model as Refine's", () => {
+it("takes Refine's agent, with agy becoming Antigravity, and its model as Refine's", () => {
 	expect(
 		upgradeAgentSettings({ refineAgents: ['agy'], agentPanel: 'claude', aiAgentModels: { claude: 'opus', agy: 'x' }, mcpPort: 0 })
 	).toEqual({
-		agent: 'gemini',
+		agent: 'antigravity',
 		agentModels: { claude: { ...DEFAULTS.claude, refine: 'opus' } },
 		mcpPort: 0
 	});

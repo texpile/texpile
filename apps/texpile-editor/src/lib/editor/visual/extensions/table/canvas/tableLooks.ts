@@ -1,4 +1,4 @@
-import type { StyleLook } from '$lib/editor/canvas';
+import { textOnFill, type StyleLook } from '$lib/editor/canvas';
 import type { CellAlign, CellEdges, RuleWeight } from '../rules/tableRules';
 
 export const DEFAULT_CELL_MIN_WIDTH = 100;
@@ -27,8 +27,8 @@ export const CONTENT_LOOK: StyleLook = {
 	display: 'flex',
 	flexDirection: 'column',
 	maxWidth: '100%',
-	overflowX: 'auto',
-	overflowY: 'auto',
+	// no scrollbar in the editor (Louis 2026-12-10): a table narrows to the column
+	overflow: 'hidden',
 	gap: 'calc(var(--spacing) * 2)'
 };
 export const CAPTION_LOOK: StyleLook = {
@@ -66,11 +66,19 @@ const SIDE_MARGINS: Record<CellAlign, StyleLook> = {
 	right: { marginLeft: 'auto' }
 };
 
-/** the table element: fixed layout, the width the columns state or the column's; `natural`: the side of one as wide as its cells */
-export function gridLook(width: { fixed: boolean; total: number } | null, natural: CellAlign | null, inFloat: boolean): StyleLook {
+/** the table element: fixed layout, the width the columns state or the column's; `natural`: the side of one as wide as its cells;
+ * `tracks`: the cols carry a Typst table's tracks, which auto layout sizes */
+export function gridLook(
+	width: { fixed: boolean; total: number } | null,
+	natural: CellAlign | null,
+	inFloat: boolean,
+	scale: number | null = null,
+	tracks = false
+): StyleLook {
 	return {
+		fontSize: scale ? `calc(var(--text-base) * ${scale})` : 'var(--text-base)',
 		pointerEvents: 'auto',
-		tableLayout: 'fixed',
+		tableLayout: tracks ? 'auto' : 'fixed',
 		overflow: 'hidden',
 		margin: inFloat ? '0px' : 'calc(var(--spacing) * 4) 0',
 		...(natural ? { width: 'auto', ...SIDE_MARGINS[natural] } : {}),
@@ -92,6 +100,7 @@ export function cellLook({ printed, header, edges, guide }: CellOptions): StyleL
 		overflowWrap: 'anywhere',
 		padding: 'calc(var(--spacing) * 1) calc(var(--spacing) * 2)'
 	};
+	if (edges?.padX) base.padding = `calc(var(--spacing) * 1) ${edges.padX}`;
 	if (!printed) {
 		Object.assign(base, { border: '1px solid var(--color-surface-200-800)', fontWeight: header ? '600' : 'inherit' });
 		if (edges?.align) base.textAlign = edges.align;
@@ -110,8 +119,8 @@ export function cellLook({ printed, header, edges, guide }: CellOptions): StyleL
 		base[`border${side}Color`] = weight ? RULE : guide ? GUIDE : 'transparent';
 	}
 	base.fontWeight = 'inherit';
-	// a fill made for paper turns dark in dark mode, lighter the darker it prints, so the theme's text reads on any of them
-	if (edges?.fill) base.backgroundColor = `light-dark(${edges.fill}, oklch(from ${edges.fill} calc(0.22 + (1 - l) * 0.3) min(c, 0.12) h))`;
+	// a fill keeps its paper color on any theme, and its text the color it prints in
+	if (edges?.fill) Object.assign(base, { backgroundColor: edges.fill, color: textOnFill(edges.fill) });
 	// a header cell takes the side of the text around it too, where a th would center
 	base.textAlign = edges?.align ?? 'inherit';
 	return base;

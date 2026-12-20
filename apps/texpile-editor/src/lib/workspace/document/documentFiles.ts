@@ -71,7 +71,16 @@ export async function documentFiles(main: string, root: string, read: Read): Pro
 	return files;
 }
 
-/** the main file's document when it brings `path` in (its preamble's files too), else the one `path` starts, else null */
+/** documentFiles with the TeX files the main file's preamble brings in, right after the main file */
+export async function documentFilesWithPreamble(main: string, root: string, read: Read): Promise<DocFile[]> {
+	const files = await documentFiles(main, root, read);
+	if (!isTex(main)) return files;
+	const sources = await documentSources(main, root, read);
+	const extra = (sources?.files ?? []).filter((f) => isTex(f.path) && !files.some((g) => samePath(g.path, f.path)));
+	return [files[0], ...extra.map((f) => ({ path: f.path, text: f.text })), ...files.slice(1)];
+}
+
+/** the main file's document when it brings `path` in, else the one `path` starts, else null */
 export async function documentAround(
 	path: string,
 	main: string | null,
@@ -79,14 +88,8 @@ export async function documentAround(
 	read: Read
 ): Promise<{ main: string; files: DocFile[] } | null> {
 	if (main && /\.(tex|typ)$/i.test(main)) {
-		const files = await documentFiles(main, root, read).catch(() => null);
+		const files = await documentFilesWithPreamble(main, root, read).catch(() => null);
 		if (files?.some((f) => !f.missing && samePath(f.path, path))) return { main, files };
-		// the main file's preamble brings in macros, not text, so documentFiles leaves the files it reads out
-		const sources = files && isTex(path) ? await documentSources(main, root, read) : null;
-		if (files && sources?.files.some((f) => isTex(f.path) && samePath(f.path, path))) {
-			const extra = sources.files.filter((f) => isTex(f.path) && !files.some((g) => samePath(g.path, f.path)));
-			return { main, files: [files[0], ...extra.map((f) => ({ path: f.path, text: f.text })), ...files.slice(1)] };
-		}
 	}
 	if (!isTypst(path) && !documentWrapperOf(await read(path))) return null;
 	return { main: path, files: await documentFiles(path, root, read) };

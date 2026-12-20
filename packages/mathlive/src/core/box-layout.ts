@@ -162,6 +162,13 @@ const CLASS_RULES: [string, (draft: Draft) => void][] = [
   ['delim-size4', (d) => (d.family = 'KaTeX_Size4')],
   ['ML__accent-body', (d) => (d.family = 'KaTeX_Main')],
   [
+    'ML__text-edge',
+    (d) => {
+      d.color = { role: 'placeholder' };
+      d.opacity *= 0.6;
+    },
+  ],
+  [
     'ML__placeholder',
     (d) => {
       d.family = TEXT_STACK;

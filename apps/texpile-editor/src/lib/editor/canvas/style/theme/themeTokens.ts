@@ -11,6 +11,7 @@ import {
 	type TextToken
 } from './tokenList';
 import { resolveLightDark, resolveRelativeColors } from './tokenText';
+import { DOCUMENT_PAGE_TOKEN } from './documentInk';
 
 /** what a read changed: colors repaint, lengths, fonts and text values lay out again */
 export type TokenChange = { readonly paint: boolean; readonly layout: boolean };
@@ -26,6 +27,7 @@ type TokenValues = {
 	/** the editor text font setting, unset: null */
 	readonly editorFont: string | null;
 	readonly dark: boolean;
+	readonly documentPage: Rgba | null;
 };
 
 const SCALE = 1000;
@@ -104,7 +106,8 @@ export class ThemeTokens {
 			LENGTH_TOKENS.forEach((name) => declared.set(name, `${lengths.get(name)}px`));
 			const remPx = widthOf(remEl) || 16;
 			const editorFont = styles.getPropertyValue('--editor-text-font').trim() || null;
-			return this.replace({ declared, textColor, lengths, fonts, texts, remPx, editorFont, dark });
+			const documentPage = parseColor(styles.getPropertyValue(DOCUMENT_PAGE_TOKEN).trim());
+			return this.replace({ declared, textColor, lengths, fonts, texts, remPx, editorFont, dark, documentPage });
 		} finally {
 			probe.remove();
 		}
@@ -140,6 +143,11 @@ export class ThemeTokens {
 		return this.current().editorFont;
 	}
 
+	/** the page the document sets itself, null when it sets none */
+	documentPage(): Rgba | null {
+		return this.current().documentPage;
+	}
+
 	/** the color scheme the root resolves light-dark() in */
 	dark(): boolean {
 		return this.current().dark;
@@ -160,6 +168,7 @@ export class ThemeTokens {
 		const paint =
 			old.dark !== next.dark ||
 			!sameColor(old.textColor, next.textColor) ||
+			!sameColor(old.documentPage ?? TRANSPARENT, next.documentPage ?? TRANSPARENT) ||
 			COLOR_TOKENS.some((name) => old.declared.get(name) !== next.declared.get(name));
 		const layout = !(
 			old.remPx === next.remPx &&

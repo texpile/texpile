@@ -4,7 +4,7 @@ import { clickTarget, subtree } from '../../objects/statementTree';
 import type { FigureEditorState } from '../editorState.svelte';
 import { chosen, movers } from '../selection/selectionCommands';
 import { unionBox } from '../snapTargets';
-import { hitStatement, isInSelectionBox, laidOutAt, stackedAt } from './canvasHits';
+import { hitStatement, isInSelectionBox, laidOutAt, stackedAt, textAt } from './canvasHits';
 import type { GestureDrag, PressRelease } from './canvasGesture.types';
 
 function moveDrag(ed: FigureEditorState, at: Point, px: Point, lead: number, release: PressRelease, copy: boolean): GestureDrag | null {
@@ -36,7 +36,7 @@ function moveDrag(ed: FigureEditorState, at: Point, px: Point, lead: number, rel
 
 export function pressToSelect(ed: FigureEditorState, e: PointerEvent, at: Point, px: Point): GestureDrag | null {
 	const under = hitStatement(ed, e.target as Element | null);
-	const hit = under.i || (under.locked ? 0 : (laidOutAt(ed, at)?.stmt ?? 0));
+	const hit = under.i || (under.locked ? 0 : (laidOutAt(ed, at)?.stmt ?? textAt(ed, at)?.stmt ?? 0));
 	const deep = e.ctrlKey || e.metaKey;
 	const inBox = !deep && isInSelectionBox(ed, at);
 	if (!hit) {

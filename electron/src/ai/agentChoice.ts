@@ -1,9 +1,9 @@
 // The agent picked in Preferences › AI agent, as settings.json holds it, and the model it runs each task with
 
-export type AiAgent = 'claude' | 'codex' | 'opencode' | 'gemini' | 'copilot' | 'custom';
+export type AiAgent = 'claude' | 'codex' | 'opencode' | 'antigravity' | 'gemini' | 'copilot' | 'custom';
 export type PresetAgent = Exclude<AiAgent, 'custom'>;
 
-export const PRESET_AGENTS: PresetAgent[] = ['claude', 'codex', 'opencode', 'gemini', 'copilot'];
+export const PRESET_AGENTS: PresetAgent[] = ['claude', 'codex', 'opencode', 'antigravity', 'gemini', 'copilot'];
 
 /** what an agent is asked to do */
 /** math: a phrase from the math search turned into math */

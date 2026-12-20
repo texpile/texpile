@@ -34,7 +34,8 @@ function chipBeside(state: EditorState, side: Side): { node: Node; pos: number }
 	const $head = selection.$head;
 	const inline = side < 0 ? $head.nodeBefore : $head.nodeAfter;
 	if (inline && drawnChipOf(inline)) return { node: inline, pos: side < 0 ? $head.pos - inline.nodeSize : $head.pos };
-	if ($head.depth === 0) return null;
+	// an empty line between two chip blocks goes itself, as the keys take any other empty paragraph
+	if ($head.depth === 0 || $head.parent.content.size === 0) return null;
 	const atEdge = side < 0 ? $head.parentOffset === 0 : $head.parentOffset === $head.parent.content.size;
 	if (!atEdge) return null;
 	return chipAcross(state, state.doc.resolve(side < 0 ? $head.before() : $head.after()), side);

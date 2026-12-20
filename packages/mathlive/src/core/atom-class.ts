@@ -1177,6 +1177,24 @@ function getStyleRuns(atoms: readonly Atom[]): (readonly Atom[])[] {
   return runs;
 }
 
+/** a text run the caret has just opened holds no atoms yet, so its quotes follow the caret's atom */
+function withOpenedText(context: Context, atom: Atom, box: Box | null): Box[] {
+  const boxes = box ? [box] : [];
+  if (
+    atom.caret !== 'text' ||
+    atom.mode === 'text' ||
+    atom.rightSibling?.mode === 'text'
+  )
+    return boxes;
+  const quote = (): Box =>
+    new Atom({ type: 'text', mode: 'text', value: '"' }).createBox(context, {
+      classes: 'ML__text-edge',
+    });
+  const open = quote();
+  open.caret = 'text';
+  return [...boxes, open, quote()];
+}
+
 /**
  * Render a list of atoms with the same style (color, backgroundColor, size)
  */
@@ -1203,10 +1221,8 @@ function renderStyleRun(
   if (atoms.length === 1) {
     const atom = atoms[0];
     const box = atom.render(context);
-    if (box) {
-      if (displaySelection && atom.isSelected) box.selected(true);
-      boxes = [box];
-    }
+    if (box && displaySelection && atom.isSelected) box.selected(true);
+    boxes = withOpenedText(context, atom, box);
   } else {
     let digitOrTextStringID = '';
     let lastWasDigit = true;
@@ -1246,8 +1262,8 @@ function renderStyleRun(
         }
 
         if (displaySelection && atom.isSelected) box.selected(true);
-        boxes.push(box);
       }
+      boxes.push(...withOpenedText(context, atom, box));
     }
   }
 

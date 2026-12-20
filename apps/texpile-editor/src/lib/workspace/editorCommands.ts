@@ -83,23 +83,37 @@ export type FormatDeps = {
 	/** install the reindented text and re-derive both views */
 	applyFormatted(text: string): void;
 	setBusy(busy: boolean): void;
+	/** a key's format, the one bound to Ctrl+S too, shows no toast */
+	quiet?: boolean;
+	/** false once the result may no longer go in, as in Viewing */
+	canApply?: () => boolean;
 };
 
 /** Reindent via latexindent and swap the source for the result; both views re-derive from it.
- * No backup file: the confirm modal's warning is the only safety net, undo covers the rest. */
-export async function runFormat(deps: FormatDeps): Promise<void> {
+ * No backup file: the confirm modal's warning is the only safety net, undo covers the rest. True once the formatted
+ * text is in the file it was run on. */
+export async function runFormat(deps: FormatDeps): Promise<boolean> {
 	const path = deps.getLoadedPath();
-	if (!path) return;
+	if (!path) return false;
 	deps.setBusy(true);
 	try {
+		function stillOn() {
+			return deps.getLoadedPath() === path && (deps.canApply?.() ?? true);
+		}
 		await deps.flushSaves();
-		const formatted = toLf(await deps.format(path, fromLf(deps.getSource(), deps.getEol())));
+		if (!stillOn()) return false;
+		const source = deps.getSource();
+		const formatted = toLf(await deps.format(path, fromLf(source, deps.getEol())));
+		// typed while the formatter ran: its result is for text that is gone
+		if (deps.getSource() !== source || !stillOn()) return false;
 		deps.applyFormatted(formatted);
-		toaster.success({ title: m.wsview_toast_formatted_title(), description: basename(path) });
+		if (!deps.quiet) toaster.success({ title: m.wsview_toast_formatted_title(), description: basename(path) });
+		return true;
 	} catch (e) {
 		const missing = programNotFound(e);
-		if (missing && askForProgram(missing)) return;
+		if (missing && askForProgram(missing)) return false;
 		toaster.error({ title: m.wsview_toast_format_failed_title(), description: e instanceof Error ? e.message : String(e) });
+		return false;
 	} finally {
 		deps.setBusy(false);
 	}

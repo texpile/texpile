@@ -86,7 +86,12 @@ export type CanvasNodeViewConstructor = (
 	decorations: readonly Decoration[],
 	innerDecorations: DecorationSource
 ) => CanvasNodeView;
-export type CanvasMarkViewConstructor = (mark: Mark, view: VisualView, inline: boolean) => CanvasMarkView;
+/** where a mark's text stands: every mark of its run, and whether a document fill (a cell's color) is behind it */
+export type MarkSurroundings = { readonly run: readonly Mark[]; readonly onFill: boolean };
+export type CanvasMarkViewConstructor = ((mark: Mark, view: VisualView, inline: boolean, around: MarkSurroundings) => CanvasMarkView) & {
+	/** what of its surroundings the view's look depends on; absent: its own mark alone */
+	readonly surroundingsKey?: (around: MarkSurroundings) => string;
+};
 export type CanvasNodeViews = Readonly<Record<string, CanvasNodeViewConstructor>>;
 export type CanvasMarkViews = Readonly<Record<string, CanvasMarkViewConstructor>>;
 /** a height before the first build (images, formulas, cards): no DOM answers this either */

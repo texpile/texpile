@@ -4,7 +4,7 @@ import type { Point } from '$lib/draw/editor/figure/geometry';
 import { readElementRef } from '../nodes/nodeAnchors';
 import { nodeName } from '../nodes/nodeNames';
 import { elementBox } from '../moves/placement';
-import { bodyOf } from '../nodes/nodeText';
+import { bodyMarkup, bodyOf } from '../nodes/nodeText';
 import { pictureAround, type CetzCall, type CetzPicture, type CetzStatement } from '../picture';
 import { closingBracket, readPair, splitArgs, type Arg } from '../syntax';
 import { typedText } from '../typstText';
@@ -66,8 +66,8 @@ function endOf(source: string, picture: CetzPicture, a: Arg): ConnectorEnd | nul
 
 function labelOf(source: string, call: CetzCall): ReadConnector['label'] {
 	const [at, body] = call.args.filter((a) => !a.name);
-	const span = bodyOf(source, call)?.text;
-	if (!span || !body) return null;
+	const parsed = bodyOf(source, call);
+	if (!parsed || !body) return null;
 	const place = /\.(.+)"$/.exec(textOf(source, at))?.[1] ?? '50%';
 	const percent = place === 'start' ? 0 : place === 'end' ? 100 : place === 'mid' ? 50 : Number(place.replace('%', ''));
 	const pos = (Object.entries(LABEL_AT) as [ConnectorLabel['pos'], string][]).reduce(
@@ -77,7 +77,7 @@ function labelOf(source: string, call: CetzCall): ReadConnector['label'] {
 	const anchor = call.args.find((a) => a.name === 'anchor');
 	const side = Object.entries(LABEL_ANCHOR).find(([, v]) => anchor && textOf(source, anchor) === `"${v}"`)?.[0] ?? null;
 	const other = call.args.filter((a) => a.name && a.name !== 'anchor' && a.name !== 'padding').map((a) => source.slice(a.from, a.to));
-	return { text: typedText(source.slice(span.from, span.to)), pos, side: side as ConnectorLabel['side'], other };
+	return { text: typedText(bodyMarkup(source, parsed)), pos, side: side as ConnectorLabel['side'], other };
 }
 
 function bendAngle(source: string, a: Arg, from: string, to: string) {

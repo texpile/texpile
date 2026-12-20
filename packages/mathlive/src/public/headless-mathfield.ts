@@ -233,6 +233,22 @@ export class HeadlessMathfield extends EventTarget {
     this._mathfield.setOptions({ inlineShortcuts: value });
   }
 
+  get smartFence(): boolean {
+    return this._mathfield.getOption('smartFence');
+  }
+
+  set smartFence(value: boolean) {
+    this._mathfield.setOptions({ smartFence: value });
+  }
+
+  get smartSuperscript(): boolean {
+    return this._mathfield.getOption('smartSuperscript');
+  }
+
+  set smartSuperscript(value: boolean) {
+    this._mathfield.setOptions({ smartSuperscript: value });
+  }
+
   get typstShortcuts(): Readonly<Record<string, TypstShortcut>> {
     return this._mathfield.getOption('typstShortcuts');
   }

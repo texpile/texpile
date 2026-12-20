@@ -16,6 +16,9 @@ function namesColor(name: string): boolean {
 	});
 }
 
+// the table paints these as the cell's fill, so the chip keeps only its swatch
+const TABLE_FILLS = new Set(['cellcolor', 'rowcolor', 'columncolor']);
+
 export const color: LatexPlugin = {
 	commands: ['textcolor'],
 	role: { commands: namesColor },
@@ -26,7 +29,7 @@ export const color: LatexPlugin = {
 			return coloredPart(core.text(args[0]), core.drawRun(args[1]));
 		if (!namesColor(part.name)) return undefined;
 		const named = argWhere(part.call, hasRole('color'));
-		return named?.present ? colorSettingFace(core.text(named), core.source) : null;
+		return named?.present ? colorSettingFace(core.text(named), core.source, TABLE_FILLS.has(part.name)) : null;
 	},
 	document: colorDocument
 };

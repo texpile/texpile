@@ -19,8 +19,8 @@
 	import SessionMirrorPresence from '$lib/collab/mirror/SessionMirrorPresence.svelte';
 	import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
 	import WindowDialogs from '$lib/modals/window/WindowDialogs.svelte';
-	import PaneSplitter from '$lib/components/PaneSplitter.svelte';
-	import { ShieldQuestion } from '@lucide/svelte';
+	import PaneSplitter from '$lib/components/pane/PaneSplitter.svelte';
+	import { ChevronLeft, ChevronRight, ShieldQuestion } from '@lucide/svelte';
 	import type GlobalSearch from '$lib/search/GlobalSearch.svelte';
 	import type { PaneLayout } from '$lib/workspace/paneLayout.svelte';
 	import type { TerminalDockState } from '$lib/workspace/terminalDockState.svelte';
@@ -236,6 +236,12 @@
 			resizeLabel={m.wsview_resize_sidebar_aria()}
 			onStartResize={layout.startSidebarResize}
 			onResizeByKey={layout.resizeSidebarByKey}
+			toggle={{
+				icon: layout.sidebarOpen ? ChevronLeft : ChevronRight,
+				onclick: layout.toggleSidebar,
+				label: layout.sidebarOpen ? m.palette_hide_sidebar() : m.palette_show_sidebar(),
+				hang: layout.sidebarOpen ? 'both' : 'right'
+			}}
 			class="z-30"
 		/>
 	{/if}

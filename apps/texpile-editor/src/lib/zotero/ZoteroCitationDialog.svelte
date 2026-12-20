@@ -36,12 +36,13 @@
 	// is what fills the untyped view below the project's own entries.
 	$effect(() => {
 		if (!zoteroPicker.open) return;
-		query = '';
+		const start = zoteroPicker.query;
+		query = start;
 		results = [];
 		selected.clear();
 		searched = false;
 		gen++;
-		void run('');
+		void run(start);
 	});
 
 	function schedule(q: string): void {

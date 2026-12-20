@@ -4,6 +4,7 @@
 	import { tip } from '$lib/components/tooltip.svelte';
 	import { AlertTriangle, Code, Trash2 } from '@lucide/svelte';
 	import {
+		bibAuthorShort,
 		bibDisplayText,
 		bibProblemText,
 		fitsVisualEditor,
@@ -18,12 +19,16 @@
 
 	let {
 		refs,
+		query = '',
+		readOnly = false,
 		selectedKey,
 		cited = null,
 		onEdit,
 		onDelete
 	}: {
 		refs: BiblatexReference[];
+		query?: string;
+		readOnly?: boolean;
 		/** the key being edited, so its row stays highlighted */
 		selectedKey: string | null;
 		/** what the folder's documents cite, or null when that is not known */
@@ -55,6 +60,12 @@
 		)
 	);
 
+	const words = $derived(query.toLowerCase().split(/\s+/).filter(Boolean));
+	function matches(ref: BiblatexReference): boolean {
+		const text = [ref.key, bibDisplayText(ref.title), bibDisplayText(ref.author), ref.year ?? ref.date ?? ''].join(' ').toLowerCase();
+		return words.every((w) => text.includes(w));
+	}
+
 	function uncited(ref: BiblatexReference): boolean {
 		return !!cited && !cited.all && !cited.keys.has(ref.key) && !named.has(ref.key);
 	}
@@ -67,58 +78,55 @@
 {:else}
 	<!-- by place, not key: a .bib can hold one key twice, a pasted entry or a collaborator's -->
 	{#each refs as ref, i (i)}
-		{@const problems = problemsOf(ref)}
-		<!-- svelte-ignore a11y_no_noninteractive_element_interactions a11y_click_events_have_key_events -->
-		<li
-			class="rounded-container mb-2 flex cursor-pointer items-center justify-between gap-2 border p-3 transition-colors {ref.key ===
-			selectedKey
-				? 'border-primary-500 bg-primary-tint '
-				: 'border-surface-200-800 hover:bg-surface-wash'}"
-			onclick={() => onEdit(ref)}
-		>
-			<div class="min-w-0 flex-1">
-				<div class="truncate text-sm font-semibold">{bibDisplayText(ref.author) || m.bib_unknown_author_placeholder()}</div>
-				<div class="text-muted truncate text-xs">{bibDisplayText(ref.title) || m.bib_untitled_placeholder()}</div>
-				<!-- wraps, and the key truncates, so a narrow pane never scrolls sideways -->
-				<div class="text-muted mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-					<!-- date is biblatex's spelling and year the older one; a row showing "No year"
-					     next to date = {1843} was reading only half the document -->
-					<span>{ref.year || ref.date || m.bib_no_year_placeholder()}</span>
-					<span class="chip preset-outlined-surface-400-600 max-w-full min-w-0 font-mono [--chip-size:var(--text-xs)]">
-						<span class="truncate">{ref.key}</span>
-					</span>
-					{#if problems.length > 0}
-						<!-- what the entry would be reported for, where the entries are actually read:
-						     a warning only in the edit form is one nobody goes looking for -->
-						<span class="badge preset-tonal-warning gap-1" use:tip={problems.map(bibProblemText).join('\n')}>
-							<AlertTriangle class="size-3" />
-							{problems.length}
-						</span>
-					{/if}
-					{#if uncited(ref)}
-						<!-- a note, not a warning: an entry kept for later is a choice the bibliography will not print -->
-						<span class="text-faint" use:tip={m.bib_not_cited_tooltip()}>{m.bib_not_cited()}</span>
-					{/if}
-					{#if !fitsVisualEditor(ref)}
-						<!-- raw badge: this row edits as raw CM -->
-						<span class="badge preset-outlined-surface-400-600 text-muted gap-1" use:tip={m.bib_raw_badge_list_tooltip()}>
-							<Code class="size-2.5" />
-							{m.bib_raw_badge_text()}
-						</span>
-					{/if}
-				</div>
-			</div>
-			<button
-				type="button"
-				class="btn-icon btn-icon-xs hover:preset-tonal hover:text-error-ink shrink-0"
-				onclick={(e) => {
-					e.stopPropagation();
-					onDelete(ref.key);
-				}}
-				use:tip={m.bib_delete_tooltip()}
+		{#if matches(ref)}
+			{@const problems = problemsOf(ref)}
+			{@const selected = ref.key === selectedKey}
+			<!-- svelte-ignore a11y_no_noninteractive_element_interactions a11y_click_events_have_key_events -->
+			<li
+				class="group rounded-base flex cursor-pointer items-center gap-2 px-3 py-2 transition-colors {selected
+					? 'bg-primary-tint'
+					: 'hover:bg-surface-wash'}"
+				onclick={() => onEdit(ref)}
 			>
-				<Trash2 class="size-4" />
-			</button>
-		</li>
+				<div class="min-w-0 flex-1">
+					<div class="truncate text-sm font-medium">{bibDisplayText(ref.title) || m.bib_untitled_placeholder()}</div>
+					<div class="text-muted mt-0.5 flex min-w-0 items-center gap-2 text-xs">
+						<span class="truncate">{bibAuthorShort(ref.author) || m.bib_unknown_author_placeholder()} {ref.year || ref.date || ''}</span>
+						<span class="text-faint min-w-0 shrink truncate font-mono">{ref.key}</span>
+						{#if problems.length > 0}
+							<span class="text-warning-ink flex shrink-0 items-center gap-1" use:tip={problems.map(bibProblemText).join('\n')}>
+								<AlertTriangle class="size-3" />{problems.length}
+							</span>
+						{/if}
+						{#if uncited(ref)}
+							<span class="text-faint shrink-0" use:tip={m.bib_not_cited_tooltip()}>{m.bib_not_cited()}</span>
+						{/if}
+						{#if !fitsVisualEditor(ref)}
+							<span class="text-faint flex shrink-0 items-center gap-1" use:tip={m.bib_raw_badge_list_tooltip()}>
+								<Code class="size-3" />{m.bib_raw_badge_text()}
+							</span>
+						{/if}
+					</div>
+				</div>
+				{#if !readOnly}
+					<button
+						type="button"
+						class="btn-icon btn-icon-xs text-muted hover:preset-tonal hover:text-error-ink shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 {selected
+							? 'opacity-100'
+							: ''}"
+						onclick={(e) => {
+							e.stopPropagation();
+							onDelete(ref.key);
+						}}
+						use:tip={m.bib_delete_tooltip()}
+					>
+						<Trash2 class="size-4" />
+					</button>
+				{/if}
+			</li>
+		{/if}
 	{/each}
+	{#if words.length > 0 && !refs.some(matches)}
+		<li class="text-muted px-3 py-6 text-center text-sm">{m.bib_search_empty()}</li>
+	{/if}
 {/if}

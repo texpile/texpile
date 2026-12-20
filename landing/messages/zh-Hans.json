@@ -119,7 +119,7 @@
 	"comments_body": "我们写的是文章，不是代码，所以这个功能当然要有。",
 	"comments_shot_alt": "可视化编辑器中，文字旁边的一条批注讨论和一处建议插入",
 	"ai_heading": "AI 集成",
-	"ai_body": "使用电脑上已经装好的 Claude Code、Codex、Gemini、Copilot 或 OpenCode，用的是你自己的订阅，而不是 API 密钥。",
+	"ai_body": "使用电脑上已经装好的 Claude Code、Codex、Antigravity、Gemini、Copilot 或 OpenCode，用的是你自己的订阅，而不是 API 密钥。",
 	"ai_shot_alt": "Agent 标签页中的 Claude Code，它对摘要的修改以建议形式等待处理",
 	"history_heading": "版本历史",
 	"history_body": "Texpile 独立于 git 记录修改和已删除的文件，以防你出错。",

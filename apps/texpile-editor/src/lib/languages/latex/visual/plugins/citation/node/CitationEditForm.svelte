@@ -4,6 +4,7 @@
 		CitationReferenceField,
 		citationVariantKind,
 		isReadOnly,
+		joinCitationKeys,
 		splitCitationKeys,
 		templateFeaturesStore
 	} from '$lib/languages/latex/visual/core';
@@ -24,8 +25,14 @@
 		onClose: () => void;
 	} = $props();
 
-	const key = $derived(node.textContent);
-	const keys = $derived(splitCitationKeys(node.textContent));
+	// the panel reads the node again only when the page moves, so a change of works shows at once from here
+	let key = $derived(node.textContent);
+	const keys = $derived(splitCitationKeys(key));
+
+	function changeKey(next: string): void {
+		key = next;
+		onChangeKey?.(next);
+	}
 
 	// seeded from the node once by design: the form pushes changes back via the auto-save $effect
 	// svelte-ignore state_referenced_locally
@@ -96,7 +103,12 @@
 
 <div class="citation-edit-form" role="dialog" aria-label={m.citation_dialog_aria_label()} tabindex="-1" onkeydown={handleKeydown}>
 	<fieldset disabled={isReadOnly.current} class="contents">
-		<CitationReferenceField citeKey={key} {keys} {onChangeKey} />
+		<CitationReferenceField
+			citeKey={key}
+			{keys}
+			onChangeKey={onChangeKey && changeKey}
+			onChangeKeys={onChangeKey && ((next) => changeKey(joinCitationKeys(next, key)))}
+		/>
 
 		<CitationPagesField
 			bind:value={postnote}

@@ -46,6 +46,7 @@ import { setCompiledSource } from '$lib/draw/host/card/compiled/compiledPictures
 import { insertCitationFromZotero, zoteroAvailable, type ZoteroInsertDeps } from '$lib/zotero/insertFromZotero';
 import { doiLookupAvailable } from '$lib/cite/citeByDoi';
 import { citeByDoi as citeByDoiDialog } from '$lib/cite/citeByDoiState.svelte';
+import { setCiteSearchHost } from '$lib/editor/visual/extensions/reference/citeSearch';
 import { compileLog } from '$lib/stores/compileLogStore';
 import { pdfStore } from '$lib/stores/pdfStore';
 import { filePathStore, sourceCaretMoves, sourceCmView } from '$lib/stores/editorStore';
@@ -411,7 +412,14 @@ export class WorkspaceIntegrations {
 			// the rendered image node resolves through the same directories, so a figure cannot
 			// preview on hover and 403 in the document
 			setEditorGraphicDirs(() => graphicSearchDirs(searchOpts()));
+			setCiteSearchHost({
+				canZotero: () => this.canZoteroCite(),
+				zotero: (query) => this.insertZoteroCitation(query),
+				canDoi: () => this.canCiteByDoi(),
+				doi: (query) => this.citeByDoi(query)
+			});
 			return () => {
+				setCiteSearchHost(null);
 				setGraphicResolver(null);
 				setEditorGraphicDirs(null);
 				setEditorFileAccess(null);
@@ -440,8 +448,9 @@ export class WorkspaceIntegrations {
 		return !mainFile.current || (this.d.typstPreview().mainIsTypst ? kind === 'typ' : kind === 'tex');
 	}
 
-	insertZoteroCitation(): void {
-		if (this.canZoteroCite() && !this.needsMain(() => this.insertZoteroCitation())) void insertCitationFromZotero(this.citeDeps());
+	insertZoteroCitation(query = ''): void {
+		if (this.canZoteroCite() && !this.needsMain(() => this.insertZoteroCitation(query)))
+			void insertCitationFromZotero(this.citeDeps(), query);
 	}
 
 	// the main file is usually picked at the first compile; until then a citation has nowhere to go
@@ -461,8 +470,8 @@ export class WorkspaceIntegrations {
 		return settings.current.citeByDoiEnabled !== false && !this.d.guest() && doiLookupAvailable() && this.citesHere();
 	}
 
-	citeByDoi(): void {
-		if (this.canCiteByDoi() && !this.needsMain(() => this.citeByDoi())) citeByDoiDialog.show(this.citeDeps());
+	citeByDoi(query = ''): void {
+		if (this.canCiteByDoi() && !this.needsMain(() => this.citeByDoi(query))) citeByDoiDialog.show(this.citeDeps(), query);
 	}
 
 	private citeDeps(): ZoteroInsertDeps {
