@@ -37,6 +37,8 @@ export type TypstTyping = {
   string?: { after: Atom; apart: boolean };
   /** the content the last undo step holds, so a step that changed nothing takes none */
   recorded?: { root: Atom; count: number };
+  /** calls built by typing `name(`, read again from their source once the caret leaves them */
+  calls: Atom[];
 };
 
 const typings = new WeakMap<_Mathfield, TypstTyping>();
@@ -51,6 +53,7 @@ export function typstTyping(mf: _Mathfield): TypstTyping {
       suggesting: false,
       busy: false,
       spaced: false,
+      calls: [],
     };
     typings.set(mf, typing);
   }

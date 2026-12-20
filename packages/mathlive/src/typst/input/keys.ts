@@ -11,7 +11,13 @@ import { hideSuggestionPopover } from '../../editor/suggestion-popover';
 import { mightProducePrintableCharacter } from '../../ui/events/utils';
 import { TYPST_MATH_SHORTHANDS } from '../symbol-data';
 import { named, symbolAtom } from '../read/read';
-import { closeCall, namedArgument, nextArgument, widenCall } from './calls';
+import {
+  closeCall,
+  namedArgument,
+  nextArgument,
+  settleLeftCalls,
+  widenCall,
+} from './calls';
 import {
   acceptSuggestion,
   continuesName,
@@ -463,6 +469,7 @@ export function finishTypstTyping(mf: _Mathfield): void {
   typing.operands = typing.operands.filter((op) => isInside(caret, op.atom));
   typing.spaced = false;
   markString(mf, typing);
+  settleLeftCalls(mf);
   if (!name) {
     typing.name = [];
     return;

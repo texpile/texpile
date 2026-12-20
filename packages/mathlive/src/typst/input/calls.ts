@@ -18,7 +18,14 @@ import { createGrid } from '../read/read-grid';
 import { readTypst } from '../read/read';
 import { parseTypstSyntax, type TypstSyntaxNode } from '../syntax';
 import { atomToTypst } from '../write';
-import { enterBranch, insertAtom, nameText, replaceAtoms } from './state';
+import {
+  enterBranch,
+  insertAtom,
+  isInside,
+  nameText,
+  replaceAtoms,
+  typstTyping,
+} from './state';
 
 const BOX = '\\placeholder{}';
 
@@ -103,6 +110,7 @@ export function typstCallAtom(name: string, style: PrivateStyle): Atom {
 
 /** the caret in a call just built: its first placeholder, or inside its parentheses */
 export function enterCall(mf: _Mathfield, call: Atom): void {
+  if (call.typstSpelling?.call) typstTyping(mf).calls.push(call);
   const placeholder = call.children.find((x) => x.type === 'placeholder');
   if (placeholder) {
     const offset = mf.model.offsetOf(placeholder);
@@ -146,6 +154,19 @@ export function closeCall(mf: _Mathfield): boolean {
   model.position = model.offsetOf(call);
   if (call.typstSpelling?.call) settleCall(mf, call);
   return true;
+}
+
+/** the typed calls the caret has left, however it left (an arrow, a click, a `)` typed or closed for it) */
+export function settleLeftCalls(mf: _Mathfield): void {
+  const typing = typstTyping(mf);
+  if (!typing.calls.length) return;
+  const caret = mf.model.at(mf.model.position);
+  typing.calls = typing.calls.filter((call) => {
+    if (!call.parent) return false;
+    if (isInside(caret, call)) return true;
+    settleCall(mf, call);
+    return false;
+  });
 }
 
 /** a call typed as a name and parentheses takes what reading its source gives: `op("rank")` is an operator */

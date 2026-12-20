@@ -17,6 +17,7 @@ beforeAll(async () => {
 
 const KEYS: Record<string, string> = {
   '⌫': 'Backspace',
+  '→': 'ArrowRight',
   '⇥': 'Tab',
   '↓': 'ArrowDown',
   '←': 'ArrowLeft',
@@ -281,12 +282,16 @@ describe('a Typst field', () => {
     mf.remove();
   });
 
-  it('draws a call as its source reads once its `)` is typed', () => {
-    const mf = field();
-    type(mf, 'op("rank") (A+B)');
-    const latex = mf.getValue('latex-expanded');
-    mf.remove();
-    expect(latex).toBe('\\operatorname{\\mathrm{rank}}\\left(A+B\\right)');
+  it('draws a call as its source reads once the caret leaves it, by its `)` or an arrow', () => {
+    for (const keys of ['op("rank") (A+B)', 'op("rank→→ (A+B)']) {
+      const mf = field();
+      type(mf, keys);
+      const latex = mf.getValue('latex-expanded');
+      mf.remove();
+      expect(latex, keys).toBe(
+        '\\operatorname{\\mathrm{rank}}\\left(A+B\\right)'
+      );
+    }
   });
 
   it('writes a named argument typed in a call as typed, and draws the call as its source reads', () => {
