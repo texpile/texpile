@@ -1,11 +1,17 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { m } from '$lib/paraglide/messages';
 	import Alternates, { absolute } from '$lib/comp/Alternates.svelte';
-	import { galleryThemes } from '$lib/themes';
+	import { loadGalleryThemes, type GalleryThemes } from './galleryThemes';
 
 	const canonical = absolute('/themes');
 	const REPO = 'https://github.com/texpile/themes';
+
+	let gallery: GalleryThemes = $state({ kind: 'loading' });
+	onMount(() => {
+		loadGalleryThemes().then((g) => (gallery = g));
+	});
 </script>
 
 <svelte:head>
@@ -42,9 +48,13 @@
 
 <section class="bg-white py-12 md:py-14">
 	<div class="container mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-		{#if galleryThemes.length}
+		{#if gallery.kind === 'loading'}
+			<p class="text-surface-500 text-center">{m.themes_loading()}</p>
+		{:else if gallery.kind === 'failed'}
+			<p class="text-surface-500 text-center">{m.themes_failed()}</p>
+		{:else if gallery.themes.length}
 			<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-				{#each galleryThemes as t (t.name)}
+				{#each gallery.themes as t (t.name)}
 					<div class="border-surface-200 flex flex-col overflow-hidden rounded-lg border bg-white">
 						<img
 							src="/themes/shots/{t.name}.png"
@@ -57,7 +67,7 @@
 							<p class="text-surface-600 text-sm">{t.description}</p>
 							<a
 								class="text-surface-500 mt-auto pt-2 text-sm hover:underline"
-								href="https://github.com/{t.author}"
+								href="https://github.com/{t.repo}"
 								target="_blank"
 								rel="noopener noreferrer">{m.themes_by({ author: t.author })}</a
 							>

@@ -20,7 +20,7 @@ Preferences › Appearance has 25 color themes, each in light and dark.
 
 Preferences › Appearance › Browse Themes lists the themes Texpile users share at [texpile.com/themes](https://texpile.com/themes). **Install** downloads a theme into the themes folder and turns it on. **Update** shows when your copy differs from the gallery's. **Remove** deletes the theme's files.
 
-To share your theme, open a pull request on [texpile/themes](https://github.com/texpile/themes). Its README lists what a theme needs.
+To share your theme, keep it in a GitHub repository of your own and add it to the list in [texpile/themes](https://github.com/texpile/themes). Its README lists what a theme needs.
 
 ## Custom themes
 

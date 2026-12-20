@@ -6,7 +6,13 @@ import { join } from 'node:path';
 import { clearGalleryCache, galleryEntry, installTheme } from '../../../../../../electron/src/themes/themeGallery';
 
 function file(path: string, body: string) {
-	return { path, size: Buffer.byteLength(body), sha256: createHash('sha256').update(body).digest('hex') };
+	return {
+		path,
+		size: Buffer.byteLength(body),
+		sha: createHash('sha1')
+			.update(`blob ${Buffer.byteLength(body)}\0${body}`)
+			.digest('hex')
+	};
 }
 
 const ENTRY = { name: 'sepia', label: 'Sepia', author: 'someone', description: 'Warm paper.' };
@@ -23,7 +29,8 @@ describe('installTheme', () => {
 
 	it('writes nothing when a file does not match its hash', async () => {
 		const dir = mkdtempSync(join(tmpdir(), 'themes-'));
-		const files = [file('sepia.css', 'a{}'), file('sepia/paper.png', 'png')];
+		// sepia.css as GitHub lists it (git hash-object)
+		const files = [{ path: 'sepia.css', size: 3, sha: '8f0ede12302e72f971c2f86cc20bdf5ae4300e4b' }, file('sepia/paper.png', 'png')];
 		const served: Record<string, string> = { 'sepia.css': 'a{}', 'sepia/paper.png': 'tampered' };
 		const fetch = async (url: string) =>
 			url.endsWith('index.json')

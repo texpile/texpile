@@ -268,5 +268,7 @@
 	"themes_add_yours": "添加你的主题",
 	"themes_by": "作者 {author}",
 	"themes_shot_alt": "使用 {label} 主题的 Texpile",
-	"themes_empty": "主题库暂时为空。"
+	"themes_empty": "主题库暂时为空。",
+	"themes_loading": "正在加载主题…",
+	"themes_failed": "无法加载主题。请稍后重试。"
 }

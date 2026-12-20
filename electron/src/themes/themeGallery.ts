@@ -1,4 +1,4 @@
-// The shared themes at texpile.com/themes (built from github.com/texpile/themes): the list, a screenshot, and
+// The shared themes at texpile.com/themes (listed in github.com/texpile/themes): the list, a screenshot, and
 // installing one into the themes folder. Nothing here runs until the gallery is opened. A downloaded file is written
 // only when its size and hash match the list, and only to the theme's own .css and folder.
 import { createHash, randomUUID } from 'node:crypto';
@@ -13,9 +13,10 @@ const MAX_THEME_BYTES = 2 * 1024 * 1024;
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SEGMENT = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
 const ASSET = /\.(woff2|woff|ttf|otf|png|jpe?g|webp|gif|svg)$/i;
-const SHA256 = /^[0-9a-f]{64}$/;
+const GIT_SHA = /^[0-9a-f]{40}$/;
 
-export type GalleryFile = { path: string; size: number; sha256: string };
+/** sha: the git blob hash GitHub reports for the file */
+export type GalleryFile = { path: string; size: number; sha: string };
 export type GalleryEntry = { name: string; label: string; author: string; description: string; files: GalleryFile[] };
 /** installed: every file on disk matches the gallery; changed: the theme is there, in another version */
 export type GalleryThemeState = 'new' | 'installed' | 'changed';
@@ -31,14 +32,14 @@ function text(value: unknown, max: number): string | null {
 
 function fileOf(name: string, value: unknown): GalleryFile | null {
 	const f = value as Record<string, unknown> | null;
-	if (!f || typeof f.path !== 'string' || typeof f.size !== 'number' || typeof f.sha256 !== 'string') return null;
-	if (!Number.isInteger(f.size) || f.size < 0 || f.size > MAX_THEME_BYTES || !SHA256.test(f.sha256)) return null;
+	if (!f || typeof f.path !== 'string' || typeof f.size !== 'number' || typeof f.sha !== 'string') return null;
+	if (!Number.isInteger(f.size) || f.size < 0 || f.size > MAX_THEME_BYTES || !GIT_SHA.test(f.sha)) return null;
 	const [head, ...rest] = f.path.split('/');
 	const ok = f.path === `${name}.css` || (head === name && rest.length > 0 && rest.every((s) => SEGMENT.test(s)) && ASSET.test(f.path));
-	return ok ? { path: f.path, size: f.size, sha256: f.sha256 } : null;
+	return ok ? { path: f.path, size: f.size, sha: f.sha } : null;
 }
 
-/** an index entry as written by the themes repo's build, or null when anything in it is off */
+/** an index entry as texpile.com/themes serves it, or null when anything in it is off */
 export function galleryEntry(value: unknown): GalleryEntry | null {
 	const e = value as Record<string, unknown> | null;
 	if (!e || typeof e.name !== 'string' || !NAME.test(e.name) || e.name.length > 40 || !Array.isArray(e.files)) return null;
@@ -53,8 +54,8 @@ export function galleryEntry(value: unknown): GalleryEntry | null {
 	return { name, label, author, description, files: valid };
 }
 
-function sha256(bytes: Uint8Array): string {
-	return createHash('sha256').update(bytes).digest('hex');
+function gitBlobSha(bytes: Uint8Array): string {
+	return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
 }
 
 async function stateOf(dir: string, entry: GalleryEntry): Promise<GalleryThemeState> {
@@ -62,7 +63,7 @@ async function stateOf(dir: string, entry: GalleryEntry): Promise<GalleryThemeSt
 	if (!css) return 'new';
 	for (const f of entry.files) {
 		const bytes = f.path === `${entry.name}.css` ? css : await fs.promises.readFile(join(dir, f.path)).catch(() => null);
-		if (!bytes || sha256(bytes) !== f.sha256) return 'changed';
+		if (!bytes || gitBlobSha(bytes) !== f.sha) return 'changed';
 	}
 	return 'installed';
 }
@@ -112,7 +113,7 @@ async function download(fetch: Fetch, userAgent: string, name: string, f: Galler
 	const res = await fetch(url, { headers: { 'User-Agent': userAgent }, signal: AbortSignal.timeout(TIMEOUT_MS) });
 	if (!res.ok) throw new Error(`HTTP ${res.status}`);
 	const bytes = new Uint8Array(await res.arrayBuffer());
-	if (bytes.length !== f.size || sha256(bytes) !== f.sha256) throw new Error(`${f.path} does not match the gallery.`);
+	if (bytes.length !== f.size || gitBlobSha(bytes) !== f.sha) throw new Error(`${f.path} does not match the gallery.`);
 	return bytes;
 }
 

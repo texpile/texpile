@@ -35,14 +35,6 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # texpile.com/themes; texpile/themes starts this workflow after each merge
-      - uses: actions/checkout@v7
-        with:
-          repository: texpile/themes
-          path: themes-gallery
-
-      - run: node themes-gallery/scripts/build.mjs landing/static/themes
-
       - run: pnpm --filter texpile-desktop-landing build
 
       - name: Deploy to Cloudflare Pages
