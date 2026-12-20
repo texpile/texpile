@@ -29,7 +29,7 @@
 {/if}
 
 <style>
-	/* the transparent window's panes have no fill of their own, so the paper would show through the figure */
+	/* keeps the editor under the figure out of the tab order */
 	.figure-overlay ~ :global(*) {
 		visibility: hidden;
 	}

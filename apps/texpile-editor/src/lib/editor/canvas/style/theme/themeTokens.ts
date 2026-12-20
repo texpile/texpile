@@ -41,7 +41,7 @@ function sameValues<K, V>(one: ReadonlyMap<K, V>, two: ReadonlyMap<K, V>, same: 
 	return true;
 }
 
-/** the editor's custom properties, read in one batch under the view's root so glass and custom theme overrides apply */
+/** the editor's custom properties, read in one batch under the view's root so custom theme overrides apply */
 export class ThemeTokens {
 	/** probe reads so far (frameStats().styleReads) and the ms they took */
 	reads = 0;
@@ -181,7 +181,7 @@ export class ThemeTokens {
 	}
 }
 
-/** D17: the first opaque background up the editor root's ancestors; a translucent one (window glass) paints no ground */
+/** D17: the first opaque background up the editor root's ancestors; a translucent one paints no ground */
 export function groundOf(root: HTMLElement): Rgba | null {
 	const view = root.ownerDocument.defaultView!;
 	for (let at: HTMLElement | null = root.parentElement; at; at = at.parentElement) {

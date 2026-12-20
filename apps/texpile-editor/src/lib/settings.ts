@@ -51,8 +51,6 @@ export type AppSettings = {
 	 */
 	/** whole-window zoom factor (1 = 100%), applied via webContents.setZoomFactor. */
 	uiZoom: number;
-	/** the window's grounds let the blurred desktop through. Text and content stay solid. */
-	transparentWindow: boolean;
 	/** auto follows the system's reduced motion */
 	reduceMotion: 'auto' | 'on' | 'off';
 	/** the Scratch pad section under Contents */
@@ -165,7 +163,6 @@ const DEFAULTS: AppSettings = {
 	checkForUpdates: true,
 	mcpEnabled: false,
 	uiZoom: 1,
-	transparentWindow: false,
 	reduceMotion: 'auto',
 	scratchPad: true,
 	whatsNewSeen: '',

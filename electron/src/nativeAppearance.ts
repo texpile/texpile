@@ -1,5 +1,4 @@
-// menus, dialogs and the macOS vibrancy material follow the app's Light / Dark / System, not the system's: a dark app on
-// a light Mac otherwise draws light text over a light blur
+// menus and dialogs follow the app's Light / Dark / System
 import { ipcMain, nativeTheme } from 'electron';
 
 export function registerNativeAppearanceIpc(): void {

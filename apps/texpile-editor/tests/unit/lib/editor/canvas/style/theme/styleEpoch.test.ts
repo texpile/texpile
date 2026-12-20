@@ -55,8 +55,7 @@ describe('the style epoch', () => {
 
 describe('the token list', () => {
 	it('holds the tokens of the theme rules and throws in dev for a name off the list', () => {
-		for (const name of ['--glass-line', '--glass-sheet-blur', '--solid-surface-50', '--editor-selection'])
-			expect(isTokenName(name)).toBe(true);
+		for (const name of ['--page-sheet', '--spacing', '--editor-selection']) expect(isTokenName(name)).toBe(true);
 		expect(() => assertTokenName('--not-a-token', true)).toThrow();
 		expect(() => assertTokenName('--not-a-token', false)).not.toThrow();
 	});
