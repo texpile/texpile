@@ -276,7 +276,6 @@
 	"themes_install": "在 Texpile 中安裝",
 	"themes_download": "下載",
 	"themes_close": "關閉",
-	"themes_install_note": "在 Texpile 中安裝會在 瀏覽主題 中開啟該主題，並保持它為最新版本。",
-	"themes_download_note": "將下載的檔案放入主題資料夾。偏好設定 › 外觀 › 開啟主題資料夾 可開啟它。",
+	"themes_download_hint": "將它拖入主題資料夾。偏好設定 › 外觀 › 開啟主題資料夾 可開啟它。",
 	"themes_unzip_note": "在那裡解壓縮 .zip 檔案。"
 }

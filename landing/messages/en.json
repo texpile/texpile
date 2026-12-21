@@ -276,7 +276,6 @@
 	"themes_install": "Install in Texpile",
 	"themes_download": "Download",
 	"themes_close": "Close",
-	"themes_install_note": "Install in Texpile opens the theme in Browse Themes, which keeps it up to date.",
-	"themes_download_note": "Put a download in the themes folder. Preferences › Appearance › Open Themes Folder opens it.",
+	"themes_download_hint": "Drag it into your themes folder. Preferences › Appearance › Open Themes Folder opens it.",
 	"themes_unzip_note": "Unzip the .zip there."
 }

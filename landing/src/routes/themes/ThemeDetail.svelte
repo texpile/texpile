@@ -3,12 +3,14 @@
 	import X from '@lucide/svelte/icons/x';
 	import { m } from '$lib/paraglide/messages';
 	import { downloadFile, type GalleryTheme } from './galleryThemes';
+	import ThemeDownloadHint from './ThemeDownloadHint.svelte';
 	import ThemeShots from './ThemeShots.svelte';
 
 	type Props = { theme: GalleryTheme; onClose: () => void };
 	const props: Props = $props();
 	const { name, label, description, author, repo } = $derived(props.theme);
 	const file = $derived(downloadFile(props.theme));
+	let downloaded = $state(false);
 </script>
 
 <dialog
@@ -41,13 +43,11 @@
 				href="/themes/download/{file}"
 				download={file}
 				class="btn preset-outlined-surface-300-700 rounded-base inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium"
-				><Download class="size-4" />{m.themes_download()}</a
+				onclick={() => (downloaded = true)}><Download class="size-4" />{m.themes_download()}</a
 			>
 		</div>
-		<p class="text-surface-500 mt-3 text-sm">{m.themes_install_note()}</p>
-		<p class="text-surface-500 text-sm">
-			{m.themes_download_note()}
-			{#if file.endsWith('.zip')}{m.themes_unzip_note()}{/if}
-		</p>
+		{#if downloaded}
+			<ThemeDownloadHint zip={file.endsWith('.zip')} onClose={() => (downloaded = false)} />
+		{/if}
 	</div>
 </dialog>

@@ -276,7 +276,6 @@
 	"themes_install": "In Texpile installieren",
 	"themes_download": "Herunterladen",
 	"themes_close": "Schließen",
-	"themes_install_note": "In Texpile installieren öffnet das Design unter Designs durchsuchen, das es aktuell hält.",
-	"themes_download_note": "Legen Sie einen Download in den Designordner. Einstellungen › Erscheinungsbild › Designordner öffnen öffnet ihn.",
+	"themes_download_hint": "Ziehen Sie die Datei in Ihren Designordner. Einstellungen › Erscheinungsbild › Designordner öffnen öffnet ihn.",
 	"themes_unzip_note": "Entpacken Sie die .zip-Datei dort."
 }
