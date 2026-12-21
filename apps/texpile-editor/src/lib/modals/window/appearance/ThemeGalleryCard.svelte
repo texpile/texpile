@@ -10,9 +10,16 @@
 	const { name, label, author, description, state } = $derived(props.theme);
 	const busy = $derived(themeGallery.busy === name);
 	const locked = $derived(themeGallery.busy !== null);
+	const focused = $derived(themeGallery.focus === name);
 </script>
 
-<div class="border-surface-200-800 rounded-container flex flex-col overflow-hidden border">
+<div
+	class="border-surface-200-800 rounded-container flex flex-col overflow-hidden border"
+	class:bg-primary-tint={focused}
+	{@attach (node) => {
+		if (focused) node.scrollIntoView({ block: 'nearest' });
+	}}
+>
 	<ThemeGalleryShots theme={props.theme} />
 	<div class="flex min-w-0 flex-1 flex-col gap-0.5 p-2.5">
 		<span class="truncate text-sm font-medium">{label}</span>

@@ -4,15 +4,28 @@
 	import { m } from '$lib/paraglide/messages';
 	import Alternates, { absolute } from '$lib/comp/Alternates.svelte';
 	import { loadGalleryThemes, type GalleryThemes } from './galleryThemes';
-	import ThemeShots from './ThemeShots.svelte';
+	import ThemeCard from './ThemeCard.svelte';
+	import ThemeDetail from './ThemeDetail.svelte';
 
 	const canonical = absolute('/themes');
 	const REPO = 'https://github.com/texpile/themes';
 
-	let gallery: GalleryThemes = $state({ kind: 'loading' });
+	let gallery = $state<GalleryThemes>({ kind: 'loading' });
+	// texpile.com/themes#<name> opens that theme
+	let opened = $state('');
+	const openedTheme = $derived(gallery.kind === 'ready' ? gallery.themes.find((t) => t.name === opened) : undefined);
 	onMount(() => {
 		loadGalleryThemes().then((g) => (gallery = g));
+		const readHash = () => (opened = decodeURIComponent(location.hash.slice(1)));
+		readHash();
+		addEventListener('hashchange', readHash);
+		return () => removeEventListener('hashchange', readHash);
 	});
+
+	function closeTheme(): void {
+		opened = '';
+		history.replaceState(history.state, '', location.pathname + location.search);
+	}
 </script>
 
 <svelte:head>
@@ -56,19 +69,7 @@
 		{:else if gallery.themes.length}
 			<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
 				{#each gallery.themes as t (t.name)}
-					<div class="border-surface-200 flex flex-col overflow-hidden rounded-lg border bg-white">
-						<ThemeShots theme={t} />
-						<div class="flex flex-1 flex-col gap-1 p-4">
-							<div class="font-semibold">{t.label}</div>
-							<p class="text-surface-600 text-sm">{t.description}</p>
-							<a
-								class="text-surface-500 mt-auto pt-2 text-sm hover:underline"
-								href="https://github.com/{t.repo}"
-								target="_blank"
-								rel="noopener noreferrer">{m.themes_by({ author: t.author })}</a
-							>
-						</div>
-					</div>
+					<ThemeCard theme={t} />
 				{/each}
 			</div>
 		{:else}
@@ -76,3 +77,7 @@
 		{/if}
 	</div>
 </section>
+
+{#if openedTheme}
+	<ThemeDetail theme={openedTheme} onClose={closeTheme} />
+{/if}

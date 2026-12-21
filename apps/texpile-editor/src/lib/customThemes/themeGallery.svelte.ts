@@ -15,11 +15,14 @@ class ThemeGalleryState {
 	status = $state.raw<ThemeGalleryStatus>({ kind: 'idle' });
 	/** picture urls by `<theme>/<1 to 3>`; '' while loading or when there is none to show */
 	shots = $state.raw<ReadonlyMap<string, string>>(new Map());
+	/** the theme a texpile.com link asked for, scrolled to once the list is in */
+	focus = $state<string | null>(null);
 	busy = $state<string | null>(null);
 	failed = $state<{ name: string; error: string } | null>(null);
 
-	show(): void {
+	show(focus: string | null = null): void {
 		this.open = true;
+		this.focus = focus;
 		this.failed = null;
 		void this.load();
 	}

@@ -101,14 +101,21 @@ function requestOpenPath(p: string): void {
 	else initialOpenPath = p;
 }
 
-// texpile://join#CODE handed over before any window exists; consumed at whenReady
-let initialJoinLink: string | null = null;
+// a texpile:// link (join#CODE, theme/NAME) handed over before any window exists; consumed at whenReady
+let initialLink: string | null = null;
 
-// no "right" window, unlike a .tex; the renderer pulls the code out of the URL itself
-function requestJoinSession(url: string): void {
+// no "right" window, unlike a .tex; the renderer reads the link itself
+function requestOpenLink(url: string): void {
 	if (!url) return;
 	if (!app.isReady()) {
-		initialJoinLink = url;
+		initialLink = url;
+		return;
+	}
+	// a theme opens Browse Themes in the window in front, whatever it has open
+	const front = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+	if (/^texpile:\/\/theme\//i.test(url) && front && !front.webContents.isLoading()) {
+		front.webContents.send('main:open-link', url);
+		focusWindow(front);
 		return;
 	}
 	// rootless only: joining navigates to /session, which would throw away an open workspace
@@ -116,13 +123,13 @@ function requestJoinSession(url: string): void {
 		if (r) continue;
 		const w = windowFor(wcId);
 		if (!w || w.webContents.isLoading()) continue;
-		w.webContents.send('main:join-session', url);
+		w.webContents.send('main:open-link', url);
 		focusWindow(w);
 		return;
 	}
 	const w = createWindow(startUrl());
 	// preload buffers the channel, so this cannot lose the race against the renderer subscribing
-	w.webContents.once('did-finish-load', () => w.webContents.send('main:join-session', url));
+	w.webContents.once('did-finish-load', () => w.webContents.send('main:open-link', url));
 	focusWindow(w);
 }
 
@@ -186,7 +193,7 @@ app.on('open-file', (event, filePath) => {
 // macOS delivers texpile:// here, possibly before the app is ready
 app.on('open-url', (event, url) => {
 	event.preventDefault();
-	requestJoinSession(url);
+	requestOpenLink(url);
 });
 
 // a second launch routes its file to the right window; launching with no file opens a
@@ -199,7 +206,7 @@ if (launchedMidInstall() || !app.requestSingleInstanceLock()) {
 		if (installInFlight()) return;
 		const link = linkFromArgv(argv);
 		if (link) {
-			requestJoinSession(link);
+			requestOpenLink(link);
 			return;
 		}
 		const p = fileFromArgv(argv);
@@ -219,7 +226,7 @@ app.whenReady().then(() => {
 	// would register a folder that may move or be deleted
 	if (!portable) app.setAsDefaultProtocolClient('texpile');
 	if (!initialOpenPath) initialOpenPath = fileFromArgv(process.argv);
-	if (!initialJoinLink) initialJoinLink = linkFromArgv(process.argv);
+	if (!initialLink) initialLink = linkFromArgv(process.argv);
 	const argvFolder = folderFromArgv(process.argv) ?? initialOpenFolder;
 
 	// Window controls for the custom title bar, plus - on macOS - the native menu bar, built from
@@ -246,12 +253,12 @@ app.whenReady().then(() => {
 		}
 	);
 
-	if (initialJoinLink) {
+	if (initialLink) {
 		// wins over session restore, same as a .tex
-		const link = initialJoinLink;
-		initialJoinLink = null;
+		const link = initialLink;
+		initialLink = null;
 		const w = createWindow(startUrl());
-		w.webContents.once('did-finish-load', () => w.webContents.send('main:join-session', link));
+		w.webContents.once('did-finish-load', () => w.webContents.send('main:open-link', link));
 	} else if (initialOpenPath) {
 		// launched via a .tex file: that request wins over session restore
 		createWindow(startUrl(), { kind: 'file', path: initialOpenPath });

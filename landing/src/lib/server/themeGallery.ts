@@ -150,3 +150,15 @@ export function fileUrl(gallery: Gallery, route: string[]): string | null {
 	const listed = gallery.themes.find((t) => t.name === name)?.files.some((f) => f.path === path);
 	return source && listed ? rawUrl(source.repo, source.commit, `${source.dir}${path}`) : null;
 }
+
+/** what /themes/download/<name> hands out: the .css alone, or a .zip of the .css and its folder */
+export function downloadOf(gallery: Gallery, file: string): { name: string; files: { path: string; url: string }[] } | null {
+	const name = file.replace(/\.(css|zip)$/, '');
+	const theme = gallery.themes.find((t) => t.name === name);
+	const source = gallery.sources[name];
+	if (!theme || !source || file !== `${name}.${theme.files.length === 1 ? 'css' : 'zip'}`) return null;
+	return {
+		name: file,
+		files: theme.files.map((f) => ({ path: f.path, url: rawUrl(source.repo, source.commit, `${source.dir}${f.path}`) }))
+	};
+}

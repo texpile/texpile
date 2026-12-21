@@ -40,7 +40,7 @@
 		>
 		<span class="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 gap-1">
 			{#each { length: shots }, i (i)}
-				<span class="size-1.5 rounded-full {i + 1 === shown ? 'bg-white' : 'bg-white/45'}"></span>
+				<span class="size-1.5 rounded-full ring-1 ring-black/25 {i + 1 === shown ? 'bg-white' : 'bg-white/45'}"></span>
 			{/each}
 		</span>
 	{/if}

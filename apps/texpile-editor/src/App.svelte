@@ -11,6 +11,9 @@
 	import WhatsNewModal from '$lib/modals/window/WhatsNewModal.svelte';
 	import { entriesToShow, whatsNewOpen } from '$lib/whatsNew';
 	import { codeFromJoinLink, nameFromJoinLink, pendingJoinCode, pendingJoinName } from '$lib/collab/joinLink.svelte';
+	import { themeFromLink } from '$lib/customThemes/themeLink';
+	import { themeGallery } from '$lib/customThemes/themeGallery.svelte';
+	import { openPreferencesAt } from '$lib/stores/dialogStore';
 	import { sweepTempFolders } from '$lib/mirror/tempFolder';
 	import { watchForNewDeploy } from '$lib/collab/webDeployNotice';
 
@@ -105,7 +108,7 @@
 		return () => clearTimeout(t);
 	});
 
-	// a texpile://join#CODE link the OS handed over. The renderer pulls the code out, so main can
+	// a texpile:// link the OS handed over: join#CODE or theme/NAME. The renderer reads it, so main can
 	// stay ignorant of the code format.
 	onMount(() => {
 		if (__WEB__) return;
@@ -115,8 +118,14 @@
 
 	onMount(() => {
 		const n = nativeBridge();
-		if (!n?.onJoinSession) return;
-		return n.onJoinSession((url) => {
+		if (!n?.onOpenLink) return;
+		return n.onOpenLink((url) => {
+			const theme = themeFromLink(url);
+			if (theme) {
+				openPreferencesAt('appearance');
+				themeGallery.show(theme);
+				return;
+			}
 			const code = codeFromJoinLink(url);
 			if (!code) return;
 			pendingJoinCode.current = code;
