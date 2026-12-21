@@ -6,14 +6,15 @@ import { customThemeName, resolveThemeUrls, themeLabel, themeSwatch, type ThemeS
 import { filledShadesCss } from './shadeFill';
 
 export type GalleryThemeState = 'new' | 'installed' | 'changed';
-export type GalleryTheme = { name: string; label: string; author: string; description: string; state: GalleryThemeState };
+/** shots: how many screenshots, 1 to 3 */
+export type GalleryTheme = { name: string; label: string; author: string; description: string; shots: number; state: GalleryThemeState };
 export type GalleryList = { ok: true; themes: GalleryTheme[] } | { ok: false; reason: 'offline' | 'failed'; error?: string };
 
 type ThemesBridge = {
 	list(): Promise<{ dir: string; files: string[] }>;
 	open(): Promise<string>;
 	gallery(): Promise<GalleryList>;
-	galleryShot(name: string): Promise<{ ok: true; bytes: Uint8Array; type: string } | { ok: false }>;
+	galleryShot(name: string, n: number): Promise<{ ok: true; bytes: Uint8Array; type: string } | { ok: false }>;
 	install(name: string): Promise<void>;
 	remove(name: string): Promise<void>;
 	onChanged(cb: () => void): () => void;

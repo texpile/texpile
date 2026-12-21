@@ -52,7 +52,7 @@ export function registerThemesIpc(): void {
 	});
 	const userAgent = `Texpile/${app.getVersion()} (https://texpile.com)`;
 	ipcMain.handle('themes:gallery', () => listGallery(fetch, userAgent, themesDir()));
-	ipcMain.handle('themes:galleryShot', (_e, name: unknown) => fetchGalleryShot(fetch, userAgent, name));
+	ipcMain.handle('themes:galleryShot', (_e, name: unknown, n: unknown) => fetchGalleryShot(fetch, userAgent, name, n));
 	handleFs('themes:install', async (name: unknown) => installTheme(fetch, userAgent, themesDir(), name));
 	handleFs('themes:remove', async (name: unknown) => removeTheme(themesDir(), name));
 	watchThemes();

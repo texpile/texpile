@@ -4,6 +4,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import Alternates, { absolute } from '$lib/comp/Alternates.svelte';
 	import { loadGalleryThemes, type GalleryThemes } from './galleryThemes';
+	import ThemeShots from './ThemeShots.svelte';
 
 	const canonical = absolute('/themes');
 	const REPO = 'https://github.com/texpile/themes';
@@ -56,12 +57,7 @@
 			<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
 				{#each gallery.themes as t (t.name)}
 					<div class="border-surface-200 flex flex-col overflow-hidden rounded-lg border bg-white">
-						<img
-							src="/themes/shots/{t.name}.png"
-							alt={m.themes_shot_alt({ label: t.label })}
-							loading="lazy"
-							class="border-surface-200 aspect-[16/10] w-full border-b object-cover object-top"
-						/>
+						<ThemeShots theme={t} />
 						<div class="flex flex-1 flex-col gap-1 p-4">
 							<div class="font-semibold">{t.label}</div>
 							<p class="text-surface-600 text-sm">{t.description}</p>

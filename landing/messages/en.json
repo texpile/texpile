@@ -268,6 +268,8 @@
 	"themes_add_yours": "Add your theme",
 	"themes_by": "by {author}",
 	"themes_shot_alt": "Texpile with the {label} theme",
+	"themes_previous_shot": "Previous screenshot",
+	"themes_next_shot": "Next screenshot",
 	"themes_empty": "The gallery is empty for now.",
 	"themes_loading": "Loading themes…",
 	"themes_failed": "Could not load the themes. Try again later."

@@ -13,7 +13,7 @@ export type ThemeGalleryStatus =
 class ThemeGalleryState {
 	open = $state(false);
 	status = $state.raw<ThemeGalleryStatus>({ kind: 'idle' });
-	/** picture urls by theme name; '' when there is none to show */
+	/** picture urls by `<theme>/<1 to 3>`; '' while loading or when there is none to show */
 	shots = $state.raw<ReadonlyMap<string, string>>(new Map());
 	busy = $state<string | null>(null);
 	failed = $state<{ name: string; error: string } | null>(null);
@@ -36,16 +36,17 @@ class ThemeGalleryState {
 		} catch (e) {
 			this.status = { kind: 'error', reason: 'failed', error: bridgeErrorText(e) };
 		}
-		if (this.status.kind === 'ready') for (const t of this.status.themes) void this.fetchShot(t.name);
+		if (this.status.kind === 'ready') for (const t of this.status.themes) void this.fetchShot(t.name, 1);
 	}
 
-	private async fetchShot(name: string): Promise<void> {
-		if (this.shots.has(name)) return;
-		this.shots = new Map(this.shots).set(name, '');
+	async fetchShot(name: string, n: number): Promise<void> {
+		const key = `${name}/${n}`;
+		if (this.shots.has(key)) return;
+		this.shots = new Map(this.shots).set(key, '');
 		const got = await themesBridge()!
-			.galleryShot(name)
+			.galleryShot(name, n)
 			.catch(() => ({ ok: false as const }));
-		if (got.ok) this.shots = new Map(this.shots).set(name, URL.createObjectURL(new Blob([got.bytes as BlobPart], { type: got.type })));
+		if (got.ok) this.shots = new Map(this.shots).set(key, URL.createObjectURL(new Blob([got.bytes as BlobPart], { type: got.type })));
 	}
 
 	/** installing a theme also puts it on, the way a writer browsing themes wants to see it */

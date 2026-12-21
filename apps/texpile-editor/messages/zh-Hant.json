@@ -54,6 +54,8 @@
 	"theme_gallery_update": "更新",
 	"theme_gallery_installed": "已安裝",
 	"theme_gallery_remove": "移除",
+	"theme_gallery_previous_shot": "上一張截圖",
+	"theme_gallery_next_shot": "下一張截圖",
 	"theme_gallery_action_failed": "無法安裝或移除這個主題（{error}）。",
 	"theme_cmd_use_default": "使用預設主題",
 	"prefs_reduce_motion": "減少動態效果",

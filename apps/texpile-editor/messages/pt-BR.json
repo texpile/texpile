@@ -52,6 +52,8 @@
 	"theme_gallery_update": "Atualizar",
 	"theme_gallery_installed": "Instalado",
 	"theme_gallery_remove": "Remover",
+	"theme_gallery_previous_shot": "Captura anterior",
+	"theme_gallery_next_shot": "Próxima captura",
 	"theme_gallery_action_failed": "Não foi possível instalar ou remover o tema ({error}).",
 	"theme_cmd_use_default": "Usar tema padrão",
 	"prefs_reduce_motion": "Reduzir movimento",

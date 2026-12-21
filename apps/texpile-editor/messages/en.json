@@ -54,6 +54,8 @@
 	"theme_gallery_update": "Update",
 	"theme_gallery_installed": "Installed",
 	"theme_gallery_remove": "Remove",
+	"theme_gallery_previous_shot": "Previous screenshot",
+	"theme_gallery_next_shot": "Next screenshot",
 	"theme_gallery_action_failed": "Could not install or remove the theme ({error}).",
 	"theme_cmd_use_default": "Use Default Theme",
 	"prefs_reduce_motion": "Reduce motion",

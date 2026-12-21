@@ -17,7 +17,8 @@ const GIT_SHA = /^[0-9a-f]{40}$/;
 
 /** sha: the git blob hash GitHub reports for the file */
 export type GalleryFile = { path: string; size: number; sha: string };
-export type GalleryEntry = { name: string; label: string; author: string; description: string; files: GalleryFile[] };
+/** shots: how many screenshots, 1 to 3 */
+export type GalleryEntry = { name: string; label: string; author: string; description: string; shots: number; files: GalleryFile[] };
 /** installed: every file on disk matches the gallery; changed: the theme is there, in another version */
 export type GalleryThemeState = 'new' | 'installed' | 'changed';
 export type GalleryTheme = Omit<GalleryEntry, 'files'> & { state: GalleryThemeState };
@@ -51,7 +52,8 @@ export function galleryEntry(value: unknown): GalleryEntry | null {
 	if (!label || !author || !description || files.some((f) => !f)) return null;
 	const valid = files as GalleryFile[];
 	if (!valid.some((f) => f.path === `${name}.css`) || valid.reduce((sum, f) => sum + f.size, 0) > MAX_THEME_BYTES) return null;
-	return { name, label, author, description, files: valid };
+	const shots = Number.isInteger(e.shots) && (e.shots as number) >= 1 && (e.shots as number) <= 3 ? (e.shots as number) : 1;
+	return { name, label, author, description, shots, files: valid };
 }
 
 function gitBlobSha(bytes: Uint8Array): string {
@@ -93,10 +95,10 @@ export async function listGallery(fetch: Fetch, userAgent: string, dir: string):
 }
 
 /** the page cannot load it itself, its CSP allows no remote images */
-export async function fetchGalleryShot(fetch: Fetch, userAgent: string, name: unknown): Promise<GalleryShot> {
-	if (typeof name !== 'string' || !NAME.test(name)) return { ok: false };
+export async function fetchGalleryShot(fetch: Fetch, userAgent: string, name: unknown, n: unknown): Promise<GalleryShot> {
+	if (typeof name !== 'string' || !NAME.test(name) || (n !== 1 && n !== 2 && n !== 3)) return { ok: false };
 	try {
-		const res = await fetch(`${GALLERY_URL}shots/${name}.png`, {
+		const res = await fetch(`${GALLERY_URL}shots/${name}/${n}.png`, {
 			headers: { 'User-Agent': userAgent },
 			signal: AbortSignal.timeout(TIMEOUT_MS)
 		});

@@ -6,6 +6,7 @@ const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const REPO = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
 const SEGMENT = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
 const ASSET = /\.(woff2|woff|ttf|otf|png|jpe?g|webp|gif|svg)$/i;
+const SCREENSHOTS = ['screenshot.png', 'screenshot-2.png', 'screenshot-3.png'];
 
 /** sha: the git blob hash GitHub reports for the file */
 export type GalleryFile = { path: string; size: number; sha: string };
@@ -15,6 +16,8 @@ export type GalleryTheme = {
 	author: string;
 	description: string;
 	repo: string;
+	/** how many screenshots, 1 to 3 */
+	shots: number;
 	files: GalleryFile[];
 };
 /** where a listed theme's files are read from */
@@ -64,7 +67,9 @@ async function readTheme(fetch: Fetch, entry: ListEntry, repo: { commit: string;
 	const name = cssFiles.length === 1 ? cssFiles[0].rel.slice(0, -'.css'.length) : '';
 	if (!NAME.test(name) || name.length > 40) return null;
 	const css = `${name}.css`;
-	if (!inDir.some((t) => t.rel === 'theme.json') || !inDir.some((t) => t.rel === 'screenshot.png')) return null;
+	if (!inDir.some((t) => t.rel === 'theme.json')) return null;
+	const shots = SCREENSHOTS.findIndex((shot) => !inDir.some((t) => t.rel === shot));
+	if (shots === 0) return null;
 	const files: GalleryFile[] = inDir
 		.filter(
 			(t) =>
@@ -83,7 +88,7 @@ async function readTheme(fetch: Fetch, entry: ListEntry, repo: { commit: string;
 	const author = text(meta.author, 39);
 	const description = text(meta.description, 140);
 	if (!label || !author || !description) return null;
-	return { name, label, author, description, repo: entry.repo, files };
+	return { name, label, author, description, repo: entry.repo, shots: shots === -1 ? SCREENSHOTS.length : shots, files };
 }
 
 /** a theme that cannot be read is left out; the list itself failing fails the gallery */
@@ -128,13 +133,14 @@ export function contentType(path: string): string {
 	return TYPES[path.split('.').pop()?.toLowerCase() ?? ''] ?? 'application/octet-stream';
 }
 
-/** the raw URL behind /themes/files/<name>/<path> or /themes/shots/<name>.png, or null when the gallery has no such file */
+/** the raw URL behind /themes/files/<name>/<path> or /themes/shots/<name>/<1 to 3>.png, or null when the gallery has no such file */
 export function fileUrl(gallery: Gallery, route: string[]): string | null {
 	const [kind, name, ...rest] = route;
-	if (kind === 'shots' && rest.length === 0 && name?.endsWith('.png')) {
-		const theme = name.slice(0, -4);
-		const source = gallery.sources[theme];
-		return source ? rawUrl(source.repo, source.commit, `${source.dir}screenshot.png`) : null;
+	if (kind === 'shots') {
+		const n = rest.length === 1 ? ['1.png', '2.png', '3.png'].indexOf(rest[0]) : -1;
+		const source = gallery.sources[name];
+		const count = gallery.themes.find((t) => t.name === name)?.shots ?? 0;
+		return source && n >= 0 && n < count ? rawUrl(source.repo, source.commit, `${source.dir}${SCREENSHOTS[n]}`) : null;
 	}
 	if (kind !== 'files' || !name) return null;
 	const source = gallery.sources[name];

@@ -268,6 +268,8 @@
 	"themes_add_yours": "新增你的主題",
 	"themes_by": "作者 {author}",
 	"themes_shot_alt": "使用 {label} 主題的 Texpile",
+	"themes_previous_shot": "上一張截圖",
+	"themes_next_shot": "下一張截圖",
 	"themes_empty": "主題庫目前是空的。",
 	"themes_loading": "正在載入主題…",
 	"themes_failed": "無法載入主題。請稍後再試。"
