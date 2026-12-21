@@ -58,6 +58,7 @@
 	"theme_gallery_edited": "更新会覆盖你对此主题所做的更改。",
 	"theme_gallery_previous_shot": "上一张截图",
 	"theme_gallery_next_shot": "下一张截图",
+	"theme_gallery_zoom_shot": "放大截图",
 	"theme_gallery_action_failed": "无法安装或移除该主题（{error}）。",
 	"theme_cmd_use_default": "使用默认主题",
 	"prefs_reduce_motion": "减少动态效果",

@@ -58,6 +58,7 @@
 	"theme_gallery_edited": "Aktualisieren ersetzt Ihre Änderungen an diesem Design.",
 	"theme_gallery_previous_shot": "Vorheriger Screenshot",
 	"theme_gallery_next_shot": "Nächster Screenshot",
+	"theme_gallery_zoom_shot": "Screenshot vergrößern",
 	"theme_gallery_action_failed": "Das Design konnte nicht installiert oder entfernt werden ({error}).",
 	"theme_cmd_use_default": "Standarddesign verwenden",
 	"prefs_reduce_motion": "Bewegung reduzieren",

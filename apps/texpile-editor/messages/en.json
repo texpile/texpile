@@ -58,6 +58,7 @@
 	"theme_gallery_edited": "Update replaces your changes to this theme.",
 	"theme_gallery_previous_shot": "Previous screenshot",
 	"theme_gallery_next_shot": "Next screenshot",
+	"theme_gallery_zoom_shot": "Enlarge screenshot",
 	"theme_gallery_action_failed": "Could not install or remove the theme ({error}).",
 	"theme_cmd_use_default": "Use Default Theme",
 	"prefs_reduce_motion": "Reduce motion",
