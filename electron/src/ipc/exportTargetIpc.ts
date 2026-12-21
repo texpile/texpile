@@ -1,6 +1,7 @@
 // Where a Typst export should land, asked with the platform's own dialogs. Nothing is written here:
 // tinymist writes the files itself, so the answer is a destination, not a copy.
-import { BrowserWindow, dialog } from 'electron';
+import { BrowserWindow } from 'electron';
+import { showOpenDialogFor, showSaveDialogFor } from '../windows/fileDialogs';
 import { handleFsE } from './ipcResult';
 
 type ExportTargetRequest = {
@@ -17,19 +18,19 @@ const EXTENSIONS: Record<string, string> = { pdf: 'PDF', png: 'PNG', svg: 'SVG',
 
 export function registerExportTargetIpc(): void {
 	handleFsE('shell:pickExportTarget', async (e, body: ExportTargetRequest) => {
-		const win = BrowserWindow.fromWebContents(e.sender) ?? undefined!;
+		const win = BrowserWindow.fromWebContents(e.sender) ?? undefined;
 		const title = typeof body?.title === 'string' ? body.title : undefined;
 		const defaultPath = typeof body?.defaultPath === 'string' ? body.defaultPath : undefined;
 		if (body?.kind === 'folder') {
 			// createDirectory: macOS has no New Folder button without it, and a fresh folder is the
 			// usual place for a document's pages
-			const res = await dialog.showOpenDialog(win, { title, defaultPath, properties: ['openDirectory', 'createDirectory'] });
+			const res = await showOpenDialogFor(win, { title, defaultPath, properties: ['openDirectory', 'createDirectory'] });
 			return res.canceled || res.filePaths.length === 0 ? null : res.filePaths[0];
 		}
 		const extension = typeof body?.extension === 'string' ? body.extension : '';
 		const name = EXTENSIONS[extension];
 		if (!name) throw new Error(`Cannot export to .${extension}`);
-		const res = await dialog.showSaveDialog(win, { title, defaultPath, filters: [{ name, extensions: [extension] }] });
+		const res = await showSaveDialogFor(win, { title, defaultPath, filters: [{ name, extensions: [extension] }] });
 		return res.canceled || !res.filePath ? null : res.filePath;
 	});
 }

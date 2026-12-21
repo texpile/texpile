@@ -27,7 +27,7 @@ function docSlugs(dir = DOCS_DIR): ('' | PagePath)[] {
 const DOC_SLUGS = docSlugs();
 const NON_BASE_LOCALES = ['zh-Hans', 'zh-Hant', 'de'];
 // the Svelte routes outside /docs
-const PAGES = ['', '/download', '/latex-editor', '/typst-editor'];
+const PAGES = ['', '/download', '/latex-editor', '/typst-editor', '/themes'];
 const localizedDocs = NON_BASE_LOCALES.flatMap((l) => DOC_SLUGS.map((s): PagePath => `/${l}/docs${s}`));
 
 // The docs are markdown in ../docs, outside this project root, reached through import.meta.glob

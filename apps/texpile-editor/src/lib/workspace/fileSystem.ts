@@ -99,7 +99,7 @@ type TexpileNative = {
 	pickFile?: (title: string) => Promise<string | null>;
 	onOpenPath?: (cb: (filePath: string) => void) => () => void;
 	onOpenFolder?: (cb: (root: string) => void) => () => void;
-	onJoinSession?: (cb: (url: string) => void) => () => void;
+	onOpenLink?: (cb: (url: string) => void) => () => void;
 	claimWorkspace?: (root: string, kind?: 'file' | 'folder') => Promise<{ ok: boolean; reason?: string }>;
 	releaseWorkspace?: () => Promise<{ ok: boolean }>;
 	newWindow?: () => Promise<void>;

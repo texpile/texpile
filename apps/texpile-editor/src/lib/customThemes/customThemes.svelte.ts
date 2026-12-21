@@ -5,19 +5,29 @@ import { joinPath } from '$lib/workspace/fileSystem';
 import { customThemeName, resolveThemeUrls, themeLabel, themeSwatch, type ThemeSwatch } from './themeFiles';
 import { filledShadesCss } from './shadeFill';
 
+/** edited: changed on this computer since the install; taken: a theme of this name the gallery did not install */
+export type GalleryThemeState = 'new' | 'installed' | 'changed' | 'edited' | 'taken';
+/** shots: how many screenshots, 1 to 3 */
+export type GalleryTheme = { name: string; label: string; author: string; description: string; shots: number; state: GalleryThemeState };
+export type GalleryList = { ok: true; themes: GalleryTheme[] } | { ok: false; reason: 'offline' | 'failed'; error?: string };
+
 type ThemesBridge = {
 	list(): Promise<{ dir: string; files: string[] }>;
 	open(): Promise<string>;
+	gallery(): Promise<GalleryList>;
+	galleryShot(name: string, n: number): Promise<{ ok: true; bytes: Uint8Array; type: string } | { ok: false }>;
+	install(name: string): Promise<void>;
+	remove(name: string): Promise<void>;
 	onChanged(cb: () => void): () => void;
 };
 
-function bridge(): ThemesBridge | undefined {
+export function themesBridge(): ThemesBridge | undefined {
 	return (globalThis.window as unknown as { texpileThemes?: ThemesBridge } | undefined)?.texpileThemes;
 }
 
 /** false in the browser build, which has no themes folder */
 export function customThemesAvailable(): boolean {
-	return !!bridge();
+	return !!themesBridge();
 }
 
 export type CustomThemeTile = { name: string; label: string; swatch: ThemeSwatch };
@@ -31,7 +41,7 @@ let folder: string | null = null;
 let pageCss: string | null = null;
 
 async function readTheme(file: string): Promise<string | null> {
-	const b = bridge();
+	const b = themesBridge();
 	if (!b) return null;
 	folder ??= (await b.list()).dir;
 	const path = joinPath(folder, file);
@@ -39,7 +49,7 @@ async function readTheme(file: string): Promise<string | null> {
 }
 
 export async function loadCustomThemes(base: ThemeSwatch): Promise<void> {
-	const b = bridge();
+	const b = themesBridge();
 	if (!b) return;
 	const list = await b.list();
 	folder = list.dir;
@@ -108,9 +118,9 @@ export function customThemeSheetsFor(win: Window & typeof globalThis): CSSStyleS
 }
 
 export function openThemesFolder(): void {
-	void bridge()?.open();
+	void themesBridge()?.open();
 }
 
 export function onCustomThemesChanged(cb: () => void): () => void {
-	return bridge()?.onChanged(cb) ?? (() => {});
+	return themesBridge()?.onChanged(cb) ?? (() => {});
 }

@@ -1,6 +1,6 @@
 ---
-description: Pick a light or dark mode and one of 25 color themes for Texpile, and write your own theme in CSS, from Preferences › Appearance.
-blurb: Light or dark mode, 25 color themes, and your own CSS themes.
+description: Pick a light or dark mode and one of 25 color themes for Texpile, install themes other users share, and write your own theme in CSS, from Preferences › Appearance.
+blurb: Light or dark mode, 25 color themes, and shared and custom CSS themes.
 icon: palette
 order: 35
 section: Customize
@@ -13,6 +13,12 @@ Preferences › Appearance has 25 color themes, each in light and dark.
 ![The Appearance tab in dark mode with the Dracula theme chosen, showing the Mode choice and the Theme grid](../landing/src/lib/assets/showcase/docs/app/preferences-appearance-dark.png)
 
 **Text font** sets the font of the visual editor text, headings included. The picker lists the fonts installed on the computer and shows each in its own face. Default follows the theme. A font chosen here overrides the font of a theme. The interface and math keep their fonts.
+
+## Shared themes
+
+Preferences › Appearance › Browse Themes lists the themes Texpile users share at [texpile.com/themes](https://texpile.com/themes). **Install** downloads a theme into the themes folder and turns it on. **Update** shows when your copy differs from the gallery's. **Remove** deletes the theme's files.
+
+To share your theme, keep it in a GitHub repository of your own and add it to the list in [texpile/themes](https://github.com/texpile/themes). Its README lists what a theme needs.
 
 ## Custom themes
 

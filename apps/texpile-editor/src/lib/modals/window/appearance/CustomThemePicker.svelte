@@ -1,6 +1,8 @@
 <script lang="ts">
-	import { FolderOpen } from '@lucide/svelte';
+	import { FolderOpen, Palette } from '@lucide/svelte';
 	import ThemeTileButton from './ThemeTileButton.svelte';
+	import ThemeGalleryDialog from './ThemeGalleryDialog.svelte';
+	import { themeGallery } from '$lib/customThemes/themeGallery.svelte';
 	import PrefsRow from '../rows/PrefsRow.svelte';
 	import { loadPresetThemes } from '$lib/customThemes/presetThemes';
 	import {
@@ -28,10 +30,16 @@
 </script>
 
 <PrefsRow id="custom-themes" {why}>
-	<button type="button" class="btn btn-sm preset-tonal" disabled={!!why} onclick={openThemesFolder}>
-		<FolderOpen class="size-4" />
-		<span class="cap-center">{m.prefs_theme_open_folder()}</span>
-	</button>
+	<div class="flex flex-wrap gap-2">
+		<button type="button" class="btn btn-sm preset-tonal" disabled={!!why} onclick={() => themeGallery.show()}>
+			<Palette class="size-4" />
+			<span class="cap-center">{m.prefs_theme_browse()}</span>
+		</button>
+		<button type="button" class="btn btn-sm preset-tonal" disabled={!!why} onclick={openThemesFolder}>
+			<FolderOpen class="size-4" />
+			<span class="cap-center">{m.prefs_theme_open_folder()}</span>
+		</button>
+	</div>
 	{#snippet below()}
 		{#if customThemes.tiles.length}
 			<div class="mt-3 flex flex-wrap gap-2.5">
@@ -42,3 +50,5 @@
 		{/if}
 	{/snippet}
 </PrefsRow>
+
+<ThemeGalleryDialog />
