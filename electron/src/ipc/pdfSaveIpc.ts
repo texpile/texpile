@@ -1,5 +1,6 @@
 // saving a produced PDF where the user picks; `to` skips the dialog (tests)
-import { BrowserWindow, dialog } from 'electron';
+import { BrowserWindow } from 'electron';
+import { showSaveDialogFor } from '../windows/fileDialogs';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { handleFsE } from './ipcResult';
@@ -11,7 +12,7 @@ export function registerPdfSaveIpc(): void {
 		if (!fs.existsSync(src)) throw new Error('No compiled PDF yet.');
 		let dest = body.to;
 		if (!dest) {
-			const res = await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender) ?? undefined!, {
+			const res = await showSaveDialogFor(BrowserWindow.fromWebContents(e.sender) ?? undefined, {
 				title: 'Save PDF',
 				defaultPath: path.join(body.root, body.defaultName),
 				filters: [{ name: 'PDF', extensions: ['pdf'] }]
@@ -31,7 +32,7 @@ export function registerPdfSaveIpc(): void {
 		if (!ArrayBuffer.isView(bytes) || bytes.byteLength === 0) throw new Error('No PDF data to save.');
 		let dest = body.to;
 		if (!dest) {
-			const res = await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender) ?? undefined!, {
+			const res = await showSaveDialogFor(BrowserWindow.fromWebContents(e.sender) ?? undefined, {
 				title: 'Save PDF',
 				defaultPath: body.defaultName,
 				filters: [{ name: 'PDF', extensions: ['pdf'] }]

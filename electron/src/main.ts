@@ -1,6 +1,6 @@
 // The composition root: pins the app identity, registers every IPC surface, and owns the
 // launch/open/quit lifecycle. Each domain lives in its own module (ipc/, windows/, fs/, ...).
-import { app, BrowserWindow, dialog } from 'electron';
+import { app, BrowserWindow } from 'electron';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { applyAppIdentity, portable } from './appIdentity';
@@ -10,9 +10,10 @@ import { managedTexLiveBin } from './texlive/managedTexLive';
 import { stopCwdProgramLookup } from './shell/findProgram';
 import { registerPrivilegedSchemes, registerProtocolHandlers } from './appProtocols';
 import { readSettings, writeSettings, registerSettingsIpc } from './appSettings';
-import { chromeColors, createWindow, startUrl } from './windows/createWindow';
+import { createWindow, startUrl } from './windows/createWindow';
 import { windowRoots, pendingOpens, windowFor, windowWithRoot, focusWindow, beginQuit } from './windows/windowRegistry';
 import { normRoot } from './windows/normRoot';
+import { showOpenDialogFor } from './windows/fileDialogs';
 import { registerBootstrapIpc } from './ipc/bootstrapIpc';
 import { registerStartupStatsIpc } from './startupStats';
 import { startStartupProfile } from './startupProfile';
@@ -237,7 +238,7 @@ app.whenReady().then(() => {
 		// the start screen's File menu; the renderer's own open-folder push handles the result
 		{
 			openFolder: async (win) => {
-				const res = await dialog.showOpenDialog(win, { title: 'Open Folder', properties: ['openDirectory', 'createDirectory'] });
+				const res = await showOpenDialogFor(win, { title: 'Open Folder', properties: ['openDirectory', 'createDirectory'] });
 				if (!res.canceled && res.filePaths[0]) win.webContents.send('main:open-folder', res.filePaths[0]);
 			},
 			newWindow: () => focusWindow(createWindow(startUrl())),

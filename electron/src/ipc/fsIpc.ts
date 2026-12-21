@@ -1,5 +1,5 @@
 // the fs:* surface: file ops, the folder picker, reveal-in-OS, undoable delete, and synctex
-import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent, type OpenDialogOptions } from 'electron';
+import { app, BrowserWindow, ipcMain, shell, type IpcMainInvokeEvent, type OpenDialogOptions } from 'electron';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
 import * as fsService from '../fs/fsService';
@@ -13,6 +13,7 @@ import { resolveRealRelative } from '../fs/resolveRealRelative';
 import { noteOwnFileOp, noteOwnWrite } from '../ai/acp/ownWrites';
 import { followImageMove } from '../images/imageIpc';
 import { handleFs } from './ipcResult';
+import { showOpenDialogFor } from '../windows/fileDialogs';
 
 /**
  * Where a workspace's undo backups live: under the app's OWN data directory, never inside the
@@ -30,7 +31,7 @@ const UNDO_MAX_BYTES = 64 * 1024 * 1024;
 
 export function registerFsIpc(): void {
 	ipcMain.handle('dialog:openFolder', async (e) => {
-		const res = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender) ?? undefined!, {
+		const res = await showOpenDialogFor(BrowserWindow.fromWebContents(e.sender) ?? undefined, {
 			title: 'Open Folder',
 			// createDirectory is macOS-only and off by default: without it NSOpenPanel has no New Folder
 			// button, so "create new project" (which wants an EMPTY folder) was impossible without going
@@ -40,7 +41,7 @@ export function registerFsIpc(): void {
 		return res.canceled || res.filePaths.length === 0 ? null : res.filePaths[0];
 	});
 	async function pick(e: IpcMainInvokeEvent, title: unknown, properties: OpenDialogOptions['properties']): Promise<string[]> {
-		const res = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender) ?? undefined!, {
+		const res = await showOpenDialogFor(BrowserWindow.fromWebContents(e.sender) ?? undefined, {
 			title: typeof title === 'string' ? title : undefined,
 			properties
 		});
