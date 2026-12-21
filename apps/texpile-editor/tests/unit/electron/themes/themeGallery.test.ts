@@ -1,9 +1,15 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { clearGalleryCache, galleryEntry, installTheme } from '../../../../../../electron/src/themes/themeGallery';
+import {
+	clearGalleryCache,
+	galleryEntry,
+	installTheme,
+	listGallery,
+	removeTheme
+} from '../../../../../../electron/src/themes/themeGallery';
 
 function file(path: string, body: string) {
 	return {
@@ -15,7 +21,7 @@ function file(path: string, body: string) {
 	};
 }
 
-const ENTRY = { name: 'sepia', label: 'Sepia', author: 'someone', description: 'Warm paper.' };
+const ENTRY = { name: 'sepia', label: 'Sepia', author: 'someone', description: 'Warm paper.', repo: 'someone/sepia' };
 
 describe('galleryEntry', () => {
 	// the index comes from the web, and its paths become paths in the themes folder
@@ -41,6 +47,38 @@ describe('installTheme', () => {
 		served['sepia/paper.png'] = 'png';
 		await installTheme(fetch, 'test', dir, 'sepia');
 		expect(readFileSync(join(dir, 'sepia/paper.png'), 'utf8')).toBe('png');
-		expect(readdirSync(dir).sort()).toEqual(['sepia', 'sepia.css']);
+		expect(readdirSync(dir).sort()).toEqual(['.gallery.json', 'sepia', 'sepia.css']);
+	});
+
+	function served(css: string) {
+		const files = [file('sepia.css', css)];
+		return async (url: string) =>
+			url.endsWith('index.json') ? new Response(JSON.stringify({ v: 1, themes: [{ ...ENTRY, files }] })) : new Response(css);
+	}
+	const stateIn = async (fetch: ReturnType<typeof served>, dir: string) => {
+		clearGalleryCache();
+		const list = await listGallery(fetch, 'test', dir);
+		return list.ok ? list.themes[0].state : list.reason;
+	};
+
+	it('leaves a theme of the same name that it did not install alone', async () => {
+		const dir = mkdtempSync(join(tmpdir(), 'themes-'));
+		writeFileSync(join(dir, 'sepia.css'), 'mine{}');
+		const fetch = served('a{}');
+		expect(await stateIn(fetch, dir)).toBe('taken');
+		await expect(installTheme(fetch, 'test', dir, 'sepia')).rejects.toThrow('already in the themes folder');
+		await expect(removeTheme(dir, 'sepia')).rejects.toThrow();
+		expect(readFileSync(join(dir, 'sepia.css'), 'utf8')).toBe('mine{}');
+	});
+
+	it('tells an update by the author from an edit on this computer', async () => {
+		const dir = mkdtempSync(join(tmpdir(), 'themes-'));
+		await installTheme(served('a{}'), 'test', dir, 'sepia');
+		expect(await stateIn(served('a{}'), dir)).toBe('installed');
+		expect(await stateIn(served('b{}'), dir)).toBe('changed');
+		writeFileSync(join(dir, 'sepia.css'), 'edited{}');
+		expect(await stateIn(served('b{}'), dir)).toBe('edited');
+		await removeTheme(dir, 'sepia');
+		expect(readdirSync(dir)).toEqual(['.gallery.json']);
 	});
 });

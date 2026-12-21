@@ -54,6 +54,8 @@
 	"theme_gallery_update": "更新",
 	"theme_gallery_installed": "已安裝",
 	"theme_gallery_remove": "移除",
+	"theme_gallery_taken": "主題資料夾中已有同名主題。",
+	"theme_gallery_edited": "更新會覆蓋你對此主題所做的變更。",
 	"theme_gallery_previous_shot": "上一張截圖",
 	"theme_gallery_next_shot": "下一張截圖",
 	"theme_gallery_action_failed": "無法安裝或移除這個主題（{error}）。",

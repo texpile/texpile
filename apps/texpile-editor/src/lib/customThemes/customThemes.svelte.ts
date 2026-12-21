@@ -5,7 +5,8 @@ import { joinPath } from '$lib/workspace/fileSystem';
 import { customThemeName, resolveThemeUrls, themeLabel, themeSwatch, type ThemeSwatch } from './themeFiles';
 import { filledShadesCss } from './shadeFill';
 
-export type GalleryThemeState = 'new' | 'installed' | 'changed';
+/** edited: changed on this computer since the install; taken: a theme of this name the gallery did not install */
+export type GalleryThemeState = 'new' | 'installed' | 'changed' | 'edited' | 'taken';
 /** shots: how many screenshots, 1 to 3 */
 export type GalleryTheme = { name: string; label: string; author: string; description: string; shots: number; state: GalleryThemeState };
 export type GalleryList = { ok: true; themes: GalleryTheme[] } | { ok: false; reason: 'offline' | 'failed'; error?: string };

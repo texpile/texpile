@@ -54,6 +54,8 @@
 	"theme_gallery_update": "Update",
 	"theme_gallery_installed": "Installed",
 	"theme_gallery_remove": "Remove",
+	"theme_gallery_taken": "Already in your themes folder.",
+	"theme_gallery_edited": "Update replaces your changes to this theme.",
 	"theme_gallery_previous_shot": "Previous screenshot",
 	"theme_gallery_next_shot": "Next screenshot",
 	"theme_gallery_action_failed": "Could not install or remove the theme ({error}).",

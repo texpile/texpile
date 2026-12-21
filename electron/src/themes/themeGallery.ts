@@ -1,9 +1,10 @@
 // The shared themes at texpile.com/themes (listed in github.com/texpile/themes): the list, a screenshot, and
 // installing one into the themes folder. Nothing here runs until the gallery is opened. A downloaded file is written
 // only when its size and hash match the list, and only to the theme's own .css and folder.
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import { dirname, join } from 'node:path';
+import { gitBlobSha, readRecord, recordTheme, themeState, type GalleryThemeState } from './galleryRecord';
 
 // tests point it at a local copy of the gallery
 const GALLERY_URL = process.env.TEXPILE_THEME_GALLERY ?? 'https://texpile.com/themes/';
@@ -14,13 +15,21 @@ const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SEGMENT = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
 const ASSET = /\.(woff2|woff|ttf|otf|png|jpe?g|webp|gif|svg)$/i;
 const GIT_SHA = /^[0-9a-f]{40}$/;
+const REPO = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
 
 /** sha: the git blob hash GitHub reports for the file */
 export type GalleryFile = { path: string; size: number; sha: string };
-/** shots: how many screenshots, 1 to 3 */
-export type GalleryEntry = { name: string; label: string; author: string; description: string; shots: number; files: GalleryFile[] };
-/** installed: every file on disk matches the gallery; changed: the theme is there, in another version */
-export type GalleryThemeState = 'new' | 'installed' | 'changed';
+/** source: the repo and folder the theme comes from, `owner/repo/folder`; shots: how many screenshots, 1 to 3 */
+export type GalleryEntry = {
+	name: string;
+	label: string;
+	author: string;
+	description: string;
+	source: string;
+	shots: number;
+	files: GalleryFile[];
+};
+export type { GalleryThemeState };
 export type GalleryTheme = Omit<GalleryEntry, 'files'> & { state: GalleryThemeState };
 export type GalleryList = { ok: true; themes: GalleryTheme[] } | { ok: false; reason: 'offline' | 'failed'; error?: string };
 export type GalleryShot = { ok: true; bytes: Uint8Array; type: string } | { ok: false };
@@ -52,22 +61,11 @@ export function galleryEntry(value: unknown): GalleryEntry | null {
 	if (!label || !author || !description || files.some((f) => !f)) return null;
 	const valid = files as GalleryFile[];
 	if (!valid.some((f) => f.path === `${name}.css`) || valid.reduce((sum, f) => sum + f.size, 0) > MAX_THEME_BYTES) return null;
+	if (typeof e.repo !== 'string' || !REPO.test(e.repo)) return null;
+	if (e.path !== undefined && (typeof e.path !== 'string' || e.path.split('/').includes('..'))) return null;
+	const source = [e.repo, e.path].filter(Boolean).join('/');
 	const shots = Number.isInteger(e.shots) && (e.shots as number) >= 1 && (e.shots as number) <= 3 ? (e.shots as number) : 1;
-	return { name, label, author, description, shots, files: valid };
-}
-
-function gitBlobSha(bytes: Uint8Array): string {
-	return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
-}
-
-async function stateOf(dir: string, entry: GalleryEntry): Promise<GalleryThemeState> {
-	const css = await fs.promises.readFile(join(dir, `${entry.name}.css`)).catch(() => null);
-	if (!css) return 'new';
-	for (const f of entry.files) {
-		const bytes = f.path === `${entry.name}.css` ? css : await fs.promises.readFile(join(dir, f.path)).catch(() => null);
-		if (!bytes || gitBlobSha(bytes) !== f.sha) return 'changed';
-	}
-	return 'installed';
+	return { name, label, author, description, source, shots, files: valid };
 }
 
 let cached: { at: number; entries: GalleryEntry[] } | null = null;
@@ -90,7 +88,10 @@ export async function listGallery(fetch: Fetch, userAgent: string, dir: string):
 		const offline = e instanceof TypeError || (e instanceof Error && e.name === 'TimeoutError');
 		return { ok: false, reason: offline ? 'offline' : 'failed', error: e instanceof Error ? e.message : String(e) };
 	}
-	const themes = await Promise.all(entries.map(async ({ files, ...rest }) => ({ ...rest, state: await stateOf(dir, { ...rest, files }) })));
+	const record = await readRecord(dir);
+	const themes = await Promise.all(
+		entries.map(async ({ files, ...rest }) => ({ ...rest, state: await themeState(dir, rest.name, rest.source, files, record) }))
+	);
 	return { ok: true, themes };
 }
 
@@ -119,16 +120,20 @@ async function download(fetch: Fetch, userAgent: string, name: string, f: Galler
 	return bytes;
 }
 
+/** only a theme the gallery installed; one of the same name the writer made stays */
 export async function removeTheme(dir: string, name: unknown): Promise<void> {
-	if (typeof name !== 'string' || !NAME.test(name)) throw new Error('Unknown theme.');
+	if (typeof name !== 'string' || !NAME.test(name) || !(await readRecord(dir))[name]) throw new Error('Unknown theme.');
 	await fs.promises.rm(join(dir, `${name}.css`), { force: true });
 	await fs.promises.rm(join(dir, name), { recursive: true, force: true });
+	await recordTheme(dir, name, null);
 }
 
 /** the theme's folder goes in before its .css, so the reload the .css sets off finds every file */
 export async function installTheme(fetch: Fetch, userAgent: string, dir: string, name: unknown): Promise<void> {
 	const entry = (await fetchEntries(fetch, userAgent)).find((e) => e.name === name);
 	if (!entry) throw new Error('The gallery has no such theme.');
+	if ((await themeState(dir, entry.name, entry.source, entry.files, await readRecord(dir))) === 'taken')
+		throw new Error(`A theme named ${entry.name} is already in the themes folder.`);
 	const bytes = await Promise.all(entry.files.map((f) => download(fetch, userAgent, entry.name, f)));
 	const staging = join(dir, `.install-${randomUUID()}`);
 	try {
@@ -139,6 +144,7 @@ export async function installTheme(fetch: Fetch, userAgent: string, dir: string,
 		await fs.promises.rm(join(dir, entry.name), { recursive: true, force: true });
 		if (entry.files.some((f) => f.path !== `${entry.name}.css`)) await fs.promises.rename(join(staging, entry.name), join(dir, entry.name));
 		await fs.promises.rename(join(staging, `${entry.name}.css`), join(dir, `${entry.name}.css`));
+		await recordTheme(dir, entry.name, { source: entry.source, files: Object.fromEntries(entry.files.map((f) => [f.path, f.sha])) });
 	} finally {
 		await fs.promises.rm(staging, { recursive: true, force: true });
 	}

@@ -16,6 +16,8 @@ export type GalleryTheme = {
 	author: string;
 	description: string;
 	repo: string;
+	/** the theme's folder in the repo; none for the root */
+	path?: string;
 	/** how many screenshots, 1 to 3 */
 	shots: number;
 	files: GalleryFile[];
@@ -88,7 +90,7 @@ async function readTheme(fetch: Fetch, entry: ListEntry, repo: { commit: string;
 	const author = text(meta.author, 39);
 	const description = text(meta.description, 140);
 	if (!label || !author || !description) return null;
-	return { name, label, author, description, repo: entry.repo, shots: shots === -1 ? SCREENSHOTS.length : shots, files };
+	return { name, label, author, description, repo: entry.repo, path: entry.path, shots: shots === -1 ? SCREENSHOTS.length : shots, files };
 }
 
 /** a theme that cannot be read is left out; the list itself failing fails the gallery */

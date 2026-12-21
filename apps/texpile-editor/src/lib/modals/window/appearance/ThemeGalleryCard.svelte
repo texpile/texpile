@@ -18,14 +18,19 @@
 		<span class="truncate text-sm font-medium">{label}</span>
 		<span class="text-muted line-clamp-2 text-xs">{description}</span>
 		<span class="text-faint truncate text-xs">{m.gallery_by({ authors: author })}</span>
+		{#if state === 'edited'}
+			<span class="text-warning-ink mt-1 text-xs">{m.theme_gallery_edited()}</span>
+		{/if}
 		<div class="mt-2 flex items-center gap-2">
-			{#if state === 'new'}
+			{#if state === 'taken'}
+				<span class="text-muted text-xs">{m.theme_gallery_taken()}</span>
+			{:else if state === 'new'}
 				<button class="btn btn-sm preset-filled-primary-500" disabled={locked} onclick={() => void themeGallery.install(name)}>
 					{#if busy}<Loader2 class="size-4 animate-spin" />{/if}
 					<span class="cap-center">{m.theme_gallery_install()}</span>
 				</button>
 			{:else}
-				{#if state === 'changed'}
+				{#if state === 'changed' || state === 'edited'}
 					<button class="btn btn-sm preset-filled-primary-500" disabled={locked} onclick={() => void themeGallery.install(name)}>
 						{#if busy}<Loader2 class="size-4 animate-spin" />{/if}
 						<span class="cap-center">{m.theme_gallery_update()}</span>

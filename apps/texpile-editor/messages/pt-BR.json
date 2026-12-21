@@ -52,6 +52,8 @@
 	"theme_gallery_update": "Atualizar",
 	"theme_gallery_installed": "Instalado",
 	"theme_gallery_remove": "Remover",
+	"theme_gallery_taken": "Já está na sua pasta de temas.",
+	"theme_gallery_edited": "Atualizar substitui suas alterações neste tema.",
 	"theme_gallery_previous_shot": "Captura anterior",
 	"theme_gallery_next_shot": "Próxima captura",
 	"theme_gallery_action_failed": "Não foi possível instalar ou remover o tema ({error}).",
