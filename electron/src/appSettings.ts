@@ -24,7 +24,6 @@ const DEFAULT_SETTINGS = {
 	argumentHints: true, // a command shows the arguments it takes as you type
 	checkForUpdates: true,
 	uiZoom: 1, // whole-window zoom factor (webContents.setZoomFactor); the View menu adjusts it
-	transparentWindow: false, // the window's grounds let the blurred desktop through (windowGlass.ts)
 	scratchPad: true, // the Scratch pad section under Contents
 	mathPreview: true, // live math preview tooltip in source mode
 	globalSnippets: true, // load the snippets.json in the data folder

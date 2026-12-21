@@ -54,7 +54,7 @@
 <button
 	class="btn btn-xs {COMPILE_TONE[tone]} {compact
 		? 'h-[22px] px-1.5'
-		: 'w-24 @max-[22rem]:w-auto'} justify-center gap-1.5 rounded-r-none whitespace-nowrap disabled:pointer-events-none disabled:opacity-50"
+		: 'h-7 w-24 @max-[22rem]:w-auto'} justify-center gap-1.5 rounded-r-none whitespace-nowrap disabled:pointer-events-none disabled:opacity-50"
 	{onclick}
 	use:tip={title}
 	aria-label={label}

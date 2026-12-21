@@ -354,7 +354,7 @@
 	{/if}
 	{#if TerminalComp}
 		{#each shells.terminals as t (t.id)}
-			<!-- a panel above covers the shell with the ground color, which a transparent window clears -->
+			<!-- kept out of the tab order while another view covers it -->
 			<div class="absolute inset-0" class:invisible={view !== 'terminal'} style={t.id === shells.activeTermId ? '' : 'display: none'}>
 				<TerminalComp bind:this={shells.refs[t.id]} {cwd} />
 			</div>

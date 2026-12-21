@@ -81,7 +81,7 @@
 	{#if changed && scmHandlers.current}
 		<!-- as VS Code's Open Changes in the editor title: only while there is something to compare -->
 		<button
-			class="btn btn-xs preset-outlined-surface-200-800 bg-surface-50-950 hover:preset-tonal"
+			class="btn btn-xs preset-outlined-surface-200-800 bg-surface-50-950 hover:preset-tonal h-7"
 			onclick={compare}
 			use:tip={m.wsview_compare_last()}
 			aria-label={m.wsview_compare_last()}
@@ -108,7 +108,7 @@
 			{/snippet}
 		</MenuDropdown>
 	{:else if toggles}
-		<div class="border-surface-300-700 rounded-base bg-surface-50-950 inline-grid shrink-0 grid-cols-2 overflow-hidden border text-xs">
+		<div class="border-surface-300-700 rounded-base bg-surface-50-950 inline-grid h-7 shrink-0 grid-cols-2 overflow-hidden border text-xs">
 			<button
 				class="flex items-center justify-center gap-1 px-2 py-0.5 disabled:cursor-not-allowed disabled:opacity-40 {props.viewMode ===
 				'visual'

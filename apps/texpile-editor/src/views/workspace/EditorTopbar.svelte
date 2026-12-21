@@ -114,9 +114,9 @@
 	const quiet = $derived(
 		compact
 			? 'btn btn-xs h-[22px] px-1.5 hover:preset-tonal'
-			: 'btn btn-xs preset-outlined-surface-200-800 bg-surface-50-950 hover:preset-tonal self-stretch'
+			: 'btn btn-xs preset-outlined-surface-200-800 bg-surface-50-950 hover:preset-tonal h-7'
 	);
-	const solid = $derived(compact ? 'h-[22px] px-1.5' : '');
+	const solid = $derived(compact ? 'h-[22px] px-1.5' : 'h-7');
 	// with the preview closed, Compile's one job is showing the PDF, so the title bar names that instead
 	const showPdf = $derived(compact && !pdfPaneOpen && !fileMode.current);
 
@@ -193,7 +193,7 @@
 		{:else if fileMode.current}
 			<!-- spelled out, and unboxed like Show PDF -->
 			<button
-				class={compact ? 'title-bar-button gap-1' : `btn btn-xs ${COMPILE_TONE.primary}`}
+				class={compact ? 'title-bar-button gap-1' : `btn btn-xs h-7 ${COMPILE_TONE.primary}`}
 				onclick={() => loadedPath && void openWorkspaceForFile(loadedPath)}
 			>
 				<FolderOpen class={compact ? 'size-3.5' : 'size-4'} />
@@ -205,7 +205,7 @@
 				<!-- border-l-0: the button's right edge already draws the seam, and two hairlines
 				     meeting there would read as a heavier line than the outline itself -->
 				<button
-					class="btn btn-xs {COMPILE_TONE[compile.tone]} self-stretch rounded-l-none border-l-0 {compact ? 'px-0.5' : 'px-1'}"
+					class="btn btn-xs {COMPILE_TONE[compile.tone]} rounded-l-none border-l-0 {compact ? 'h-[22px] px-0.5' : 'h-7 px-1'}"
 					bind:this={compileMenu.button}
 					onclick={compileMenu.toggle}
 					use:tip={m.wsview_compile_options()}
