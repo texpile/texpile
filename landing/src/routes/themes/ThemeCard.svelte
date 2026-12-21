@@ -3,9 +3,15 @@
 	import type { GalleryTheme } from './galleryThemes';
 	import ThemeShots from './ThemeShots.svelte';
 
-	type Props = { theme: GalleryTheme };
+	type Props = { theme: GalleryTheme; onOpen: (name: string) => void };
 	const props: Props = $props();
 	const { name, label, description, author } = $derived(props.theme);
+
+	function open(e: MouseEvent): void {
+		if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+		e.preventDefault();
+		props.onOpen(name);
+	}
 </script>
 
 <div
@@ -13,7 +19,7 @@
 >
 	<ThemeShots theme={props.theme} />
 	<div class="flex flex-1 flex-col gap-1 p-4">
-		<a class="font-semibold after:absolute after:inset-0" href="#{name}">{label}</a>
+		<a class="font-semibold after:absolute after:inset-0" href="#{name}" onclick={open}>{label}</a>
 		<p class="text-surface-600 text-sm">{description}</p>
 		<span class="text-surface-500 mt-auto pt-2 text-sm">{m.themes_by({ author })}</span>
 	</div>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { m } from '$lib/paraglide/messages';
 	import Alternates, { absolute } from '$lib/comp/Alternates.svelte';
@@ -16,15 +17,18 @@
 	const openedTheme = $derived(gallery.kind === 'ready' ? gallery.themes.find((t) => t.name === opened) : undefined);
 	onMount(() => {
 		loadGalleryThemes().then((g) => (gallery = g));
-		const readHash = () => (opened = decodeURIComponent(location.hash.slice(1)));
-		readHash();
-		addEventListener('hashchange', readHash);
-		return () => removeEventListener('hashchange', readHash);
+		opened = decodeURIComponent(location.hash.slice(1));
 	});
+
+	// the card opens the theme itself: a hash link the router already sees as current does nothing
+	function showTheme(name: string): void {
+		opened = name;
+		void goto(`#${encodeURIComponent(name)}`, { shallow: true, replace: true });
+	}
 
 	function closeTheme(): void {
 		opened = '';
-		history.replaceState(history.state, '', location.pathname + location.search);
+		void goto(location.pathname + location.search, { shallow: true, replace: true });
 	}
 </script>
 
@@ -69,7 +73,7 @@
 		{:else if gallery.themes.length}
 			<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
 				{#each gallery.themes as t (t.name)}
-					<ThemeCard theme={t} />
+					<ThemeCard theme={t} onOpen={showTheme} />
 				{/each}
 			</div>
 		{:else}
