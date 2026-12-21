@@ -37,7 +37,7 @@ export type PainterHost = {
 	readonly metrics: FontMetricsReader;
 	readonly styles: PaintStyleSource;
 	readonly geometry: CanvasGeometry;
-	/** the first opaque background up the editor's ancestors; null when it is translucent (window glass) */
+	/** the first opaque background up the editor's ancestors; null when it is translucent */
 	readonly ground: () => Rgba | null;
 	readonly clock?: BlinkClock;
 };
@@ -183,7 +183,7 @@ export function createCanvasPainter(model: DocumentModel, repaintCarets: () => v
 		},
 		paintKey() {
 			const ground = host.ground();
-			return `${styles.paintEpoch}|${ground ? canvasFill(ground) : 'glass'}`;
+			return `${styles.paintEpoch}|${ground ? canvasFill(ground) : 'clear'}`;
 		},
 		ground(ctx, frame) {
 			const { x, y, width, height } = frame.viewport;

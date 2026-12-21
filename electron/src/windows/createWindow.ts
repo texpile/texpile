@@ -8,7 +8,6 @@ import { stopWorkspaceWatch } from '../fs/workspaceWatch';
 import { orderForPlatform } from '../ipc/messageBoxOrder';
 import { forgetWindow } from '../mcp/windowState';
 import { forgetWindowChrome, watchWindowState } from '../windowChrome';
-import { applySavedGlass, GLASS_AT_CREATION } from '../windowGlass';
 import { releaseDraftFor } from '../ipc/draftIpc';
 import { initialWindowBounds, rememberWindowBounds, restoreMaximized } from './windowBounds';
 import {
@@ -26,9 +25,8 @@ const HUNG_RENDERER_MS = 10_000;
 
 export function chromeColors(): { height: number; color: string; symbolColor: string; background: string } {
 	const s = readSettings();
-	// eight digits too: a transparent window saves its button strip as #00000000
 	function hex(v: unknown, fallback: string): string {
-		return typeof v === 'string' && /^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) ? v : fallback;
+		return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
 	}
 	const h = Number(s.chromeHeight);
 	return {
@@ -56,7 +54,6 @@ export function createWindow(url: string, pending?: PendingOpen): BrowserWindow 
 		title: 'Texpile',
 		icon: path.join(__dirname, '..', 'icon.png'),
 		backgroundColor: chromeColors().background,
-		...GLASS_AT_CREATION,
 		// Custom title bar (TitleBar.svelte). Frameless on Windows/Linux so the menus, the app icon
 		// and the window buttons share one row instead of costing two - VS Code's layout, and the
 		// reason its chrome is a third the height of ours was.
@@ -112,7 +109,6 @@ export function createWindow(url: string, pending?: PendingOpen): BrowserWindow 
 	restoreMaximized(win);
 	rememberWindowBounds(win);
 	watchWindowState(win); // feeds the title bar's maximise / restore state
-	applySavedGlass(win, chromeColors().background);
 	windowRoots.set(wcId, null);
 	if (pending) pendingOpens.set(wcId, pending);
 	win.loadURL(url);
@@ -148,8 +144,7 @@ export function createWindow(url: string, pending?: PendingOpen): BrowserWindow 
 					titleBarStyle: 'default',
 					autoHideMenuBar: true,
 					icon: path.join(__dirname, '..', 'icon.png'),
-					backgroundColor: chromeColors().background,
-					...GLASS_AT_CREATION
+					backgroundColor: chromeColors().background
 				}
 			};
 		}
@@ -162,7 +157,6 @@ export function createWindow(url: string, pending?: PendingOpen): BrowserWindow 
 	win.webContents.on('did-create-window', (child) => {
 		const z = Number(readSettings().uiZoom);
 		if (Number.isFinite(z) && z > 0) child.webContents.setZoomFactor(z);
-		applySavedGlass(child, chromeColors().background);
 		child.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 		child.webContents.on('will-navigate', (e) => e.preventDefault());
 		child.webContents.on('will-frame-navigate', (event) => {

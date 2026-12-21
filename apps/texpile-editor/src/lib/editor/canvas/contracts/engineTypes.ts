@@ -79,7 +79,7 @@ export type ViewStyles = CanvasStyles & {
 	/** the style read again under the current epochs; a layout half that changed starts a new layout epoch */
 	current(style: ComputedStyle): ComputedStyle;
 	currentRun(run: RunStyle): RunStyle;
-	/** runs after every style epoch bump: mode, theme, window glass, sheets, media, DPR, zoom, fonts, settings */
+	/** runs after every style epoch bump: mode, theme, sheets, media, DPR, zoom, fonts, settings */
 	onEpoch(listener: () => void): () => void;
 	/** once per frame: a custom theme swaps the adopted sheets without an event, and the settings may have changed */
 	checkEpoch(): void;
@@ -149,7 +149,7 @@ export type CaretCanvasTarget = (bounds: DocRect | null) => CanvasRenderingConte
 
 /** the painter (6); the frame loop hands it one block at a time, so a throw costs that block alone (D33) */
 export type CanvasPainter = {
-	/** an opaque ground keeps Chromium's LCD text antialiasing (D17); false in window glass */
+	/** an opaque ground keeps Chromium's LCD text antialiasing (D17); false over a translucent ground */
 	readonly opaque: boolean;
 	/** what every block's paint reads beside the frame: the paint epoch and the ground; a change repaints every row */
 	paintKey?(): string;

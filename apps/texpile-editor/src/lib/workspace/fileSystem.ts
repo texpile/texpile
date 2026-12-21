@@ -115,9 +115,7 @@ type TexpileNative = {
 	windowClose?: () => Promise<void>;
 	/** where the pointer is on the screen */
 	cursorScreenPoint?: () => Promise<{ x: number; y: number }>;
-	windowGlassWorks?: () => Promise<boolean>;
 	installedFonts?: () => Promise<string[]>;
-	setWindowGlass?: (on: boolean) => Promise<boolean>;
 	setNativeAppearance?: (choice: 'light' | 'dark' | 'system') => void;
 	// optional: an older preload predates the native surfaces, and the renderer draws its own
 	showMessageBox?: (req: {

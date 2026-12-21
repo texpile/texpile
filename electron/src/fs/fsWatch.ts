@@ -1,4 +1,4 @@
-// Runs in the helper thread (helper/helperWorker.ts): chokidar opens a native watcher per entry,
+// Runs in the helper thread (helper/helperWorker.ts): on Linux chokidar opens a native watcher per directory,
 // synchronously, and that must not hold the main thread. workspaceWatch.ts is the main-side end.
 //
 // Watches a claimed workspace root so the renderer hears about external writes NOW, not on the

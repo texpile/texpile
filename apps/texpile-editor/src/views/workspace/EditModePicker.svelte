@@ -62,7 +62,7 @@
 			{...attrs}
 			class="btn btn-xs gap-1 {props.mode === 'suggesting' ? 'preset-filled-primary-500' : quiet} {props.compact
 				? 'h-[22px] px-1.5'
-				: 'self-stretch'}"
+				: 'h-7'}"
 			aria-label={`${m.suggest_mode_picker()}: ${labels[props.mode]}`}
 			use:tip={tips[props.mode]}
 		>
