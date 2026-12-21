@@ -1,6 +1,6 @@
-// The shared themes, read on demand from GitHub: texpile/themes holds the list (themes.json), each theme lives in its
+// The shared themes, read on demand from GitHub: texpile/themes holds the list (theme-list.json), each theme lives in its
 // author's repo at that repo's newest commit. Served by functions/themes/[[path]].ts and cached there.
-const LIST_URL = 'https://raw.githubusercontent.com/texpile/themes/HEAD/themes.json';
+const LIST_URL = 'https://raw.githubusercontent.com/texpile/themes/HEAD/theme-list.json';
 const MAX_THEME_BYTES = 2 * 1024 * 1024;
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const REPO = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
@@ -22,7 +22,7 @@ export type ThemeSource = { repo: string; commit: string; dir: string };
 export type Gallery = { themes: GalleryTheme[]; sources: Record<string, ThemeSource> };
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
-type ListEntry = { name: string; repo: string; path?: string };
+type ListEntry = { repo: string; path?: string };
 type TreeEntry = { path: string; type: string; sha: string; size?: number };
 
 function text(value: unknown, max: number): string | null {
@@ -31,9 +31,9 @@ function text(value: unknown, max: number): string | null {
 
 function listEntry(value: unknown): ListEntry | null {
 	const e = value as Record<string, unknown> | null;
-	if (!e || typeof e.name !== 'string' || !NAME.test(e.name) || typeof e.repo !== 'string' || !REPO.test(e.repo)) return null;
+	if (!e || typeof e.repo !== 'string' || !REPO.test(e.repo)) return null;
 	if (e.path !== undefined && (typeof e.path !== 'string' || e.path.startsWith('/') || e.path.split('/').includes('..'))) return null;
-	return { name: e.name, repo: e.repo, path: (e.path as string | undefined)?.replace(/\/+$/, '') };
+	return { repo: e.repo, path: (e.path as string | undefined)?.replace(/\/+$/, '') };
 }
 
 export function rawUrl(repo: string, commit: string, path: string): string {
@@ -59,14 +59,17 @@ async function readRepo(fetch: Fetch, repo: string, token?: string): Promise<{ c
 async function readTheme(fetch: Fetch, entry: ListEntry, repo: { commit: string; tree: TreeEntry[] }) {
 	const dir = entry.path ? `${entry.path}/` : '';
 	const inDir = repo.tree.filter((t) => t.type === 'blob' && t.path.startsWith(dir)).map((t) => ({ ...t, rel: t.path.slice(dir.length) }));
-	const css = `${entry.name}.css`;
-	if (!inDir.some((t) => t.rel === css) || !inDir.some((t) => t.rel === 'theme.json') || !inDir.some((t) => t.rel === 'screenshot.png'))
-		return null;
+	// the one .css at the top of the folder names the theme
+	const cssFiles = inDir.filter((t) => !t.rel.includes('/') && t.rel.endsWith('.css'));
+	const name = cssFiles.length === 1 ? cssFiles[0].rel.slice(0, -'.css'.length) : '';
+	if (!NAME.test(name) || name.length > 40) return null;
+	const css = `${name}.css`;
+	if (!inDir.some((t) => t.rel === 'theme.json') || !inDir.some((t) => t.rel === 'screenshot.png')) return null;
 	const files: GalleryFile[] = inDir
 		.filter(
 			(t) =>
 				t.rel === css ||
-				(t.rel.startsWith(`${entry.name}/`) &&
+				(t.rel.startsWith(`${name}/`) &&
 					t.rel
 						.split('/')
 						.slice(1)
@@ -80,7 +83,7 @@ async function readTheme(fetch: Fetch, entry: ListEntry, repo: { commit: string;
 	const author = text(meta.author, 39);
 	const description = text(meta.description, 140);
 	if (!label || !author || !description) return null;
-	return { name: entry.name, label, author, description, repo: entry.repo, files };
+	return { name, label, author, description, repo: entry.repo, files };
 }
 
 /** a theme that cannot be read is left out; the list itself failing fails the gallery */
@@ -92,16 +95,15 @@ export async function readGallery(fetch: Fetch, token?: string): Promise<Gallery
 	const gallery: Gallery = { themes: [], sources: {} };
 	const seen = new Set<string>();
 	for (const e of entries) {
-		if (seen.has(e.name)) continue;
-		seen.add(e.name);
 		try {
 			const repo = await repos.get(e.repo)!;
 			const theme = await readTheme(fetch, e, repo);
-			if (!theme) continue;
+			if (!theme || seen.has(theme.name)) continue;
+			seen.add(theme.name);
 			gallery.themes.push(theme);
-			gallery.sources[e.name] = { repo: e.repo, commit: repo.commit, dir: e.path ? `${e.path}/` : '' };
+			gallery.sources[theme.name] = { repo: e.repo, commit: repo.commit, dir: e.path ? `${e.path}/` : '' };
 		} catch (err) {
-			console.warn(`theme ${e.name} left out:`, err);
+			console.warn(`theme in ${e.repo} left out:`, err);
 		}
 	}
 	gallery.themes.sort((a, b) => a.label.localeCompare(b.label));
