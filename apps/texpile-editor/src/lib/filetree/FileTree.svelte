@@ -161,6 +161,8 @@
 		if (!allowImport || !onImport || readOnly) return;
 		const el = e.target as HTMLElement | null;
 		if (el?.closest('input, textarea, [contenteditable="true"], [contenteditable=""]')) return;
+		// the visual editor's page is no text field to the check above, and has taken its own paste
+		if (e.defaultPrevented) return;
 		const files = [...(e.clipboardData?.files ?? [])];
 		if (!files.length) return;
 		e.preventDefault();
