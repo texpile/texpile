@@ -31,6 +31,8 @@ export type CanvasProps = Pick<
 	markViews?: CanvasMarkViews;
 	nodeEstimates?: NodeEstimates;
 	blockSettings?: BlockSettingsOffers;
+	/** in a slot without the focus, whose editor is not the app's */
+	parked?: () => boolean;
 	/** the window this view lives in (child windows have their own caches) */
 	window?: Window;
 };

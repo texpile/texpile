@@ -44,6 +44,7 @@ export function groupView(o: GroupViewOptions) {
 	});
 	return {
 		editable: () => live && !locked,
+		parked: () => !live,
 		/** at mount, before anything reads the store: only the focused slot's editor is the app's */
 		claim(v: EditorView): void {
 			if (live) editorViewStore.current = v;

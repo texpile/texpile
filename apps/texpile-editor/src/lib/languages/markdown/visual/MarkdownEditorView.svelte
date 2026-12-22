@@ -139,6 +139,7 @@
 				language: 'markdown',
 				...markdownNodeViews(),
 				editable: group.editable,
+				parked: group.parked,
 				dispatchTransaction(this: EditorView, incoming: Transaction) {
 					// async plugins (spellcheck) can dispatch into a destroyed view on tab switches
 					if (this.isDestroyed) return;

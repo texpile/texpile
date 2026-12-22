@@ -209,6 +209,7 @@
 				language: 'latex',
 				...latexNodeViews({ imageDir: () => imageDir ?? '', onJumpToLabel, onJumpToDefinition }),
 				editable: group.editable,
+				parked: group.parked,
 				dispatchTransaction
 			},
 			mount.setup(editor)
