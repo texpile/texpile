@@ -5,7 +5,7 @@
 import { tick } from 'svelte';
 import { parseRecords, pageIsRtl } from './records/pageRecords';
 import { pdfDrawings, type PdfDrawing } from './records/pdfDrawings';
-import type { PaperMetrics } from './draftPaper';
+import { fromShown, sizeOf, turnOf, type PaperMetrics } from './draftPaper';
 import { DraftFonts } from './paint/draftFonts';
 import { DraftBitmaps } from './paint/draftBitmaps';
 import { paintRecords, type PaintDeps } from './paint/draftPaint';
@@ -34,7 +34,7 @@ type SessionOpts = {
 
 export class DraftSession {
 	pages = $state<DraftPage[]>([]);
-	paper = $state<PaperMetrics>({ w: 595, h: 842, mx: 72.27, my: 72.27, srcFiles: [] });
+	paper = $state<PaperMetrics>({ mx: 72.27, my: 72.27, srcFiles: [] });
 	canvasEls = $state<HTMLCanvasElement[]>([]);
 	savingPdf = $state(false);
 	/** the last compile found nothing to print */
@@ -66,7 +66,7 @@ export class DraftSession {
 		this.vp = new DraftViewport({
 			canvas: (n) => this.canvasEls[n - 1],
 			pageCount: () => this.pages.length,
-			recordsRaw: (n) => this.pages[n - 1]?.records ?? '',
+			page: (n) => this.pages[n - 1],
 			paper: () => this.paper,
 			renderPage: (n) => this.renderPage(n),
 			emit: (k, d) => this.ev(k, d)
@@ -129,35 +129,47 @@ export class DraftSession {
 		};
 	}
 
+	// lscape turns a page's whole body as one drawing: the frame before the edit stays rather than a gray page, until
+	// the pass after typing
+	private mostlyMissing(n: number, records: any[]): boolean {
+		if (!this.notInPdf.has(n)) return false;
+		const { w, h } = sizeOf(this.pages[n - 1]);
+		return records.some((r) => r.t === 'lit' && !(r.k && this.drawingsInPdf.has(r.k)) && r.w * (r.h + r.d) > (w * h) / 2);
+	}
+
 	async renderPage(n: number): Promise<void> {
 		const cv = this.canvasEls[n - 1];
 		if (!cv || !this.vp.inWindow(n)) return;
 		const records = this.pageRecords(n);
 		await this.fonts.ensureFonts(records);
+		if (cv.width > 0 && this.vp.fitsCanvas(n, cv) && this.mostlyMissing(n, records)) return;
 		const S = this.vp.dispScale;
 		const dpr = Math.min(2, window.devicePixelRatio || 1);
-		cv.width = Math.round(this.paper.w * S * dpr);
-		cv.height = Math.round(this.paper.h * S * dpr);
-		cv.style.width = this.paper.w * S + 'px';
-		cv.style.height = this.paper.h * S + 'px';
+		const { w, h } = this.vp.shownPage(n);
+		cv.width = Math.round(w * S * dpr);
+		cv.height = Math.round(h * S * dpr);
+		cv.style.width = w * S + 'px';
+		cv.style.height = h * S + 'px';
 		const ctx = cv.getContext('2d');
 		if (!ctx) return;
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 		ctx.fillStyle = '#fff';
-		ctx.fillRect(0, 0, this.paper.w * S, this.paper.h * S);
+		ctx.fillRect(0, 0, w * S, h * S);
 		// the exact-PDF raster is the resting view; the records draw covers the page until it lands, and for good on
 		// a page the PDF does not have yet
 		const inPdf = !this.notInPdf.has(n);
 		const bkey = this.bitmaps.baseKey(n, dpr);
 		const base = inPdf ? this.bitmaps.base(bkey) : undefined;
 		if (base && base !== 'loading' && base !== 'failed') {
-			ctx.drawImage(base as ImageBitmap, 0, 0, this.paper.w * S, this.paper.h * S);
+			ctx.drawImage(base as ImageBitmap, 0, 0, w * S, h * S);
 			return;
 		}
 		if (inPdf && !base) this.bitmaps.requestBase(n, bkey);
 		// hold the white page until the raster lands rather than flash mirrored text; a raster that can never land
 		// falls through, as wrong-order ink still carries the words
 		if (this.rtlPage(n) && inPdf && base !== 'failed') return;
+		const [a, b, c, d, e, f] = turnOf(sizeOf(this.pages[n - 1]));
+		ctx.transform(a, b, c, d, e * S, f * S);
 		const drawings = paintRecords(ctx, records, S, 0, n, this.paintDeps(n));
 		if (drawings.fromPdf || drawings.unmatched) this.ev('drawings', { page: n, ...drawings });
 	}
@@ -165,11 +177,11 @@ export class DraftSession {
 	private async applyCompiled(r: Extract<DraftResult, { ok: true }>): Promise<void> {
 		const shown = this.followCompile ? this.pages : [];
 		this.followCompile = false;
-		if (r.paperW > 0) {
-			this.paper = { w: r.paperW, h: r.paperH, mx: r.marginX, my: r.marginY, srcFiles: r.srcFiles ?? [] };
-			if (this.vp.fitMode) this.vp.fitToWidth(); // size to the pane now that the paper dims are known
-		}
+		this.paper = { mx: r.marginX, my: r.marginY, srcFiles: r.srcFiles ?? [] };
+		const width = this.pages.length ? this.vp.shownPage(this.vp.curPage).w : null;
 		this.pages = r.pages;
+		// the zoom may have been fitted to a page of another width: only a new width in view fits it again
+		if (this.vp.fitMode && this.vp.shownPage(this.vp.curPage).w !== width) this.vp.fitToWidth();
 		this.empty = r.pages.length === 0;
 		this.parsedPages.clear();
 		this.notInPdf.clear();
@@ -181,10 +193,12 @@ export class DraftSession {
 		let changed = 0;
 		for (const p of this.pages) {
 			if (!this.vp.inWindow(p.n)) continue; // off-window pages paint on scroll-in
-			if (this.vp.prevRecords.get(p.n) !== p.records) {
-				const cv = this.canvasEls[p.n - 1];
-				// one visual swap: a page already on screen holds its frame until the fresh raster lands
-				if (cv && cv.width > 0) this.bitmaps.requestBaseAuto(p.n);
+			const cv = this.canvasEls[p.n - 1];
+			const resized = !!cv && cv.width > 0 && !this.vp.fitsCanvas(p.n, cv);
+			if (this.vp.prevRecords.get(p.n) !== p.records || resized) {
+				// one visual swap: a page already on screen holds its frame until the fresh raster lands, unless the frame
+				// has another shape
+				if (cv && cv.width > 0 && !resized) this.bitmaps.requestBaseAuto(p.n);
 				else await this.renderPage(p.n);
 				this.vp.prevRecords.set(p.n, p.records);
 				changed++;
@@ -221,7 +235,7 @@ export class DraftSession {
 		this.shipped.pages.push(shippedPage(p.n, this.pageRecords(p.n), after));
 		const pages = [...this.pages];
 		pages[p.n - 1] = p;
-		for (let i = 0; i < pages.length; i++) if (!pages[i]) pages[i] = { n: i + 1, w: p.w, h: p.h, records: '' };
+		for (let i = 0; i < pages.length; i++) if (!pages[i]) pages[i] = { n: i + 1, w: p.w, h: p.h, rotate: p.rotate, records: '' };
 		this.pages = pages;
 		this.empty = false;
 		this.parsedPages.set(p.n, after);
@@ -274,20 +288,21 @@ export class DraftSession {
 		const xPt = e.offsetX / this.vp.dispScale;
 		const yPt = e.offsetY / this.vp.dispScale;
 		this.vp.showClickMark(n, xPt, yPt);
+		const at = fromShown(sizeOf(this.pages[n - 1]), { x: xPt, y: yPt });
 		try {
 			const res: any = await nat.synctex({
 				action: 'edit',
 				pdf: this.opts.root() + '/_draft/draft.pdf',
 				page: n,
-				x: xPt / BP2PT,
-				y: yPt / BP2PT
+				x: at.x / BP2PT,
+				y: at.y / BP2PT
 			});
 			this.ev('inverse-sync', { page: n, x: +xPt.toFixed(1), y: +yPt.toFixed(1), input: res?.input, line: res?.line });
 			if (res?.ok && res.input && res.line >= 1)
 				inverse(
 					res.input,
 					res.line,
-					wordAt(this.pageRecords(n), (r) => this.fonts.textMapOf(r), xPt - this.paper.mx, yPt - this.paper.my)
+					wordAt(this.pageRecords(n), (r) => this.fonts.textMapOf(r), at.x - this.paper.mx, at.y - this.paper.my)
 				);
 		} catch {
 			/* sync is best-effort */

@@ -27,8 +27,10 @@ export type SearchFileResult = {
 
 export type DraftPage = {
 	n: number;
+	// the PDF page in TeX pt, before `rotate` turns it clockwise for the reader (pdflscape's 90)
 	w: number;
 	h: number;
+	rotate: number;
 	// the walker's certification reasons for this page (comma-joined: literal, transform,
 	// escape, dir); absent when every record on it is safe to paint
 	unc?: string;
@@ -40,8 +42,6 @@ export type DraftResult =
 			ms: number;
 			count: number;
 			passes: number;
-			paperW: number;
-			paperH: number;
 			// the files whose paragraphs the engine stamped, in id order: a line record's "sf" is a 1-based index into this
 			srcFiles: string[];
 			// the line \begin{document} executed at (main file), from the hook itself

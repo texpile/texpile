@@ -280,15 +280,13 @@
 							ondblclick={(e) => ctrl.onCanvasDblClick(p.n, e)}
 						></canvas>
 						{#if vp.editBand && vp.editBand.page === p.n}
+							{@const band = vp.bandShown(vp.editBand)}
 							<!-- the lines the edit changed; fades shortly after typing stops -->
 							<div
 								class="rounded-base bg-draft-band/30 pointer-events-none absolute"
 								transition:fade={{ duration: motionMs('slow') }}
-								style="left:{(ctrl.paper.mx + vp.editBand.colL) * vp.dispScale}px; top:{(ctrl.paper.my + vp.editBand.top - 2) *
-									vp.dispScale}px; width:{(vp.editBand.colR - vp.editBand.colL) * vp.dispScale}px; height:{(vp.editBand.bottom -
-									vp.editBand.top +
-									4) *
-									vp.dispScale}px"
+								style="left:{band.left * vp.dispScale}px; top:{(band.top - 2) * vp.dispScale}px; width:{band.w *
+									vp.dispScale}px; height:{(band.h + 4) * vp.dispScale}px"
 							></div>
 						{/if}
 						{#if vp.clickMark && vp.clickMark.page === p.n}

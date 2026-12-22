@@ -2,7 +2,8 @@
 // scroll bookkeeping, Typst-style follow-the-edit, and the transient overlays (edit band,
 // sync click mark).
 import { tick } from 'svelte';
-import type { PaperMetrics } from './draftPaper';
+import { boxShown, shownSize, sizeOf, type PaperMetrics } from './draftPaper';
+import type { DraftPage } from '$lib/workspace/fileSystem';
 import { keepPointUnder } from '$lib/preview/zoom/zoomAnchor';
 
 // 100% == actual physical size on a 96dpi display (matches the PDF viewer's zoom)
@@ -18,7 +19,7 @@ export type EditBand = { page: number; top: number; bottom: number; colL: number
 type ViewportHooks = {
 	canvas: (n: number) => HTMLCanvasElement | undefined;
 	pageCount: () => number;
-	recordsRaw: (n: number) => string;
+	page: (n: number) => DraftPage | undefined;
 	paper: () => PaperMetrics;
 	renderPage: (n: number) => Promise<void>;
 	emit: (kind: string, detail?: unknown) => void;
@@ -55,6 +56,21 @@ export class DraftViewport {
 		return PT2PX * this.zoom; // CSS px per TeX pt
 	}
 
+	private recordsRaw(n: number): string {
+		return this.hooks.page(n)?.records ?? '';
+	}
+
+	/** a page's size as shown, in pt */
+	shownPage(n: number): { w: number; h: number } {
+		return shownSize(sizeOf(this.hooks.page(n)));
+	}
+
+	/** the canvas was painted for a page of this shape */
+	fitsCanvas(n: number, cv: HTMLCanvasElement): boolean {
+		const { w, h } = this.shownPage(n);
+		return Math.abs(cv.width / cv.height - w / h) < 0.01;
+	}
+
 	inWindow(n: number): boolean {
 		return n >= this.winLo && n <= this.winHi;
 	}
@@ -71,7 +87,7 @@ export class DraftViewport {
 			const cv = this.hooks.canvas(i + 1);
 			if (!cv) continue;
 			const o = this.pageOrigin(cv).top;
-			const h = cv.clientHeight || this.hooks.paper().h * this.dispScale;
+			const h = cv.clientHeight || this.shownPage(i + 1).h * this.dispScale;
 			if (o < bot && o + h > top) {
 				lo = Math.min(lo, i + 1);
 				hi = Math.max(hi, i + 1);
@@ -88,8 +104,8 @@ export class DraftViewport {
 			const cv = this.hooks.canvas(n);
 			if (!cv) continue;
 			if (this.inWindow(n)) {
-				if (this.prevRecords.get(n) !== this.hooks.recordsRaw(n) || cv.width === 0)
-					void this.hooks.renderPage(n).then(() => this.prevRecords.set(n, this.hooks.recordsRaw(n)));
+				if (this.prevRecords.get(n) !== this.recordsRaw(n) || cv.width === 0)
+					void this.hooks.renderPage(n).then(() => this.prevRecords.set(n, this.recordsRaw(n)));
 			} else if (cv.width > 0) {
 				// free the backing store; the CSS box stays so scroll geometry doesn't move
 				cv.width = 0;
@@ -116,18 +132,21 @@ export class DraftViewport {
 		for (let k = this.winLo; k <= this.winHi; k++) {
 			const cv = this.hooks.canvas(k);
 			if (!cv) continue;
-			if (this.prevRecords.get(k) !== this.hooks.recordsRaw(k) || cv.width === 0)
-				void this.hooks.renderPage(k).then(() => this.prevRecords.set(k, this.hooks.recordsRaw(k)));
+			if (this.prevRecords.get(k) !== this.recordsRaw(k) || cv.width === 0)
+				void this.hooks.renderPage(k).then(() => this.prevRecords.set(k, this.recordsRaw(k)));
 		}
 	}
 
 	clampZoom(z: number): number {
 		return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 	}
+	// the zoom at which a page fills the pane's width
+	private widthZoom(n: number): number {
+		return this.clampZoom((this.containerW - PAGE_PAD * 2) / (this.shownPage(n).w * PT2PX));
+	}
+	/** fits the page in view, as the PDF viewer does */
 	fitToWidth(): void {
-		const w = this.hooks.paper().w;
-		if (!this.containerW || !w) return;
-		this.zoom = this.clampZoom((this.containerW - PAGE_PAD * 2) / (w * PT2PX));
+		if (this.containerW) this.zoom = this.widthZoom(this.curPage);
 	}
 	setZoom(z: number): void {
 		this.fitMode = false;
@@ -163,12 +182,12 @@ export class DraftViewport {
 
 	applyCssSizes(): void {
 		const S = this.dispScale;
-		const paper = this.hooks.paper();
 		for (let n = 1; n <= this.hooks.pageCount(); n++) {
 			const cv = this.hooks.canvas(n);
 			if (!cv) continue;
-			cv.style.width = paper.w * S + 'px';
-			cv.style.height = paper.h * S + 'px';
+			const { w, h } = this.shownPage(n);
+			cv.style.width = w * S + 'px';
+			cv.style.height = h * S + 'px';
 		}
 	}
 
@@ -231,15 +250,13 @@ export class DraftViewport {
 	// vertical center (and horizontally on its column), with a tiny one-time zoom-in toward a
 	// stable resting level just above fit-width. The zoom only ever increases and settles there,
 	// so repeated edits neither runaway-zoom nor pull back a view the user zoomed in further; if
-	// they're already zoomed past it, we just pan. Bounds are record-space: a point (x, y) draws
-	// at canvas (paper.mx + x, paper.my + y) * dispScale.
+	// they're already zoomed past it, we just pan. Bounds are record-space.
 	followEdit(pageNo: number, bandTop: number, bandBottom: number, colL?: number, colR?: number): void {
 		if (!this.followEdits || !this.scroller) return;
 		this.paintAround(pageNo);
-		const paper = this.hooks.paper();
 		let zoomed = false;
-		if (this.containerW && paper.w) {
-			const target = this.clampZoom(((this.containerW - PAGE_PAD * 2) / (paper.w * PT2PX)) * FOLLOW_ZOOM);
+		if (this.containerW) {
+			const target = this.clampZoom(this.widthZoom(pageNo) * FOLLOW_ZOOM);
 			if (target > this.zoom + 1e-3) {
 				this.setZoom(target);
 				zoomed = true;
@@ -251,11 +268,12 @@ export class DraftViewport {
 			if (!cv || !s) return;
 			const S = this.dispScale;
 			const org = this.pageOrigin(cv);
-			const midY = org.top + (paper.my + (bandTop + bandBottom) / 2) * S;
+			const band = this.bandShown({ page: pageNo, top: bandTop, bottom: bandBottom, colL: colL ?? 0, colR: colR ?? 0 });
+			const midY = org.top + (band.top + band.h / 2) * S;
 			const toTop = Math.max(0, midY - s.clientHeight / 2);
 			let toLeft = s.scrollLeft;
 			if (colL != null && colR != null) {
-				const midX = org.left + (paper.mx + (colL + colR) / 2) * S;
+				const midX = org.left + (band.left + band.w / 2) * S;
 				toLeft = Math.max(0, Math.min(midX - s.clientWidth / 2, s.scrollWidth - s.clientWidth));
 			}
 			// skip a redundant scroll when the edit is already centered, so continuous typing in one
@@ -277,6 +295,10 @@ export class DraftViewport {
 			this.editBandTimer = null;
 			this.editBand = null;
 		}, holdMs);
+	}
+	/** where a band shows on its page, in pt */
+	bandShown(b: EditBand): { left: number; top: number; w: number; h: number } {
+		return boxShown(sizeOf(this.hooks.page(b.page)), this.hooks.paper(), b);
 	}
 	clearEditBand(): void {
 		this.editBand = null;

@@ -14,6 +14,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: quote looking like an indented paragraph in the visual editor (by @louisqli)
 - fix: LaTeX divider losing its \noindent after adding a paragraph above it (by @louisqli)
 - fix: Live mode not working with REVTeX (by @louisqli)
+- fix: landscape pages distorted in Live mode (by @louisqli)
 
 ## [2.3.0] - 2026-12-20
 

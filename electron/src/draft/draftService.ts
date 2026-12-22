@@ -35,8 +35,6 @@ export type DraftResult =
 			ms: number;
 			count: number;
 			passes: number;
-			paperW: number;
-			paperH: number;
 			// the files whose paragraphs were stamped, in id order: a line record's "sf" is a 1-based index into this
 			srcFiles: string[];
 			// the line \begin{document} executed at (in the main file), from the hook itself
@@ -253,13 +251,11 @@ async function compilePasses(body: DraftBody, owned: CompileOwned, stops: number
 
 	let manifest: {
 		count: number;
-		paperW?: number;
-		paperH?: number;
 		hOffset?: number;
 		vOffset?: number;
 		srcFiles?: string[];
 		bodyLine?: number;
-		pages: { n: number; w: number; h: number; unc?: string }[];
+		pages: { n: number; w: number; h: number; rotate: number; unc?: string }[];
 	};
 	try {
 		manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
@@ -294,12 +290,9 @@ async function compilePasses(body: DraftBody, owned: CompileOwned, stops: number
 
 	const pages: DraftPage[] = [];
 	for (let n = 1; n <= manifest.count; n++) {
-		const meta = manifest.pages[n - 1] || { n, w: 0, h: 0 };
-		pages.push(await readPage(outAbs, root, n, meta.w, meta.h, meta.unc));
+		const { w, h, rotate, unc } = manifest.pages[n - 1];
+		pages.push(await readPage(outAbs, root, n, { w, h, rotate }, unc));
 	}
-	// some classes never set the page dimension registers: the paper is then the widest shipped box plus the margins
-	const maxPageW = manifest.pages.length ? Math.max(...manifest.pages.map((p) => p.w || 0)) : 0;
-	const maxPageH = manifest.pages.length ? Math.max(...manifest.pages.map((p) => p.h || 0)) : 0;
 	if (superseded()) return { ok: false, error: 'superseded', ms, superseded: true };
 	publishView(outAbs);
 	return {
@@ -307,8 +300,6 @@ async function compilePasses(body: DraftBody, owned: CompileOwned, stops: number
 		ms,
 		passes,
 		count: manifest.count,
-		paperW: manifest.paperW || (maxPageW ? maxPageW + 2 * ONE_INCH_PT : 0),
-		paperH: manifest.paperH || (maxPageH ? maxPageH + 2 * ONE_INCH_PT : 0),
 		srcFiles: manifest.srcFiles ?? [],
 		bodyLine: manifest.bodyLine,
 		// TeX's 1in reference point, moved by the document's own \hoffset/\voffset

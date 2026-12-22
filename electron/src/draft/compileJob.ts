@@ -17,7 +17,7 @@ export function engineJob(engineDir: string, out: string, mainRel: string, wait:
 	// \the\inputlineno expands before the input, so begindoc names the main file's \begin{document} line
 	const hooks =
 		`\\AtBeginDocument{\\directlua{texpile_begindoc(\\the\\inputlineno)}\\input{${out}/texpile-hooks.tex}` +
-		`\\AddToHook{shipout/before}{\\directlua{page_extract(\\the\\ShipoutBox)}}\\AddToHook{shipout/after}{\\directlua{texpile_tele_shipped()}}` +
+		`\\AddToHook{shipout/before}{\\directlua{page_extract(\\the\\ShipoutBox,[==[\\the\\pdfvariable pageattr]==])}}\\AddToHook{shipout/after}{\\directlua{texpile_tele_shipped()}}` +
 		`\\AtEndDocument{\\directlua{page_extract_finish()}}}` +
 		`\\AddToHook{begindocument/end}{\\directlua{texpile_tele_begin_end()}}\\AddToHook{enddocument}[texpile]{\\directlua{texpile_tele_bye()}}` +
 		`\\AddToHook{enddocument/afterlastpage}{\\directlua{page_extract_last() texpile_tele_end()}}`;

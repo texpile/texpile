@@ -127,7 +127,8 @@ export class DraftBitmaps {
 				const cx = (paper.mx + r.x) * PT2BP * s;
 				const cy = (paper.my + r.y - r.h) * PT2BP * s;
 				const c = pdfCanvas(Math.max(1, Math.ceil(r.w * PT2BP * s)), Math.max(1, Math.ceil((r.h + r.d) * PT2BP * s)));
-				const vp = pg.getViewport({ scale: s });
+				// records are laid on the page before the PDF turns it
+				const vp = pg.getViewport({ scale: s, rotation: 0 });
 				// transparent background so the crop's edge can't erase a neighbour's overhang
 				await pg.render({
 					canvas: c,

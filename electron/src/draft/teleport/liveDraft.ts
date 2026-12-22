@@ -364,7 +364,7 @@ export class LiveDraft {
 			(p) => {
 				shipped.push(p.n);
 				pages = pages.then(async () => {
-					const page = await pageOfRecords(p.records, this.root, p.n, p.w, p.h, p.unc);
+					const page = await pageOfRecords(p.records, this.root, p.n, p.size, p.unc);
 					if (!this.#closed) onPage(page);
 				});
 				if (cutAsked && !paged) killAfter('cut', CUT_MS);
