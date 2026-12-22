@@ -13,6 +13,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: divider not deleted with Backspace or Delete in the visual editor (by @louisqli)
 - fix: quote looking like an indented paragraph in the visual editor (by @louisqli)
 - fix: LaTeX divider losing its \noindent after adding a paragraph above it (by @louisqli)
+- fix: Live mode not working with REVTeX (by @louisqli)
 
 ## [2.3.0] - 2026-12-20
 

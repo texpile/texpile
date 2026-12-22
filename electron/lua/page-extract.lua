@@ -183,12 +183,24 @@ function page_extract(boxnum)
 	if TEXPILE_TELE_PAGE then TEXPILE_TELE_PAGE(b, pageno, pages[pageno], served and ok and records or {}) end
 end
 
+-- a box left open keeps REVTeX from its last page: page_extract_last never runs and this stands
+local function inside_box()
+	for i = 1, tex.nest.ptr do
+		if tex.nest[i].mode < 0 then return true end
+	end
+	return false
+end
+
 function page_extract_finish()
 	doc_ended = true
+	doc_open = inside_box()
 	write_manifest()
 end
 
+-- REVTeX runs the end of the document inside the output routine, a level of its own
+function TEXPILE_DOC_OPEN() return tex.nest.ptr > (status.output_active and 1 or 0) end
+
 function page_extract_last()
-	doc_open = tex.nest.ptr > 0
-	if doc_open then write_manifest() end
+	doc_open = TEXPILE_DOC_OPEN()
+	write_manifest()
 end
