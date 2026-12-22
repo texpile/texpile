@@ -139,8 +139,6 @@ function texpile_begindoc(line) body_line = line end
 local function write_manifest()
 	local f = io.open(OUT .. "pages.json", "w")
 	if not f then return end
-	local pw = (tex.dimen and tex.dimen["paperwidth"] or 0) / 65536.0
-	local ph = (tex.dimen and tex.dimen["paperheight"] or 0) / 65536.0
 	-- \hoffset/\voffset move the page's reference point from TeX's 1in default
 	local hoff, voff = 0, 0
 	pcall(function() hoff = tex.dimen["hoffset"] / 65536.0 end)
@@ -149,15 +147,33 @@ local function write_manifest()
 	for i = 1, pageno do
 		local p = pages[i] or { w = 0, h = 0 }
 		local unc = p.unc and string.format(',"unc":"%s"', p.unc) or ""
-		t[#t + 1] = string.format('{"n":%d,"w":%.4f,"h":%.4f%s}', i, p.w, p.h, unc)
+		t[#t + 1] = string.format('{"n":%d,"w":%.4f,"h":%.4f,"rotate":%d%s}', i, p.w, p.h, p.rotate or 0, unc)
 	end
-	f:write(string.format('{"count":%d,"paperW":%.4f,"paperH":%.4f,"hOffset":%.4f,"vOffset":%.4f,"srcFiles":%s%s%s,"pages":[%s]}',
-		pageno, pw, ph, hoff, voff, src_files_json(), body_line and string.format(',"bodyLine":%d', body_line) or "",
+	f:write(string.format('{"count":%d,"hOffset":%.4f,"vOffset":%.4f,"srcFiles":%s%s%s,"pages":[%s]}',
+		pageno, hoff, voff, src_files_json(), body_line and string.format(',"bodyLine":%d', body_line) or "",
 		doc_open and ',"open":true' or "", table.concat(t, ",")))
 	f:close()
 end
 
-function page_extract(boxnum)
+-- the PDF page, which can change from one page to the next. LuaTeX takes it from the box when \pagewidth is 0
+local ONE_INCH = 4736286
+local function page_size(b)
+	local w = tex.pagewidth > 0 and tex.pagewidth or (b.width or 0) + 2 * (ONE_INCH + tex.hoffset)
+	local h = tex.pageheight > 0 and tex.pageheight or (b.height or 0) + (b.depth or 0) + 2 * (ONE_INCH + tex.voffset)
+	return w / 65536, h / 65536
+end
+
+-- how far the PDF turns a page, clockwise: pdflscape says so in \pdfvariable pageattr. Under \DocumentMetadata LaTeX
+-- sets the attributes only as the page is written, from a table of its own
+local function page_rotate(attr)
+	local managed = ltx and ltx.__pdf and ltx.__pdf.Page and ltx.__pdf.Page.dflt
+	local turn
+	if managed then turn = managed.Rotate
+	else turn = ((attr or "") .. " " .. (pdf.getpageattributes() or "")):match("/Rotate%s*(%-?%d+)") end
+	return math.floor(tonumber(turn) or 0) % 360
+end
+
+function page_extract(boxnum, attr)
 	local b = tex.box[boxnum]
 	if not b then return end
 	pageno = pageno + 1
@@ -166,7 +182,8 @@ function page_extract(boxnum)
 	walker.luacolor = walker.luacolor or luacolor_state()
 	local seed = TEXPILE_TELE_PREPAGE and TEXPILE_TELE_PREPAGE(b) or nil
 	local ok, records, stats = pcall(walker.lines, b.head, nil, seed)
-	pages[pageno] = { w = (b.width or 0) / 65536, h = ((b.height or 0) + (b.depth or 0)) / 65536, unc = ok and stats and stats.uncertified or nil }
+	local w, h = page_size(b)
+	pages[pageno] = { w = w, h = h, rotate = page_rotate(attr), unc = ok and stats and stats.uncertified or nil }
 	-- a served page goes to the app on stdout: on Windows a file the app reads right after it was written waits for
 	-- the virus scanner
 	local served = TEXPILE_TELE_SERVING
@@ -183,12 +200,24 @@ function page_extract(boxnum)
 	if TEXPILE_TELE_PAGE then TEXPILE_TELE_PAGE(b, pageno, pages[pageno], served and ok and records or {}) end
 end
 
+-- a box left open keeps REVTeX from its last page: page_extract_last never runs and this stands
+local function inside_box()
+	for i = 1, tex.nest.ptr do
+		if tex.nest[i].mode < 0 then return true end
+	end
+	return false
+end
+
 function page_extract_finish()
 	doc_ended = true
+	doc_open = inside_box()
 	write_manifest()
 end
 
+-- REVTeX runs the end of the document inside the output routine, a level of its own
+function TEXPILE_DOC_OPEN() return tex.nest.ptr > (status.output_active and 1 or 0) end
+
 function page_extract_last()
-	doc_open = tex.nest.ptr > 0
-	if doc_open then write_manifest() end
+	doc_open = TEXPILE_DOC_OPEN()
+	write_manifest()
 end

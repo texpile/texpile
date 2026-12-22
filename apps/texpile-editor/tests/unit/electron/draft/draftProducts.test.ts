@@ -12,7 +12,7 @@ afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 it('lets the preview load an image the engine read from outside the folder', async () => {
 	const outside = path.join(os.tmpdir(), 'texmf', 'example-image-a.pdf').replace(/\\/g, '/');
 	fs.writeFileSync(path.join(dir, 'page-001.jsonl'), JSON.stringify({ t: 'image', file: outside, x: 0, y: 0, w: 10, h: 10 }) + '\n');
-	const page = await readPage(dir, path.join(dir, 'project'), 1, 100, 100);
+	const page = await readPage(dir, path.join(dir, 'project'), 1, { w: 100, h: 100, rotate: 0 });
 	expect(page.records).toContain(outside);
 	expect(isPreviewFile(outside)).toBe(true);
 });

@@ -87,14 +87,29 @@ export function headingNumberLook(level: number): StyleLook {
 	};
 }
 
+export const QUOTE_INDENT = 'calc(var(--spacing) * 8)';
+
 export const BLOCKQUOTE_LOOK: StyleLook = {
-	margin: 'calc(var(--spacing) * 4) calc(var(--spacing) * 8)',
+	position: 'relative',
+	margin: `calc(var(--spacing) * 4) ${QUOTE_INDENT}`,
 	fontStyle: 'normal',
 	padding: '0px'
 };
 
-export const RULE_LOOK: StyleLook = {
-	borderTopStyle: 'solid',
-	borderColor: 'var(--color-surface-200-800)',
-	margin: 'calc(var(--spacing) * 6) 0px'
+export const QUOTE_MARK_PX = 16;
+
+/** in the middle of the first line */
+export const QUOTE_MARK_LOOK: StyleLook = {
+	position: 'absolute',
+	left: 'calc(var(--spacing) * -7)',
+	top: `calc((var(--text-base) * var(--text-base--line-height) - ${QUOTE_MARK_PX}px) / 2)`,
+	color: 'var(--muted-text)'
 };
+
+export const RULE_LOOK: StyleLook = {
+	padding: 'calc(var(--spacing) * 2) 0px',
+	margin: 'calc(var(--spacing) * 4) 0px',
+	cursor: 'default'
+};
+
+export const RULE_LINE_LOOK: StyleLook = { display: 'block', borderTop: '1px solid var(--color-surface-200-800)' };

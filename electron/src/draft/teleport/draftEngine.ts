@@ -6,9 +6,10 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import readline from 'node:readline';
+import type { PageSize } from '../draftProducts';
 import { engineJob, mirrorSourceFolders, writeHooksFile, OUT } from '../compileJob';
 
-export type EnginePage = { n: number; w: number; h: number; unc?: string; records: string };
+export type EnginePage = { n: number; size: PageSize; unc?: string; records: string };
 export type TeleportOutcome = {
 	applyMs?: number;
 	// when each step of the apply finished, for profiling
@@ -219,9 +220,14 @@ export class DraftEngine {
 					if (sp >= 0) out.applyStages = rest.slice(sp + 1);
 				} else if (kind === 'PAGE') {
 					const nl = rest.indexOf('\n');
-					const [n, w, h, , unc] = (nl < 0 ? rest : rest.slice(0, nl)).split(' ');
+					const [n, w, h, , rotate, unc] = (nl < 0 ? rest : rest.slice(0, nl)).split(' ');
 					const records = nl < 0 ? '' : rest.slice(nl + 1);
-					const p: EnginePage = { n: Number(n), w: Number(w), h: Number(h), ...(unc ? { unc } : {}), records };
+					const p: EnginePage = {
+						n: Number(n),
+						size: { w: Number(w), h: Number(h), rotate: Number(rotate) },
+						...(unc ? { unc } : {}),
+						records
+					};
 					out.pages.push(p);
 					onPage(p);
 				} else if (kind === 'STOP') {

@@ -50,7 +50,14 @@ export function paintRecords(ctx: CanvasRenderingContext2D, records: any[], S: n
 	for (const op of ops) {
 		if (op.kind === 'glyph') {
 			const shape = shapeOf(op.outline);
-			ctx.setTransform(page.a * op.sx, 0, 0, page.d * op.sy, page.e + page.a * op.x, page.f + page.d * op.y);
+			ctx.setTransform(
+				page.a * op.sx,
+				page.b * op.sx,
+				page.c * op.sy,
+				page.d * op.sy,
+				page.e + page.a * op.x + page.c * op.y,
+				page.f + page.b * op.x + page.d * op.y
+			);
 			placed = true;
 			ctx.fillStyle = op.fill;
 			ctx.fill(shape);

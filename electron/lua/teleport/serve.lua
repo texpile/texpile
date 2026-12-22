@@ -80,14 +80,14 @@ return function(T)
 		if tex.nest.ptr == 0 and tex.currentgrouplevel == b.level and tex.currentiflevel == b.iflevel and #T.stack == 1 then T.park() end
 	end
 
-	-- the end of the document with its pages out: \@@end would end the process, and the group is the one \end closes
-	-- after \enddocument
+	-- the end of the document with its pages out: \@@end would end the process, and opens the group \end closes after
+	-- \enddocument instead. REVTeX gets here inside its output routine, where a group opened now would stay open
 	function texpile_tele_end()
 		if not T.serving then return end
-		if not T.silent then T.say(tex.nest.ptr > 0 and "END open" or "END") end
+		if not T.silent then T.say(TEXPILE_DOC_OPEN() and "END open" or "END") end
 		T.wind_down()
 		T.ended = true
-		tex.sprint({ token.create("global"), token.create("let"), token.create("@@end"), token.create("relax"), token.create("begingroup") })
+		tex.sprint({ token.create("global"), token.create("let"), token.create("@@end"), token.create("begingroup") })
 	end
 	-- pgf writes the objects it reserved before the base at the end of the document, and a process writes one once; a
 	-- served run's PDF is thrown away, so it keeps only the \clearpage pgf puts before them

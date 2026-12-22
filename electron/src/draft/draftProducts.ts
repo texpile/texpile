@@ -10,7 +10,9 @@ import { allowPreviewFile } from './previewFiles';
 // (aux, toc, the float lists), byTools by another program (bbl, ind), which draftBib keeps in _draft
 export type ReadBackFiles = { byTex: string[]; byTools: string[] };
 
-export type DraftPage = { n: number; w: number; h: number; unc?: string; records: string };
+/** the PDF page in TeX pt, before `rotate` turns it clockwise for the reader (pdflscape's 90) */
+export type PageSize = { w: number; h: number; rotate: number };
+export type DraftPage = PageSize & { n: number; unc?: string; records: string };
 
 /** an \include's chapter .aux lives in the folder mirroring the chapter's */
 function auxUnder(dirAbs: string, root: string, rel = ''): string[] {
@@ -140,18 +142,18 @@ export function publishView(outAbs: string): void {
 }
 
 /** a compile's page, from the records file the engine wrote */
-export function readPage(dirAbs: string, root: string, n: number, w: number, h: number, unc?: string): Promise<DraftPage> {
+export function readPage(dirAbs: string, root: string, n: number, size: PageSize, unc?: string): Promise<DraftPage> {
 	let records = '';
 	try {
 		records = fs.readFileSync(path.join(dirAbs, `page-${String(n).padStart(3, '0')}.jsonl`), 'utf8');
 	} catch {
 		/* a page the engine could not write draws empty */
 	}
-	return pageOfRecords(records, root, n, w, h, unc);
+	return pageOfRecords(records, root, n, size, unc);
 }
 
 /** a page's records with each image's file made absolute and each Type1 font's sources found */
-export async function pageOfRecords(written: string, root: string, n: number, w: number, h: number, unc?: string): Promise<DraftPage> {
+export async function pageOfRecords(written: string, root: string, n: number, size: PageSize, unc?: string): Promise<DraftPage> {
 	let records = written;
 	if (records.includes('"t":"image"') || records.includes('"t":"font"')) {
 		const lines = records.split('\n');
@@ -168,5 +170,5 @@ export async function pageOfRecords(written: string, root: string, n: number, w:
 		);
 		records = lines.join('\n');
 	}
-	return { n, w, h, ...(unc ? { unc } : {}), records };
+	return { n, ...size, ...(unc ? { unc } : {}), records };
 }

@@ -24,6 +24,8 @@ export { coreMarkViews, coreNodeViews } from './nodes/coreNodeViews';
 export { documentColorMarkViews, type DocumentColors } from './nodes/documentColorViews';
 export { DOCUMENT_FILL_ATTR, documentInk, showDocumentPage, textOnFill } from './style/theme/documentInk';
 export { generatedPart } from './nodes/generatedPart';
+export { quoteMark } from './nodes/quoteView';
+export { QUOTE_INDENT } from './style/base/coreNodeLooks';
 export { bulletMarker, dressListItem } from './nodes/listView';
 export { islandNodeViews } from './islands/islandViews';
 export { ISLANDS, blockIslandOf, islandCodeState, islandOf, writeBack, type FoundIsland } from './islands/islandCode';

@@ -164,7 +164,7 @@ function TEXPILE_TELE_PAGE(box, n, meta, records)
 		local text = table.concat(records, "\n")
 		local lines = text == "" and 0 or select(2, text:gsub("\n", "")) + 1
 		-- the page's record lines follow the header
-		say(string.format("PAGE %d %.4f %.4f %d%s", n, meta.w, meta.h, lines, meta.unc and (" " .. meta.unc) or ""))
+		say(string.format("PAGE %d %.4f %.4f %d %d%s", n, meta.w, meta.h, lines, meta.rotate, meta.unc and (" " .. meta.unc) or ""))
 		if lines > 0 then
 			io.write(text, "\n")
 			io.flush()
