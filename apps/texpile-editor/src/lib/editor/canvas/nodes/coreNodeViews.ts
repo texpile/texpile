@@ -1,13 +1,14 @@
-// the core's node and mark views of the shared schema every language draws: headings, lists, dividers, links and colors
+// the core's node and mark views of the shared schema every language draws: headings, lists, quotes, dividers, links and colors
 import type { CanvasMarkViews, CanvasNodeViews } from '../contracts/nodeViewTypes';
 import { documentColorMarkViews } from './documentColorViews';
 import { headingNodeView } from './headingView';
 import { linkMarkView } from './linkMarkView';
 import { listNodeView } from './listView';
+import { quoteNodeView } from './quoteView';
 import { ruleNodeView } from './ruleView';
 
 export function coreNodeViews(): CanvasNodeViews {
-	return { heading: headingNodeView, list: listNodeView, horizontal_rule: ruleNodeView };
+	return { heading: headingNodeView, list: listNodeView, blockquote: quoteNodeView, horizontal_rule: ruleNodeView };
 }
 
 /** `colorViews`: the views of the marks that carry colors, for a language with its own */

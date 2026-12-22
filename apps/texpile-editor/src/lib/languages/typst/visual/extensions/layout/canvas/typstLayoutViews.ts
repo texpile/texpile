@@ -1,6 +1,6 @@
 // a Typst layout call drawn as what it prints: the call's style on the box, its body's style on the content
 import type { CanvasNodeViewConstructor, CanvasViewSet, StyleLook } from '$lib/editor/canvas';
-import { knownLook, renderToDom, setLook } from '$lib/editor/canvas';
+import { knownLook, QUOTE_INDENT, quoteMark, renderToDom, setLook } from '$lib/editor/canvas';
 import { layoutDrawing, layoutKindOf, type LayoutKind } from '../layoutDrawing';
 import { addGridCell, removeGridCell } from '../gridCells';
 import { LAYOUT_SETTINGS } from './layoutSettingsOffer';
@@ -10,16 +10,16 @@ import TypstLayoutGearOverlay from './TypstLayoutGearOverlay.svelte';
 
 const LAYOUT_LOOK: StyleLook = { position: 'relative', margin: 'calc(var(--spacing) * 3) 0' };
 const ATTRIBUTION_LOOK: StyleLook = {
-	paddingLeft: '1.5em',
-	paddingRight: '1.5em',
 	textAlign: 'right',
 	color: 'var(--muted-text)',
 	userSelect: 'none'
 };
-const KIND_LOOKS: Partial<Record<LayoutKind, StyleLook>> = { box: { width: 'fit-content', maxWidth: '100%' } };
+const KIND_LOOKS: Partial<Record<LayoutKind, StyleLook>> = {
+	box: { width: 'fit-content', maxWidth: '100%' },
+	quote: { margin: `calc(var(--spacing) * 4) ${QUOTE_INDENT}` }
+};
 const BODY_LOOKS: Partial<Record<LayoutKind, StyleLook>> = {
 	columns: { columnFill: 'balance' },
-	quote: { paddingLeft: '1.5em', paddingRight: '1.5em' },
 	grid: { display: 'grid', justifyContent: 'start' }
 };
 
@@ -33,6 +33,7 @@ function layoutView(
 	const dom = view.canvas.build.el('div', 'typ-layout');
 	dom.setAttribute('data-layout', kind);
 	setLook(dom, { ...LAYOUT_LOOK, ...KIND_LOOKS[kind], ...knownLook(drawing.style) });
+	if (kind === 'quote') dom.appendChild(quoteMark(view.canvas.build));
 	const body = view.canvas.build.el('div', 'typ-layout-body');
 	setLook(body, { ...BODY_LOOKS[kind], ...knownLook(drawing.bodyStyle) });
 	dom.appendChild(body);
