@@ -84,7 +84,8 @@ const TOOLS: { id: string; command: string; args: string[] }[] = [
 	{ id: 'bibtex', command: 'bibtex', args: ['--version'] },
 	{ id: 'latexindent', command: 'latexindent', args: ['--version'] },
 	{ id: 'synctex', command: 'synctex', args: ['--version'] },
-	{ id: 'git', command: 'git', args: ['--version'] }
+	{ id: 'git', command: 'git', args: ['--version'] },
+	{ id: 'pandoc', command: 'pandoc', args: ['--version'] }
 ];
 
 /**

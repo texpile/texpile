@@ -6,6 +6,7 @@ import { DraftController } from '$lib/draft/draftController.svelte';
 import { caretSourceLine } from '$lib/draft/caretSourceLine';
 import { TypstPreviewController } from '$lib/languages/typst/preview/previewController.svelte';
 import { TypstDocumentStream } from '$lib/languages/typst/intellisense/typstDocumentStream';
+import { conversion } from '$lib/convert/conversion.svelte';
 import { typstExport } from '$lib/languages/typst/export/dialog/typstExportState.svelte';
 import { CompilePipeline } from '$lib/workspace/compilePipeline.svelte';
 import { projectConfigSync as projectConfig, compileConfig } from '$lib/workspace/projectConfigSync.svelte';
@@ -86,12 +87,17 @@ export function createWorkspacePipelines(d: PipelineDeps) {
 		getOpenTypstFile: () => (!d.guest() && doc.kind === 'typ' && !doc.binaryWarning ? doc.path : null),
 		getText: () => doc.fileText
 	});
-	// the Export dialog (languages/typst/export) saves and refreshes through this workspace while it
+	// the Export dialog (languages/typst/export) and Convert to (lib/convert) save and refresh through this workspace while it
 	// is up; a guest has no tinymist of its own to export with
 	$effect(() => {
 		if (d.guest()) return;
-		typstExport.connect({ flushSaves: () => d.editFlow().saver.flushAndWait(), refreshTree: () => void d.files().refreshTree() });
-		return () => typstExport.connect(null);
+		const context = { flushSaves: () => d.editFlow().saver.flushAndWait(), refreshTree: () => void d.files().refreshTree() };
+		typstExport.connect(context);
+		conversion.connect(context);
+		return () => {
+			typstExport.connect(null);
+			conversion.connect(null);
+		};
 	});
 	// compile / terminal / PDF-watch orchestration lives in lib/workspace/compilePipeline.svelte.ts
 	const compiler: CompilePipeline = new CompilePipeline({

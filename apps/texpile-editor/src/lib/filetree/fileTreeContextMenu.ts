@@ -4,6 +4,7 @@ import {
 	FilePlus,
 	FolderPlus,
 	FileSymlink,
+	FileOutput,
 	Star,
 	Copy,
 	ClipboardPaste,
@@ -40,6 +41,8 @@ export type TreeMenuDeps = {
 	onCopy?: () => void;
 	onPaste?: (dir: string) => void;
 	onReveal?: (entry: TreeEntry) => void;
+	/** the formats a file converts to, as a submenu */
+	convertItems?: ContextMenuItem[];
 	/** a file's Local History; a folder's (or the project's) deleted files with copies left */
 	onLocalHistory?: (entry: TreeEntry) => void;
 	onRestoreDeleted?: (dir: string) => void;
@@ -76,6 +79,8 @@ export function openFileTreeContextMenu(event: MouseEvent, at: TreeTarget, d: Tr
 	if (at.canPaste && d.onPaste)
 		items.push({ label: m.filetree_menu_paste(), icon: ClipboardPaste, onclick: () => d.onPaste?.(at.pasteDir) });
 	if (at.canReveal && entry) items.push({ label: m.filetree_menu_reveal(), icon: FolderOpen, onclick: () => d.onReveal?.(entry) });
+	if (entry && at.selectionCount === 1 && d.convertItems?.length)
+		items.push({ label: m.convert_menu(), icon: FileOutput, submenu: d.convertItems });
 	// where a writer looks for a lost paragraph, or a chapter deleted by mistake
 	if (entry?.type === 'file' && at.selectionCount === 1 && d.onLocalHistory)
 		items.push({ label: m.history_menu_open(), icon: History, onclick: () => d.onLocalHistory?.(entry) });

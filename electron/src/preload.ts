@@ -242,6 +242,12 @@ contextBridge.exposeInMainWorld('texpileNative', {
 	/** Ask where a Typst export goes (a file to save, or a folder for its pages) -> the path, or null. */
 	pickExportTarget: (body: { kind: 'file' | 'folder'; defaultPath: string; extension?: string; title?: string }) =>
 		invokeFs('shell:pickExportTarget', body),
+	/** is pandoc installed */
+	convertReady: () => invokeFs('convert:ready'),
+	/** a .tex, .typ or .md read by pandoc -> { pictures } this window draws first, and { leftOut } the drawings it lost */
+	convertRead: (source: { root: string; file: string; mainFile: string | null; to: string }) => invokeFs('convert:read', source),
+	/** the document convertRead read, with those pictures, as a new file beside its source -> its path */
+	convertWrite: (drawn: ({ png: Uint8Array; widthPt: number } | null)[]) => invokeFs('convert:write', drawn),
 
 	/** per-file git status + branch -> { ok, branch?, entries? }. */
 	gitStatus: (root: string) => invokeFs('git:status', root),

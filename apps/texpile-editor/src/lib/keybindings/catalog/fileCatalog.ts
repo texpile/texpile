@@ -15,6 +15,7 @@ import {
 	Users,
 	Wrench
 } from '@lucide/svelte';
+import { CONVERT_TARGETS, targetName } from '$lib/convert/convertTargets';
 import { m } from '$lib/paraglide/messages';
 import type { CommandInfo } from '../commands/commandRegistry';
 
@@ -31,6 +32,12 @@ export const FILE_COMMANDS: CommandInfo[] = [
 		category,
 		palette: { keywords: 'typst export pdf png svg html image pdf/a pdf/ua accessible tinymist', icon: FileOutput }
 	},
+	...CONVERT_TARGETS.map((target) => ({
+		id: `file.convert.${target}`,
+		title: () => m.convert_palette({ format: targetName(target) }),
+		category,
+		palette: { keywords: `export pandoc ${target}`, icon: FileOutput }
+	})),
 	{ id: 'file.newTyp', title: () => m.menubar_new_typ(), category, palette: { keywords: 'create add document typst', icon: FilePlus2 } },
 	{
 		id: 'typst.preview',

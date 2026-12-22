@@ -8,6 +8,7 @@ export const DEFERRED_STEP_CHANNELS = {
 	localHistory: ['history:'],
 	pdfSave: ['draft:savePdf', 'shell:savePdfBytes'],
 	exportTarget: ['shell:pickExportTarget'],
+	convert: ['convert:'],
 	typst: ['typst:'],
 	toolchain: ['toolchain:'],
 	tinymist: ['typst:'],

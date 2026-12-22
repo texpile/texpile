@@ -26,14 +26,15 @@ A `.tex`, `.sty`, `.cls`, `.tikz`, `.typ` or `.bib` file opened from your file m
 
 Editing, spell check, comments, suggestions, the contents panel, word count, version control, shared sessions, MCP and Refine work in all three.
 
-| Feature                             | LaTeX                                        | Typst                                      | Markdown                            |
-| ----------------------------------- | -------------------------------------------- | ------------------------------------------ | ----------------------------------- |
-| Compile to PDF                      | Yes                                          | Yes                                        | No                                  |
-| Preview as you type                 | Live preview, off by default, needs lualatex | Preview, on by default                     | The visual editor is the preview    |
-| Export                              | Save the live preview as a PDF               | PDF (with PDF/A or PDF/UA), PNG, SVG, HTML | No                                  |
-| Jump between source and PDF         | Yes (SyncTeX)                                | Yes, both ways, while Preview is on        | No                                  |
-| Completion, hover, live errors      | Yes                                          | Yes                                        | File paths in links and images only |
-| Go to definition, Format Document   | Yes                                          | Yes (Format Document in the source editor) | No                                  |
-| Type @ to cite, Zotero, cite by DOI | Yes                                          | Yes                                        | No                                  |
-| Bibliography files                  | `.bib`                                       | `.bib` and Hayagriva `.yml`                | None                                |
-| Templates                           | Built-in starters                            | Built-in starters and Typst Universe       | None                                |
+| Feature                              | LaTeX                                        | Typst                                      | Markdown                            |
+| ------------------------------------ | -------------------------------------------- | ------------------------------------------ | ----------------------------------- |
+| Compile to PDF                       | Yes                                          | Yes                                        | No                                  |
+| Preview as you type                  | Live preview, off by default, needs lualatex | Preview, on by default                     | The visual editor is the preview    |
+| Export                               | Save the live preview as a PDF               | PDF (with PDF/A or PDF/UA), PNG, SVG, HTML | No                                  |
+| [Convert](../integrations/pandoc.md) | Word, Markdown, HTML, Typst                  | Word, Markdown                             | Word, HTML, LaTeX, Typst            |
+| Jump between source and PDF          | Yes (SyncTeX)                                | Yes, both ways, while Preview is on        | No                                  |
+| Completion, hover, live errors       | Yes                                          | Yes                                        | File paths in links and images only |
+| Go to definition, Format Document    | Yes                                          | Yes (Format Document in the source editor) | No                                  |
+| Type @ to cite, Zotero, cite by DOI  | Yes                                          | Yes                                        | No                                  |
+| Bibliography files                   | `.bib`                                       | `.bib` and Hayagriva `.yml`                | None                                |
+| Templates                            | Built-in starters                            | Built-in starters and Typst Universe       | None                                |

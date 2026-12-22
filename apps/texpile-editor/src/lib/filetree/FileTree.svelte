@@ -4,6 +4,8 @@
 	import { motionMs } from '$lib/motion';
 	import FileIcon from './FileIcon.svelte';
 	import FileTreeRow from './FileTreeRow.svelte';
+	import { conversion } from '$lib/convert/conversion.svelte';
+	import { targetLabel } from '$lib/convert/convertTargets';
 	import { openFileTreeContextMenu, type TreeTarget } from './fileTreeContextMenu';
 	import { contextMenuOpen, closeContextMenu } from '$lib/menus/contextMenu.svelte';
 	import { samePath, type TreeEntry } from '$lib/workspace/fileSystem';
@@ -239,6 +241,10 @@
 			typstProject,
 			onSetMain,
 			onReveal,
+			convertItems:
+				entry?.type === 'file'
+					? conversion.targets(entry.path).map((to) => ({ label: targetLabel(to), onclick: () => void conversion.convert(entry.path, to) }))
+					: [],
 			onLocalHistory: localHistory ? (e) => openLocalHistory(e.path) : undefined,
 			onRestoreDeleted: localHistory ? (dir) => openRestoreDeleted(dir) : undefined,
 			onCopy: copySelection,

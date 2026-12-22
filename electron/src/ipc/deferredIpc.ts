@@ -47,6 +47,7 @@ const steps: Array<[DeferredStep, () => Promise<void>]> = [
 	['localHistory', async () => (await import('./localHistoryIpc.js')).registerLocalHistoryIpc()],
 	['pdfSave', async () => (await import('./pdfSaveIpc.js')).registerPdfSaveIpc()],
 	['exportTarget', async () => (await import('./exportTargetIpc.js')).registerExportTargetIpc()],
+	['convert', async () => (await import('./convertIpc.js')).registerConvertIpc()],
 	['typst', async () => (await import('./typstIpc.js')).registerTypstIpc()],
 	['toolchain', async () => (await import('./toolchain/toolchainIpc.js')).registerToolchainIpc()],
 	['tinymist', async () => (await import('./toolchain/tinymistIpc.js')).registerTinymistIpc()],

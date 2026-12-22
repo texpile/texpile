@@ -14,6 +14,8 @@
 	import { preferencesOpen, openPreferencesAt } from '$lib/stores/dialogStore';
 	import { commandPalette } from '$lib/workspace/commandPalette.svelte';
 	import { attachNativeMenu, publishMenuState } from '$lib/workspace/nativeMenu';
+	import { conversion } from '$lib/convert/conversion.svelte';
+	import { targetLabel, type ConvertTarget } from '$lib/convert/convertTargets';
 	import { typstExport } from '$lib/languages/typst/export/dialog/typstExportState.svelte';
 	import { titleBarLayout } from '$lib/chrome/titleBarLayout.svelte';
 	import { whatsNewOpen } from '$lib/whatsNew';
@@ -152,6 +154,7 @@
 		else if (value === 'new-window') openNewWindow();
 		else if (value === 'open-folder-new-window') openFolderInNewWindow();
 		else if (value === 'export-typst') typstExport.show();
+		else if (value.startsWith('convert-')) void conversion.convert(conversion.menuFile, value.slice(8) as ConvertTarget);
 		else if (value === 'clone') onCloneRepository?.();
 		else if (value === 'local-history') onLocalHistory?.();
 		else if (value === 'restore-deleted') onRestoreDeleted?.();
@@ -225,6 +228,7 @@
 			canNewFile: !!onNewFile,
 			typstProject,
 			canExportTypst: typstExport.available,
+			convertTargets: conversion.menuTargets.map((value) => ({ value, label: targetLabel(value) })),
 			canInsertImage: !!imageDir,
 			insertParts: nativeInsertParts(insertItems.current),
 			canOpenFolder: !!onOpenFolder,
@@ -288,6 +292,7 @@
 			canNewFile={!!onNewFile}
 			{typstProject}
 			canExportTypst={typstExport.available}
+			convertTargets={conversion.menuTargets}
 			canOpenFolder={!!onOpenFolder}
 			canSaveAsTemplate={!!onSaveAsTemplate}
 			canClone={!!onCloneRepository}

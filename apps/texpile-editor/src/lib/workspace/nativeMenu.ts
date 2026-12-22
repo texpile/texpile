@@ -65,6 +65,8 @@ export type MenuStateInput = {
 	typstProject: boolean;
 	/** File > Export… for a Typst main file */
 	canExportTypst: boolean;
+	/** File > Convert To */
+	convertTargets: { value: string; label: string }[];
 	canInsertImage: boolean;
 	insertParts?: { label: string; items: { value: string; label: string }[] }[];
 	canOpenFolder: boolean;
@@ -108,6 +110,7 @@ function labels(tool: 'latexindent' | 'typstyle'): Record<string, string> {
 		save: m.menubar_save(),
 		saveAsTemplate: m.menubar_save_as_template(),
 		exportTypst: m.typst_export_menu(),
+		convertTo: m.convert_menu(),
 		closeWorkspace: m.menubar_close_workspace(),
 		preferences: m.menubar_preferences(),
 		palette: m.palette_open(),

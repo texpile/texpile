@@ -1,6 +1,8 @@
 <script lang="ts">
-	// external apps Texpile talks to, as opposed to the programs it runs, and the scratch pad. One on/off each
+	// external apps Texpile talks to, pandoc and the scratch pad
 	import { settings, updateSettings } from '$lib/settings';
+	import PrefsProgramRow from '../toolchain/PrefsProgramRow.svelte';
+	import { m } from '$lib/paraglide/messages';
 	import PrefsSwitchRow from '../rows/PrefsSwitchRow.svelte';
 </script>
 
@@ -21,4 +23,5 @@
 	onChange={(v) => updateSettings({ overleafEnabled: v })}
 	docs="https://texpile.com/docs/collaboration/overleaf"
 />
+<PrefsProgramRow id="pandoc" program="pandoc" installUrl="https://pandoc.org/installing.html" installLabel={m.prefs_pandoc_install()} />
 <PrefsSwitchRow id="scratch-pad" checked={settings.current.scratchPad !== false} onChange={(v) => updateSettings({ scratchPad: v })} />
