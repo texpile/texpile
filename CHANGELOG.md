@@ -10,6 +10,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: buttons on the editor and preview bars at uneven heights (by @louisqli)
 - fix: macOS file handle leak (by @louisqli)
 - fix: folder picker hanging on Windows (by @louisqli)
+- fix: divider not deleted with Backspace or Delete in the visual editor (by @louisqli)
+- fix: LaTeX divider losing its \noindent after adding a paragraph above it (by @louisqli)
 
 ## [2.3.0] - 2026-12-20
 

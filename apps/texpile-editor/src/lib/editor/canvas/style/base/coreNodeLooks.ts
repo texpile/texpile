@@ -94,7 +94,9 @@ export const BLOCKQUOTE_LOOK: StyleLook = {
 };
 
 export const RULE_LOOK: StyleLook = {
-	borderTopStyle: 'solid',
-	borderColor: 'var(--color-surface-200-800)',
-	margin: 'calc(var(--spacing) * 6) 0px'
+	padding: 'calc(var(--spacing) * 2) 0px',
+	margin: 'calc(var(--spacing) * 4) 0px',
+	cursor: 'default'
 };
+
+export const RULE_LINE_LOOK: StyleLook = { display: 'block', borderTop: '1px solid var(--color-surface-200-800)' };

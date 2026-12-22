@@ -153,6 +153,13 @@ export function blocksOf(im: TreeImport, s: Stretch, lead?: { nodes: PmNode[]; s
 		};
 	}
 
+	/** a divider's \par\noindent is its own: as a gap between blocks it was lost with a paragraph added above */
+	function withDividerLead(blocks: PmNode[], span: Span, noindent: number | null): Span {
+		if (noindent === null || blocks[0].type.name !== 'horizontal_rule') return span;
+		const par = /\\par[ \t]*$/.exec(im.src.slice(prevEnd, noindent));
+		return { from: noindent - (par?.[0].length ?? 0), to: span.to };
+	}
+
 	function labelAfter(cursor: PieceCursor): { call: ImportCall; name: string } | null {
 		let p = cursor.next();
 		while (p && (p.kind === 'space' || isNamed(p, 'ParBreak') || isNamed(p, 'Comment'))) p = cursor.next();
@@ -207,6 +214,7 @@ export function blocksOf(im: TreeImport, s: Stretch, lead?: { nodes: PmNode[]; s
 			const display = isDisplay(im, piece);
 			const inParagraph = display && para.length > 0;
 			const continuesAfter = display && continuesAfterDisplay(cursor);
+			const noindent = para.length === 0 && pendingIndent === 'noindent' && paraExt ? paraExt.min : null;
 			flushParagraph();
 			let blocks = blockOfUnit(im, piece, call, ctx);
 			if (blocks && display)
@@ -214,7 +222,7 @@ export function blocksOf(im: TreeImport, s: Stretch, lead?: { nodes: PmNode[]; s
 					b.type.name === 'block_math' ? b.type.create({ ...b.attrs, inParagraph, continuesAfter }, b.content, b.marks) : b
 				);
 			if (blocks) {
-				const labelled = withHeadingLabel(cursor, blocks, unit);
+				const labelled = withHeadingLabel(cursor, blocks, withDividerLead(blocks, unit, noindent));
 				const placed = withLineComment(cursor, labelled.blocks, labelled.span);
 				pushBlocks(placed.blocks, { min: placed.span.from, max: placed.span.to });
 			}

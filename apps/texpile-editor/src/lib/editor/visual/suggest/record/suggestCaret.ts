@@ -107,14 +107,7 @@ export function avoidRemoved(doc: PMNode, sel: Selection, dir: number): Selectio
 function allRemoved(doc: PMNode, from: number, to: number): boolean {
 	const $from = doc.resolve(from);
 	if (from === to) return !!outermostRemoved($from) || ($from.parent.isTextblock && insideRun($from));
-	let all = true;
-	doc.nodesBetween(from, to, (node, pos) => {
-		if (!all) return false;
-		if (suggestionOf(node)?.removed) return false;
-		if (node.isInline) all = removedInline(node, doc.resolve(pos));
-		return all;
-	});
-	return all;
+	return insideTakenOut(doc, from, to);
 }
 
 // Backspace just after taken-out words, or Delete just before them, would reach into them
@@ -182,7 +175,11 @@ export function insideTakenOut(doc: PMNode, from: number, to: number): boolean {
 			removed = true;
 			return false;
 		}
-		if (!node.isInline) return true;
+		if (!node.isInline) {
+			// a divider has no words to be struck: it stands for itself
+			if (node.isLeaf) all = false;
+			return all;
+		}
 		all = removedInline(node, doc.resolve(pos));
 		removed ||= all;
 		return false;
