@@ -42,6 +42,8 @@ export type ViewBreaking = {
 	update(before: EditorState, state: EditorState): readonly PMNode[];
 	/** an input method's preedit, document positions: no line ends inside it (11.3); null when it ends */
 	compose?(preedit: { readonly from: number; readonly to: number } | null): void;
+	/** the text's font or size changed: lines chosen before it are no longer kept */
+	restyled?(): void;
 	/** the document language's hyphenation patterns while they load, null once they are in (the ready gate waits) */
 	patternsLoading?(): Promise<void> | null;
 };

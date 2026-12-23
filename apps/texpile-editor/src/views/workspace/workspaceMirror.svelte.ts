@@ -114,7 +114,7 @@ export function attachWorkspaceMirror(d: WorkspaceMirrorDeps): void {
 						mirrorStatus.error = state === 'online' ? '' : (error ?? mirrorStatus.error);
 						mirrorStatus.readOnly = made?.remote.readOnly ?? false;
 						collabHost.readOnly = mirrorStatus.readOnly || state !== 'online';
-						lockComments(d, state !== 'online');
+						lockComments(d, state !== 'online' || mirrorStatus.noReview);
 						if (state === 'offline' && error && !toldOffline) toaster.error({ title: overleafErrorText(error) });
 						toldOffline = state === 'offline';
 					},
@@ -131,6 +131,7 @@ export function attachWorkspaceMirror(d: WorkspaceMirrorDeps): void {
 			remote.onRootDocChanged = (path) => void d.files().applyMainFile(joinPath(root, path));
 			remote.onNoReview = () => {
 				mirrorStatus.noReview = true;
+				lockComments(d, true);
 				suggesting.current = false;
 			};
 			remoteBuild.current = build;

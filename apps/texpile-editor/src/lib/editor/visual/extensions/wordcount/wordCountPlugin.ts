@@ -5,6 +5,7 @@ import { documentCountStore } from '$lib/stores/countStore.svelte';
 import { trailingDebounce } from '$lib/trailingDebounce';
 import { countProse } from '$lib/workspace/wordCount/proseWords';
 import { extractText, extractTextSlices, type RawProse } from './selectionText';
+import { isParked } from '$lib/editor/visual/parkedEditor';
 
 const wordCountKey = new PluginKey('wordCount');
 
@@ -77,7 +78,7 @@ export function createWordCountPlugin(prose?: RawProse) {
 		view: (view) => {
 			let counted: Node | null = null;
 			function sync(v: EditorView, before?: EditorState): void {
-				if (!v.editable) {
+				if (isParked(v)) {
 					counted = null;
 					return;
 				}
@@ -100,7 +101,7 @@ export function createWordCountPlugin(prose?: RawProse) {
 				update: sync,
 				// a timer outliving this editor would overwrite the NEXT document's counts
 				destroy: () => {
-					if (!view.editable) return;
+					if (isParked(view)) return;
 					deferredDocCount.cancel();
 					deferredSelectionCount.cancel();
 					stopCount();

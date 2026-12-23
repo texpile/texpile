@@ -131,7 +131,7 @@ for (const entry of CASES) {
 		const nodeViews = rawChipViews(islandNodeViews());
 		const refs = new WeakMap<FaceElement, { node: PMNode; getPos: () => number }>();
 		const source: StyleNodeSource = { nodeOf: (el) => refs.get(el) ?? null, doc: () => doc };
-		const settings: BaseSettings = { language: entry.language, pageView: false, readOnly: false, viewportWidth: 1280, editorFont: null };
+		const settings: BaseSettings = { language: entry.language, pageView: false, readOnly: false, viewportWidth: 1280 };
 		const tokens = parityTokens('light');
 		const styles = new CanvasStyleResolver({
 			base: createStyleBase(source, () => settings),

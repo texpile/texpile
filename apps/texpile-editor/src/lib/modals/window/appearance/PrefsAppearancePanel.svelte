@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { Languages } from '@lucide/svelte';
+	import { Languages, Type } from '@lucide/svelte';
 	import { settings } from '$lib/settings';
 	import { changeUiLocale, uiLocaleOptions } from '../prefsOptions';
 	import AppearanceMode from '../AppearanceMode.svelte';
 	import ThemePicker from '../ThemePicker.svelte';
 	import CustomThemePicker from './CustomThemePicker.svelte';
-	import TextFontPicker from './TextFontPicker.svelte';
+	import { fontConfigurator } from '../fonts/fontConfigurator.svelte';
 	import ReduceMotionSelect from './ReduceMotionSelect.svelte';
 	import PrefsRow from '../rows/PrefsRow.svelte';
 	import { m } from '$lib/paraglide/messages';
@@ -16,7 +16,12 @@
 </PrefsRow>
 <ThemePicker />
 <CustomThemePicker />
-<TextFontPicker />
+<PrefsRow id="fonts">
+	<button type="button" class="btn btn-sm preset-tonal" onclick={() => void fontConfigurator.show()}>
+		<Type class="size-4" />
+		<span class="cap-center">{m.prefs_fonts_open()}</span>
+	</button>
+</PrefsRow>
 <ReduceMotionSelect />
 <!-- the one setting a user may need to find while the UI is in a language they cannot read, so it carries an icon the others do not -->
 <PrefsRow id="ui-language" icon={Languages}>

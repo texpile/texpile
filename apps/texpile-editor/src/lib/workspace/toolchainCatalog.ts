@@ -95,6 +95,18 @@ export const TOOLS: ToolInfo[] = [
 			mac: 'brew install git',
 			linux: 'Install git with your package manager'
 		}
+	},
+	{
+		id: 'pandoc',
+		name: 'pandoc',
+		group: 'general',
+		purpose: 'Converts files to Word, Markdown and other formats.',
+		optional: true,
+		install: {
+			win: 'winget install JohnMacFarlane.Pandoc',
+			mac: 'brew install pandoc',
+			linux: 'Install pandoc with your package manager'
+		}
 	}
 ];
 

@@ -1,3 +1,5 @@
+import { conversion } from '$lib/convert/conversion.svelte';
+import { CONVERT_TARGETS } from '$lib/convert/convertTargets';
 import { isDirty, activeFilePath, workspaceRoot } from '$lib/workspace/workspaceStore';
 import { nativeBridge } from '$lib/workspace/fileSystem';
 import { githubStatus, signInToGithub, signOutOfGithub } from '$lib/workspace/scm/remote/githubSignIn.svelte';
@@ -33,6 +35,11 @@ export function fileCommands(a: PaletteActions): CommandImpl[] {
 	return [
 		{ id: 'file.save', enabled: () => a.hasFile(), run: () => a.save() },
 		{ id: 'typst.export', enabled: () => !!a.canExportTypst?.(), run: () => a.exportTypst?.() },
+		...CONVERT_TARGETS.map((to) => ({
+			id: `file.convert.${to}`,
+			enabled: () => conversion.menuTargets.includes(to),
+			run: () => void conversion.convert(conversion.menuFile, to)
+		})),
 		newFile('typ', () => a.isTypstProject()),
 		{ id: 'typst.preview', enabled: () => a.canManageTree() && a.isTypstProject() && host(), run: () => a.openTypstPreview() },
 		newFile('tex', () => !a.isTypstProject()),

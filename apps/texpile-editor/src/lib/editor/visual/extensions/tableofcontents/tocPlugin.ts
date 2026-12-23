@@ -3,6 +3,7 @@ import type { EditorView } from 'prosemirror-view';
 import type { Node } from 'prosemirror-model';
 import { tocStore, tocCaretStore, type TocItem } from './tocStore';
 import { trailingDebounce } from '$lib/trailingDebounce';
+import { isParked } from '$lib/editor/visual/parkedEditor';
 import { takenOut, textAsSuggested } from '$lib/editor/visual/suggest/suggestSchema';
 
 function collectHeadings(doc: Node): TocItem[] {
@@ -23,7 +24,7 @@ export function createTocPlugin() {
 		view: (view) => {
 			let collected: Node | null = null;
 			function sync(v: EditorView): void {
-				if (!v.editable) {
+				if (isParked(v)) {
 					collected = null;
 					return;
 				}
@@ -38,7 +39,7 @@ export function createTocPlugin() {
 				update: sync,
 				// a timer outliving this editor would overwrite the NEXT document's TOC
 				destroy: () => {
-					if (!view.editable) return;
+					if (isParked(view)) return;
 					deferredCollect.cancel();
 					tocCaretStore.current = null;
 				}

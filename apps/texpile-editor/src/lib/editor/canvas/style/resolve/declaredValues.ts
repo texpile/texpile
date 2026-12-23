@@ -124,7 +124,8 @@ function lineHeightOf(text: string, ctx: ComputeContext): string | null {
 function fontWeightOf(text: string, parent: number): string | null {
 	if (text === 'normal') return '400';
 	if (text === 'bold') return '700';
-	if (text === 'bolder') return String(parent < 350 ? 400 : parent < 550 ? 700 : 900);
+	// bold in light text is bold, where CSS makes it 400
+	if (text === 'bolder') return String(parent < 550 ? 700 : 900);
 	if (text === 'lighter') return String(parent < 550 ? 100 : parent < 750 ? 400 : 700);
 	return /^\d+(\.\d+)?$/.test(text) ? text : null;
 }

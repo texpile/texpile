@@ -7,6 +7,7 @@ import ContextMenuHost from '$lib/menus/ContextMenuHost.svelte';
 import { childWindows } from './childWindowRegistry.svelte';
 import { observe } from '$lib/runes/observe.svelte';
 import { themeEpoch } from '$lib/theme';
+import { copyFontsTo } from '$lib/fonts/watchFonts.svelte';
 import { customThemeSheetsFor } from '$lib/customThemes/customThemes.svelte';
 
 export type ChildWindow = {
@@ -111,6 +112,7 @@ function syncTheme(win: Window & typeof globalThis): void {
 	const src = document.documentElement;
 	const dst = doc.documentElement;
 	dst.className = src.className;
+	copyFontsTo(doc);
 	for (const a of ['data-theme', 'data-mode']) {
 		const v = src.getAttribute(a);
 		if (v === null) dst.removeAttribute(a);

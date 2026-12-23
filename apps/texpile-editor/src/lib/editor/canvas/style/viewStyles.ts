@@ -189,8 +189,7 @@ export class CanvasViewStyles implements ViewStyles {
 			language: setup.language(),
 			pageView: setup.pageView(),
 			readOnly: setup.readOnly(),
-			viewportWidth: setup.root.ownerDocument.defaultView!.innerWidth,
-			editorFont: this.tokens.editorFont()
+			viewportWidth: setup.root.ownerDocument.defaultView!.innerWidth
 		};
 		this.settings = { epoch: epochs.styles, base };
 		return base;

@@ -14,6 +14,7 @@
 		open = $bindable(true),
 		onClose,
 		title,
+		label = title,
 		icon: Icon,
 		iconClass = 'text-primary-ink',
 		card = 'max-h-full max-w-md overflow-y-auto p-5',
@@ -29,6 +30,8 @@
 		onClose?: () => void;
 		/** renders the standard header row; omit it to lay out your own */
 		title?: string;
+		/** the dialog's accessible name where it lays out its own header */
+		label?: string;
 		icon?: Component<{ class?: string }>;
 		iconClass?: string;
 		/** width, padding and scroll model, appended to the base card classes */
@@ -98,7 +101,7 @@
 			class="card bg-surface-50-950 border-surface-300-700 w-full border shadow-2xl {card}"
 			role={alert ? 'alertdialog' : 'dialog'}
 			aria-modal="true"
-			aria-label={title}
+			aria-label={label}
 			tabindex="-1"
 			use:takeFocus
 			onkeydown={onEnter ? onCardKeydown : undefined}

@@ -19,7 +19,7 @@ import { tabs, tabKey, type Tab } from '$lib/workspace/tabs.svelte';
 import { collabGuest } from '$lib/collab/guestStore.svelte';
 import { canKeepLocalHistory } from '$lib/workspace/localHistory/localHistory.svelte';
 import { openLocalHistory, openRestoreDeleted } from '$lib/workspace/localHistory/localHistoryDialog.svelte';
-import { normSyncPath } from '$lib/workspace/syncTexNav';
+import { normSyncPath } from '$lib/workspace/syncTexPlaces';
 import { projectConfigSync as projectConfig } from '$lib/workspace/projectConfigSync.svelte';
 import { uiZoomIn, uiZoomOut, uiZoomReset } from '$lib/workspace/shortcuts';
 import { workspaceRoot, isDirty, activeFilePath, activeCompare, mainFile, focusedTab } from '$lib/workspace/workspaceStore';

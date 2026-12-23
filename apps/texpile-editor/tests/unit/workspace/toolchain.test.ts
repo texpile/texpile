@@ -67,6 +67,6 @@ describe('toolchain catalog', () => {
 		expect(toolsInGroup('typst').map((t) => t.id)).toEqual(['tinymist']);
 		expect(toolsInGroup('latex').map((t) => t.id)).toContain('latexmk');
 		expect(toolsInGroup('latex').map((t) => t.id)).toContain('synctex');
-		expect(toolsInGroup('general').map((t) => t.id)).toEqual(['git']);
+		expect(toolsInGroup('general').map((t) => t.id)).toEqual(['git', 'pandoc']);
 	});
 });

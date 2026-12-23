@@ -15,6 +15,13 @@ export function resolveThemeUrls(css: string): string {
 	);
 }
 
+/** a theme's --font-mono is the source editor's default font too */
+export function themeSourceFontCss(css: string): string {
+	return /[{;\s]--font-mono\s*:/.test(css.replace(/\/\*[\s\S]*?\*\//g, ''))
+		? '\n:root {\n\t--source-font-default: var(--font-mono);\n}\n'
+		: '';
+}
+
 export type ThemeSwatch = {
 	primary: string;
 	surfaceLight: string;

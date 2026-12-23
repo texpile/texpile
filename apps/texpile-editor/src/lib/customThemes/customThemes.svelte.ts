@@ -2,7 +2,7 @@
 // after every <link> and <style>: it wins ties against Texpile's own styles however late those load
 import { fileService } from '$lib/files/service/fileService';
 import { joinPath } from '$lib/workspace/fileSystem';
-import { customThemeName, resolveThemeUrls, themeLabel, themeSwatch, type ThemeSwatch } from './themeFiles';
+import { customThemeName, resolveThemeUrls, themeLabel, themeSourceFontCss, themeSwatch, type ThemeSwatch } from './themeFiles';
 import { filledShadesCss } from './shadeFill';
 
 /** edited: changed on this computer since the install; taken: a theme of this name the gallery did not install */
@@ -93,7 +93,7 @@ export async function applyCustomTheme(file: string): Promise<'applied' | 'missi
 		clearCustomTheme();
 		return 'missing';
 	}
-	const css = resolveThemeUrls(text) + filledShadesCss(text);
+	const css = resolveThemeUrls(text) + filledShadesCss(text) + themeSourceFontCss(text);
 	pageCss = css;
 	// the document's constructed sheets are the custom theme's alone
 	document.adoptedStyleSheets = [sheetOf(css)];

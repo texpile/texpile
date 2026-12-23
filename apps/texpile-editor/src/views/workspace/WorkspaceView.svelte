@@ -145,7 +145,7 @@
 		layout: () => layout,
 		compiler: () => compiler,
 		saver: () => saver,
-		releaseHeldDraftCompile: () => draftCtl.trigger++,
+		draft: () => draftCtl,
 		typstProject: () => cc.typstProject,
 		commentsFileMoved: (from, to) => void commentsCtl.fileMoved(from, to),
 		retargetOpenFile: (from, to) => wsdoc.retargetOpenFile(from, to),
@@ -190,6 +190,7 @@
 	// the compile-side stack (compile-command state, draft controller, typst preview, compile
 	// pipeline, jump router) is built in ./workspacePipelines.svelte.ts
 	const { cc, draftCtl, typstPreview, typstStream, compiler, nav } = createWorkspacePipelines({
+		comments: commentsCtl,
 		provider,
 		session: () => session,
 		guest: () => guest,
@@ -200,7 +201,6 @@
 		termDock: () => termDock,
 		openCompileModal: () => fmt.openCompileModal()
 	});
-	files.draftPaused = () => draftCtl.paused;
 	const mirrorDeps = { guest: () => guest, files: () => files, comments: () => commentsCtl, pdf: () => compiler.expectedPdfPath() };
 	attachWorkspaceMirror(mirrorDeps);
 	attachSessionMirror(mirrorDeps);

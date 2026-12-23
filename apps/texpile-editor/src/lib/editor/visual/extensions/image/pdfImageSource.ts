@@ -27,14 +27,18 @@ export function pdfPageImageUrl(url: string): Promise<string | null> {
 	return hit;
 }
 
-async function render(url: string): Promise<string | null> {
+/** the PDF's first page as a PNG, with the page's size in points; drawn anew on every call */
+export async function pdfPagePicture(
+	url: string,
+	scaleFor: (width: number, height: number) => number
+): Promise<{ blob: Blob; width: number; height: number } | null> {
 	const task = await getPdfDocument(url);
 	if (!task) return null;
 	const doc = await task.promise;
 	try {
 		const page = await doc.getPage(1);
 		const base = page.getViewport({ scale: 1 });
-		const viewport = page.getViewport({ scale: figureRasterScale(base.width, base.height) });
+		const viewport = page.getViewport({ scale: scaleFor(base.width, base.height) });
 		const canvas = pdfCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
 		const ctx = canvas.getContext('2d');
 		if (!ctx) return null;
@@ -43,11 +47,16 @@ async function render(url: string): Promise<string | null> {
 		// offscreen rasterization, progressive display buys nothing.
 		await page.render({ canvasContext: ctx, viewport, canvas, intent: 'print' }).promise;
 		const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-		if (!blob) return null;
-		const shown = URL.createObjectURL(blob);
-		pageSizes.set(shown, { w: base.width, h: base.height });
-		return shown;
+		return blob && { blob, width: base.width, height: base.height };
 	} finally {
 		void task.destroy();
 	}
+}
+
+async function render(url: string): Promise<string | null> {
+	const picture = await pdfPagePicture(url, figureRasterScale);
+	if (!picture) return null;
+	const shown = URL.createObjectURL(picture.blob);
+	pageSizes.set(shown, { w: picture.width, h: picture.height });
+	return shown;
 }

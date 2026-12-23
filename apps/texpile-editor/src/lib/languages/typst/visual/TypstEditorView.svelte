@@ -106,7 +106,7 @@
 		referenceStore.current = localReferences;
 	});
 
-	let editor: HTMLElement = $state(null!);
+	let editor: HTMLElement | null = $state(null);
 	let editorView: EditorView | null = $state(null);
 	const group = groupView({ view: () => editorView, live: () => live, path: () => docPath ?? null });
 	const documentPage = $derived(typstPageFill(texSource));
@@ -129,6 +129,7 @@
 			import('$lib/editor/visual/extensions/mathlivebridge/mlplugin'),
 			readyTypstMath()
 		]);
+		if (!editor) return;
 
 		const plugins = typstEditorPlugins({
 			mathlivePlugin,
@@ -155,6 +156,7 @@
 				language: 'typst',
 				...typstNodeViews(() => docDir),
 				editable: group.editable,
+				parked: group.parked,
 				dispatchTransaction(this: EditorView, incoming: Transaction) {
 					// async plugins (spellcheck) can dispatch into a destroyed view on tab switches
 					if (this.isDestroyed) return;

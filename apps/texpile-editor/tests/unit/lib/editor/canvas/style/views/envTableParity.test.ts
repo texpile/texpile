@@ -68,7 +68,7 @@ async function opened(folder: string, scheme: 'light' | 'dark', recording: strin
 		nodeOf: (el) => (el.viewDesc ? { node: el.viewDesc.node, getPos: () => el.viewDesc!.pos() } : null),
 		doc: () => doc
 	};
-	const settings = { language: 'latex', pageView: false, readOnly: false, viewportWidth: 1280, editorFont: null } as const;
+	const settings = { language: 'latex', pageView: false, readOnly: false, viewportWidth: 1280 } as const;
 	const styles = new CanvasStyleResolver({
 		base: createStyleBase(sourceOfNodes, () => settings),
 		tokens: tokensOf(scheme),

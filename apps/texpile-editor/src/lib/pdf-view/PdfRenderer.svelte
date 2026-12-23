@@ -29,6 +29,8 @@
 		/** SyncTeX inverse search: fired on double-click with the page + position in PDF points, plus
 		 *  the double-clicked word so the editor can anchor the jump on the actual text. */
 		onPageClick?: (page: number, x: number, y: number, selectText?: string) => void;
+		/** the pages' viewer once it is up, and null when it goes, for what a host draws over the pages */
+		onViewer?: (viewer: import('./pdf-viewer/PDFViewerCore').PDFViewerCore | null) => void;
 	};
 
 	let {
@@ -42,7 +44,8 @@
 		scrollInsetRight,
 		topInset = 0,
 		darkMode = false,
-		onPageClick
+		onPageClick,
+		onViewer
 	}: Props = $props();
 
 	const context = getPdfViewerContext();
@@ -60,6 +63,7 @@
 
 	let viewer: import('./pdf-viewer/PDFViewerCore').PDFViewerCore | null = null;
 	let findController: import('./pdf-viewer/FindController').FindController | null = null;
+	let selectionPainter: import('./selection/SelectionPainter').SelectionPainter | null = null;
 	// the document loaded into `viewer`; when the next load carries the same key it's a reload of
 	// the same file (a recompile) and we keep the scroll position instead of jumping to the top
 	let loadedKey: string | number | undefined;
@@ -133,6 +137,7 @@
 				const { PDFViewerCore } = await import('./pdf-viewer/PDFViewerCore');
 				const { FindController } = await import('./pdf-viewer/FindController');
 				const { EventBus } = await import('./pdf-viewer/EventBus');
+				const { SelectionPainter } = await import('./selection/SelectionPainter');
 
 				const eventBus = new EventBus();
 
@@ -147,6 +152,8 @@
 				});
 
 				findController = new FindController(viewer, eventBus);
+				selectionPainter = new SelectionPainter(viewer);
+				onViewer?.(viewer);
 
 				eventBus.on('scalechanged', (evt: Record<string, unknown>) => {
 					viewerState.scale = evt.scale as number;
@@ -365,6 +372,8 @@
 		view.detach();
 		loadGen++; // invalidate any queued load so it can't touch the destroyed viewer
 		if (viewer) {
+			onViewer?.(null);
+			selectionPainter?.destroy();
 			viewer.destroy();
 			viewer = null;
 		}

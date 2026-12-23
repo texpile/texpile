@@ -12,7 +12,9 @@ Preferences › Appearance has 25 color themes, each in light and dark.
 
 ![The Appearance tab in dark mode with the Dracula theme chosen, showing the Mode choice and the Theme grid](../landing/src/lib/assets/showcase/docs/app/preferences-appearance-dark.png)
 
-**Text font** sets the font of the visual editor text, headings included. The picker lists the fonts installed on the computer and shows each in its own face. Default follows the theme. A font chosen here overrides the font of a theme. The interface and math keep their fonts.
+## Fonts
+
+Preferences › Appearance › Open Font Configurator… sets the fonts of the app, the visual editor, the source editor and the terminal. A preview beside the settings shows each change. The source settings also apply to the Source Control diff. A custom theme can override these fonts.
 
 ## Shared themes
 

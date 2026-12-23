@@ -44,6 +44,8 @@ export type MenuState = {
 	typstProject?: boolean;
 	/** the main file is Typst and tinymist can export it: File > Export… */
 	canExportTypst?: boolean;
+	/** File > Convert to: what the main file converts to */
+	convertTargets?: { value: string; label: string }[];
 	/** there is a directory to write an image next to (a .tex on a host) */
 	canInsertImage: boolean;
 	insertParts?: { label: string; items: { value: string; label: string }[] }[];
@@ -239,6 +241,14 @@ function template(win: BrowserWindow, s: MenuState): MenuItemConstructorOptions[
 					? [{ label: label(s, 'saveAsTemplate', 'Save as Template…'), click: () => fire(win, 'file:save-as-template') }]
 					: []),
 				...(s.canExportTypst ? [{ label: label(s, 'exportTypst', 'Export…'), click: () => fire(win, 'file:export-typst') }] : []),
+				...(s.convertTargets?.length
+					? [
+							{
+								label: label(s, 'convertTo', 'Convert To'),
+								submenu: s.convertTargets.map((t) => ({ label: t.label, click: () => fire(win, `file:convert-${t.value}`) }))
+							}
+						]
+					: []),
 				// under File, where Word and Google Docs keep version history and writers look first
 				...(s.canLocalHistory
 					? [

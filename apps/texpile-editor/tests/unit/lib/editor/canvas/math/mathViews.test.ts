@@ -252,7 +252,7 @@ describe('the display view against the recording of parity-tex-body', () => {
 	it.skipIf(!path)('styles the container, the row numbers and the number after a display as recorded', () => {
 		const { doc } = parseLatexFile(readFileSync(path!, 'utf8')) as { doc: PMNode };
 		const recording = loadRecording('parity-tex-body__main_tex@light.json');
-		const settings = { language: 'latex' as const, pageView: false, readOnly: false, viewportWidth: 1280, editorFont: null };
+		const settings = { language: 'latex' as const, pageView: false, readOnly: false, viewportWidth: 1280 };
 		const styles = new CanvasStyleResolver({
 			base: createStyleBase({ nodeOf: () => null, doc: () => doc }, () => settings),
 			tokens: parityTokens('light'),

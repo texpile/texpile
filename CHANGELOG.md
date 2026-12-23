@@ -7,6 +7,9 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 - feat: removed the transparent window (by @louisqli)
 - feat: shared themes gallery with one-click install (by @louisqli)
+- feat: convert files to Word and other formats with Pandoc (by @louisqli)
+- feat: font configurator for the app, visual editor, source editor and terminal (by @louisqli)
+- feat: comments on the compiled LaTeX PDF (by @louisqli)
 - fix: buttons on the editor and preview bars at uneven heights (by @louisqli)
 - fix: macOS file handle leak (by @louisqli)
 - fix: folder picker hanging on Windows (by @louisqli)
@@ -16,6 +19,11 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: Live mode not working with REVTeX (by @louisqli)
 - fix: landscape pages distorted in Live mode (by @louisqli)
 - fix: image pasted in the visual editor also added to the file tree (by @louisqli)
+- fix: Contents empty or from another file in Viewing mode (by @louisqli)
+- fix: PDF page drawn at the wrong size after resizing the pane (by @louisqli)
+- fix: comments disappearing on Overleaf Community Edition (by @louisqli)
+- fix: overlapping boxes over a formula selected in the PDF (by @louisqli)
+- fix: PDF search missing what is typed right after it opens (by @louisqli)
 
 ## [2.3.0] - 2026-12-20
 

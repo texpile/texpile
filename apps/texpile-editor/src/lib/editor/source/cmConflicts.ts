@@ -274,7 +274,7 @@ const theme = EditorView.baseTheme({
 	'.cm-conflict-label': {
 		marginLeft: '1.5ch',
 		paddingLeft: '0.6ch',
-		fontFamily: 'var(--font-sans, system-ui, sans-serif)',
+		fontFamily: 'var(--typo-base--font-family)',
 		fontSize: '0.85em',
 		fontWeight: '600'
 	},
@@ -282,7 +282,7 @@ const theme = EditorView.baseTheme({
 		display: 'flex',
 		gap: '4px',
 		padding: '6px 0 2px',
-		fontFamily: 'var(--font-sans, system-ui, sans-serif)',
+		fontFamily: 'var(--typo-base--font-family)',
 		fontSize: '12px'
 	},
 	'.cm-conflict-choice': {

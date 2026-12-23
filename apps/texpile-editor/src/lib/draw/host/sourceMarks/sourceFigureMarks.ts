@@ -86,7 +86,7 @@ const theme = EditorView.baseTheme({
 		backgroundColor: 'color-mix(in oklab, var(--color-primary-500) 32%, transparent)',
 		fontWeight: '600'
 	},
-	'.cm-figure-chip': { marginLeft: '10px', verticalAlign: 'middle', fontFamily: 'var(--font-sans, system-ui, sans-serif)' }
+	'.cm-figure-chip': { marginLeft: '10px', verticalAlign: 'middle', fontFamily: 'var(--typo-base--font-family)' }
 });
 
 export function sourceFigureMarks(path: string): Extension {

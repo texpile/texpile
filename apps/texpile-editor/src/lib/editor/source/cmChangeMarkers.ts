@@ -271,7 +271,7 @@ const theme = EditorView.baseTheme({
 		alignItems: 'center',
 		gap: '8px',
 		padding: '3px 6px',
-		fontFamily: 'var(--font-sans, system-ui, sans-serif)',
+		fontFamily: 'var(--typo-base--font-family)',
 		fontSize: '12px',
 		backgroundColor: 'color-mix(in srgb, currentColor 6%, transparent)'
 	},
@@ -291,7 +291,7 @@ const theme = EditorView.baseTheme({
 	},
 	'.cm-change-peek-none': {
 		padding: '4px 8px',
-		fontFamily: 'var(--font-sans, system-ui, sans-serif)',
+		fontFamily: 'var(--typo-base--font-family)',
 		fontSize: '12px',
 		color: 'color-mix(in srgb, currentColor 70%, transparent)'
 	},

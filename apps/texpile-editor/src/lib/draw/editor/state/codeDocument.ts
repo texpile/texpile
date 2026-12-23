@@ -5,6 +5,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory, r
 import { Annotation, EditorState, RangeSet, StateEffect, StateField, Transaction, type Extension, type Text } from '@codemirror/state';
 import { Decoration, EditorView, GutterMarker, gutterLineClass, keymap, lineNumbers, type DecorationSet } from '@codemirror/view';
 import { cmDrawnSelection } from '$lib/editor/cmDrawnSelection';
+import { cmSourceFont } from '$lib/editor/cmSourceFont';
 import { cmSyntaxHighlight } from '../code/cmHighlight';
 import { CM_THEME } from '../code/cmTheme';
 
@@ -65,6 +66,7 @@ export function createCodeDocument(
 		lineNumbers(),
 		// the cursor and selection colors reach only the drawn layer
 		cmDrawnSelection(),
+		cmSourceFont(),
 		hostHistory ? [] : history({ joinToEvent: (tr, adjacent) => tr.annotation(JOINED) ?? adjacent }),
 		keymap.of([...undoKeys, ...defaultKeymap, indentWithTab]),
 		...language,

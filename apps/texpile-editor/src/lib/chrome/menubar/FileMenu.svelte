@@ -3,7 +3,9 @@
 	import { tip } from '$lib/components/tooltip.svelte';
 	import { Menu, Portal } from '@skeletonlabs/skeleton-svelte';
 	import { ChevronRight } from '@lucide/svelte';
+	import MenuBarSubmenu from './MenuBarSubmenu.svelte';
 	import MenuBarTrigger from './MenuBarTrigger.svelte';
+	import { targetLabel, type ConvertTarget } from '$lib/convert/convertTargets';
 	import { menuContentClass, menuBarItemClass, separatorClass } from '$lib/menus/menuStyles';
 	import { recentFolders } from '$lib/workspace/workspaceStore';
 	import { fileMode } from '$lib/workspace/fileMode.svelte';
@@ -19,6 +21,7 @@
 		typstProject: boolean;
 		/** the main file is Typst and tinymist can export it (see languages/typst/export) */
 		canExportTypst: boolean;
+		convertTargets: ConvertTarget[];
 		canOpenFolder: boolean;
 		canSaveAsTemplate: boolean;
 		canClone?: boolean;
@@ -38,6 +41,7 @@
 		canNewFile,
 		typstProject,
 		canExportTypst,
+		convertTargets,
 		canOpenFolder,
 		canSaveAsTemplate,
 		canClone = false,
@@ -142,6 +146,13 @@
 				{/if}
 				{#if canExportTypst}
 					<Menu.Item value="export-typst" class={menuBarItemClass}><Menu.ItemText>{m.typst_export_menu()}</Menu.ItemText></Menu.Item>
+				{/if}
+				{#if convertTargets.length}
+					<MenuBarSubmenu value="convert" label={m.convert_menu()} {select}>
+						{#each convertTargets as target (target)}
+							<Menu.Item value="convert-{target}" class={menuBarItemClass}><Menu.ItemText>{targetLabel(target)}</Menu.ItemText></Menu.Item>
+						{/each}
+					</MenuBarSubmenu>
 				{/if}
 				<!-- under File, where Word and Google Docs keep version history and writers look first -->
 				{#if canLocalHistory}

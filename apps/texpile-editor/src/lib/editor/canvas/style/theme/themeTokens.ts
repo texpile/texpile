@@ -11,6 +11,7 @@ import {
 	type TextToken
 } from './tokenList';
 import { resolveLightDark, resolveRelativeColors } from './tokenText';
+import { applyReaderText } from './readerText';
 import { DOCUMENT_PAGE_TOKEN } from './documentInk';
 
 /** what a read changed: colors repaint, lengths, fonts and text values lay out again */
@@ -24,8 +25,6 @@ type TokenValues = {
 	readonly fonts: ReadonlyMap<FontToken, string>;
 	readonly texts: ReadonlyMap<TextToken, string>;
 	readonly remPx: number;
-	/** the editor text font setting, unset: null */
-	readonly editorFont: string | null;
 	readonly dark: boolean;
 	readonly documentPage: Rgba | null;
 };
@@ -101,13 +100,13 @@ export class ThemeTokens {
 			TEXT_TOKENS.forEach((name, i) => {
 				const factor = widthOf(textEls[i]);
 				texts.set(name, Number.isFinite(factor) ? String(factor) : declared.get(name)!);
-				declared.set(name, texts.get(name)!);
 			});
+			const scale = applyReaderText({ declared, lengths, fonts, texts }, (name) => styles.getPropertyValue(name).trim());
+			for (const [name, value] of texts) declared.set(name, value);
 			LENGTH_TOKENS.forEach((name) => declared.set(name, `${lengths.get(name)}px`));
-			const remPx = widthOf(remEl) || 16;
-			const editorFont = styles.getPropertyValue('--editor-text-font').trim() || null;
+			const remPx = (widthOf(remEl) || 16) * scale;
 			const documentPage = parseColor(styles.getPropertyValue(DOCUMENT_PAGE_TOKEN).trim());
-			return this.replace({ declared, textColor, lengths, fonts, texts, remPx, editorFont, dark, documentPage });
+			return this.replace({ declared, textColor, lengths, fonts, texts, remPx, dark, documentPage });
 		} finally {
 			probe.remove();
 		}
@@ -139,10 +138,6 @@ export class ThemeTokens {
 		return this.current().remPx;
 	}
 
-	editorFont(): string | null {
-		return this.current().editorFont;
-	}
-
 	/** the page the document sets itself, null when it sets none */
 	documentPage(): Rgba | null {
 		return this.current().documentPage;
@@ -172,7 +167,6 @@ export class ThemeTokens {
 			COLOR_TOKENS.some((name) => old.declared.get(name) !== next.declared.get(name));
 		const layout = !(
 			old.remPx === next.remPx &&
-			old.editorFont === next.editorFont &&
 			sameValues(old.lengths, next.lengths, same) &&
 			sameValues(old.fonts, next.fonts, same) &&
 			sameValues(old.texts, next.texts, same)

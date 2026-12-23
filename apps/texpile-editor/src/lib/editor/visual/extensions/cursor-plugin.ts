@@ -2,6 +2,7 @@
 import { Plugin, PluginKey } from 'prosemirror-state';
 import type { EditorState } from 'prosemirror-state';
 import { cursorInCm } from '$lib/stores/editorStore';
+import { isParked } from '$lib/editor/visual/parkedEditor';
 
 const CM_NODE_TYPES = new Set(['raw_latex', 'code_block', 'block_math']);
 
@@ -21,18 +22,18 @@ export function createCursorPlugin() {
 		view(view) {
 			// only the focused editor's caret is the menus' business
 			let last = isCursorInCm(view.state);
-			if (view.editable) cursorInCm.current = last;
+			if (!isParked(view)) cursorInCm.current = last;
 			return {
 				update(v) {
 					const cur = isCursorInCm(v.state);
-					if (cur !== last && v.editable) {
+					if (cur !== last && !isParked(v)) {
 						last = cur;
 						cursorInCm.current = cur;
 					}
 				},
 				destroy() {
 					// reset so a stale true doesn't keep the menus disabled
-					if (view.editable) cursorInCm.current = false;
+					if (!isParked(view)) cursorInCm.current = false;
 				}
 			};
 		}

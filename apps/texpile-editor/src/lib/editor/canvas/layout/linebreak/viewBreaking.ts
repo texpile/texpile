@@ -33,6 +33,10 @@ export class ViewLineBreaking {
 		this.kept.composition = preedit && { from: preedit.from, to: preedit.to };
 	}
 
+	restyled(): void {
+		this.kept.forget();
+	}
+
 	/** the patterns arrived after blocks were broken without them: every block breaks again */
 	onPatterns(listener: () => void): () => void {
 		this.listeners.add(listener);

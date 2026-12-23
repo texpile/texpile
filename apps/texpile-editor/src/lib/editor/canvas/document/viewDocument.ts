@@ -197,6 +197,11 @@ export class ViewDocument implements DocumentModel {
 		this.breaking.compose?.(preedit);
 	}
 
+	/** the theme or its fonts changed */
+	restyled(): void {
+		this.breaking.restyled?.();
+	}
+
 	/** after an update: textblocks the line breaking breaks again though they are unchanged (the caret left one) */
 	breakingChanged(before: EditorState, state: EditorState): void {
 		const again = this.breaking.update(before, state);
