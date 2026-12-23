@@ -34,6 +34,7 @@ const DEFAULT_SETTINGS = {
 	visualJustify: true, // paragraphs in the visual editor fill the column edge to edge
 	visualHyphenate: false, // long words may split at line ends in justified text
 	textFont: '', // family of the visual editor's text; '' follows the theme
+	sourceFont: '', // family of the source editor's text; '' follows the theme, then the system's code font
 	smartPaste: true, // formatting, tables and Markdown from other apps come in converted on paste
 	typstPreviewFollow: false,
 	latexindentArgs: '', // added before the file when Format Document runs latexindent

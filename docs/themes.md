@@ -14,6 +14,8 @@ Preferences › Appearance has 25 color themes, each in light and dark.
 
 **Text font** sets the font of the visual editor text, headings included. The picker lists the fonts installed on the computer and shows each in its own face. Default follows the theme. A font chosen here overrides the font of a theme. The interface and math keep their fonts.
 
+**Source font** sets the font of the source editor, figure code and the Source Control diff. Default is the `--font-mono` of a custom theme, or the code font of the system.
+
 ## Shared themes
 
 Preferences › Appearance › Browse Themes lists the themes Texpile users share at [texpile.com/themes](https://texpile.com/themes). **Install** downloads a theme into the themes folder and turns it on. **Update** shows when your copy differs from the gallery's. **Remove** deletes the theme's files.

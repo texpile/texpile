@@ -75,6 +75,8 @@
 	"prefs_text_font_search": "搜索字体",
 	"prefs_text_font_loading": "正在加载字体",
 	"prefs_text_font_none": "没有匹配的字体",
+	"prefs_source_font": "源码字体",
+	"prefs_source_font_note": "源码编辑器文本使用的字体。",
 	"prefs_mode": "模式",
 	"prefs_reopen_last_folder": "启动时重新打开上次的文件夹",
 	"prefs_check_updates": "启动时检查更新",

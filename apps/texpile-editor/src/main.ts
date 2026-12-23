@@ -12,7 +12,7 @@ import { loadSettings } from '$lib/settings';
 import { followChildWindows, installKeyDispatch } from '$lib/keybindings/keybindings.svelte';
 import { watchUserKeybindings } from '$lib/keybindings/user/userKeybindingsFile';
 import { registerKeybindingCommands } from '$lib/keybindings/keybindingCommands';
-import { watchEditorTextFont } from '$lib/chrome/editorTextFont.svelte';
+import { watchEditorFonts } from '$lib/chrome/editorTextFont.svelte';
 import { watchReduceMotion } from '$lib/chrome/reduceMotion.svelte';
 import { adoptBootOpen, bootOpen } from '$lib/workspace/openWorkspace';
 import { focusDoctor } from '$lib/debug/focusDoctor';
@@ -57,7 +57,7 @@ if (boot) {
 // isn't available at this app's build target, hence the .then() instead of an await here.
 loadSettings().then(() => {
 	mark('settings');
-	watchEditorTextFont();
+	watchEditorFonts();
 	watchReduceMotion();
 	mount(App, { target: document.getElementById('app')! });
 	if (!bootOpen()) warmEditor(); // a restored folder opens a file at once; EditorPane warms after it

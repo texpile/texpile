@@ -66,6 +66,7 @@ const STATIC_ROWS = [
 	{ id: 'appearance-theme', tab: 'appearance', label: () => m.prefs_theme() },
 	{ id: 'custom-themes', tab: 'appearance', label: () => m.prefs_custom_themes(), note: () => m.prefs_custom_themes_note() },
 	{ id: 'text-font', tab: 'appearance', label: () => m.prefs_text_font(), note: () => m.prefs_text_font_note() },
+	{ id: 'source-font', tab: 'appearance', label: () => m.prefs_source_font(), note: () => m.prefs_source_font_note() },
 	{
 		id: 'reduce-motion',
 		tab: 'appearance',

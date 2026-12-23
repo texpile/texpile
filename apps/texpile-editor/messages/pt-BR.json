@@ -71,6 +71,8 @@
 	"prefs_text_font_search": "Buscar fontes",
 	"prefs_text_font_loading": "Carregando fontes",
 	"prefs_text_font_none": "Nenhuma fonte encontrada",
+	"prefs_source_font": "Fonte do código-fonte",
+	"prefs_source_font_note": "A fonte do texto do editor de código-fonte.",
 	"prefs_mode": "Modo",
 	"prefs_reopen_last_folder": "Reabrir a última pasta ao iniciar",
 	"prefs_check_updates": "Verificar atualizações ao iniciar",

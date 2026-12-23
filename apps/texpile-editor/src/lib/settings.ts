@@ -85,6 +85,8 @@ export type AppSettings = {
 	visualWidth: 'narrow' | 'medium' | 'wide' | 'full';
 	/** family of the visual editor's text; '' follows the theme */
 	textFont: string;
+	/** family of the source editor's text; '' follows the theme, then the system's code font */
+	sourceFont: string;
 	/** formatting, tables and Markdown from other apps are converted on paste; off pastes their plain text */
 	smartPaste: boolean;
 	/** the Typst preview scrolls to follow the caret. Off by default, as in tinymist. A pane
@@ -182,6 +184,7 @@ const DEFAULTS: AppSettings = {
 	visualHyphenate: false,
 	visualWidth: 'medium',
 	textFont: '',
+	sourceFont: '',
 	smartPaste: true,
 	typstPreviewFollow: false,
 	latexindentArgs: '',

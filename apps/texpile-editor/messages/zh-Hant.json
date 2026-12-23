@@ -75,6 +75,8 @@
 	"prefs_text_font_search": "搜尋字型",
 	"prefs_text_font_loading": "正在載入字型",
 	"prefs_text_font_none": "沒有相符的字型",
+	"prefs_source_font": "原始碼字型",
+	"prefs_source_font_note": "原始碼編輯器文字使用的字型。",
 	"prefs_mode": "模式",
 	"prefs_reopen_last_folder": "啟動時重新開啟上次的資料夾",
 	"prefs_check_updates": "啟動時檢查更新",

@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { Languages } from '@lucide/svelte';
-	import { settings } from '$lib/settings';
+	import { settings, updateSettings } from '$lib/settings';
+	import { sourceFontValue, textFontValue } from '$lib/chrome/editorTextFont';
 	import { changeUiLocale, uiLocaleOptions } from '../prefsOptions';
 	import AppearanceMode from '../AppearanceMode.svelte';
 	import ThemePicker from '../ThemePicker.svelte';
 	import CustomThemePicker from './CustomThemePicker.svelte';
-	import TextFontPicker from './TextFontPicker.svelte';
+	import FontPicker from './FontPicker.svelte';
 	import ReduceMotionSelect from './ReduceMotionSelect.svelte';
 	import PrefsRow from '../rows/PrefsRow.svelte';
 	import { m } from '$lib/paraglide/messages';
@@ -16,7 +17,22 @@
 </PrefsRow>
 <ThemePicker />
 <CustomThemePicker />
-<TextFontPicker />
+<PrefsRow id="text-font">
+	<FontPicker
+		chosen={settings.current.textFont}
+		defaultVariable="--typo-base--font-family"
+		fontValue={textFontValue}
+		onPick={(family) => updateSettings({ textFont: family })}
+	/>
+</PrefsRow>
+<PrefsRow id="source-font">
+	<FontPicker
+		chosen={settings.current.sourceFont}
+		defaultVariable="--source-font-default"
+		fontValue={sourceFontValue}
+		onPick={(family) => updateSettings({ sourceFont: family })}
+	/>
+</PrefsRow>
 <ReduceMotionSelect />
 <!-- the one setting a user may need to find while the UI is in a language they cannot read, so it carries an icon the others do not -->
 <PrefsRow id="ui-language" icon={Languages}>

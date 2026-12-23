@@ -75,6 +75,8 @@
 	"prefs_text_font_search": "Schriften suchen",
 	"prefs_text_font_loading": "Schriften werden geladen",
 	"prefs_text_font_none": "Keine passende Schrift",
+	"prefs_source_font": "Quelltextschrift",
+	"prefs_source_font_note": "Die Schrift des Quelltexteditors.",
 	"prefs_mode": "Modus",
 	"prefs_reopen_last_folder": "Letzten Ordner beim Start erneut öffnen",
 	"prefs_check_updates": "Beim Start nach Updates suchen",

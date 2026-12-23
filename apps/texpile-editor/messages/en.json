@@ -75,6 +75,8 @@
 	"prefs_text_font_search": "Search fonts",
 	"prefs_text_font_loading": "Loading fonts",
 	"prefs_text_font_none": "No font matches",
+	"prefs_source_font": "Source font",
+	"prefs_source_font_note": "The font of the source editor text.",
 	"prefs_mode": "Mode",
 	"prefs_reopen_last_folder": "Reopen last folder on launch",
 	"prefs_check_updates": "Check for updates on launch",
