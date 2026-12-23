@@ -19,6 +19,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: image pasted in the visual editor also added to the file tree (by @louisqli)
 - fix: PDF page drawn at the wrong size after resizing the pane (by @louisqli)
 - fix: comments disappearing on Overleaf Community Edition (by @louisqli)
+- fix: overlapping boxes over a formula selected in the PDF (by @louisqli)
 
 ## [2.3.0] - 2026-12-20
 

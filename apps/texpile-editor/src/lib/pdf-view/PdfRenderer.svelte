@@ -63,6 +63,7 @@
 
 	let viewer: import('./pdf-viewer/PDFViewerCore').PDFViewerCore | null = null;
 	let findController: import('./pdf-viewer/FindController').FindController | null = null;
+	let selectionPainter: import('./selection/SelectionPainter').SelectionPainter | null = null;
 	// the document loaded into `viewer`; when the next load carries the same key it's a reload of
 	// the same file (a recompile) and we keep the scroll position instead of jumping to the top
 	let loadedKey: string | number | undefined;
@@ -136,6 +137,7 @@
 				const { PDFViewerCore } = await import('./pdf-viewer/PDFViewerCore');
 				const { FindController } = await import('./pdf-viewer/FindController');
 				const { EventBus } = await import('./pdf-viewer/EventBus');
+				const { SelectionPainter } = await import('./selection/SelectionPainter');
 
 				const eventBus = new EventBus();
 
@@ -150,6 +152,7 @@
 				});
 
 				findController = new FindController(viewer, eventBus);
+				selectionPainter = new SelectionPainter(viewer);
 				onViewer?.(viewer);
 
 				eventBus.on('scalechanged', (evt: Record<string, unknown>) => {
@@ -370,6 +373,7 @@
 		loadGen++; // invalidate any queued load so it can't touch the destroyed viewer
 		if (viewer) {
 			onViewer?.(null);
+			selectionPainter?.destroy();
 			viewer.destroy();
 			viewer = null;
 		}

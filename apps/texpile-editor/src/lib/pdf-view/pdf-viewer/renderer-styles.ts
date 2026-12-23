@@ -19,6 +19,7 @@ export const rendererStyles = `
    pdf-custom-scrollbar rules see unset props and fall back per-declaration) */
 .pdf-renderer-container {
 	--pdf-background-color: #e8e8e8;
+	--pdf-selection-color: rgb(0, 0, 255);
 	--pdf-page-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
 
 	display: flex;
@@ -107,6 +108,9 @@ export const rendererStyles = `
    hue-rotate(180deg) flips the inverted hues back so colors stay recognizable (blue stays blue).
    ONLY the canvas is filtered: the text layer, selection highlights, SyncTeX flash overlay and
    annotation links sit above it and keep their true colors. */
+.pdf-renderer-container.pdf-dark {
+	--pdf-selection-color: rgb(90, 130, 255);
+}
 .pdf-renderer-container.pdf-dark .page {
 	background-color: #1c1d20; /* pre-render placeholder — don't flash white while a page rasterizes */
 }
@@ -226,17 +230,31 @@ export const rendererStyles = `
 	top: 0;
 }
 
-.textLayer ::-moz-selection {
-	background: rgba(0, 0, 255, 0.25);
-}
-
+/* selectionShape is drawn in its place, except for text at an angle */
 .textLayer ::selection {
-	background: rgba(0, 0, 255, 0.25);
+	background: transparent;
+}
+.textLayer span[style*='--rotate']::selection {
+	background: color-mix(in srgb, var(--pdf-selection-color) 25%, transparent);
 }
 
-.textLayer br::-moz-selection,
-.textLayer br::selection {
-	background: transparent;
+.selectionShape {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	z-index: 1;
+	pointer-events: none;
+}
+.selectionShape path {
+	fill: var(--pdf-selection-color);
+	stroke: var(--pdf-selection-color);
+	stroke-width: 2;
+	stroke-linejoin: round;
+	opacity: 0.25;
+}
+.pdf-renderer-container.pdf-dark .selectionShape path {
+	opacity: 0.4;
 }
 
 /* Search highlights */

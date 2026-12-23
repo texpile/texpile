@@ -1,14 +1,9 @@
 // The words selected in the PDF's text layer, as the pages' own pieces of text
 import type { PDFViewerCore } from '$lib/pdf-view/pdf-viewer/PDFViewerCore';
+import { selectedPieces, selectionIn } from '$lib/pdf-view/selection/selectedPieces';
 import type { PdfSpot } from '../source/pickInSource';
 
 export type PageSelection = { from: PdfSpot; to: PdfSpot; text: string; range: Range };
-
-/** the pages are in a shadow root, which keeps a selection of its own */
-export function selectionIn(viewer: PDFViewerCore): Selection | null {
-	const root = viewer.container.getRootNode() as { getSelection?: () => Selection | null };
-	return root.getSelection?.() ?? viewer.container.ownerDocument.defaultView?.getSelection() ?? null;
-}
 
 function charAt(piece: HTMLElement, node: Node, offset: number): number {
 	const before = piece.ownerDocument.createRange();
@@ -19,25 +14,17 @@ function charAt(piece: HTMLElement, node: Node, offset: number): number {
 
 export function pageSelection(viewer: PDFViewerCore): PageSelection | null {
 	const selection = selectionIn(viewer);
-	if (!selection || selection.isCollapsed || !selection.rangeCount) return null;
-	const range = selection.getRangeAt(0);
-	let from: PdfSpot | null = null;
-	let to: PdfSpot | null = null;
-	for (let page = 0; page < viewer.pagesCount; page++) {
-		const view = viewer.getPageView(page);
-		if (!view || !range.intersectsNode(view.div)) continue;
-		view.textPieces.forEach((element, piece) => {
-			const text = element.textContent ?? '';
-			if (!text || !element.isConnected || !range.intersectsNode(element)) return;
-			const start = element.contains(range.startContainer) ? charAt(element, range.startContainer, range.startOffset) : 0;
-			const end = element.contains(range.endContainer) ? charAt(element, range.endContainer, range.endOffset) : text.length;
-			if (end <= start) return;
-			from ??= { page, piece, char: start };
-			to = { page, piece, char: end };
-		});
-	}
-	const text = selection.toString();
-	return from && to && text.trim() ? { from, to, text, range } : null;
+	const pieces = selectedPieces(viewer, selection);
+	const first = pieces[0];
+	const last = pieces[pieces.length - 1];
+	const text = selection?.toString() ?? '';
+	if (!selection || !first || !text.trim()) return null;
+	return {
+		from: { page: first.page, piece: first.piece, char: charAt(first.element, first.range.startContainer, first.range.startOffset) },
+		to: { page: last.page, piece: last.piece, char: charAt(last.element, last.range.endContainer, last.range.endOffset) },
+		text,
+		range: selection.getRangeAt(0)
+	};
 }
 
 /** the page under a point of the window and the piece of text there, if any */
