@@ -14,7 +14,7 @@ Preferences › Appearance has 25 color themes, each in light and dark.
 
 ## Fonts
 
-Preferences › Appearance › Open Font Configurator… sets the fonts of the app, the visual editor, the source editor and the terminal. A preview beside the settings shows each change. The source settings also apply to figure code and the Source Control diff. A custom theme can override these fonts.
+Preferences › Appearance › Open Font Configurator… sets the fonts of the app, the visual editor, the source editor and the terminal. A preview beside the settings shows each change. The source settings also apply to the Source Control diff. A custom theme can override these fonts.
 
 ## Shared themes
 
