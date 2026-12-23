@@ -29,7 +29,7 @@ export function mirrorFolderSide(
 	};
 }
 
-/** a mirror that is offline takes no new comments */
+/** a mirror that is offline, or whose server keeps no comments, takes no new ones */
 export function lockComments(d: WorkspaceMirrorDeps, on: boolean): void {
 	const { store } = d.comments();
 	store.locked = on;

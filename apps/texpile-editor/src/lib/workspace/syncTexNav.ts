@@ -5,6 +5,7 @@
 // SyncTeX needs the document compiled with -synctex=1; the default compile command does it.
 import { synctexForward, synctexInverse } from '$lib/workspace/synctex';
 import { remoteBuild } from '$lib/mirror/remoteBuild.svelte';
+import { normSyncPath, openPathOf, sourcePlaceOf } from './syncTexPlaces';
 import { collabGuest } from '$lib/collab/guestStore.svelte';
 import type { ControlPayload } from '$lib/collab/protocol';
 import { workspaceRoot, activeFilePath, activeFigure } from '$lib/workspace/workspaceStore';
@@ -33,13 +34,6 @@ export type SyncTexDeps = {
 	syncDraftTo(page: number, x: number, y: number, w: number, h: number): void;
 	openFileAtLine(file: string, line: number, selectText?: string): void;
 };
-
-/** normalize a path out of synctex to the workspace separator so it matches the open file */
-export function normSyncPath(p: string): string {
-	const root = workspaceRoot.current ?? '';
-	const sep = root.includes('\\') ? '\\' : '/';
-	return p.replace(/[\\/]+/g, sep);
-}
 
 export class SyncTexNav {
 	constructor(private deps: SyncTexDeps) {}
@@ -103,25 +97,14 @@ export class SyncTexNav {
 	 * the editor snap to the real text even if the line drifted since the compile. */
 	async inverseFromClick(page: number, x: number, y: number, selectText?: string): Promise<void> {
 		const d = this.deps;
-		if (d.isGuest() || d.hostPdf()) {
-			const res = await collabGuest.syncInverse(page, x, y);
-			const root = workspaceRoot.current;
-			if (res && res.line >= 1)
-				d.openFileAtLine(d.hostPdf() && root ? joinPath(root, res.file) : res.file, res.line, res.selectText ?? selectText);
-			return;
-		}
-		const remote = remoteBuild.current;
-		if (remote) {
-			const root = workspaceRoot.current;
-			const source = await remote.syncInverse(page, x, y);
-			if (root && source) d.openFileAtLine(joinPath(root, source.file), source.line, selectText);
-			return;
-		}
-		const pdf = d.expectedPdfPath();
-		if (!pdf) return;
-		const res = await synctexInverse(pdf, page, x, y);
-		console.debug('[synctex] inverse', { pdf, page, x, y, res, selectText });
-		if (res.ok && res.input && res.line >= 1) d.openFileAtLine(normSyncPath(res.input), res.line, selectText);
+		const place = await sourcePlaceOf(
+			{ fromHost: () => d.isGuest() || d.hostPdf(), expectedPdfPath: () => d.expectedPdfPath() },
+			page,
+			x,
+			y
+		);
+		if (!place) return;
+		d.openFileAtLine(openPathOf(place.file, d.isGuest()), place.line, place.selectText ?? selectText);
 	}
 }
 

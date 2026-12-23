@@ -148,6 +148,11 @@ export class DraftController {
 		this.trigger++;
 	}
 
+	/** the first compile, held until the main file was confirmed */
+	compileHeld() {
+		this.trigger++;
+	}
+
 	/** Save PDF runs its own full pass: it must see the buffer, and no debounced pass may supersede it */
 	async settleForSave() {
 		this.dispatcher.cancel();

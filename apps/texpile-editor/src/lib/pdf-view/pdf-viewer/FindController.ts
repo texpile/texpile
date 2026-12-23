@@ -73,11 +73,10 @@ export class FindController {
 	}
 
 	private async extractText(): Promise<void> {
-		if (!this.pdfDocument || this.extractTextPromises.length > 0) {
-			return;
-		}
+		if (!this.pdfDocument) return;
 
-		const numPages = this.pdfDocument.numPages;
+		// an earlier search may have started it
+		const numPages = this.extractTextPromises.length ? 0 : this.pdfDocument.numPages;
 
 		for (let i = 0; i < numPages; i++) {
 			const promise = (async () => {
@@ -133,6 +132,8 @@ export class FindController {
 		});
 
 		await this.extractText();
+		// typed on meanwhile
+		if (this.query !== query) return;
 
 		this.pageMatches = [];
 		this.pageMatchesLength = [];

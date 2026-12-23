@@ -28,6 +28,7 @@ import type { EditSession } from '$lib/collab/editSession';
 import type { DocumentBuffer, FileKind } from '$lib/workspace/documentBuffer.svelte';
 import type { ViewModeSwitch } from '$lib/workspace/viewModeSwitch.svelte';
 import type { PaneLayout } from '$lib/workspace/paneLayout.svelte';
+import type { DraftController } from '$lib/draft/draftController.svelte';
 import type { CompilePipeline } from '$lib/workspace/compilePipeline.svelte';
 import type { FileWriter } from '$lib/buffers/fileWriter';
 import { fileService } from '$lib/files/service/fileService';
@@ -44,7 +45,7 @@ type FilesDeps = {
 	compiler: () => CompilePipeline;
 	saver: () => FileWriter;
 	/** a held draft compile releases when the main-file prompt settles */
-	releaseHeldDraftCompile: () => void;
+	draft: () => DraftController;
 	typstProject: () => boolean;
 	commentsFileMoved: (from: string, to: string) => void;
 	retargetOpenFile: (from: string, to: string) => void;
@@ -80,7 +81,7 @@ export class WorkspaceFiles {
 		this.mainPrompt = new MainFilePrompt({
 			loadExistingPdf: () => void d.compiler().loadExistingPdf(),
 			setProjectMacros: d.setProjectMacros,
-			releaseHeldDraftCompile: d.releaseHeldDraftCompile
+			releaseHeldDraftCompile: () => d.draft().compileHeld()
 		});
 		// starter templates + file import live in lib/workspace/starterActions.svelte.ts
 		this.starters = new StarterActions({
@@ -185,15 +186,12 @@ export class WorkspaceFiles {
 			const wants =
 				compileConfig.current.latex.liveMode &&
 				d.layout().pdfPaneOpen &&
-				!this.draftPaused() &&
+				!d.draft().paused &&
 				!!workspaceRoot.current &&
 				texFiles.current.length > 1;
 			if (wants && this.mainPrompt.confirmed === false && !this.mainPrompt.open) void this.mainPrompt.prompt();
 		});
 	}
-
-	// draft pause is read lazily so construction order stays free; set by the component
-	draftPaused: () => boolean = () => false;
 
 	// citations read through the provider too, so guest sessions resolve \cite keys from the shared doc
 	loadRefs(root: string) {

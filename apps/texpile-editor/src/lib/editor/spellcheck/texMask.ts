@@ -20,9 +20,13 @@ function hasNonProseBody(env: string): boolean {
 // texttt holds code-like words, which harper flags and a word count would not want
 const CODE_LIKE_COMMANDS = new Set(['texttt']);
 
+/** what stays visible: the prose, or all the words the PDF prints (code and the words given to the author's own macros) */
+export type MaskKeeps = 'prose' | 'printed';
+
 // a short title is not prose: it stays out of the spellcheck and the word count
-function isProseArgument(call: CommandCall, a: CallArgument): boolean {
-	return rolesOf(a.arg).includes('text') && a.arg.part !== 'short' && a.arg.mode !== 'math' && !CODE_LIKE_COMMANDS.has(call.command);
+function isKeptArgument(call: CommandCall, a: CallArgument, keeps: MaskKeeps): boolean {
+	if (!rolesOf(a.arg).includes('text') || a.arg.part === 'short' || a.arg.mode === 'math') return false;
+	return keeps === 'printed' || !CODE_LIKE_COMMANDS.has(call.command);
 }
 
 export type TexMask = {
@@ -79,13 +83,13 @@ function definitionEnd(node: SyntaxNode): number {
 	return group?.name === 'Group' ? group.to : node.to;
 }
 
-function markProse(src: string, mark: Mark, tree: Tree = latexTreeOf(src)): void {
+function markProse(src: string, mark: Mark, keeps: MaskKeeps, tree: Tree = latexTreeOf(src)): void {
 	const code = codeOnly(src);
 	const { closes } = commandTokensOf(src);
 
 	function markCall(call: CommandCall) {
 		let at = call.at;
-		for (const a of call.args.filter((arg) => isProseArgument(call, arg))) {
+		for (const a of call.args.filter((arg) => isKeptArgument(call, arg, keeps))) {
 			mark(at, a.from);
 			at = a.to;
 		}
@@ -100,7 +104,10 @@ function markProse(src: string, mark: Mark, tree: Tree = latexTreeOf(src)): void
 			const end = bracketEnd(node, at);
 			if (end >= 0) at = end;
 		}
-		mark(node.from, src[at] === '{' && closes[at] >= 0 ? closes[at] + 1 : at);
+		const close = src[at] === '{' ? closes[at] : -1;
+		// a macro of the author's own: a key or a name is one word, so words are what it prints
+		if (keeps === 'printed' && close >= 0 && /\S\s+\S/.test(src.slice(at + 1, close))) mark(node.from, at);
+		else mark(node.from, close >= 0 ? close + 1 : at);
 	}
 
 	function markEnvironment(node: SyntaxNode): boolean {
@@ -118,14 +125,20 @@ function markProse(src: string, mark: Mark, tree: Tree = latexTreeOf(src)): void
 	// alltt is the one verbatim body with prose in it
 	function markVerbatim(node: SyntaxNode) {
 		const body = node.node.getChild('VerbatimBody');
-		if (!body || commonEnvFacts(environmentName(src, node.firstChild!)).body !== 'literal') {
+		const read = body && commonEnvFacts(environmentName(src, node.firstChild!)).body;
+		if (body && read === 'verbatim' && keeps === 'printed') {
+			mark(node.from, body.from);
+			mark(body.to, node.to);
+			return;
+		}
+		if (!body || read !== 'literal') {
 			mark(node.from, node.to);
 			return;
 		}
 		mark(node.from, body.from);
 		mark(body.to, node.to);
 		const text = src.slice(body.from, body.to);
-		markProse(text, (from, to) => mark(body.from + from, body.from + to));
+		markProse(text, (from, to) => mark(body.from + from, body.from + to), keeps);
 	}
 
 	tree.iterate({
@@ -156,10 +169,10 @@ function markProse(src: string, mark: Mark, tree: Tree = latexTreeOf(src)): void
 }
 
 /** `tree`: a reading of `src` that knows the math its own macros open, where the caller has one */
-export function maskTex(src: string, tree?: Tree): TexMask {
+export function maskTex(src: string, tree?: Tree, keeps: MaskKeeps = 'prose'): TexMask {
 	const n = src.length;
 	const m = new Uint8Array(n);
-	markProse(src, (from, to) => m.fill(1, Math.max(0, from), Math.min(n, to)), tree);
+	markProse(src, (from, to) => m.fill(1, Math.max(0, from), Math.min(n, to)), keeps, tree);
 	// indentation is layout, not prose; the newline itself stays visible so harper keeps its sentence/paragraph boundaries
 	for (let nl = src.indexOf('\n'); nl >= 0; nl = src.indexOf('\n', nl + 1)) {
 		if (m[nl]) continue;

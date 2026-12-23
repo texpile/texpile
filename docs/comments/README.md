@@ -8,11 +8,15 @@ section: Review and collaboration
 
 # Comments
 
-Comments work as in Google Docs: select text, then right-click › **Comment**. They also work in the source editor.
+Comments work as in Google Docs: select text, then right-click › **Comment**. They also work in the source editor and on a compiled LaTeX PDF.
 
 ![The comment box beside selected text, with a note typed in](../../landing/src/lib/assets/showcase/docs/review/comment-composer.png)
 
 Every comment in the project is listed in the **Comments** tab of the bottom panel. Tick **Show resolved** to list resolved threads too.
+
+## Comments on the PDF
+
+Select text in a compiled LaTeX PDF, or right-click a picture, table or equation, then choose **Comment**. The comment belongs to the LaTeX source, so it also shows in the editor. The compile command needs `-synctex=1`.
 
 ## How comments differ
 

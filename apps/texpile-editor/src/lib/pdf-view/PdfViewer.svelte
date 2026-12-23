@@ -5,6 +5,7 @@
 
 <script lang="ts">
 	import { openPdfContextMenu } from './pdfContextMenu';
+	import type { ContextMenuItem } from '$lib/menus/contextMenu.svelte';
 	import { untrack } from 'svelte';
 	import type { Snippet } from 'svelte';
 	import { setPdfViewerContext, type PdfViewerActions, type PdfSource, type PdfZoom } from './pdf-viewer/context';
@@ -27,6 +28,8 @@
 		 * bridge. Omit it and the toolbar hides its save button rather than offering a dead one.
 		 */
 		onSavePdf?: (bytes: Uint8Array, defaultName: string) => unknown;
+		/** the host's items for the right-click menu at this spot */
+		contextItems?: (event: MouseEvent) => ContextMenuItem[];
 		/** Callback when PDF fails to load */
 		onerror?: (error: string) => void;
 		class?: string;
@@ -41,6 +44,7 @@
 		onzoom,
 		downloadFilename,
 		onSavePdf,
+		contextItems,
 		onerror,
 		class: className = '',
 		children
@@ -140,7 +144,7 @@
 	});
 </script>
 
-<div class="pdf-viewer-container {className}" oncontextmenu={openPdfContextMenu} role="presentation">
+<div class="pdf-viewer-container {className}" oncontextmenu={(e) => openPdfContextMenu(e, contextItems?.(e))} role="presentation">
 	<!-- loading is only ever true before the first document lands; reloads swap in place -->
 	{#if views.state.loading}
 		<div class="pdf-loading">Loading PDF...</div>

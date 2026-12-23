@@ -580,6 +580,11 @@ export class PDFViewerCore {
 		});
 	}
 
+	/** the document on screen; null between the old one's teardown and the next */
+	get document(): PDFDocumentProxy | null {
+		return this.pdfDocument;
+	}
+
 	get pagesCount(): number {
 		return this.pages.length;
 	}

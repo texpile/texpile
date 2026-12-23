@@ -125,6 +125,11 @@ export function unavailableTip(node: HTMLElement, text: string | null | undefine
 	return tip(node, text, { grayed: true });
 }
 
+/** `use:tipAbove={text}` on a trigger with something to use right under it */
+export function tipAbove(node: HTMLElement, text: string | null | undefined) {
+	return tip(node, text, { above: true });
+}
+
 const noted = {};
 const NOTE_MS = 2000;
 

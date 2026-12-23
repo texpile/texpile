@@ -125,9 +125,10 @@ export class PDFPageView {
 		this.div.setAttribute('data-main-rotation', String(totalRotation));
 
 		// mustFlip=false: the text layer uses raw page coordinates, rotation is CSS transforms
-		if (this.textLayerDiv) {
+		const textLayerDiv = this.textLayerDiv;
+		if (textLayerDiv) {
 			await ensurePdfJsLoaded();
-			setLayerDimensions(this.textLayerDiv, this.viewport, /* mustFlip */ false);
+			setLayerDimensions(textLayerDiv, this.viewport, /* mustFlip */ false);
 		}
 	}
 
@@ -166,7 +167,9 @@ export class PDFPageView {
 			return;
 		}
 
-		if (this.renderingState === RenderingStates.FINISHED) {
+		// a draw under way is at the old size
+		if (this.renderingState === RenderingStates.RUNNING) this.reset();
+		else if (this.renderingState === RenderingStates.FINISHED) {
 			// TextLayer.update() handles both scale and rotation (rotation via CSS from data-main-rotation)
 			if (this.textLayer && this.textLayerRendered) {
 				this.textLayerDiv!.hidden = true;
@@ -526,6 +529,30 @@ export class PDFPageView {
 		}
 		const s = vp.scale || 1;
 		return { x: px / s, y: py / s };
+	}
+
+	/** a box in the PDF's own coordinates (x to the right, y up) as shares of this page as it is turned now */
+	shareOf(box: [x0: number, y0: number, x1: number, y1: number]): { left: number; top: number; width: number; height: number } {
+		const [ax, ay] = this.viewport.convertToViewportPoint(box[0], box[1]);
+		const [bx, by] = this.viewport.convertToViewportPoint(box[2], box[3]);
+		const { width, height } = this.viewport;
+		return {
+			left: Math.min(ax, bx) / width,
+			top: Math.min(ay, by) / height,
+			width: Math.abs(bx - ax) / width,
+			height: Math.abs(by - ay) / height
+		};
+	}
+
+	/** the PDF's coordinates of this page's top left corner */
+	get pdfOrigin(): { x: number; top: number } {
+		const [x, , , top] = this.viewport.viewBox;
+		return { x, top };
+	}
+
+	/** the text layer's element for each item of the page's text, in order; empty until it is up */
+	get textPieces(): HTMLElement[] {
+		return this.textLayerRendered && this.textLayer ? (this.textLayer.textDivs as HTMLElement[]) : [];
 	}
 
 	/** Briefly flash a highlight rectangle on the page (CSS px). Used by SyncTeX forward search. */
