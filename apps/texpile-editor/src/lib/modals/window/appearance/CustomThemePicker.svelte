@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { FolderOpen, Palette } from '@lucide/svelte';
 	import ThemeTileButton from './ThemeTileButton.svelte';
-	import ThemeGalleryDialog from './ThemeGalleryDialog.svelte';
 	import { themeGallery } from '$lib/customThemes/themeGallery.svelte';
 	import PrefsRow from '../rows/PrefsRow.svelte';
 	import { loadPresetThemes } from '$lib/customThemes/presetThemes';
@@ -50,5 +49,3 @@
 		{/if}
 	{/snippet}
 </PrefsRow>
-
-<ThemeGalleryDialog />

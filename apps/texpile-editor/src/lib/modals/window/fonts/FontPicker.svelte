@@ -2,35 +2,33 @@
 	import { Popover, Portal } from '@skeletonlabs/skeleton-svelte';
 	import { ChevronDown } from '@lucide/svelte';
 	import { nativeBridge } from '$lib/workspace/fileSystem';
-	import { themeFontName } from '$lib/chrome/editorTextFont';
 	import { m } from '$lib/paraglide/messages';
 
 	type Props = {
+		label: string;
 		/** '' for the default */
 		chosen: string;
-		/** the CSS variable holding the font Default stands for */
-		defaultVariable: string;
+		defaultLabel: string;
+		/** a second choice above the families, such as another area's font */
+		follow?: { value: string; label: string };
 		fontValue: (family: string) => string;
 		onPick: (family: string) => void;
 	};
-	const { chosen, defaultVariable, fontValue, onPick }: Props = $props();
+	const { label, chosen, defaultLabel, follow, fontValue, onPick }: Props = $props();
+
+	const followed = $derived(follow?.value === chosen);
+	const chosenLabel = $derived(followed ? follow?.label : chosen || defaultLabel);
 
 	let open = $state(false);
 	let query = $state('');
 	let fonts = $state<string[] | null>(null);
-	function readThemeFont(): string {
-		return themeFontName(getComputedStyle(document.documentElement).getPropertyValue(defaultVariable));
-	}
-	let themeFont = $state(readThemeFont());
 
-	const defaultLabel = $derived(themeFont ? m.prefs_text_font_theme({ font: themeFont }) : m.prefs_text_font_system());
 	const shown = $derived((fonts ?? []).filter((f) => f.toLowerCase().includes(query.trim().toLowerCase())));
 
 	function onOpenChange(e: { open: boolean }) {
 		open = e.open;
 		if (!e.open) return;
 		query = '';
-		themeFont = readThemeFont();
 		void nativeBridge()
 			?.installedFonts?.()
 			.then((list) => (fonts = list))
@@ -44,15 +42,19 @@
 </script>
 
 <Popover {open} {onOpenChange} positioning={{ placement: 'bottom-end' }}>
-	<Popover.Trigger>
-		<button
-			type="button"
-			class="btn btn-sm preset-tonal min-w-48 justify-between"
-			style:font-family={chosen ? fontValue(chosen) : undefined}
-		>
-			<span class="cap-center truncate">{chosen || defaultLabel}</span>
-			<ChevronDown class="size-4 shrink-0" />
-		</button>
+	<Popover.Trigger class="w-full">
+		{#snippet element(attributes)}
+			<button
+				{...attributes}
+				type="button"
+				class="btn preset-tonal h-8 w-full justify-between px-2.5 text-sm"
+				aria-label="{label}: {chosenLabel}"
+				style:font-family={chosen && !followed ? fontValue(chosen) : undefined}
+			>
+				<span class="cap-center truncate">{chosenLabel}</span>
+				<ChevronDown class="size-4 shrink-0" />
+			</button>
+		{/snippet}
 	</Popover.Trigger>
 	<Portal>
 		<Popover.Positioner class="z-context-menu">
@@ -62,6 +64,16 @@
 					<button type="button" class="hover:preset-tonal rounded-base w-full px-2 py-1.5 text-left text-sm" onclick={() => pick('')}>
 						{defaultLabel}
 					</button>
+					{#if follow}
+						<button
+							type="button"
+							class="hover:preset-tonal rounded-base w-full px-2 py-1.5 text-left text-sm"
+							class:preset-tonal-primary={followed}
+							onclick={() => pick(follow.value)}
+						>
+							{follow.label}
+						</button>
+					{/if}
 					{#each shown as family (family)}
 						<button
 							type="button"

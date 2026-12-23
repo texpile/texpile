@@ -101,7 +101,7 @@ function tagOf(node: PMNode): string {
 function setup(doc: PMNode, language: StyleLanguage, scheme: 'light' | 'dark', extra: Partial<BaseSettings> = {}) {
 	const refs = new WeakMap<FaceElement, { node: PMNode; getPos: () => number }>();
 	const source: StyleNodeSource = { nodeOf: (el) => refs.get(el) ?? null, doc: () => doc };
-	const settings: BaseSettings = { language, pageView: false, readOnly: false, viewportWidth: 1280, editorFont: null, ...extra };
+	const settings: BaseSettings = { language, pageView: false, readOnly: false, viewportWidth: 1280, ...extra };
 	const styles = new CanvasStyleResolver({
 		base: createStyleBase(source, () => settings),
 		tokens: parityTokens(scheme),

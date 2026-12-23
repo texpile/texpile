@@ -33,8 +33,25 @@ const DEFAULT_SETTINGS = {
 	sourceLineWrap: true, // soft-wrap long lines in Source mode
 	visualJustify: true, // paragraphs in the visual editor fill the column edge to edge
 	visualHyphenate: false, // long words may split at line ends in justified text
-	textFont: '', // family of the visual editor's text; '' follows the theme
-	sourceFont: '', // family of the source editor's text; '' follows the theme, then the system's code font
+	// the Font Configurator's; what each one means is in the renderer's fonts/fontSettings.ts
+	appFont: '',
+	textFont: '',
+	headingFont: '',
+	textWeight: 400,
+	textSize: 0,
+	textLineHeight: 0,
+	textSpacing: 0,
+	sourceFont: '',
+	sourceWeight: 400,
+	sourceLigatures: true,
+	sourceSize: 14,
+	sourceLineHeight: 1.6,
+	sourceSpacing: 0,
+	terminalFont: '',
+	terminalWeight: 400,
+	terminalSize: 13,
+	terminalLineHeight: 1,
+	terminalSpacing: 0,
 	smartPaste: true, // formatting, tables and Markdown from other apps come in converted on paste
 	typstPreviewFollow: false,
 	latexindentArgs: '', // added before the file when Format Document runs latexindent

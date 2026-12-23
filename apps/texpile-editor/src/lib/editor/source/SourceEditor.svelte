@@ -376,7 +376,6 @@
 <style>
 	.source-editor :global(.cm-editor) {
 		height: 100%;
-		font-size: 0.875rem;
 		position: relative; /* anchor the floating top-right search panel */
 	}
 	/* position only: FindBar brings the card, and .cm-panels paints one behind it. !important on top:
@@ -412,10 +411,6 @@
 	}
 	.source-editor :global(.cm-searchMatch-selected) {
 		background-color: var(--find-match-active-bg);
-	}
-	.source-editor :global(.cm-scroller) {
-		font-family: var(--source-font);
-		line-height: 1.6;
 	}
 	.source-editor :global(.cm-content) {
 		padding: calc(var(--spacing) * 4) 0;

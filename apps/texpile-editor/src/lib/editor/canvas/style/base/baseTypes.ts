@@ -8,8 +8,6 @@ export type BaseSettings = {
 	readonly pageView: boolean;
 	readonly readOnly: boolean;
 	readonly viewportWidth: number;
-	/** the editor text font setting, a font-family list */
-	readonly editorFont: string | null;
 };
 
 /** the node an element draws and where it stands; the node view machinery answers it */

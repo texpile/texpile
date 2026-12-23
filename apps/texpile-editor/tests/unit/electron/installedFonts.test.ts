@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { parseAtsutil, parseFamilyLines, parseFcList } from '../../../../../electron/src/fonts/installedFonts';
-import { textFontValue, themeFontName } from '../../../src/lib/chrome/editorTextFont';
+import { appFontValue, themeFontName } from '../../../src/lib/fonts/fontFamilies';
 
 it('reads family names from each platform listing', () => {
 	expect(parseFcList('DejaVu Sans,DejaVu Sans Bold\nNoto Serif\nNoto Serif\n.Hidden\n')).toEqual(['DejaVu Sans', 'Noto Serif']);
@@ -10,7 +10,7 @@ it('reads family names from each platform listing', () => {
 });
 
 it('writes the chosen font over the theme font and names a theme font', () => {
-	expect(textFontValue('Palatino "Linotype"')).toBe('"Palatino Linotype", var(--typo-base--font-family)');
+	expect(appFontValue('Palatino "Linotype"')).toBe('"Palatino Linotype", var(--typo-base--font-family)');
 	expect(themeFontName("'Inter', system-ui, sans-serif")).toBe('Inter');
 	expect(themeFontName('system-ui')).toBe('');
 });

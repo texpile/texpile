@@ -1,5 +1,6 @@
 // the core's node types: paragraph by its container, heading by level and language, blockquote, rule
 import type { StyleLook } from '../../contracts/styleTypes';
+import { LETTER_SPACING } from './rootLook';
 import { MARKDOWN_BREAKPOINT, type BaseSettings, type ParagraphSpacing } from './baseTypes';
 
 const PARAGRAPH: StyleLook = { fontSize: 'var(--text-base)', lineHeight: 'var(--text-base--line-height)' };
@@ -61,11 +62,12 @@ export function headingLook(settings: BaseSettings, level: number, firstInDoc: b
 	const at = Math.min(6, Math.max(1, level)) - 1;
 	const markdown = settings.language === 'markdown';
 	const narrow = settings.viewportWidth < MARKDOWN_BREAKPOINT;
-	const key = `${markdown ? (narrow ? 'narrow' : 'wide') : 'paper'}|${settings.editorFont}|${at}|${firstInDoc}`;
+	const key = `${markdown ? (narrow ? 'narrow' : 'wide') : 'paper'}|${at}|${firstInDoc}`;
 	let look = headingLooks.get(key);
 	if (!look) {
 		look = {
-			fontFamily: settings.editorFont ?? 'var(--typo-heading--font-family)',
+			fontFamily: 'var(--typo-heading--font-family)',
+			letterSpacing: LETTER_SPACING,
 			fontWeight: markdown && at >= 4 ? '500' : '600',
 			lineHeight: '1.375',
 			fontSize: markdown ? `var(${MARKDOWN_SIZES[at][narrow ? 1 : 0]})` : `calc(var(--text-base) * ${PAPER_SIZES[at]})`,

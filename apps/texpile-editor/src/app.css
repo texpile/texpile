@@ -577,6 +577,21 @@ html .cm-comment-add-card .cm-comment-add:hover {
 	/* Monaco and Geneva hold the letters Menlo lacks (ꜣ ꜥ, combining marks); Chromium's own macOS fallback misses them */
 	--source-font-default: ui-monospace, SFMono-Regular, Menlo, Consolas, Monaco, Geneva, monospace;
 	--source-font: var(--source-font-default);
+	/* watchFonts.svelte.ts sets the rest inline, from Preferences */
+	--editor-text-weight: 400;
+	--editor-letter-spacing: 0;
+	--source-weight: 400;
+	--source-ligatures: normal;
+	--source-size: 14px;
+	--source-line-height: 1.6;
+	--source-letter-spacing: 0em;
+}
+
+/* on the body, so the root keeps the theme's own font for the App font picker to name */
+html[data-app-font] body {
+	--typo-base--font-family: var(--app-font);
+	--typo-heading--font-family: var(--app-font);
+	font-family: var(--app-font);
 }
 
 .source-editor .cm-scroller {

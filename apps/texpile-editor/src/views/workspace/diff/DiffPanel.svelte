@@ -9,6 +9,7 @@
 	import { centerRevertArrows } from './diffRevertArrows';
 	import { joinCollapsedBars } from './diffCollapsedBars';
 	import { EditorView, lineNumbers, keymap } from '@codemirror/view';
+	import { cmSourceFont } from '$lib/editor/cmSourceFont';
 	import { cmDrawnSelection } from '$lib/editor/cmDrawnSelection';
 	import { cmCommandKeys } from '$lib/keybindings/editors/cmCommandKeys';
 	import { EditorState, type Extension } from '@codemirror/state';
@@ -105,7 +106,7 @@
 		// native one at `caret-color: black`, which nothing overrides because no editor here sets
 		// EditorView.darkTheme - so the caret was invisible on a dark diff. It draws .cm-cursor
 		// instead, which app.css already colours, and brings this pane's selection with it.
-		return [lineNumbers(), cmDrawnSelection(), cmSyntaxHighlight(), langExt, EditorView.lineWrapping];
+		return [lineNumbers(), cmDrawnSelection(), cmSyntaxHighlight(), cmSourceFont(), langExt, EditorView.lineWrapping];
 	}
 
 	function editable(): boolean {
@@ -236,7 +237,6 @@
 <style>
 	.diff-panel :global(.cm-editor) {
 		height: 100%;
-		font-size: 0.875rem;
 	}
 	.diff-panel :global(.cm-mergeView) {
 		height: 100%;
@@ -244,10 +244,6 @@
 	/* min, not height: the editors clip what runs past their row, so a capped row cut a long side off */
 	.diff-panel :global(.cm-mergeViewEditors) {
 		min-height: 100%;
-	}
-	.diff-panel :global(.cm-scroller) {
-		font-family: var(--source-font);
-		line-height: 1.6;
 	}
 	.diff-panel :global(.cm-content) {
 		padding: calc(var(--spacing) * 2) 0;
@@ -258,7 +254,7 @@
 	/* the app's quiet button rather than merge's, which is white text on a coloured fill; the
 	   doubled class outranks merge's theme rule for chunk buttons */
 	.diff-panel :global(.cm-diff-put-back.cm-diff-put-back) {
-		font-family: var(--font-sans, system-ui, sans-serif);
+		font-family: var(--typo-base--font-family);
 		font-size: 11px;
 		line-height: 1.5;
 		margin: 2px 4px;
@@ -317,8 +313,8 @@
 		box-sizing: border-box;
 		padding: 5px 5px 5px 10px;
 		font-family: var(--source-font);
-		font-size: 0.875rem;
-		line-height: 1.6;
+		font-size: var(--source-size);
+		line-height: var(--source-line-height);
 		white-space: nowrap;
 		overflow: hidden;
 		cursor: pointer;

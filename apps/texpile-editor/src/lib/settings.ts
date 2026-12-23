@@ -13,9 +13,10 @@ import { setLocale as setParaglideLocale } from '$lib/paraglide/runtime';
 import { migrateSettingsObject } from '$lib/migration/settings';
 import type { EnglishVariant } from '$lib/editor/spellcheck/config/grammarRules';
 import type { SpellLanguage } from '$lib/editor/spellcheck/languages/spellLanguages';
+import { FONT_DEFAULTS, type FontSettings } from '$lib/fonts/fontSettings';
 import type { AiAgent, ModelTask } from '$lib/ai/agent/aiAgents';
 
-export type AppSettings = {
+export type AppSettings = FontSettings & {
 	/** settings.json's own shape version; absent means pre-restructure and triggers migration */
 	v: 1;
 	reopenLastFolder: boolean;
@@ -83,10 +84,6 @@ export type AppSettings = {
 	visualHyphenate: boolean;
 	/** the widest the visual editor's text column grows */
 	visualWidth: 'narrow' | 'medium' | 'wide' | 'full';
-	/** family of the visual editor's text; '' follows the theme */
-	textFont: string;
-	/** family of the source editor's text; '' follows the theme, then the system's code font */
-	sourceFont: string;
 	/** formatting, tables and Markdown from other apps are converted on paste; off pastes their plain text */
 	smartPaste: boolean;
 	/** the Typst preview scrolls to follow the caret. Off by default, as in tinymist. A pane
@@ -155,6 +152,7 @@ export const DEFAULT_COMPILE_COMMAND =
 export const DEFAULT_COLLAB_RELAY_URL = 'wss://collab.texpile.com';
 
 const DEFAULTS: AppSettings = {
+	...FONT_DEFAULTS,
 	v: 1,
 	reopenLastFolder: true,
 	spellcheck: false,
@@ -183,8 +181,6 @@ const DEFAULTS: AppSettings = {
 	visualJustify: true,
 	visualHyphenate: false,
 	visualWidth: 'medium',
-	textFont: '',
-	sourceFont: '',
 	smartPaste: true,
 	typstPreviewFollow: false,
 	latexindentArgs: '',

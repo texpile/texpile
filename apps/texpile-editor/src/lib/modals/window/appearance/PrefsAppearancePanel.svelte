@@ -1,12 +1,11 @@
 <script lang="ts">
-	import { Languages } from '@lucide/svelte';
-	import { settings, updateSettings } from '$lib/settings';
-	import { sourceFontValue, textFontValue } from '$lib/chrome/editorTextFont';
+	import { Languages, Type } from '@lucide/svelte';
+	import { settings } from '$lib/settings';
 	import { changeUiLocale, uiLocaleOptions } from '../prefsOptions';
 	import AppearanceMode from '../AppearanceMode.svelte';
 	import ThemePicker from '../ThemePicker.svelte';
 	import CustomThemePicker from './CustomThemePicker.svelte';
-	import FontPicker from './FontPicker.svelte';
+	import { fontConfigurator } from '../fonts/fontConfigurator.svelte';
 	import ReduceMotionSelect from './ReduceMotionSelect.svelte';
 	import PrefsRow from '../rows/PrefsRow.svelte';
 	import { m } from '$lib/paraglide/messages';
@@ -17,21 +16,11 @@
 </PrefsRow>
 <ThemePicker />
 <CustomThemePicker />
-<PrefsRow id="text-font">
-	<FontPicker
-		chosen={settings.current.textFont}
-		defaultVariable="--typo-base--font-family"
-		fontValue={textFontValue}
-		onPick={(family) => updateSettings({ textFont: family })}
-	/>
-</PrefsRow>
-<PrefsRow id="source-font">
-	<FontPicker
-		chosen={settings.current.sourceFont}
-		defaultVariable="--source-font-default"
-		fontValue={sourceFontValue}
-		onPick={(family) => updateSettings({ sourceFont: family })}
-	/>
+<PrefsRow id="fonts">
+	<button type="button" class="btn btn-sm preset-tonal" onclick={() => void fontConfigurator.show()}>
+		<Type class="size-4" />
+		<span class="cap-center">{m.prefs_fonts_open()}</span>
+	</button>
 </PrefsRow>
 <ReduceMotionSelect />
 <!-- the one setting a user may need to find while the UI is in a language they cannot read, so it carries an icon the others do not -->

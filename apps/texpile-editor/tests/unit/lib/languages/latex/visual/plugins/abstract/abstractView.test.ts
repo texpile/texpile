@@ -18,7 +18,7 @@ const path = parityDocumentPath('parity-tex-theorems', 'main.tex');
 it.skipIf(!path)('draws the abstract and its label as the DOM editor did on parity-tex-theorems', () => {
 	const { doc } = parseLatexFile(readFileSync(path!, 'utf8')) as { doc: PMNode };
 	const recording = loadRecording('parity-tex-theorems__main_tex@light.json');
-	const settings = { language: 'latex' as const, pageView: false, readOnly: false, viewportWidth: 1280, editorFont: null };
+	const settings = { language: 'latex' as const, pageView: false, readOnly: false, viewportWidth: 1280 };
 	const styles = new CanvasStyleResolver({
 		base: createStyleBase({ nodeOf: () => null, doc: () => doc }, () => settings),
 		tokens: parityTokens('light'),

@@ -66,8 +66,7 @@ describe.each([
 				language: folder.includes('md') ? 'markdown' : 'latex',
 				pageView: false,
 				readOnly: false,
-				viewportWidth: 1280,
-				editorFont: null
+				viewportWidth: 1280
 			})),
 			tokens: parityTokens('light'),
 			viewport: () => ({ width: 1280, height: 860 })

@@ -6,6 +6,7 @@
 	import { compileConfig } from '$lib/workspace/projectConfigSync.svelte';
 	import { settings } from '$lib/settings';
 	import { m } from '$lib/paraglide/messages';
+	import { terminalFontOptions } from '$lib/fonts/terminalFont';
 	import { terminalTheme } from './terminalTheme';
 	import { attachTerminalClipboard } from './terminalClipboard';
 	import { TerminalResizeDebouncer } from './terminalResizeDebouncer';
@@ -196,8 +197,7 @@
 				return;
 			}
 			term = new Terminal({
-				fontSize: 13,
-				fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+				...terminalFontOptions(settings.current),
 				cursorBlink: true,
 				scrollback: 5000,
 				// xterm keeps its own colours (terminalTheme.ts); the ratio is what keeps them readable on
@@ -226,6 +226,16 @@
 					() => [resolvedMode.current, themeEpoch.current],
 					() => {
 						if (term) term.options.theme = terminalTheme(resolvedMode.current);
+					}
+				)
+			);
+			unsubs.push(
+				observe(
+					() => [terminalFontOptions(settings.current), themeEpoch.current] as const,
+					([font]) => {
+						if (!term) return;
+						Object.assign(term.options, font);
+						refit();
 					}
 				)
 			);

@@ -2,7 +2,7 @@
 // by file extension once the view exists.
 import { EditorView, keymap, tooltips, lineNumbers, highlightActiveLine, rectangularSelection, crosshairCursor } from '@codemirror/view';
 import { cmDrawnSelection } from '$lib/editor/cmDrawnSelection';
-import { cmFontWatch } from '$lib/editor/cmFontWatch';
+import { cmSourceFont } from '$lib/editor/cmSourceFont';
 import type { ViewUpdate } from '@codemirror/view';
 import { EditorState, Prec, type Compartment, type Extension } from '@codemirror/state';
 import { defaultKeymap } from '@codemirror/commands';
@@ -146,7 +146,7 @@ export function buildSourceExtensions(deps: SourceSetupDeps): Extension[] {
 		...(deps.readOnly || collab?.readOnly ? [] : [cmConflicts()]),
 		deps.keymapConf.of([]),
 		cmDrawnSelection(),
-		cmFontWatch(),
+		cmSourceFont(),
 		// tooltips fit in the editor, not the window: tinymist's hover sits above its line and otherwise
 		// covered the toolbar, under the toolbar's own layer
 		tooltips({ tooltipSpace: sourceTooltipSpace }),

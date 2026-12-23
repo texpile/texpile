@@ -124,6 +124,8 @@ export const LENGTH_TOKENS = [
 export const FONT_TOKENS = ['--font-mono', '--font-sans', '--typo-base--font-family', '--typo-heading--font-family'] as const;
 
 export const TEXT_TOKENS = [
+	'--editor-letter-spacing',
+	'--editor-text-weight',
 	'--faint-share',
 	'--leading-relaxed',
 	'--muted-share',

@@ -7,6 +7,8 @@
 	import { LogoSpin } from './logoSpin.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import PrefsAppearancePanel from './appearance/PrefsAppearancePanel.svelte';
+	import ThemeGalleryDialog from './appearance/ThemeGalleryDialog.svelte';
+	import { fontConfigurator } from './fonts/fontConfigurator.svelte';
 	import PrefsEditorPanel from './editor/PrefsEditorPanel.svelte';
 	import PrefsTypstPanel from './editor/PrefsTypstPanel.svelte';
 	import PrefsLatexChecks from './checks/PrefsLatexChecks.svelte';
@@ -146,3 +148,7 @@
 		</div>
 	</div>
 </Modal>
+
+<!-- beside the card, not in it: a theme's filter on the card would hold a fixed dialog inside it -->
+<ThemeGalleryDialog />
+{#if fontConfigurator.loaded}<fontConfigurator.loaded />{/if}

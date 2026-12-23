@@ -41,7 +41,7 @@ export function cmEditNote(): Extension {
 	return [
 		noteField,
 		CMView.baseTheme({
-			'.cm-edit-note': { padding: '2px 8px', fontFamily: 'var(--font-sans, system-ui, sans-serif)', fontSize: '12px' }
+			'.cm-edit-note': { padding: '2px 8px', fontFamily: 'var(--typo-base--font-family)', fontSize: '12px' }
 		})
 	];
 }

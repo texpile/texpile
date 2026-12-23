@@ -1,6 +1,9 @@
 import type { StyleLook } from '../../contracts/styleTypes';
 import type { BaseSettings } from './baseTypes';
 
+/** declared again where the font size changes: em is against the element's own size */
+export const LETTER_SPACING = 'calc(var(--editor-letter-spacing) * 1em)';
+
 const PAGE_SHADOW = '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)';
 
 /** .ProseMirror and .TexpileEditor, and the page view sheet when it is on */
@@ -12,7 +15,11 @@ export function rootLook(settings: BaseSettings): StyleLook {
 		whiteSpace: 'break-spaces',
 		overflowWrap: 'break-word',
 		fontVariantLigatures: 'none',
-		fontFamily: settings.editorFont ?? 'var(--typo-base--font-family)',
+		fontFamily: 'var(--typo-base--font-family)',
+		// what no look sizes itself (display math, code, list markers) follows the text size
+		fontSize: '1rem',
+		fontWeight: 'var(--editor-text-weight)',
+		letterSpacing: LETTER_SPACING,
 		lineHeight: 'var(--leading-relaxed)',
 		color: 'var(--color-surface-950-50)',
 		margin: 'calc(var(--spacing) * 1)',
