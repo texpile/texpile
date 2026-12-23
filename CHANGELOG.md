@@ -20,6 +20,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: PDF page drawn at the wrong size after resizing the pane (by @louisqli)
 - fix: comments disappearing on Overleaf Community Edition (by @louisqli)
 - fix: overlapping boxes over a formula selected in the PDF (by @louisqli)
+- fix: PDF search missing what is typed right after it opens (by @louisqli)
 
 ## [2.3.0] - 2026-12-20
 
