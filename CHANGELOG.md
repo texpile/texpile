@@ -17,6 +17,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: Live mode not working with REVTeX (by @louisqli)
 - fix: landscape pages distorted in Live mode (by @louisqli)
 - fix: image pasted in the visual editor also added to the file tree (by @louisqli)
+- fix: PDF page drawn at the wrong size after resizing the pane (by @louisqli)
+- fix: comments disappearing on Overleaf Community Edition (by @louisqli)
 
 ## [2.3.0] - 2026-12-20
 

@@ -44,6 +44,8 @@ async function drawnPictures(page: PDFPageProxy): Promise<PdfBox[]> {
 	let state: State = { matrix: [1, 0, 0, 1, 0, 0], clip: EVERYWHERE };
 	let clips = false;
 	let forms = 0;
+	// a transparent form has its box on the group around it, and a mask is no picture
+	let group: Float32Array | null = null;
 	fnArray.forEach((fn: number, i: number) => {
 		const args = argsArray[i];
 		switch (fn) {
@@ -68,12 +70,17 @@ async function drawnPictures(page: PDFPageProxy): Promise<PdfBox[]> {
 				if (clips && args[2]) state = { ...state, clip: common(state.clip, boxThrough(state.matrix, [...args[2]] as PdfBox)) };
 				clips = false;
 				break;
+			case OPS.beginGroup:
+				group = args[0].smask ? null : args[0].bbox;
+				break;
 			case OPS.paintFormXObjectBegin: {
+				const bbox = args[1] ?? group;
+				group = null;
 				saved.push(state);
 				const matrix = args[0] ? times(state.matrix, [...args[0]] as Matrix) : state.matrix;
-				const clip = args[1] ? common(state.clip, boxThrough(matrix, [...args[1]] as PdfBox)) : state.clip;
+				const clip = bbox ? common(state.clip, boxThrough(matrix, [...bbox] as PdfBox)) : state.clip;
 				state = { matrix, clip };
-				if (args[1] && !forms) out.push(clip);
+				if (bbox && !forms) out.push(clip);
 				forms++;
 				break;
 			}

@@ -125,9 +125,10 @@ export class PDFPageView {
 		this.div.setAttribute('data-main-rotation', String(totalRotation));
 
 		// mustFlip=false: the text layer uses raw page coordinates, rotation is CSS transforms
-		if (this.textLayerDiv) {
+		const textLayerDiv = this.textLayerDiv;
+		if (textLayerDiv) {
 			await ensurePdfJsLoaded();
-			setLayerDimensions(this.textLayerDiv, this.viewport, /* mustFlip */ false);
+			setLayerDimensions(textLayerDiv, this.viewport, /* mustFlip */ false);
 		}
 	}
 
@@ -166,7 +167,9 @@ export class PDFPageView {
 			return;
 		}
 
-		if (this.renderingState === RenderingStates.FINISHED) {
+		// a draw under way is at the old size
+		if (this.renderingState === RenderingStates.RUNNING) this.reset();
+		else if (this.renderingState === RenderingStates.FINISHED) {
 			// TextLayer.update() handles both scale and rotation (rotation via CSS from data-main-rotation)
 			if (this.textLayer && this.textLayerRendered) {
 				this.textLayerDiv!.hidden = true;

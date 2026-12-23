@@ -26,6 +26,7 @@
 	import { documentControls as controlsSlot, type DocumentControlsPart } from '$lib/preview/documentControls.svelte';
 	import { watchViewingTyping } from '$lib/editor/viewingNote';
 	import { ChevronLeft } from '@lucide/svelte';
+	import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the pipelines are structural here
 	type Any = any;
@@ -156,7 +157,7 @@
 		},
 		// Viewing changes nothing, comments included
 		get canComment() {
-			return canComment && !viewing.current;
+			return canComment && !viewing.current && !mirrorStatus.noReview;
 		},
 		get pickMain() {
 			return onPickMain;
