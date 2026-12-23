@@ -13,6 +13,8 @@ import { texFiles, mainFile, workspaceRoot } from '$lib/workspace/workspaceStore
 import { settings } from '$lib/settings';
 import { WorkspaceCompileState } from './workspaceCompileState.svelte';
 import { WorkspaceNav } from './workspaceNav.svelte';
+import { wirePdfComments } from './workspacePdfComments.svelte';
+import type { CommentsController } from '$lib/workspace/commentsController.svelte';
 import type { WorkspaceDoc } from './workspaceDoc.svelte';
 import type { WorkspaceEditFlow } from './workspaceEditFlow.svelte';
 import type { WorkspaceFiles } from './workspaceFiles.svelte';
@@ -22,6 +24,7 @@ import type { EditSession } from '$lib/collab/editSession';
 import type { WorkspaceProvider } from '$lib/workspace/workspaceProvider';
 
 type PipelineDeps = {
+	comments: CommentsController;
 	provider: WorkspaceProvider;
 	session: () => EditSession;
 	guest: () => boolean;
@@ -133,6 +136,12 @@ export function createWorkspacePipelines(d: PipelineDeps) {
 		typstSyncForward: () => typstPreview.syncForward(),
 		typstSyncToLine: (line, ask) => typstPreview.syncToLine(line, ask),
 		statFile
+	});
+	wirePdfComments({
+		comments: d.comments,
+		guest: d.guest,
+		expectedPdfPath: () => compiler.expectedPdfPath(),
+		flushSaves: () => d.editFlow().saver.flushAndWait()
 	});
 	return { cc, draftCtl, typstPreview, typstStream, compiler, nav };
 }

@@ -21,6 +21,9 @@
 	import { rememberPdfZoom } from './zoom/rememberPdfZoom';
 	import { pagesInverted } from './invertColors/pagesInverted';
 	import { untrack, type Snippet } from 'svelte';
+	import { pdfComments } from '$lib/pdf-comments/pdfCommentsHost.svelte';
+	import PdfCommentLayer from '$lib/pdf-comments/view/PdfCommentLayer.svelte';
+	import type { PDFViewerCore } from '$lib/pdf-view/pdf-viewer/PDFViewerCore';
 	import { editorGroups } from '$lib/workspace/groups/editorGroups.svelte';
 
 	type Props = {
@@ -73,6 +76,9 @@
 			editorGroups.rowDivider = state;
 		}
 	};
+	/** each view's pages, by its place, for the comments drawn over them */
+	let viewers = $state.raw<(PDFViewerCore | null)[]>([null, null]);
+	let commentLayers = $state<(PdfCommentLayer | undefined)[]>([]);
 	/** each view's find bar, by its place */
 	let finds = $state([false, false]);
 	// as a tab, this viewer is what Ctrl+F means; the pane and the window are never the active tab
@@ -201,6 +207,7 @@
 			onSavePdf={savePdfBytes}
 			zoom={layout.current.pdfZoom}
 			onzoom={rememberPdfZoom}
+			contextItems={(e) => commentLayers.flatMap((layer) => layer?.menuItems(e) ?? [])}
 		>
 			{@render toolbar(0)}
 			<PdfActionsBridge onActions={(a) => (actions = a)} />
@@ -241,8 +248,14 @@
 								scrollbarWidth="10px"
 								scrollInsetRight={inEditor ? '3px' : undefined}
 								topInset={inEditor ? FLOATING_BAR_BOTTOM + 8 : 0}
+								onViewer={(viewer) => (viewers = viewers.map((v, i) => (i === place ? viewer : v)))}
 							/>
 						</ColorVisionFilter>
+						{#if viewers[place] && pdfComments.current && !inEditor}
+							{#key viewers[place]}
+								<PdfCommentLayer bind:this={commentLayers[place]} host={pdfComments.current} viewer={viewers[place]} />
+							{/key}
+						{/if}
 					</div>
 				{/snippet}
 			</PdfSplitViews>

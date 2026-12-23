@@ -114,6 +114,27 @@ export const rendererStyles = `
 	filter: invert(94%) hue-rotate(180deg);
 }
 
+/* Marks a host lays on the page, under the text so it stays selectable */
+.commentMarks {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	overflow: hidden;
+	pointer-events: none;
+	mix-blend-mode: multiply;
+}
+.pdf-renderer-container.pdf-dark .commentMarks {
+	mix-blend-mode: normal;
+}
+.commentMark {
+	position: absolute;
+	border-radius: 2px;
+	background-color: color-mix(in srgb, var(--comment-tint) 30%, transparent);
+}
+.commentMark.focused {
+	background-color: color-mix(in srgb, var(--comment-tint) 52%, transparent);
+}
+
 /* Text layer — styles from PDF.js 5.x pdf_viewer.css. IMPORTANT: since pdf.js 5 the core TextLayer
    no longer sets inline font-size/transform on spans; it only sets CSS custom properties
    (--font-height, --scale-x, --rotate) and RELIES on the stylesheet below to turn them into the

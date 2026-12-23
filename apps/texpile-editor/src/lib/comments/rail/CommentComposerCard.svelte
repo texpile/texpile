@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The composer for a selection, beside the selection. Nothing is written until the first
-	import { tip } from '$lib/components/tooltip.svelte';
+	import { tipAbove } from '$lib/components/tooltip.svelte';
 	import { oneLine } from '$lib/comments/quoteLabel';
 	import { sized } from './sized';
 	import { m } from '$lib/paraglide/messages';
@@ -54,7 +54,7 @@
 	style="top: {top}px"
 	use:sized={onSize}
 >
-	<span class="text-muted block truncate font-mono" use:tip={quote}>{oneLine(quote)}</span>
+	<span class="text-muted block truncate font-mono" use:tipAbove={quote}>{oneLine(quote)}</span>
 	<textarea
 		bind:this={box}
 		class="textarea rounded-container mt-1.5 min-h-8 w-full resize-none text-xs"

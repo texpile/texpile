@@ -29,6 +29,8 @@
 		/** SyncTeX inverse search: fired on double-click with the page + position in PDF points, plus
 		 *  the double-clicked word so the editor can anchor the jump on the actual text. */
 		onPageClick?: (page: number, x: number, y: number, selectText?: string) => void;
+		/** the pages' viewer once it is up, and null when it goes, for what a host draws over the pages */
+		onViewer?: (viewer: import('./pdf-viewer/PDFViewerCore').PDFViewerCore | null) => void;
 	};
 
 	let {
@@ -42,7 +44,8 @@
 		scrollInsetRight,
 		topInset = 0,
 		darkMode = false,
-		onPageClick
+		onPageClick,
+		onViewer
 	}: Props = $props();
 
 	const context = getPdfViewerContext();
@@ -147,6 +150,7 @@
 				});
 
 				findController = new FindController(viewer, eventBus);
+				onViewer?.(viewer);
 
 				eventBus.on('scalechanged', (evt: Record<string, unknown>) => {
 					viewerState.scale = evt.scale as number;
@@ -365,6 +369,7 @@
 		view.detach();
 		loadGen++; // invalidate any queued load so it can't touch the destroyed viewer
 		if (viewer) {
+			onViewer?.(null);
 			viewer.destroy();
 			viewer = null;
 		}
