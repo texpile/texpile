@@ -23,5 +23,12 @@
 	onChange={(v) => updateSettings({ overleafEnabled: v })}
 	docs="https://texpile.com/docs/collaboration/overleaf"
 />
-<PrefsProgramRow id="pandoc" program="pandoc" installUrl="https://pandoc.org/installing.html" installLabel={m.prefs_pandoc_install()} />
+<PrefsProgramRow
+	id="pandoc"
+	program="pandoc"
+	installUrl="https://pandoc.org/installing.html"
+	installLabel={m.prefs_pandoc_install()}
+	checked={settings.current.pandocEnabled !== false}
+	onChange={(v) => updateSettings({ pandocEnabled: v })}
+/>
 <PrefsSwitchRow id="scratch-pad" checked={settings.current.scratchPad !== false} onChange={(v) => updateSettings({ scratchPad: v })} />

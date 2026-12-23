@@ -18,4 +18,4 @@ The result is always a new file in the same folder. If `paper.docx` is there alr
 
 Citations, equations, tables, pictures and figure numbers come along. Page layout does not, and neither do drawings made with TikZ or CeTZ. In a file converted from LaTeX, `\eqref` shows the label of the equation in place of its number, except in Typst.
 
-`Preferences › Integrations` shows the version of Pandoc that Texpile found.
+**Pandoc** in `Preferences › Integrations` shows the version Texpile found. Its switch shows or hides **Convert To** and is on by default.

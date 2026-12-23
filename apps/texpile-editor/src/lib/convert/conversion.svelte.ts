@@ -1,6 +1,7 @@
 // Convert to: a file of the open folder written as a new file beside it, from the file tree, the File menu or the palette
 import { activeFilePath, mainFile, workspaceRoot } from '$lib/workspace/workspaceStore';
 import { basename, revealItem } from '$lib/workspace/fileSystem';
+import { settings } from '$lib/settings';
 import { openPreferencesAt } from '$lib/stores/dialogStore';
 import { toaster } from '$lib/modals/toaster-svelte';
 import { convertAvailable, pandocInstalled, writeConversion } from './convertBridge';
@@ -31,7 +32,8 @@ class Conversion {
 	}
 
 	targets(file: string | null): ConvertTarget[] {
-		return file && this.context && workspaceRoot.current && convertAvailable() ? targetsFor(file) : [];
+		if (settings.current.pandocEnabled === false || !convertAvailable()) return [];
+		return file && this.context && workspaceRoot.current ? targetsFor(file) : [];
 	}
 
 	/** what the File menu converts: the paper rather than the chapter open in it, or an open Markdown file */

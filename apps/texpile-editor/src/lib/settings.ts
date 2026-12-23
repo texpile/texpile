@@ -102,6 +102,8 @@ export type AppSettings = {
 	citeByDoiEnabled: boolean;
 	/** Open Overleaf Project on the start screen */
 	overleafEnabled: boolean;
+	/** Convert To through the writer's own pandoc */
+	pandocEnabled: boolean;
 	/** modal keybindings for the source editor and code blocks. */
 	editorKeymap: 'default' | 'vim' | 'emacs';
 	/** what the source editor folds the first time a file opens, from nothing to every fold */
@@ -187,6 +189,7 @@ const DEFAULTS: AppSettings = {
 	zoteroEnabled: true,
 	citeByDoiEnabled: true,
 	overleafEnabled: true,
+	pandocEnabled: true,
 	editorKeymap: 'default',
 	foldOnOpen: 'off',
 	uiLocale: 'en',
