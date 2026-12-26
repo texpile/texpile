@@ -24,6 +24,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: comments disappearing on Overleaf Community Edition (by @louisqli)
 - fix: overlapping boxes over a formula selected in the PDF (by @louisqli)
 - fix: PDF search missing what is typed right after it opens (by @louisqli)
+- fix: algorithms with \Repeat or \Else showing as raw code in the visual editor (by @louisqli)
+- fix: algorithm line numbers not matching the PDF in the visual editor (by @louisqli)
 
 ## [2.3.0] - 2026-12-20
 

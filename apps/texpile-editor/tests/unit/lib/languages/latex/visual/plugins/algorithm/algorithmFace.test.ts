@@ -24,7 +24,28 @@ describe('algorithms in chips', () => {
 		expect(lines.map((line) => line.querySelector('strong')?.textContent ?? '')).toEqual(['Require:', 'for', '', 'end for']);
 		expect(lines.map((line) => line.style.paddingLeft)).toEqual(['0em', '0em', '1.5em', '0em']);
 		expect(lines[1].querySelector('.drawn-algorithm-comment')?.textContent).toBe('▷ over episodes');
-		expect(lines[3].querySelector('.drawn-algorithm-number')?.textContent).toBe('4:');
+		expect(lines[3].querySelector('.drawn-algorithm-number')?.textContent).toBe('3:');
+	});
+
+	it('draws algpseudocode blocks and numbers them as the PDF does', async () => {
+		documentTable.current = packageTableOf(await parsedPackages('\\usepackage{algpseudocode}'));
+		const source = [
+			'\\begin{algorithmic}[1]',
+			'\\Require A',
+			'\\Repeat',
+			'\\If{$x$}',
+			'\\State a',
+			'\\Else',
+			'\\State \\Return b',
+			'\\EndIf',
+			'\\Until{done}',
+			'\\end{algorithmic}'
+		].join('\n');
+		const lines = [...(latexFace(source, true)?.dom.querySelectorAll('.drawn-algorithm-line') ?? [])];
+		const numbers = lines.map((line) => line.querySelector('.drawn-algorithm-number')?.textContent ?? '');
+		expect(numbers).toEqual(['', '1:', '2:', '3:', '4:', '5:', '6:', '7:']);
+		expect(lines[5].textContent).toBe('5:return b');
+		expect(lines[7].textContent).toBe('7:until done');
 	});
 
 	it('draws algpseudocode steps, which algorithmicx lists as items, and algorithm2e blank line as its skip', async () => {

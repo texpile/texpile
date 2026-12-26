@@ -5,6 +5,7 @@ export type AlgorithmStep = {
 	opens?: boolean;
 	closes?: boolean;
 	comment?: boolean;
+	unnumbered?: boolean;
 };
 
 const THEN = { say: 'then', key: 'then' };
@@ -12,11 +13,11 @@ const DO = { say: 'do', key: 'do' };
 
 const STEPS: Record<string, AlgorithmStep> = {
 	state: { say: '' },
-	statex: { say: '' },
+	statex: { say: '', unnumbered: true },
 	// LyX writes a plain step as \item [{*}]
 	'*': { say: '' },
-	require: { say: 'Require:', key: 'require' },
-	ensure: { say: 'Ensure:', key: 'ensure' },
+	require: { say: 'Require:', key: 'require', unnumbered: true },
+	ensure: { say: 'Ensure:', key: 'ensure', unnumbered: true },
 	return: { say: 'return', key: 'return' },
 	print: { say: 'print', key: 'print' },
 	if: { say: 'if', key: 'if', then: THEN, opens: true },

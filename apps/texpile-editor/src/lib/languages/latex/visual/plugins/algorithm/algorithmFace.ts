@@ -41,7 +41,8 @@ export function commentPart(parts: ChipFace[]): ChipFace | null {
 	return { dom, destroy: () => parts.forEach((part) => part.destroy?.()) };
 }
 
-type Line = { depth: number; step: AlgorithmStep; call: TreeCall; rest: SourceUnit[]; comments: TreeArg[] };
+type Run = { word?: AlgorithmStep; units: SourceUnit[] };
+type Line = { depth: number; step: AlgorithmStep; call: TreeCall; runs: Run[]; comments: TreeArg[] };
 
 function isBlank(u: SourceUnit): boolean {
 	return u.piece.kind === 'space' || (u.piece.kind === 'node' && (u.piece.node.name === 'Comment' || u.piece.node.name === 'ParBreak'));
@@ -54,11 +55,13 @@ function linesOf(units: SourceUnit[]): Line[] | null {
 		const step = u.call ? algorithmStep(u.call.name) : null;
 		const last = lines[lines.length - 1];
 		if (u.call && step?.comment && last) last.comments.push(...mandatoryArgs(u.call));
+		// algorithmicx's \Return is a word in the step it stands in, algorithmic's \RETURN a step of its own
+		else if (u.call?.name === 'Return' && step && last) last.runs.push({ word: step, units: [] });
 		else if (u.call && step) {
 			if (step.closes) depth = Math.max(0, depth - 1);
-			lines.push({ depth, step, call: u.call, rest: [], comments: [] });
+			lines.push({ depth, step, call: u.call, runs: [{ units: [] }], comments: [] });
 			if (step.opens) depth++;
-		} else if (last) last.rest.push(u);
+		} else if (last) last.runs[last.runs.length - 1].units.push(u);
 		else if (!isBlank(u)) return null;
 	}
 	return lines;
@@ -87,7 +90,10 @@ function lineFace(line: Line, number: number | null, drawer: AlgorithmDrawer): C
 	const { step, call } = line;
 	if (step.say && !add(keywordPart(step.say, step.key, drawer))) return fail();
 	for (const arg of mandatoryArgs(call)) if (!add(words(arg))) return fail();
-	if (!add(trimmedParts(drawer.draw(line.rest)))) return fail();
+	for (const { word, units } of line.runs) {
+		if (word && !add(keywordPart(word.say, word.key, drawer))) return fail();
+		if (!add(trimmedParts(drawer.draw(units)))) return fail();
+	}
 	if (step.then && !add(keywordPart(step.then.say, step.then.key, drawer))) return fail();
 	const remark = optionalArg(call);
 	for (const arg of [...(remark ? [remark] : []), ...line.comments]) {
@@ -133,8 +139,10 @@ export function algorithmPart(node: SyntaxNode, src: string, drawer: AlgorithmDr
 		paddingBottom: 'calc(var(--spacing) * 1)'
 	});
 	const drawn: ChipFace[] = [];
-	for (const [i, line] of lines.entries()) {
-		const face = lineFace(line, every > 0 && (i + 1) % every === 0 ? i + 1 : null, drawer);
+	let number = 0;
+	for (const line of lines) {
+		const numbered = !line.step.unnumbered && ++number % every === 0;
+		const face = lineFace(line, numbered ? number : null, drawer);
 		if (!face) {
 			drawn.forEach((part) => part.destroy?.());
 			return null;
