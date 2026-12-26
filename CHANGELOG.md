@@ -26,6 +26,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: PDF search missing what is typed right after it opens (by @louisqli)
 - fix: algorithms with \Repeat or \Else showing as raw code in the visual editor (by @louisqli)
 - fix: algorithm line numbers not matching the PDF in the visual editor (by @louisqli)
+- fix: \columncolor not drawn in the visual editor (by @louisqli)
 
 ## [2.3.0] - 2026-12-20
 

@@ -2,10 +2,11 @@
 // multicolumn's own spec. A table the editor made has no spec yet and is saved with every rule (tableSerializer)
 import type { Node } from 'prosemirror-model';
 import { TableMap } from 'prosemirror-tables';
-import { cellFillsOf } from './cellFills';
+import { cellFillsOf, columnFill } from './cellFills';
 import { heavierRule as heavier, type CellAlign, type CellEdges, type RuleTrim, type RuleWeight } from '$lib/languages/latex/visual/core';
 
-export type SpecColumns = { bars: (RuleWeight | null)[]; letters: string[] };
+/** `before` is what `>{...}` puts at the start of each column's cells */
+export type SpecColumns = { bars: (RuleWeight | null)[]; letters: string[]; before: string[] };
 
 const HEAVY = new Set(['toprule', 'bottomrule', 'Xhline', 'specialrule', 'thickhline', 'heavyrule']);
 const LIGHT = new Set(['hline', 'midrule', 'hhline', 'hdashline', 'firsthline', 'lasthline', 'tabucline']);
@@ -86,12 +87,14 @@ function barWeight(bars: number): RuleWeight | null {
 	return bars === 0 ? null : bars === 1 ? 'light' : 'double';
 }
 
-/** the column letters, with the bars before each column and after the last; null when the spec does not name `columns` columns */
+/** the column letters, with the bars before each column and after the last and the `>{...}` of each; null when the spec does not name `columns` columns */
 export function columnsOf(colspec: string, columns: number): SpecColumns | null {
 	const spec = expandRepeats(colspec);
 	const bars: (RuleWeight | null)[] = [];
 	const letters: string[] = [];
+	const before: string[] = [];
 	let bar = 0;
+	let start = '';
 	for (let i = 0; i < spec.length;) {
 		const ch = spec[i];
 		if (ch === '|') {
@@ -99,17 +102,21 @@ export function columnsOf(colspec: string, columns: number): SpecColumns | null 
 			i++;
 		} else if (ch === '@' || ch === '!' || ch === '>' || ch === '<') {
 			const open = spec.indexOf('{', i);
-			i = open < 0 ? spec.length : groupEnd(spec, open);
+			const end = open < 0 ? spec.length : groupEnd(spec, open);
+			if (ch === '>' && open >= 0) start += spec.slice(open + 1, end - 1);
+			i = end;
 		} else if (/[A-Za-z]/.test(ch)) {
 			bars.push(barWeight(bar));
 			letters.push(ch);
+			before.push(start);
 			bar = 0;
+			start = '';
 			i++;
 			while (spec[i] === '{' || spec[i] === '[') i = groupEnd(spec, i);
 		} else i++;
 	}
 	bars.push(barWeight(bar));
-	return letters.length === columns ? { bars, letters } : null;
+	return letters.length === columns ? { bars, letters, before } : null;
 }
 
 // l c r, the capitals tabulary and array users define for them, and the number columns of siunitx and dcolumn
@@ -165,7 +172,7 @@ export function cellEdgesOf(table: Node): Map<number, CellEdges> {
 			align: alignOf(own ? own.letters[0] : letters[rect.left]),
 			topTrim: trims[rect.top] ? trimOf(trims[rect.top]!, rect.left, rect.right) : undefined,
 			bottomTrim: last && under ? trimOf(under, rect.left, rect.right) : undefined,
-			fill: fills?.get(at)
+			fill: fills?.get(at) ?? columnFill((own ? own.before[0] : spec?.before[rect.left]) ?? '')
 		});
 	}
 	return edges;
