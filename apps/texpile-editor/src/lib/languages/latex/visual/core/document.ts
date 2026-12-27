@@ -34,6 +34,7 @@ export type { Ctx } from '$lib/serializer/types';
 export { joinInline } from '$lib/languages/latex/serializer/textEscapes';
 export { bytesSpan } from '$lib/editor/visual/sourceSpans';
 export { listingLanguage } from '$lib/languages/latex/parser/listingLanguage';
+export { languageOfListing, listingDefaultsOf, type ListingDefaults } from '$lib/languages/latex/parser/listingDefaults';
 export { firstBraced } from '$lib/languages/latex/parser/tree/walk/argContent';
 export { chipWithoutPar } from '$lib/languages/latex/parser/tree/importCore/treeImport';
 export { bracketFollows, opensLine } from '$lib/languages/latex/serializer/lineBreaks';
