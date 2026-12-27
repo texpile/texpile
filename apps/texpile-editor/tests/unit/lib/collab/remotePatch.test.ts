@@ -5,6 +5,8 @@ import { EditorView } from 'prosemirror-view';
 import { parseLatexFile, serializeLatexFileDetailed } from '$lib/workspace/latexRoundtrip';
 import { applyRemotePatch } from '$lib/collab/remotePatch';
 import { parseCarryPlugin } from '$lib/editor/visual/parseCarry';
+import { writeVisualFile } from '$lib/workspace/suggestions/visualWrite';
+import { suggestionSpans } from '$lib/editor/visual/suggest/suggestView';
 
 const SOURCE =
 	'\\documentclass{article}\n\\begin{document}\nAn opening line.\n\nA line between.\n\nWe prove the estimator is sharp.\n\nAway from a shock the grid resolves the flow.\n\\end{document}\n';
@@ -125,4 +127,32 @@ it('keeps the caret before words a collaborator types at the same spot', () => {
 	landRemote(v, local, local.text.slice(0, at) + 'THEIRS' + local.text.slice(at));
 	expect(v.state.doc.child(2).textContent).toBe('We prove THEIRS the estimator is sharp.');
 	expect(typedSoFar(v)).toBe('We prove ');
+});
+
+// taken out by the parse and drawn again from the log, over and over, they lost the comments in their blocks
+it.each([
+	['the same text is parsed again', 1, 'x', 'x'],
+	['a collaborator changed another paragraph', 1, 'the grid', 'the coarse grid'],
+	['a collaborator changed the paragraph the caret is in', -3, 'the grid', 'the coarse grid']
+])('keeps suggestions drawn when %s', (_when, caret, from, to) => {
+	const parsed = parseLatexFile(SOURCE);
+	view = new EditorView(document.body.appendChild(document.createElement('div')), {
+		state: EditorState.create({ doc: parsed.doc, plugins: [parseCarryPlugin] })
+	});
+	const { schema } = view.state;
+	const gone = parsed.doc.child(0).nodeSize;
+	const word = gone + parsed.doc.child(1).nodeSize + 1;
+	view.dispatch(
+		view.state.tr
+			.insert(word, schema.text('Now ', [schema.marks.suggest_added.create({ id: 'a' })]))
+			.setNodeAttribute(gone, 'suggest', { removed: 'b' })
+	);
+	view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, caret > 0 ? caret : view.state.doc.content.size + caret)));
+	const drawn = suggestionSpans(view.state.doc);
+	const local = writeVisualFile('tex', parsed, view.state.doc);
+	const next = local.text.replace(from, to);
+	landRemote(view, local, next);
+	expect(writeVisualFile('tex', parseLatexFile(next), view.state.doc).text).toBe(next);
+	expect(suggestionSpans(view.state.doc)).toEqual(drawn);
+	expect(view.state.doc.child(3).textContent).toContain(to === 'x' ? 'the grid' : to);
 });
