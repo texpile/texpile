@@ -64,13 +64,16 @@ export function shiftCellContent(draft: LayoutBoxBuilder, dy: number): void {
 	if (draft.baselines) draft.baselines = { first: draft.baselines.first + dy, last: draft.baselines.last + dy };
 }
 
-/** the cell's absolute boxes follow its border box as the row stretches it: one hung on its bottom edge moves, one hung on both grows */
+/** the cell's absolute boxes follow its border box as the row stretches it, each inset at its own share of the height */
 export function stretchCellAbsolutes(draft: LayoutBoxBuilder, grow: number): void {
 	if (!grow) return;
 	for (const child of draft.children) {
 		const { position, inset, height } = child.style.layout;
-		if (position !== 'absolute' || inset.bottom === 'auto') continue;
-		if (inset.top !== 'auto' && height === 'auto') child.height += grow;
-		else if (inset.top === 'auto') child.y += grow;
+		if (position !== 'absolute') continue;
+		const above = inset.top === 'auto' ? null : (inset.top.percent / 100) * grow;
+		const below = inset.bottom === 'auto' ? null : (inset.bottom.percent / 100) * grow;
+		if (above !== null && below !== null && height === 'auto') child.height += grow - above - below;
+		if (above !== null) child.y += above;
+		else if (below !== null) child.y += grow - below;
 	}
 }
