@@ -1,7 +1,8 @@
 // environment name completion inside \begin{…}/\end{…}, plus two LaTeX-Workshop-style extras:
 // "ForBegin" (accepting a fresh \begin{name} immediately builds the whole block + matching \end)
 // and close-environment (finishing \begin{name} by hand offers the matching \end{name} next).
-import { snippetCompletion, type Completion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete';
+import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete';
+import { templateCompletion } from '$lib/editor/snippets/expand/completionTemplate';
 import type { EditorState } from '@codemirror/state';
 import { docText } from '$lib/editor/source/docText';
 import { projectIntelStore } from '$lib/stores/projectIntel';
@@ -28,7 +29,7 @@ function asNameOption(name: string, detail?: string): Completion {
 }
 
 function forBeginOption(name: string, detail?: string): Completion {
-	const option = snippetCompletion(`${name}}${envBody(name)}\n\\end{${name}}`, { label: name, type: 'class', detail });
+	const option = templateCompletion(`${name}}${envBody(name)}\n\\end{${name}}`, { label: name, type: 'class', detail });
 	// for handeling auto closing [] and {}...etc
 	const apply = option.apply as Exclude<Completion['apply'], string | undefined>;
 	return {
@@ -44,7 +45,7 @@ export function environmentMacroOptions(envs: EnvironmentName[]): Completion[] {
 	let options = macroForms.get(envs);
 	if (!options) {
 		options = envs.map(({ name }) =>
-			snippetCompletion(`\\begin{${name}}${envBody(name)}\n\\end{${name}}`, {
+			templateCompletion(`\\begin{${name}}${envBody(name)}\n\\end{${name}}`, {
 				label: '\\' + name,
 				type: 'class',
 				detail: 'environment'
@@ -82,7 +83,7 @@ export async function environmentCompletionSource(ctx: CompletionContext): Promi
 		const name = closed.text.slice('\\begin{'.length, -1);
 		return {
 			from: closed.to,
-			options: [snippetCompletion('\n${0}\n\\end{' + name + '}', { label: `\\end{${name}}`, type: 'class' })],
+			options: [templateCompletion('\n${0}\n\\end{' + name + '}', { label: `\\end{${name}}`, type: 'class' })],
 			validFor: /^$/
 		};
 	}

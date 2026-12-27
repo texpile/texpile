@@ -1,5 +1,4 @@
 // latex suite keys a snippet pattern cannot do: auto-fraction, tab out, matrix keys
-import { hasNextPlace } from '../expand/snippetSession';
 import { syntaxTree } from '@codemirror/language';
 import { Prec, type EditorState, type Extension } from '@codemirror/state';
 import { EditorView, keymap, type EditorView as CMView } from '@codemirror/view';
@@ -57,7 +56,7 @@ function tabOut(lang: SnippetLanguage) {
 	return (view: CMView): boolean => {
 		const { state } = view;
 		const sel = state.selection.main;
-		if (settings.current.tabOut !== true || !sel.empty || hasNextPlace(state) || onlyIndentBefore(state, sel.head)) return false;
+		if (settings.current.tabOut !== true || !sel.empty || onlyIndentBefore(state, sel.head)) return false;
 		const bounds = inMath(state, sel.head, lang) ? mathBoundsAt(state, sel.head, lang) : null;
 		if (!bounds) return false;
 		const rest = state.sliceDoc(sel.head, bounds.innerTo);
@@ -95,7 +94,7 @@ function matrixKey(lang: SnippetLanguage, insert: (state: EditorState, pos: numb
 	return (view: CMView): boolean => {
 		const { state } = view;
 		const sel = state.selection.main;
-		if (hasNextPlace(state) || !inMatrix(state, sel.from, lang)) return false;
+		if (!inMatrix(state, sel.from, lang)) return false;
 		// tab over a selection or at a line start still indents
 		if (indents && (state.selection.ranges.some((r) => !r.empty) || onlyIndentBefore(state, sel.head))) return false;
 		const text = insert(state, sel.from);
@@ -116,7 +115,7 @@ function newRow(lang: SnippetLanguage) {
 export function mathKeys(lang: SnippetLanguage, stopUndoCapture: () => void): Extension {
 	return [
 		lang === 'typst' ? [] : autoFraction(lang, stopUndoCapture),
-		// above indentWithTab, below the snippet keymap while a snippet has stops
+		// above indentWithTab, below the snippet keys while a snippet has places
 		Prec.high(
 			keymap.of([
 				{ key: 'Tab', run: matrixKey(lang, () => (lang === 'typst' ? ', ' : ' & '), true) },

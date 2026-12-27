@@ -1,11 +1,11 @@
-import { startCompletion } from '@codemirror/autocomplete';
+import { pickedCompletion, startCompletion, type Completion } from '@codemirror/autocomplete';
 import { indentUnit } from '@codemirror/language';
-import { EditorSelection, type EditorState, type SelectionRange } from '@codemirror/state';
+import { EditorSelection, Transaction, type EditorState, type SelectionRange } from '@codemirror/state';
 import type { EditorView as CMView } from '@codemirror/view';
 import { toCmInsertion, type InsertedPlace } from './body/cmInsertion';
 import type { CursorValues } from './body/bodyVariables';
 import { addChoiceFields, choiceFieldAt } from './choiceFields';
-import { SnippetFieldRange, startSnippetSession } from './snippetSession';
+import { SnippetFieldRange, snippetSessionEffects, type TextSpan } from './snippetSession';
 
 /** one place a body goes in, replacing from..to; selection is what TM_SELECTED_TEXT stands for there */
 export type SnippetSpot = { body: string; from: number; to: number; selection: string };
@@ -27,12 +27,17 @@ function placeOrder(a: number, b: number): number {
 	return a === 0 ? 1 : b === 0 ? -1 : a - b;
 }
 
-/** every spot in one step, its places linked across spots as in VS Code */
-export function expandSnippet(view: CMView, spots: readonly SnippetSpot[], captures: readonly string[] = []): void {
+/** every spot in one step, its places linked across spots as in VS Code; `picked` is the completion it was accepted from */
+export function expandSnippet(
+	view: CMView,
+	spots: readonly SnippetSpot[],
+	captures: readonly string[] = [],
+	picked: Completion | null = null
+): void {
 	const { state } = view;
 	const unit = state.facet(indentUnit);
 	const placed: InsertedPlace[] = [];
-	const ends: number[] = [];
+	const inserted: TextSpan[] = [];
 	let shift = 0;
 	const changes = [...spots]
 		.sort((a, b) => a.from - b.from)
@@ -43,7 +48,7 @@ export function expandSnippet(view: CMView, spots: readonly SnippetSpot[], captu
 			const { text, places } = toCmInsertion(spot.body, inputs, { base, unit });
 			const at = spot.from + shift;
 			for (const p of places) placed.push({ ...p, from: at + p.from, to: at + p.to });
-			ends.push(at + text.length);
+			inserted.push({ from: at, to: at + text.length });
 			shift += text.length - (spot.to - spot.from);
 			return { from: spot.from, to: spot.to, insert: text };
 		});
@@ -51,15 +56,17 @@ export function expandSnippet(view: CMView, spots: readonly SnippetSpot[], captu
 	const ranges = placed.map((p) => new SnippetFieldRange(order.indexOf(p.n), p.from, p.to, p.authored, p.transform));
 	const cursors: SelectionRange[] = ranges.length
 		? ranges.filter((r) => r.field === 0).map((r) => EditorSelection.range(r.from, r.to))
-		: ends.map((end) => EditorSelection.cursor(end));
+		: inserted.map(({ to }) => EditorSelection.cursor(to));
 	const choices = placed.filter((p) => p.options).map((p) => ({ from: p.from, to: p.to, options: p.options! }));
+	const changeSet = state.changes(changes);
 	view.dispatch({
-		changes,
+		changes: changeSet,
 		selection: EditorSelection.create(cursors),
 		effects: [
-			...(order.length > 1 ? startSnippetSession(state, ranges, spots.length) : []),
+			...snippetSessionEffects(state, changeSet, { ranges, spots: spots.length, inserted }),
 			...(choices.length ? [addChoiceFields.of(choices)] : [])
 		],
+		annotations: picked ? [pickedCompletion.of(picked), Transaction.userEvent.of('input.complete')] : [],
 		scrollIntoView: true
 	});
 	const sel = view.state.selection.main;

@@ -4,12 +4,13 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { ensureSyntaxTree } from '@codemirror/language';
-import { CompletionContext, snippet, type Completion } from '@codemirror/autocomplete';
+import { CompletionContext, type Completion } from '@codemirror/autocomplete';
 import { cursorCharRight, cursorLineDown } from '@codemirror/commands';
 import { typstLanguage } from '$lib/languages/typst/source/typstLanguage';
 import { latex } from '$lib/languages/latex/source/latexLanguage';
 import { snippetCompletionSource, sourceSnippets } from '$lib/editor/snippets/cmSnippets';
 import { expandSnippet } from '$lib/editor/snippets/expand/expandSnippet';
+import { insertTemplate } from '$lib/editor/snippets/expand/completionTemplate';
 import { inSnippet } from '$lib/editor/snippets/expand/snippetSession';
 import { parseSnippetFile } from '$lib/editor/snippets/file/parseSnippetFile';
 import { setSnippetLayers } from '$lib/editor/snippets/file/snippetRegistry';
@@ -193,6 +194,34 @@ describe('typing a trigger', () => {
 	});
 });
 
+function tab(v: EditorView): string {
+	v.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+	return shown(v);
+}
+
+describe('a snippet inside another one', () => {
+	it('leaves the places of the one around it for Tab, a completion accepted there too', () => {
+		const v = editor('latex', '$|$');
+		type(v, 'dint');
+		const { from, to } = v.state.selection.main;
+		insertTemplate(v, '\\frac{${1}}{${2}}', { from, to });
+		type(v, 'dint');
+		expect(shown(v)).toBe('$\\int_{\\frac{\\int_{|0|}^{1}  \\, \\mathrm{d}x}{}}^{1}  \\, \\mathrm{d}x$');
+		for (let i = 0; i < 4; i++) tab(v);
+		expect(tab(v)).toBe('$\\int_{\\frac{\\int_{0}^{1}  \\, \\mathrm{d}x}{|}}^{1}  \\, \\mathrm{d}x$');
+		expect(tab(v)).toBe('$\\int_{\\frac{\\int_{0}^{1}  \\, \\mathrm{d}x}{}}^{|1|}  \\, \\mathrm{d}x$');
+	});
+
+	it('gives way to the one around it when an undo takes it back out', () => {
+		const v = editor('latex', '$|$');
+		type(v, 'dint');
+		const { from, to } = v.state.selection.main;
+		insertTemplate(v, 'a${1}b${2}', { from, to });
+		v.dispatch({ changes: { from, to: from + 2, insert: '0' }, selection: { anchor: from + 1 } });
+		expect(tab(v)).toBe('$\\int_{0}^{|1|}  \\, \\mathrm{d}x$');
+	});
+});
+
 /** Ctrl and Alt with a letter: a snippet's `key` */
 function pressKey(v: EditorView, letter: string): void {
 	v.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: letter, ctrlKey: true, altKey: true, bubbles: true, cancelable: true }));
@@ -208,13 +237,6 @@ describe('a snippet run from its key takes the selection in', () => {
 		const v = editor(lang, before);
 		pressKey(v, letter);
 		expect(shown(v)).toBe(after);
-	});
-
-	it("Tab still moves through codemirror's own completion snippets, which keep their own session", () => {
-		const v = editor('latex', '|');
-		snippet('\\begin{${1:env}}\n${2}\n\\end{${1:env}}')(v, null, 0, 0);
-		v.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
-		expect(shown(v)).toBe('\\begin{env}\n|\n\\end{env}');
 	});
 
 	it('takes in every selection', () => {

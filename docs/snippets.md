@@ -140,6 +140,8 @@ Every rule and variable Texpile reads. All of them go in a snippet's `body`, exc
 | `\$`, `\}`, `\\`                | A plain `$`, `}` or `\`. LaTeX and Typst use `$` for math, so a body that inserts `$…$` needs `\$`.                                                                |
 | A new line in `body`            | Takes the indentation of the line the snippet starts on. A tab at the start of a body line adds one indentation step.                                              |
 
+A snippet can go inside a place of another snippet. Tab visits its places first, then the ones left in the outer snippet. Esc leaves both. Preferences › Keyboard Shortcuts › **Next Snippet Place** and **Previous Snippet Place** change the keys.
+
 > [!WARNING]
 > All fields must be JSON escaped. For instance, `"\\frac"` inserts `\frac`.
 

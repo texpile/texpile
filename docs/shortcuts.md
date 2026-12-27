@@ -101,6 +101,7 @@ Keys: `a` to `z`, `0` to `9`, `f1` to `f24`, `enter`, `tab`, `space`, `backspace
 | Ctrl Alt [       | Fold every block (Control Option [ on macOS)                                    |
 | Ctrl Alt ]       | Unfold every block (Control Option ] on macOS)                                  |
 | Tab              | Accept the starter text in an empty .tex file                                   |
+| Tab              | Next place in a snippet (Shift Tab for the previous one)                        |
 | Esc              | Hide the math preview until the cursor leaves the math                          |
 | Alt F5           | Next change since the last commit                                               |
 | Shift Alt F5     | Previous change since the last commit                                           |

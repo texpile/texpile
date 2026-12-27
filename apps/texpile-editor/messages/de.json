@@ -3398,6 +3398,8 @@
 	"keybindings_edit_failed_title": "Die Taste konnte nicht gespeichert werden",
 	"keybindings_cmd_next_problem": "Nächstes Rechtschreibproblem",
 	"keybindings_cmd_previous_problem": "Vorheriges Rechtschreibproblem",
+	"keybindings_cmd_next_snippet_place": "Nächste Snippet-Stelle",
+	"keybindings_cmd_previous_snippet_place": "Vorherige Snippet-Stelle",
 	"keybindings_builtin_note": "Im Quelltext-Editor eingebaut",
 	"keybindings_builtin_comment": "Zeilenkommentar umschalten",
 	"keybindings_builtin_select_next": "Nächsten Treffer auswählen",

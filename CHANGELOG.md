@@ -10,6 +10,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: convert files to Word and other formats with Pandoc (by @louisqli)
 - feat: font configurator for the app, visual editor, source editor and terminal (by @louisqli)
 - feat: comments on the compiled LaTeX PDF (by @louisqli)
+- feat: custom keys for moving through a snippet (by @louisqli)
 - fix: buttons on the editor and preview bars at uneven heights (by @louisqli)
 - fix: macOS file handle leak (by @louisqli)
 - fix: folder picker hanging on Windows (by @louisqli)
@@ -37,6 +38,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: comments in a block with suggestions disappearing in a shared session (by @louisqli)
 - fix: TikZ drawing with an image inside showing only the image in the visual editor (by @louisqli)
 - fix: TikZ editor colors not matching the PDF (by @louisqli)
+- fix: snippet losing its places when another one is typed inside it (by @louisqli)
 
 ## [2.3.0] - 2026-12-20
 
