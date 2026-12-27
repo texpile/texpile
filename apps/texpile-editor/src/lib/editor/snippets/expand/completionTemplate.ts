@@ -33,7 +33,7 @@ export function templateBody(template: string): string {
 		.map((part) => {
 			if (typeof part === 'string') return part;
 			const n = part.field === ordered.at(-1) ? 0 : ordered.indexOf(part.field) + 1;
-			return `\${${n}:${literalText(part.text)}}`;
+			return '$' + `{${n}:${literalText(part.text)}}`;
 		})
 		.join('');
 }
