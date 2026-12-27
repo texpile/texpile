@@ -38,6 +38,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: comments in a block with suggestions disappearing in a shared session (by @louisqli)
 - fix: TikZ drawing with an image inside showing only the image in the visual editor (by @louisqli)
 - fix: TikZ editor colors not matching the PDF (by @louisqli)
+- fix: Comment grayed out when right-clicking a TikZ drawing in the visual editor (by @louisqli)
 - fix: snippet losing its places when another one is typed inside it (by @louisqli)
 
 ## [2.3.0] - 2026-12-20

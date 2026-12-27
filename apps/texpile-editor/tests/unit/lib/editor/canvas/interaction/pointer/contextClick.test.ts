@@ -35,6 +35,14 @@ describe('contextClick', () => {
 		}
 	});
 
+	it('selects a figure card, whose node holds its source as text', () => {
+		const card = schema.nodes.raw_latex.create(null, schema.text('\\begin{tikzpicture}\\end{tikzpicture}'));
+		const state = pointerOn(schema.nodes.doc.create(null, [words, card]), caretAt(1)).view.state;
+		const pos = words.nodeSize;
+		const hit = { inside: pos, pos, caret: { pos, affinity: 1 }, target: { kind: 'facePart', pos, part: 'picture' } } as never;
+		expect(contextClickPlan(state, hit, 'linux')).toEqual({ kind: 'node', pos });
+	});
+
 	it('macOS selects the word under a right press on text', () => {
 		const state = pointerOn(doc, caretAt(1)).view.state;
 		const hit = { inside: -1, pos: 3, caret: { pos: 3, affinity: 1 }, target: { kind: 'text', textblock: 0 } } as never;

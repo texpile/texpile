@@ -7,6 +7,7 @@ import type { Range } from './match/places';
 import { objectBox } from './objectBox';
 import { pageItems, type PageItem } from './page/pageText';
 import type { PdfCommentsHost, SourceText } from './pdfCommentsHost.svelte';
+import { callReading, isDrawingFile } from './source/drawingInput';
 import type { PdfSpot } from './source/pickInSource';
 import { askMatcher } from './worker/pdfMatchClient';
 
@@ -67,6 +68,14 @@ async function printer(host: PdfCommentsHost, file: string): Promise<FoundSource
 	return null;
 }
 
+async function drawingCall(host: PdfCommentsHost, file: string): Promise<FoundSource | null> {
+	for (const { file: source, text } of await host.sources()) {
+		const range = callReading(text, file);
+		if (range) return found(source, text, range);
+	}
+	return null;
+}
+
 async function objectAt(
 	host: PdfCommentsHost,
 	viewer: PDFViewerCore,
@@ -114,6 +123,8 @@ export async function findSource(host: PdfCommentsHost, viewer: PDFViewerCore, t
 	const point = target.point ?? { page, ...pointOf(pages[page - firstPage][words!.from.piece], words!.from.char, origin) };
 	const place: SourcePlace | null = await host.sourceOf(page + 1, point.x, point.y);
 	if (!place) return (target.whole ? await objectAt(host, viewer, point, await host.sources()) : null) ?? 'unknown';
+	const drawing = isDrawingFile(place.file) ? await drawingCall(host, place.file) : null;
+	if (drawing) return drawing;
 	const text = await host.readText(place.file);
 	const printed = PRINTED_BY[place.file.slice(place.file.lastIndexOf('.') + 1).toLowerCase()] ? await printer(host, place.file) : null;
 	if (printed) return printed;
