@@ -6,6 +6,7 @@ export const DEFAULT_CELL_MIN_WIDTH = 100;
 const RULE = 'var(--color-surface-950-50)';
 const GUIDE = 'var(--color-surface-300-700)';
 const SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const;
+type Side = (typeof SIDES)[number];
 const WEIGHTS: Record<RuleWeight, { width: string; style: string }> = {
 	light: { width: '1px', style: 'solid' },
 	heavy: { width: '2px', style: 'solid' },
@@ -89,6 +90,14 @@ export function gridLook(
 	};
 }
 
+// the table draws a guide over the cells, dashes across a trimmed rule
+function unguidedSides(edges: CellEdges | null): Set<Side> {
+	const sides = new Set<Side>();
+	if (edges?.topTrim && edges.top) sides.add('Top');
+	if (edges?.bottomBelow || (edges?.bottomTrim && edges.bottom)) sides.add('Bottom');
+	return sides;
+}
+
 type CellOptions = { printed: boolean; header: boolean; edges: CellEdges | null; guide: boolean };
 
 /** a cell as it prints: its own rules as solid sides, a dashed guide on the others that shows while the pointer or the caret is in the table */
@@ -106,17 +115,18 @@ export function cellLook({ printed, header, edges, guide }: CellOptions): StyleL
 		if (edges?.align) base.textAlign = edges.align;
 		return base;
 	}
-	const rules: Record<(typeof SIDES)[number], RuleWeight | null> = {
+	const rules: Record<Side, RuleWeight | null> = {
 		Top: edges?.topTrim ? null : (edges?.top ?? null),
 		Bottom: edges?.bottomTrim ? null : (edges?.bottom ?? null),
 		Left: edges?.left ?? null,
 		Right: edges?.right ?? null
 	};
+	const unguided = unguidedSides(edges);
 	for (const side of SIDES) {
 		const weight = rules[side] && WEIGHTS[rules[side]];
 		base[`border${side}Width`] = weight?.width ?? '1px';
 		base[`border${side}Style`] = weight?.style ?? 'dashed';
-		base[`border${side}Color`] = weight ? RULE : guide ? GUIDE : 'transparent';
+		base[`border${side}Color`] = weight ? RULE : guide && !unguided.has(side) ? GUIDE : 'transparent';
 	}
 	base.fontWeight = 'inherit';
 	// a fill keeps its paper color on any theme, and its text the color it prints in
@@ -138,7 +148,8 @@ export function trimmedRuleLook(edges: CellEdges | null): StyleLook | null {
 	const side = top ? 'Top' : 'Bottom';
 	return {
 		position: 'absolute',
-		[side.toLowerCase()]: `-${rule.weight.width}`,
+		// on the cell's own border, whose width a screen scale rounds to whole pixels
+		[top ? 'bottom' : 'top']: '100%',
 		// an untrimmed end reaches over the cell's side to meet the next cell's part of the rule
 		left: rule.trim === 'end' ? '-1px' : TRIM,
 		right: rule.trim === 'start' ? '-1px' : TRIM,
@@ -152,6 +163,11 @@ export function trimmedRuleLook(edges: CellEdges | null): StyleLook | null {
 
 /** the guide under the pointer: the sides that print no rule, as the hover delta of a cell */
 export function cellHoverLook(edges: CellEdges | null): StyleLook {
-	const rules: Record<(typeof SIDES)[number], unknown> = { Top: edges?.top, Bottom: edges?.bottom, Left: edges?.left, Right: edges?.right };
+	const rules: Record<Side, unknown> = {
+		Top: edges?.top,
+		Bottom: edges?.bottom || edges?.bottomBelow,
+		Left: edges?.left,
+		Right: edges?.right
+	};
 	return Object.fromEntries(SIDES.filter((side) => !rules[side]).map((side) => [`border${side}Color`, GUIDE]));
 }

@@ -28,6 +28,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: algorithm line numbers not matching the PDF in the visual editor (by @louisqli)
 - fix: \columncolor not drawn in the visual editor (by @louisqli)
 - fix: Contents sometimes not scrolling the visual editor (by @louisqli)
+- fix: trimmed table lines drawn with a step in the visual editor (by @louisqli)
 
 ## [2.3.0] - 2026-12-20
 

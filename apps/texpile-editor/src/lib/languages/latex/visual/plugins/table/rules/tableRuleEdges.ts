@@ -172,6 +172,7 @@ export function cellEdgesOf(table: Node): Map<number, CellEdges> {
 			align: alignOf(own ? own.letters[0] : letters[rect.left]),
 			topTrim: trims[rect.top] ? trimOf(trims[rect.top]!, rect.left, rect.right) : undefined,
 			bottomTrim: last && under ? trimOf(under, rect.left, rect.right) : undefined,
+			...(drawnBelow && { bottomBelow: true }),
 			fill: fills?.get(at) ?? columnFill((own ? own.before[0] : spec?.before[rect.left]) ?? '')
 		});
 	}
