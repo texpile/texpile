@@ -2,7 +2,15 @@ import type { Node as PMNode } from 'prosemirror-model';
 import type { StyleBase, StyleLook } from '../../contracts/styleTypes';
 import type { FaceElement } from '../../tree/faceElement';
 import type { BaseSettings, ParagraphSpacing, StyleNodeSource } from './baseTypes';
-import { BLOCKQUOTE_LOOK, headingLook, paragraphLook, RULE_LOOK, type ParagraphLead } from './coreNodeLooks';
+import {
+	BLOCKQUOTE_LOOK,
+	headingLook,
+	NOINDENT_LABEL_TAG,
+	noindentLabelLook,
+	paragraphLook,
+	RULE_LOOK,
+	type ParagraphLead
+} from './coreNodeLooks';
 import { rootLook } from './rootLook';
 import { tagLook } from './baseTags';
 
@@ -21,7 +29,7 @@ function leadOf(parent: PMNode, node: PMNode): ParagraphLead {
 export function createStyleBase(source: StyleNodeSource, settings: () => BaseSettings): StyleBase {
 	return {
 		root: () => rootLook(settings()),
-		tag: tagLook,
+		tag: (tag) => (tag === NOINDENT_LABEL_TAG ? noindentLabelLook(!!settings().gutterStacked) : tagLook(tag)),
 		node(el: FaceElement): StyleLook | null {
 			const ref = source.nodeOf(el);
 			if (!ref) return null;

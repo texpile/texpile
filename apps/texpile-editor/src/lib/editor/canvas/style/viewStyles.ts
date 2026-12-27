@@ -189,7 +189,8 @@ export class CanvasViewStyles implements ViewStyles {
 			language: setup.language(),
 			pageView: setup.pageView(),
 			readOnly: setup.readOnly(),
-			viewportWidth: setup.root.ownerDocument.defaultView!.innerWidth
+			viewportWidth: setup.root.ownerDocument.defaultView!.innerWidth,
+			gutterStacked: setup.gutterStacked()
 		};
 		this.settings = { epoch: epochs.styles, base };
 		return base;
@@ -203,7 +204,8 @@ export class CanvasViewStyles implements ViewStyles {
 			hyphenate: face.hyphenate,
 			pageView: setup.pageView(),
 			readOnly: setup.readOnly(),
-			viewportWidth: setup.root.ownerDocument.defaultView!.innerWidth
+			viewportWidth: setup.root.ownerDocument.defaultView!.innerWidth,
+			gutterStacked: setup.gutterStacked()
 		};
 		this.epochs.setSettings(settings);
 	}

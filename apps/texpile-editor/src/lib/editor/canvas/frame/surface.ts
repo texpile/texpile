@@ -50,6 +50,11 @@ export class CanvasSurface {
 	root: RootBox = NO_ROOT_BOX;
 	/** what the last place() found the pane showing */
 	shown: ShownBand = { left: 0, width: 0, top: 0, height: 0, domHeight: 0 };
+	/** the app's switches on the root and its scroller that a style reads */
+	readonly settings = {
+		pageView: (): boolean => this.dom.classList.contains('page-view'),
+		gutterStacked: (): boolean => this.dom.closest('[data-gutter-stacked]') !== null
+	};
 	private caretContext: CanvasRenderingContext2D | null = null;
 
 	constructor(place: HTMLElement) {

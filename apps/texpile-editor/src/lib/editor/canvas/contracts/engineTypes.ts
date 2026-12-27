@@ -100,6 +100,7 @@ export type ViewStylesSetup = {
 	/** view.dom: the theme token probe goes under it; a change of its classes is a change of settings */
 	readonly root: HTMLElement;
 	readonly pageView: () => boolean;
+	readonly gutterStacked: () => boolean;
 	readonly language: () => EditorLanguage;
 	readonly readOnly: () => boolean;
 	/** the node an element draws as its nodeDOM, and where */

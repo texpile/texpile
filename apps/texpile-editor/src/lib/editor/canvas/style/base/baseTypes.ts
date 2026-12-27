@@ -8,6 +8,8 @@ export type BaseSettings = {
 	readonly pageView: boolean;
 	readonly readOnly: boolean;
 	readonly viewportWidth: number;
+	/** the margins are narrow, to leave room for comments (CommentRail) */
+	readonly gutterStacked?: boolean;
 };
 
 /** the node an element draws and where it stands; the node view machinery answers it */
