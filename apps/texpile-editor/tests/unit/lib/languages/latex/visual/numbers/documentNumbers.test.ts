@@ -71,8 +71,7 @@ describe('the numbers the count gives labels', () => {
 		const doc = parseLatexFile(tex).doc;
 		const { labels } = documentCount(doc, chipCounts, { anchors: NEVER, scheme: SCHEME, standalone: true });
 		const written = parseAuxLabels(aux);
-		// eq:z stands after a \tag in its align, a count the editor does not follow, and is left to the .aux
-		expect([...labels.keys()].sort()).toEqual(['app:sympy', 'eq:two', 'tab:conv', 'texpile-fig-780bbdbbac91', 'thm:a']);
+		expect([...labels.keys()].sort()).toEqual(['app:sympy', 'eq:two', 'eq:z', 'tab:conv', 'texpile-fig-780bbdbbac91', 'thm:a']);
 		for (const [label, { number, kind }] of labels)
 			expect(`${label} ${kind} ${number}`).toBe(`${label} ${written.kinds[label]} ${written.numbers[label]}`);
 	});
