@@ -36,4 +36,19 @@ describe('figureBlocks', () => {
 		);
 		expect(parsed.doc.child(0).type.name).toBe('raw_latex');
 	});
+
+	it('keeps a drawing that holds an image as the drawing', () => {
+		const parsed = parseLatexFile(
+			fileOf([
+				'\\begin{figure}',
+				'\\begin{tikzpicture}',
+				'\\node {\\includegraphics{a.png}};',
+				'\\end{tikzpicture}',
+				'\\caption{Words}',
+				'\\end{figure}'
+			])
+		);
+		expect(parsed.doc.child(0).type.name).toBe('figure_group');
+		expect(parsed.doc.child(0).child(0).textContent).toContain('\\begin{tikzpicture}');
+	});
 });
