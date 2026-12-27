@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';
 import { StepMap } from 'prosemirror-transform';
@@ -202,4 +202,13 @@ describe('the caret paragraph', () => {
 		anchor.noteEdit(true, new StepMap([start + 3, 5, 0]));
 		expect(anchor.shift()).toBe(0);
 	});
+});
+
+it('leaves the scroller alone for a rest too small to move it, so a smooth scroll runs on', () => {
+	const { anchor } = wrappedParagraph();
+	vi.spyOn(anchor, 'shift').mockReturnValue(4e-12);
+	const scroller = document.createElement('div');
+	const write = vi.spyOn(scroller, 'scrollTop', 'set');
+	anchor.scrollFor(scroller, 1);
+	expect(write).not.toHaveBeenCalled();
 });
