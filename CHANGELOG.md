@@ -36,6 +36,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: IEEE author block showing its LaTeX under the names (by @louisqli)
 - fix: comments in a block with suggestions disappearing in a shared session (by @louisqli)
 - fix: TikZ drawing with an image inside showing only the image in the visual editor (by @louisqli)
+- fix: TikZ editor colors not matching the PDF (by @louisqli)
 
 ## [2.3.0] - 2026-12-20
 
