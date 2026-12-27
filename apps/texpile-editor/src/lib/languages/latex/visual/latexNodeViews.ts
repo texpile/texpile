@@ -20,7 +20,6 @@ import { tableViews } from '$lib/editor/visual/extensions/table/canvas/tableView
 import { registerLatexCoreDrawing } from './core/faces/latexCoreDrawing';
 import { latexChipKind } from './extensions/latexChipKind';
 import { cssColor, cssModelColor } from './core/reading/texColor';
-import { ieeeAuthorChipView } from './extensions/template-specific/ieeeAuthorChip';
 import { environmentViews } from './extensions/environment/canvas/environmentNodeView';
 import { pluginCanvasViews } from './core/plugin/editorPieces';
 import type { LatexViewSetup } from './core/plugin/latexPlugin';
@@ -50,8 +49,7 @@ export function latexNodeViews(setup: LatexViewSetup): CanvasViewProps {
 			...rawChipViews(islandNodeViews(), (view, block) => latexChipKind(view, block, setup.onJumpToLabel, setup.onJumpToDefinition), {
 				'figure-card': figureCardChipView(tikzLanguage, () => m.figure_card_tikz(), true),
 				bibliography: bibliographyChipView(latexBibliography),
-				'raw-figure': rawFigureChipView(islandNodeViews().raw_latex, setup.imageDir),
-				'ieee-author': ieeeAuthorChipView(islandNodeViews().raw_latex)
+				'raw-figure': rawFigureChipView(islandNodeViews().raw_latex, setup.imageDir)
 			}),
 			code_block: islandNodeViews().code_block
 		},

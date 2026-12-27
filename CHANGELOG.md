@@ -33,6 +33,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: \noindent label missing beside the paragraph in the visual editor (by @louisqli)
 - fix: editing a multi-line equation dropping its label (by @louisqli)
 - fix: equation references counting a \nonumber line in the visual editor (by @louisqli)
+- fix: IEEE author block showing its LaTeX under the names (by @louisqli)
 
 ## [2.3.0] - 2026-12-20
 
