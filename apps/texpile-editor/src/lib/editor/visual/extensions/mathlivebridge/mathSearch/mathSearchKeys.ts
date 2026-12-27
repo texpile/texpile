@@ -1,8 +1,9 @@
-// Tab goes to the next empty slot or opens math search, Ctrl+Space opens it as in the source editor, and either
+// the next snippet place key goes to the next empty slot, Tab otherwise opens math search, Ctrl+Space opens it as in the source editor, and either
 // again closes it; an open search gets keys before MathLive, and before the source editor (sourceMathSearch.ts)
 import type { HeadlessMathfield } from 'mathlive';
 import { mathSearch, type MathSearchPlace } from './mathSearch.svelte';
 import { placeholderAhead } from '$lib/editor/snippets/visual/mathliveSnippets';
+import { isCommandKey } from '$lib/keybindings/editors/editorKeys';
 import { isMac } from '$lib/platform';
 import { deleteBy, moveBy, moveTo, selectAll } from './query/queryBox';
 
@@ -29,8 +30,8 @@ function isTab(event: KeyboardEvent): boolean {
 	return event.key === 'Tab' && !event.shiftKey && plain(event);
 }
 
-function opensSearch(event: KeyboardEvent, field: HeadlessMathfield): boolean {
-	return (isTab(event) || isSearchKey(event)) && field.mode === 'math' && !field.readOnly && !suggestionsShowing();
+function typingMath(field: HeadlessMathfield): boolean {
+	return field.mode === 'math' && !field.readOnly && !suggestionsShowing();
 }
 
 /** kept from MathLive, which would go back a slot, and from the browser, which would leave the equation */
@@ -140,9 +141,12 @@ export function mathSearchKey(
 		// a modifier on its own is the start of a key, not one
 		return !MODIFIERS.has(event.key) && takeSearchKey(event);
 	}
-	if (opensSearch(event, field)) {
-		if (isTab(event) && placeholderAhead(field)) field.executeCommand('moveToNextPlaceholder');
-		else mathSearch.open(field, field.syntax === 'typst' ? 'typst' : 'latex', display, place);
+	if (isCommandKey(event, 'editor.nextSnippetPlace') && typingMath(field) && placeholderAhead(field)) {
+		field.executeCommand('moveToNextPlaceholder');
+		return true;
+	}
+	if ((isTab(event) || isSearchKey(event)) && typingMath(field)) {
+		mathSearch.open(field, field.syntax === 'typst' ? 'typst' : 'latex', display, place);
 		return true;
 	}
 	return isShiftTab(event);

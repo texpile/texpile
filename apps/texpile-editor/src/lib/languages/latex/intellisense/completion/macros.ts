@@ -2,7 +2,8 @@
 // \command completion: what the document's packages define, LaTeX Workshop's forms (data/macroForms.ts), and the
 // user's OWN \newcommand/\NewDocumentCommand definitions scanned from the buffer in userMacros.worker.ts (LaTeX
 // Workshop calls this "user-defined macros"; the scan itself lives in userMacroScan.ts) and from the project
-import { snippetCompletion, type Completion } from '@codemirror/autocomplete';
+import type { Completion } from '@codemirror/autocomplete';
+import { templateCompletion } from '$lib/editor/snippets/expand/completionTemplate';
 import { projectIntelStore, type ProjectIntel } from '$lib/stores/projectIntel';
 import { extractUserDefinitionsAsync } from './userMacrosClient';
 import { extractUserDefinitions, type UserDefinitions } from './userMacroScan';
@@ -15,7 +16,7 @@ import { packageCompletions, type MacroCompletion } from '../packages/packageCom
 import { packageSuggestions } from '../packages/packageSuggestions';
 
 function formCompletion(m: MacroForm): MacroCompletion {
-	const base = snippetCompletion('\\' + m.snippet, { label: '\\' + m.label, type: 'function', detail: m.detail });
+	const base = templateCompletion('\\' + m.snippet, { label: '\\' + m.label, type: 'function', detail: m.detail });
 	// snippets with fields chain like macroCompletion does: silent unless a source matches
 	const option: MacroCompletion = m.chain || m.snippet.includes('${') ? withAutoChain(base) : base;
 	if (m.math) option.math = true;

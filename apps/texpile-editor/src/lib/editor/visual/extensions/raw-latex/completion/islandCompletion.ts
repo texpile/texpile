@@ -2,21 +2,13 @@
 // completion sources on a CodeMirror state of the chip's text, the list under the word, and a snippet's fields for Tab
 import { Plugin, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import {
-	autocompletion,
-	clearSnippet,
-	CompletionContext,
-	hasNextSnippetField,
-	hasPrevSnippetField,
-	nextSnippetField,
-	pickedCompletion,
-	prevSnippetField,
-	type CompletionResult
-} from '@codemirror/autocomplete';
+import { autocompletion, CompletionContext, pickedCompletion, type CompletionResult } from '@codemirror/autocomplete';
 import { EditorSelection, Transaction as CodeTransaction, type EditorState as CodeState, type TransactionSpec } from '@codemirror/state';
-import type { EditorView as CMView } from '@codemirror/view';
+import type { Command, EditorView as CMView } from '@codemirror/view';
 import { latexCompletionSource } from '$lib/languages/latex/intellisense/completion/dispatch';
 import { recordAccept } from '$lib/languages/latex/intellisense/completion/frecency';
+import { endSnippets, nextSnippetPlace, previousSnippetPlace } from '$lib/editor/snippets/expand/snippetSession';
+import { isCommandKey } from '$lib/keybindings/editors/editorKeys';
 import { latex } from '$lib/languages/latex/source/latexLanguage';
 import { islandCodeState, islandOf, writeBack, type FoundIsland } from '$lib/editor/canvas';
 import { matchOptions, type MatchedOption } from './completionMatch';
@@ -173,16 +165,8 @@ class IslandCompletion {
 		return true;
 	}
 
-	snippetField(dir: 1 | -1): boolean {
-		const found = latexIsland(this.view);
-		if (!found) return false;
-		const code = this.codeNow(found);
-		if (dir > 0 ? !hasNextSnippetField(code) : !hasPrevSnippetField(code)) return false;
-		return (dir > 0 ? nextSnippetField : prevSnippetField)(this.target());
-	}
-
-	leaveSnippet(): boolean {
-		return !!latexIsland(this.view) && clearSnippet(this.target());
+	private runInSnippet(command: Command): boolean {
+		return !!latexIsland(this.view) && command(this.target());
 	}
 
 	keyDown(event: KeyboardEvent): boolean {
@@ -196,8 +180,9 @@ class IslandCompletion {
 			if (event.key === 'Escape') return (this.close(), true);
 		}
 		if (event.key === ' ' && event.ctrlKey && latexIsland(this.view)) return (void this.ask(true), true);
-		if (event.key === 'Tab' && !mod) return this.snippetField(event.shiftKey ? -1 : 1);
-		if (event.key === 'Escape') return this.leaveSnippet();
+		if (isCommandKey(event, 'editor.nextSnippetPlace') && this.runInSnippet(nextSnippetPlace)) return true;
+		if (isCommandKey(event, 'editor.previousSnippetPlace') && this.runInSnippet(previousSnippetPlace)) return true;
+		if (event.key === 'Escape') return this.runInSnippet(endSnippets);
 		if (event.key === 'Backspace' || event.key === 'Delete') this.typed = 'delete';
 		return false;
 	}

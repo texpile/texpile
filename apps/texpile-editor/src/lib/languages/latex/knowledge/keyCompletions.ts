@@ -1,5 +1,6 @@
 // key=value completion inside an argument, and package and class options
-import { snippetCompletion, type Completion } from '@codemirror/autocomplete';
+import type { Completion } from '@codemirror/autocomplete';
+import { templateCompletion } from '$lib/editor/snippets/expand/completionTemplate';
 import { bracketsOf } from './entryForms';
 import { fileIdOf, useNameOf } from './fileIds';
 import { layersOf, type LoadedFile } from './loadedFiles';
@@ -25,7 +26,7 @@ function keyOptions(key: Key): Completion[] {
 	const label = `${key.key}=`;
 	const hint = key.placeholder || key.values?.[0];
 	if (key.placeholder !== undefined || key.values || key.default !== undefined)
-		out.push(hint ? snippetCompletion(`${label}\${1:${hint}}`, { label, type: 'property' }) : { label, type: 'property' });
+		out.push(hint ? templateCompletion(`${label}\${1:${hint}}`, { label, type: 'property' }) : { label, type: 'property' });
 	return out;
 }
 

@@ -1,7 +1,7 @@
 // the places of an expanded snippet, on codemirror's public pieces: its own snippet() cannot hold a brace in a default,
-// a place in a place, a choice or a transform, and keeps its session private. codemirror's completion snippets keep theirs
-import { hasNextSnippetField, hasPrevSnippetField } from '@codemirror/autocomplete';
+// a place in a place, a choice or a transform, and drops the snippet around the one that goes in
 import {
+	type ChangeSet,
 	EditorSelection,
 	EditorState,
 	MapMode,
@@ -13,6 +13,7 @@ import {
 	type Text
 } from '@codemirror/state';
 import { Decoration, EditorView, keymap, WidgetType, type Command, type DecorationSet } from '@codemirror/view';
+import { cmCommandKeys } from '$lib/keybindings/editors/cmCommandKeys';
 import { applyTransform, type SnippetTransform } from './body/bodyTransform';
 
 export class SnippetFieldRange {
@@ -50,6 +51,8 @@ class EmptyPlace extends WidgetType {
 const emptyPlace = Decoration.widget({ widget: new EmptyPlace() });
 const filledPlace = Decoration.mark({ class: 'cm-snippetField' });
 
+export type TextSpan = { from: number; to: number };
+
 class Session {
 	readonly deco: DecorationSet;
 	constructor(
@@ -58,12 +61,24 @@ class Session {
 		/** how many places the snippet went in at once, each with its own cursor */
 		readonly spots: number,
 		/** the text before the snippet went in */
-		readonly before: Text
+		readonly before: Text,
+		/** the snippet whose active place this one went in at: its places wait until this one is done */
+		readonly outer: Session | null
 	) {
 		this.deco = Decoration.set(
-			ranges.map((r) => (r.from === r.to ? emptyPlace : filledPlace).range(r.from, r.to)),
+			this.shownRanges().map((r) => (r.from === r.to ? emptyPlace : filledPlace).range(r.from, r.to)),
 			true
 		);
+	}
+
+	private shownRanges(): SnippetFieldRange[] {
+		const waiting: SnippetFieldRange[] = [];
+		for (let s = this.outer; s; s = s.outer) for (const r of s.ranges) if (r.field !== s.active) waiting.push(r);
+		return [...this.ranges, ...waiting];
+	}
+
+	at(active: number, ranges = this.ranges): Session {
+		return new Session(ranges, active, this.spots, this.before, this.outer);
 	}
 
 	// as vs code: the place being filled and those around it grow when typed at their edges, the others never do,
@@ -82,8 +97,24 @@ class Session {
 			}),
 			this.active,
 			this.spots,
-			this.before
+			this.before,
+			this.outer?.map(changes) ?? null
 		);
+	}
+
+	/** with text inserted in the active place, which grows over what the text replaced beside it; null for text elsewhere */
+	around(inserted: readonly TextSpan[]): Session | null {
+		function touches(r: SnippetFieldRange, span: TextSpan): boolean {
+			return span.from <= r.to && span.to >= r.from;
+		}
+		if (!inserted.every((span) => this.ranges.some((r) => r.field === this.active && touches(r, span)))) return null;
+		const ranges = this.ranges.map((r) => {
+			const spans = r.field === this.active ? inserted.filter((span) => touches(r, span)) : [];
+			const from = Math.min(r.from, ...spans.map((span) => span.from));
+			const to = Math.max(r.to, ...spans.map((span) => span.to));
+			return new SnippetFieldRange(r.field, from, to, r.authored, r.transform);
+		});
+		return this.at(this.active, ranges);
 	}
 
 	get last(): number {
@@ -105,11 +136,12 @@ const sessionField = StateField.define<Session | null>({
 	create: () => null,
 	update(current, tr) {
 		for (const e of tr.effects) if (e.is(setSession)) return e.value;
+		let session = current && tr.docChanged ? current.map(tr.changes) : current;
 		// as vs code: an undo back to before the snippet ends it
-		if (current && tr.docChanged && tr.newDoc.eq(current.before)) return null;
-		const session = current && tr.docChanged ? current.map(tr.changes) : current;
+		if (tr.docChanged) for (let s = session; s; s = s.outer) if (tr.newDoc.eq(s.before)) session = s.outer;
 		// moving out of the place ends it, as in codemirror's own snippets
-		return session && tr.selection && !session.holds(tr.selection) ? null : session;
+		while (session && tr.selection && !session.holds(tr.selection)) session = session.outer;
+		return session;
 	},
 	provide: (f) => EditorView.decorations.from(f, (session) => session?.deco ?? Decoration.none)
 });
@@ -118,16 +150,23 @@ function cutOut(session: Session, field: number): boolean {
 	return session.ranges.every((r) => r.field !== field || (r.authored && r.from === r.to));
 }
 
+type PlaceMove = { session: Session; next: number };
+
+function placeFrom(session: Session, dir: 1 | -1): PlaceMove | null {
+	let next = session.active + dir;
+	while (next > 0 && next < session.last && cutOut(session, next)) next += dir;
+	if (next >= 0) return { session, next };
+	return session.outer && placeFrom(session.outer, dir);
+}
+
 // as vs code: leaving a place applies its transforms, and a place cut out with its text is skipped
 function moveField(dir: 1 | -1): Command {
 	return (view) => {
 		const { state } = view;
-		const session = state.field(sessionField, false);
-		if (!session) return false;
-		const last = session.last;
-		let next = session.active + dir;
-		while (next > 0 && next < last && cutOut(session, next)) next += dir;
-		if (next < 0) return false;
+		const current = state.field(sessionField, false);
+		const move = current ? placeFrom(current, dir) : null;
+		if (!move) return false;
+		const { session, next } = move;
 		const changes = state.changes(
 			session.ranges.flatMap((r) => {
 				if (r.field !== session.active || !r.transform) return [];
@@ -140,15 +179,18 @@ function moveField(dir: 1 | -1): Command {
 		view.dispatch({
 			changes,
 			selection: moved.selection(next),
-			effects: setSession.of(dir > 0 && next === last ? null : new Session(moved.ranges, next, session.spots, session.before)),
+			effects: setSession.of(dir > 0 && next === session.last ? moved.outer : moved.at(next)),
 			scrollIntoView: true
 		});
 		return true;
 	};
 }
 
-// as vs code: Escape leaves with one cursor
-function endSession(view: EditorView): boolean {
+export const nextSnippetPlace = moveField(1);
+export const previousSnippetPlace = moveField(-1);
+
+// as vs code: Escape leaves every snippet, with one cursor
+export function endSnippets(view: EditorView): boolean {
 	const { state } = view;
 	if (!state.field(sessionField, false)) return false;
 	view.dispatch({ effects: setSession.of(null), selection: EditorSelection.create([state.selection.main]) });
@@ -169,14 +211,16 @@ const dropCopyCursors = EditorState.transactionFilter.of((tr) => {
 // a click into another place goes there, as in codemirror's own snippets
 const clickIntoPlace = EditorView.domEventHandlers({
 	mousedown(event, view) {
-		const session = view.state.field(sessionField, false);
-		const pos = session ? view.posAtCoords({ x: event.clientX, y: event.clientY }) : null;
-		if (!session || pos === null) return false;
-		const hit = session.ranges.find((r) => r.from <= pos && r.to >= pos);
-		if (!hit || hit.field === session.active) return false;
+		const current = view.state.field(sessionField, false);
+		const pos = current ? view.posAtCoords({ x: event.clientX, y: event.clientY }) : null;
+		if (!current || pos === null) return false;
+		let session: Session | null = current;
+		let hit: SnippetFieldRange | undefined;
+		while (session && !(hit = session.ranges.find((r) => r.from <= pos && r.to >= pos))) session = session.outer;
+		if (!session || !hit || hit.field === session.active) return false;
 		view.dispatch({
 			selection: session.selection(hit.field),
-			effects: setSession.of(hit.field < session.last ? new Session(session.ranges, hit.field, session.spots, session.before) : null),
+			effects: setSession.of(hit.field < session.last ? session.at(hit.field) : session.outer),
 			scrollIntoView: true
 		});
 		return true;
@@ -196,33 +240,34 @@ const placeTheme = EditorView.baseTheme({
 	}
 });
 
-/** the session, its keys over everything but codemirror's own snippet keys, which only act on their own session */
 export const snippetSession: Extension = [
 	sessionField,
 	dropCopyCursors,
-	Prec.highest(
-		keymap.of([
-			{ key: 'Tab', run: moveField(1), shift: moveField(-1) },
-			{ key: 'Escape', run: endSession }
-		])
-	),
+	Prec.highest([
+		cmCommandKeys({ 'editor.nextSnippetPlace': nextSnippetPlace, 'editor.previousSnippetPlace': previousSnippetPlace }),
+		keymap.of([{ key: 'Escape', run: endSnippets }])
+	]),
 	clickIntoPlace,
 	placeTheme
 ];
 
-export function startSnippetSession(state: EditorState, ranges: SnippetFieldRange[], spots: number): StateEffect<unknown>[] {
-	const effects: StateEffect<unknown>[] = [setSession.of(new Session(ranges, 0, spots, state.doc))];
-	if (state.field(sessionField, false) === undefined) effects.push(StateEffect.appendConfig.of(snippetSession));
+export type ExpandedPlaces = { ranges: SnippetFieldRange[]; spots: number; inserted: TextSpan[] };
+
+/** a snippet going in with `changes`, inside the one whose place it is typed in; one without places only grows that place */
+export function snippetSessionEffects(
+	state: EditorState,
+	changes: ChangeSet,
+	{ ranges, spots, inserted }: ExpandedPlaces
+): StateEffect<unknown>[] {
+	const current = state.field(sessionField, false);
+	const outer = current?.map(changes).around(inserted) ?? null;
+	if (!ranges.some((r) => r.field > 0)) return current ? [setSession.of(outer)] : [];
+	const effects: StateEffect<unknown>[] = [setSession.of(new Session(ranges, 0, spots, state.doc, outer))];
+	if (current === undefined) effects.push(StateEffect.appendConfig.of(snippetSession));
 	return effects;
 }
 
-/** a snippet's places are still being filled in, ours or one of codemirror's completion snippets */
+/** a snippet's places are still being filled in */
 export function inSnippet(state: EditorState): boolean {
-	return !!state.field(sessionField, false) || hasNextSnippetField(state) || hasPrevSnippetField(state);
-}
-
-/** Tab still has a place to go to */
-export function hasNextPlace(state: EditorState): boolean {
-	const session = state.field(sessionField, false);
-	return session ? session.active < session.last : hasNextSnippetField(state);
+	return !!state.field(sessionField, false);
 }

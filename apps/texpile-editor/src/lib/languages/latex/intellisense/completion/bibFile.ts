@@ -2,7 +2,8 @@
 // citations.ts (which reads .bib to complete \cite{...} keys inside .tex). the curated
 // biblatex/fieldConfig.ts entries (shared with BibManager's add-entry form) come first; biblatex's data model fills in
 // everything the form doesn't offer.
-import { snippetCompletion, type Completion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete';
+import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete';
+import { templateCompletion } from '$lib/editor/snippets/expand/completionTemplate';
 import { OFFERED_ENTRY_TYPES, entryTypeAt, fieldsForType, getEntryTypeOptions, getFieldsForType } from '$lib/languages/bib/biblatex';
 import { BIB_MANDATORY, BIB_TYPE_ALIASES } from '$lib/languages/latex/knowledge/registries/bibModel';
 
@@ -31,7 +32,7 @@ function entryTypeSnippet(type: string, boost?: number): Completion {
 	const required = requiredFields(type);
 	const fields = required.length ? ['key', ...required.filter((f) => f !== 'key')] : ['key'];
 	const body = fields.map((f, i) => (f === 'key' ? `\${${i + 1}:key}` : `\t${f} = {\${${i + 1}}}`)).join(',\n');
-	return snippetCompletion(`${type}{${body}\n}`, { label: `@${type}`, type: 'class', boost });
+	return templateCompletion(`${type}{${body}\n}`, { label: `@${type}`, type: 'class', boost });
 }
 
 const ENTRY_TYPE_OPTIONS: Completion[] = (() => {
@@ -91,7 +92,7 @@ export function bibFileCompletionSource(ctx: CompletionContext): CompletionResul
 		if (!optional.length) return null;
 		return {
 			from: bare.from,
-			options: optional.map((f) => snippetCompletion(`${f} = {\${1}}`, { label: f, type: 'property' })),
+			options: optional.map((f) => templateCompletion(`${f} = {\${1}}`, { label: f, type: 'property' })),
 			validFor: /^[a-zA-Z]*$/
 		};
 	}
