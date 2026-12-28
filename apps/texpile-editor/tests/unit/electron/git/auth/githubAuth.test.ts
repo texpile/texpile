@@ -115,8 +115,8 @@ it('knows when an expiring token has run out, and that the others never do', asy
 	});
 	const session = { token: 't', login: 'ada', id: 1, scopes: [] };
 	expect(sessionExpired(session)).toBe(false);
-	expect(sessionExpired({ ...session, expiresAt: 100_000 }, 30_000)).toBe(false);
-	expect(sessionExpired({ ...session, expiresAt: 100_000 }, 45_000)).toBe(true);
+	expect(sessionExpired({ ...session, expiresAt: 1_000_000 }, 690_000)).toBe(false);
+	expect(sessionExpired({ ...session, expiresAt: 1_000_000 }, 710_000)).toBe(true);
 });
 
 it('ships with Texpile’s own OAuth app', async () => {

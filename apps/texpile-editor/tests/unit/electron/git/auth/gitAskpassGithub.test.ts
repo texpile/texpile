@@ -21,7 +21,7 @@ vi.mock('electron', () => ({
 	safeStorage: { isEncryptionAvailable: () => false }
 }));
 vi.mock('../../../../../../../electron/src/git/auth/githubSession', () => ({
-	githubSession: () => h.signedIn,
+	githubSession: async () => h.signedIn,
 	forgetGithubSession: () => {},
 	registerGithubAuthIpc: () => {}
 }));
@@ -77,7 +77,7 @@ it.skipIf(process.platform === 'win32')('never answers another server with the G
 		const q = await shown;
 		expect(q).toMatchObject({ host: 'elsewhere.example', github: false });
 		// the window asks for the GitHub answer anyway
-		expect(useGithub(sender, q.id)).toBe(false);
+		expect(await useGithub(sender, q.id)).toBe(false);
 		reply(sender, q.id, null);
 		expect(await answered).toEqual({ cancel: true });
 		return { ok: false };
@@ -93,7 +93,7 @@ it.skipIf(process.platform === 'win32')("answers github.com's question once the 
 		const q = await shown;
 		expect(q).toMatchObject({ host: 'github.com', github: true });
 		h.signedIn = { login: 'ada', token: 'gho_SECRET' }; // signed in in the browser
-		expect(useGithub(sender, q.id)).toBe(true);
+		expect(await useGithub(sender, q.id)).toBe(true);
 		expect(await answered).toEqual({ answer: 'gho_SECRET' });
 		return { ok: true };
 	});
