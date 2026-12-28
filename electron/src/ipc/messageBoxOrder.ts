@@ -32,5 +32,7 @@ export function orderForPlatform(buttons: readonly string[], cancelId: number | 
 		original = original.reverse();
 		cancel = cancel === undefined ? undefined : shown.length - 1 - cancel;
 	}
+	// a single & marks a shortcut letter there and is not drawn
+	if (platform === 'win32') shown = shown.map((label) => label.replaceAll('&', '&&'));
 	return { buttons: shown, defaultId: original.indexOf(0), cancelId: cancel, original };
 }

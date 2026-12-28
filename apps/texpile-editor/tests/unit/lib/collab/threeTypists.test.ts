@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// three windows type into one paragraph at once, each a visual editor over its own copy of the shared doc,
+// several windows type into one file at once, each a visual editor over its own copy of the shared doc,
 // with updates crossing a relay late and out of order; patches land between keystrokes as they do under load
 import { it, expect, vi, afterEach } from 'vitest';
 import * as Y from 'yjs';
@@ -13,10 +13,15 @@ import { parseLatexFile } from '$lib/workspace/latexRoundtrip';
 import { parseCarryPlugin } from '$lib/editor/visual/parseCarry';
 
 const SOURCE = '\\section{Intro}\nDelta intro text lives in its own file.\n\nEcho second intro paragraph.\n';
-const TYPISTS = [
+type Typist = [after: string, words: string];
+const ONE_PARAGRAPH: Typist[] = [
 	['Delta intro', ' HHH alpha beta gamma'],
 	['lives in its', ' WWW one two three'],
 	['own file', ' SSS uno dos tres']
+];
+const PARAGRAPH_ENDS: Typist[] = [
+	['own file.', ' uno dos tres cuatro cinco seis'],
+	['intro paragraph.', ' a b cd ef ghi jkl mnop qrst']
 ];
 const RELAY = Symbol('relay');
 
@@ -81,18 +86,18 @@ function openWindow(update: Uint8Array, parseMs: number) {
 	return { doc, text, view };
 }
 
-it.each([1, 2, 3, 4, 5, 6])('three typists in one paragraph keep every word in place (seed %i)', async (seed) => {
+async function typeTogether(seed: number, typists: Typist[], keyMs: number) {
 	vi.useFakeTimers();
 	const random = seeded(seed);
 	const base = new Y.Doc();
 	base.getText('f').insert(0, SOURCE);
-	const windows = TYPISTS.map(() => openWindow(Y.encodeStateAsUpdate(base), 5 + Math.floor(random() * 20)));
+	const windows = typists.map(() => openWindow(Y.encodeStateAsUpdate(base), 5 + Math.floor(random() * 20)));
 	for (const from of windows)
 		from.doc.on('update', (u: Uint8Array, origin: unknown) => {
 			if (origin === RELAY) return;
 			for (const to of windows) if (to !== from) setTimeout(() => Y.applyUpdate(to.doc, u, RELAY), Math.floor(random() * 40));
 		});
-	TYPISTS.forEach(([after], i) => {
+	typists.forEach(([after], i) => {
 		const { view } = windows[i];
 		let at = -1;
 		view.state.doc.descendants((n, pos) => {
@@ -100,18 +105,26 @@ it.each([1, 2, 3, 4, 5, 6])('three typists in one paragraph keep every word in p
 		});
 		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, at)));
 	});
-	for (let k = 0; k < 21; k++) {
-		TYPISTS.forEach(([, words], i) => {
+	const keys = Math.max(...typists.map(([, words]) => words.length));
+	for (let k = 0; k < keys; k++) {
+		typists.forEach(([, words], i) => {
 			const { view } = windows[i];
 			if (k < words.length) setTimeout(() => view.dispatch(view.state.tr.insertText(words[k])), Math.floor(random() * 10));
 		});
-		await vi.advanceTimersByTimeAsync(120);
+		await vi.advanceTimersByTimeAsync(keyMs);
 	}
 	await vi.advanceTimersByTimeAsync(5000);
 	let want = SOURCE;
-	for (const [after, words] of TYPISTS) want = want.replace(after, after + words);
+	for (const [after, words] of typists) want = want.replace(after, after + words);
 	const texts = windows.map((w) => w.text.toString());
-	expect(texts[1]).toBe(texts[0]);
-	expect(texts[2]).toBe(texts[0]);
+	for (const text of texts) expect(text).toBe(texts[0]);
 	expect(texts[0]).toBe(want);
-});
+}
+
+it.each([1, 2, 3, 4, 5, 6])('three typists in one paragraph keep every word in place (seed %i)', (seed) =>
+	typeTogether(seed, ONE_PARAGRAPH, 120)
+);
+
+it.each([1, 2, 3, 4, 5, 6])('two typists at the ends of their own paragraphs keep every word in place (seed %i)', (seed) =>
+	typeTogether(seed, PARAGRAPH_ENDS, 70)
+);

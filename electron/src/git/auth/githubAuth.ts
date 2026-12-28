@@ -19,6 +19,18 @@ export type GithubSession = {
 	scopes: string[];
 	/** when the token stops working, ms since the epoch; absent for one that does not expire */
 	expiresAt?: number;
+	/** trades the token for a new one, once; GitHub drops it after six months without use */
+	refreshToken?: string;
+};
+
+export type GithubToken = { token: string; expiresIn?: number; refreshToken?: string };
+type TokenReply = {
+	access_token?: string;
+	expires_in?: number;
+	refresh_token?: string;
+	error?: string;
+	error_description?: string;
+	interval?: number;
 };
 
 export type DeviceCode = {
@@ -87,12 +99,12 @@ export async function pollForToken(
 	signal: AbortSignal,
 	clientId = GITHUB_CLIENT_ID,
 	sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))
-): Promise<{ token: string; expiresIn?: number } | { failure: 'cancelled' | 'expired' | 'denied' | 'other'; error?: string }> {
+): Promise<GithubToken | { failure: 'cancelled' | 'expired' | 'denied' | 'other'; error?: string }> {
 	let interval = code.interval;
 	while (Date.now() < code.expiresAt) {
 		await sleep(interval * 1000);
 		if (signal.aborted) return { failure: 'cancelled' };
-		let json: { access_token?: string; expires_in?: number; error?: string; error_description?: string; interval?: number };
+		let json: TokenReply;
 		try {
 			const res = await fetchImpl('https://github.com/login/oauth/access_token', {
 				method: 'POST',
@@ -104,15 +116,13 @@ export async function pollForToken(
 				}).toString()
 			});
 			if (!res.ok) continue;
-			json = (await res.json()) as typeof json;
+			json = (await res.json()) as TokenReply;
 		} catch {
 			continue; // a dropped connection is a reason to ask again, not to give up
 		}
-		// an app set to expire its tokens says when; without its client secret the token cannot be
-		// renewed, so an expired one simply means signing in again
 		// cancelled while that request was out: a token that arrives after Cancel is not a sign-in
 		if (signal.aborted) return { failure: 'cancelled' };
-		if (json.access_token) return { token: json.access_token, ...(json.expires_in ? { expiresIn: json.expires_in } : {}) };
+		if (json.access_token) return tokenOf(json.access_token, json);
 		if (json.error === 'authorization_pending') continue;
 		if (json.error === 'slow_down') {
 			interval = json.interval ?? interval + 5;
@@ -123,6 +133,26 @@ export async function pollForToken(
 		return { failure: 'other', error: json.error_description ?? json.error };
 	}
 	return { failure: 'expired' };
+}
+
+function tokenOf(token: string, json: TokenReply): GithubToken {
+	return {
+		token,
+		...(json.expires_in ? { expiresIn: json.expires_in } : {}),
+		...(json.refresh_token ? { refreshToken: json.refresh_token } : {})
+	};
+}
+
+/** a new token for one that ran out, or null when GitHub wants a new sign-in; the device flow's tokens need no client secret */
+export async function renewToken(fetchImpl: FetchLike, refreshToken: string, clientId = GITHUB_CLIENT_ID): Promise<GithubToken | null> {
+	const res = await fetchImpl('https://github.com/login/oauth/access_token', {
+		method: 'POST',
+		headers: FORM,
+		body: new URLSearchParams({ client_id: clientId, grant_type: 'refresh_token', refresh_token: refreshToken }).toString()
+	});
+	if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+	const json = (await res.json()) as TokenReply;
+	return json.access_token ? tokenOf(json.access_token, json) : null;
 }
 
 /** who the token belongs to, for the username git is given and the account the window names */
@@ -136,7 +166,7 @@ export async function accountOf(fetchImpl: FetchLike, token: string): Promise<{ 
 	return typeof user.login === 'string' && typeof user.id === 'number' ? { login: user.login, id: user.id } : null;
 }
 
-/** a token past its expiry (a minute early, so it does not run out mid-upload) is no sign-in at all */
+/** five minutes early, so a token does not run out mid-upload */
 export function sessionExpired(session: GithubSession, now = Date.now()): boolean {
-	return session.expiresAt !== undefined && now >= session.expiresAt - 60_000;
+	return session.expiresAt !== undefined && now >= session.expiresAt - 300_000;
 }

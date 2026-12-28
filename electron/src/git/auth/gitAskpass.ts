@@ -30,8 +30,8 @@ type Session = {
 	typed: Map<string, string>;
 	/** sign-ins answered from the keychain, forgotten if the operation is refused */
 	recalled: Set<string>;
-	/** a github.com question was answered with the GitHub sign-in's token */
-	usedGithub: boolean;
+	/** the GitHub sign-in's token, once it answered a github.com question */
+	githubToken: string | null;
 	/** the automatic check: answered from sign-ins already held, never by asking */
 	quiet: boolean;
 };
@@ -127,11 +127,11 @@ async function answer(req: { token?: unknown; kind?: unknown; prompt?: unknown; 
 	const keep = req.kind !== 'ssh' && keepable(request.subject);
 	// VS Code's GitHub credential provider: the signed-in account answers github.com's questions
 	const forGithub = keep && isGithubHttpsPrompt(req.prompt);
-	const signedIn = forGithub ? githubAnswer(request.subject) : null;
+	const signedIn = forGithub ? await githubAnswer(request.subject).catch(() => null) : null;
 	if (signedIn !== null) {
-		session.usedGithub = true;
-		session.answers.set(req.prompt, signedIn);
-		return signedIn;
+		session.githubToken = signedIn.token;
+		session.answers.set(req.prompt, signedIn.answer);
+		return signedIn.answer;
 	}
 	if (keep) {
 		const kept = signInStore().recall(req.prompt);
@@ -167,10 +167,10 @@ async function answer(req: { token?: unknown; kind?: unknown; prompt?: unknown; 
 }
 
 /** the signed-in GitHub account's answer to a username or password question; null when signed out */
-function githubAnswer(subject: string): string | null {
-	const signed = githubSession();
-	if (!signed) return null;
-	return subject === 'username' ? signed.login : subject === 'password' ? signed.token : null;
+async function githubAnswer(subject: string): Promise<{ answer: string; token: string } | null> {
+	const signed = await githubSession();
+	const answer = subject === 'username' ? signed?.login : subject === 'password' ? signed?.token : undefined;
+	return signed && answer !== undefined ? { answer, token: signed.token } : null;
 }
 
 function dropQuestions(session: Session): void {
@@ -207,7 +207,7 @@ export async function withAskpass<T extends { ok: boolean; failure?: string; err
 		answers: new Map(),
 		typed: new Map(),
 		recalled: new Set(),
-		usedGithub: false,
+		githubToken: null,
 		quiet: !!opts.quiet
 	};
 	sessions.set(token, session);
@@ -221,7 +221,7 @@ export async function withAskpass<T extends { ok: boolean; failure?: string; err
 		// A question left unanswered says nothing about the answers before it.
 		if (!session.cancelled) settle(signInStore(), result, session.typed, session.recalled);
 		// a token GitHub refused (revoked, expired) is signed out, so the next try asks again
-		if (session.usedGithub && refusedPassword(result)) forgetGithubSession();
+		if (session.githubToken && refusedPassword(result)) forgetGithubSession(session.githubToken);
 		return !result.ok && session.cancelled ? { ...result, failure: 'cancelled' } : result;
 	} finally {
 		sessions.delete(token);
@@ -237,15 +237,15 @@ export function registerAskpassIpc(): void {
 	});
 	registerGithubAuthIpc(signInStore);
 	// the question answered by the GitHub sign-in the window just completed: the token is read here
-	ipcMain.handle('git:askpassUseGithub', (e, id: unknown) => {
+	ipcMain.handle('git:askpassUseGithub', async (e, id: unknown) => {
 		const w = typeof id === 'number' ? waiting.get(id) : undefined;
 		// the token goes only to github.com: never to another host's question, whatever the window asks
 		if (!w || w.session.sender !== e.sender || !w.github) return false;
-		const answer = githubAnswer(w.subject);
-		if (answer === null) return false;
-		waiting.delete(id as number);
-		w.session.usedGithub = true;
-		w.resolve(answer);
+		const signedIn = await githubAnswer(w.subject).catch(() => null);
+		// Cancel can come while the token is renewed
+		if (!signedIn || !waiting.delete(id as number)) return false;
+		w.session.githubToken = signedIn.token;
+		w.resolve(signedIn.answer);
 		return true;
 	});
 	// null (or anything not a string) is Cancel. Only the window that was asked can answer.

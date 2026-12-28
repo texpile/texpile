@@ -44,12 +44,13 @@ export function patchAroundCaret(
 	if (!near) return null;
 	// a change that touches the block's text at all goes into it, never beside it: a block kept as it
 	// was without their words would hand the next keystroke a text that deletes them
+	const gapEnd = stop + spacesAt(oldSource, stop);
 	const inside = widenedToRuns(
-		near.changes.filter((c) => c.oldIndex + c.remove >= start && c.oldIndex <= stop),
+		near.changes.filter((c) => c.oldIndex + c.remove >= start && c.oldIndex <= gapEnd).map((c) => fromBlockEnd(c, stop, gapEnd, newSource)),
 		oldMap,
 		newSource
 	);
-	if (inside.some((c) => c.oldIndex < start || c.oldIndex + c.remove > stop)) return null;
+	if (inside.some((c) => c.oldIndex < start || c.oldIndex + c.remove > gapEnd)) return null;
 	let moved = near.shift;
 	for (const c of near.changes) if (c.oldIndex + c.remove < start) moved += c.insert.length - c.remove;
 	const at = newMap.blocks.find((b) => b.srcFrom === seg.srcFrom + moved);
@@ -57,10 +58,13 @@ export function patchAroundCaret(
 	if (cj < 0 || parsed.child(cj).type !== caret.type || at!.pmTo !== at!.pmFrom + parsed.child(cj).nodeSize) return null;
 	// a re-parse of the same text keeps the block as typed only where the parse reads its spaces differently
 	if (oldSource === newSource && (blockEq(caret, parsed.child(cj)) || inkOf(caret) !== inkOf(parsed.child(cj)))) return null;
-	// kept as it was only when the parse's block is those same bytes: words appended to it are in it
+	// kept as it was only when the parse's block is those same bytes: words appended to it are in it. The parse
+	// leaves out spaces just typed at its end
 	const theirs = runsOf(newMap, at!.pmFrom, at!.pmTo);
-	if (!inside.length && (!theirs || theirs[0] !== start + moved || theirs[1] !== stop + moved)) return null;
-	const stretches = stretchesOf(caret, from, parsed.child(cj), at!.pmFrom, inside, oldMap, newMap, parsed);
+	const typed = theirs && newSource.slice(theirs[1], stop + moved);
+	if (!inside.length && (!theirs || theirs[0] !== start + moved || theirs[1] > stop + moved || /[^ \t]/.test(typed!))) return null;
+	const shown = theirs ? inside.map((c) => widenedToParse(withoutEndSpaces(c, theirs[1], newSource), newMap, newSource)) : inside;
+	const stretches = stretchesOf(caret, from, parsed.child(cj), at!.pmFrom, shown, oldMap, newMap, parsed, stop);
 	if (!stretches) return null;
 	const runs = carriedRuns(from, from + caret.nodeSize, oldMap, at!.pmFrom, at!.pmTo, newMap, stretches, inside, moved);
 	replaceRun(tr, doc, parsed, ci + 1, doc.childCount, cj + 1, parsed.childCount);
@@ -133,7 +137,7 @@ function changeNear(
 	const after = newSource.slice(lo[1], hi[1]);
 	const shift = lo[1] - lo[0];
 	const own = blockRunsAt(doc, oldMap, ci);
-	const split = own ? splitAroundBlock(before, after, own[0] - lo[0], own[1] - lo[0]) : null;
+	const split = own ? splitAroundBlock(before, after, own[0] - lo[0], own[1] + spacesAt(oldSource, own[1]) - lo[0]) : null;
 	if (split) {
 		const changes = split.changes.map((c) => ({ ...c, oldIndex: lo[0] + c.oldIndex, newIndex: lo[1] + c.newIndex }));
 		return { shift: shift + split.shift, changes };
@@ -178,6 +182,43 @@ function codesOf(text: string): Int32Array {
 	const out = new Int32Array(text.length);
 	for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
 	return out;
+}
+
+function spacesAt(text: string, at: number): number {
+	let n = 0;
+	while (text[at + n] === ' ' || text[at + n] === '\t') n++;
+	return n;
+}
+
+// spaces at a paragraph's end are in the file and in no block, so words typed after them start at the block's end
+function fromBlockEnd(c: NearChange, stop: number, gapEnd: number, newSource: string): NearChange {
+	const end = c.oldIndex + c.remove;
+	if (c.oldIndex <= stop || end > gapEnd) return c;
+	const newIndex = c.newIndex - (c.oldIndex - stop);
+	return { oldIndex: stop, remove: end - stop, newIndex, insert: newSource.slice(newIndex, c.newIndex + c.insert.length) };
+}
+
+// and the spaces a change ends on, or leaves last, are not in the parse's block, which ends at `stop`
+function withoutEndSpaces(c: NearChange, stop: number, newSource: string): NearChange {
+	const end = c.newIndex + c.insert.length;
+	if (end <= stop || /[^ \t]/.test(newSource.slice(stop, end))) return c;
+	const back = Math.max(0, c.newIndex - stop);
+	const newIndex = c.newIndex - back;
+	return { oldIndex: c.oldIndex - back, remove: c.remove + back, newIndex, insert: newSource.slice(newIndex, stop) };
+}
+
+// a deletion between two spaces leaves them a run the parse reads as one, which the change then takes whole
+function widenedToParse(c: NearChange, map: SourceMap, newSource: string): NearChange {
+	const end = c.newIndex + c.insert.length;
+	let from = c.newIndex;
+	let to = end;
+	for (const l of map.leaves) {
+		if (l.kind === 'text' && l.pmTo - l.pmFrom === l.srcTo - l.srcFrom) continue;
+		if (l.srcFrom < from && l.srcTo > from) from = l.srcFrom;
+		if (l.srcFrom < to && l.srcTo > to) to = l.srcTo;
+	}
+	const back = c.newIndex - from;
+	return { oldIndex: c.oldIndex - back, remove: c.remove + back + to - end, newIndex: from, insert: newSource.slice(from, to) };
 }
 
 // a change between the bytes of a run that stands for several (two spaces read as one) takes the whole run,
@@ -255,12 +296,16 @@ function stretchesOf(
 	changes: NearChange[],
 	oldMap: SourceMap,
 	newMap: SourceMap,
-	parsed: PMNode
+	parsed: PMNode,
+	stop: number
 ): { a: number; b: number; c: number; d: number }[] | null {
 	const out: { a: number; b: number; c: number; d: number }[] = [];
 	for (const change of changes) {
 		const a = sourceToPm(oldMap.leaves, change.oldIndex, -1);
-		const b = sourceToPm(oldMap.leaves, change.oldIndex + change.remove, 1);
+		const b =
+			change.oldIndex + change.remove > stop
+				? sourceToPm(oldMap.leaves, stop, -1)
+				: sourceToPm(oldMap.leaves, change.oldIndex + change.remove, 1);
 		const c = sourceToPm(newMap.leaves, change.newIndex, -1);
 		const d = sourceToPm(newMap.leaves, change.newIndex + change.insert.length, 1);
 		if (a === null || b === null || c === null || d === null || b < a || d < c) return null;
