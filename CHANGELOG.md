@@ -11,6 +11,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: font configurator for the app, visual editor, source editor and terminal (by @louisqli)
 - feat: comments on the compiled LaTeX PDF (by @louisqli)
 - feat: custom keys for moving through a snippet (by @louisqli)
+- fix: words mixed up when two people type at once in the visual editor (by @louisqli)
 - fix: buttons on the editor and preview bars at uneven heights (by @louisqli)
 - fix: macOS file handle leak (by @louisqli)
 - fix: folder picker hanging on Windows (by @louisqli)

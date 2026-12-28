@@ -473,8 +473,8 @@ export class DocumentBuffer {
 		this.visualDoc = liveDoc;
 		this.lastDoc = liveDoc;
 		// the patched doc was made from `text`, so what it writes differently is a change to that text
-		if (liveDoc.eq(parsed.doc)) this.standOn(text, parsed.map);
-		else this.restate(liveDoc);
+		this.standOn(text, parsed.map);
+		if (!liveDoc.eq(parsed.doc)) this.restate(liveDoc);
 		this.offerInserts();
 	}
 
