@@ -1,18 +1,15 @@
-// CodeMirror's snippet parser turns `\{` into a bare `{`, so every literal brace pair in a snippet
+// a completion's template turns `\{` into a bare `{`, so every literal brace pair in a snippet
 // has to be written `\\{`; `\left{` used to insert `\left{\right}` and `\{` inserted `{}`.
 import { describe, it, expect } from 'vitest';
-import { EditorState } from '@codemirror/state';
-import { snippet } from '@codemirror/autocomplete';
 import { MACRO_FORMS } from '$lib/languages/latex/intellisense/data/macroForms';
 import { BUILTIN_SNIPPETS } from '$lib/editor/snippets/file/builtinSnippets';
+import { templateBody } from '$lib/editor/snippets/expand/completionTemplate';
 import { toCmInsertion } from '$lib/editor/snippets/expand/body/cmInsertion';
 
 const NO_INPUTS = { selection: '', captures: [] };
 
 function inserted(template: string): string {
-	let state = EditorState.create({ doc: '' });
-	snippet(template)({ state, dispatch: (tr) => (state = tr.state) }, null, 0, 0);
-	return state.doc.toString();
+	return toCmInsertion(templateBody(template), NO_INPUTS, { base: '', unit: '  ' }).text;
 }
 
 describe('snippet braces', () => {

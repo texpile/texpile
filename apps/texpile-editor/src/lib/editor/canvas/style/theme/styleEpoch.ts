@@ -8,13 +8,14 @@ const THEME_REASONS: ReadonlySet<StyleEpochReason> = new Set(['attributes', 'she
 /** what can change a declared or computed value; fonts, resolution, zoom and a relayout change only what layout measures */
 const STYLE_REASONS: ReadonlySet<StyleEpochReason> = new Set([...THEME_REASONS, 'settings']);
 
-/** the settings a style reads: Justify, Hyphenate, page view, read only and the window width Markdown headings follow */
+/** the settings a style reads: Justify, Hyphenate, page view, read only, narrow margins and the window width Markdown headings follow */
 export type StyleSettings = {
 	readonly justify: boolean;
 	readonly hyphenate: boolean;
 	readonly pageView: boolean;
 	readonly readOnly: boolean;
 	readonly viewportWidth: number;
+	readonly gutterStacked?: boolean;
 };
 
 const WATCHED_ATTRIBUTES = ['data-mode', 'data-theme', 'class', 'style'];
@@ -25,6 +26,7 @@ function sameSettings(one: StyleSettings, two: StyleSettings): boolean {
 		one.hyphenate === two.hyphenate &&
 		one.pageView === two.pageView &&
 		one.readOnly === two.readOnly &&
+		one.gutterStacked === two.gutterStacked &&
 		one.viewportWidth < MARKDOWN_BREAKPOINT === two.viewportWidth < MARKDOWN_BREAKPOINT
 	);
 }

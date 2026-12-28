@@ -83,7 +83,8 @@ export class ScrollAnchor {
 	/** the scroller moved by shift(), in CSS px at the zoom, and what its rounding left noted */
 	scrollFor(scroller: HTMLElement, zoom: number): void {
 		const shift = this.shift();
-		if (!shift) return;
+		// a write ends any smooth scroll under way, also one too small to move the page
+		if (Math.abs(shift * zoom) * window.devicePixelRatio < 0.5) return;
 		const before = scroller.scrollTop;
 		Object.assign(scroller, { scrollTop: before + shift * zoom });
 		this.scrolled((scroller.scrollTop - before) / zoom);

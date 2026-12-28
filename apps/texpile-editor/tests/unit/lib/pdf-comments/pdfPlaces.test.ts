@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { pdfLetters, sourceLetters, type PdfPiece } from '$lib/pdf-comments/match/letters';
 import { placeInPdf, placeInSource } from '$lib/pdf-comments/match/places';
+import { callReading } from '$lib/pdf-comments/source/drawingInput';
+import { placeOnPages } from '$lib/pdf-comments/source/placeOnPages';
 
 const SOURCE = String.raw`\documentclass{article}
 \begin{document}
@@ -32,6 +34,17 @@ function sourceOf(source: string, lines: string[], words: string, nth = 0): stri
 	const range = placeInSource(letters, source, from, from + wanted.length, null, true);
 	return range && source.slice(range.from, range.to);
 }
+
+it('a drawing read from its own file is one object, not words', () => {
+	const source = String.raw`\begin{figure}\input{./art/ducks.tikz}\caption{Ducks}\end{figure}`;
+	const call = callReading(source, 'paper/art/ducks.tikz')!;
+	expect(source.slice(call.from, call.to)).toBe(String.raw`\input{./art/ducks.tikz}`);
+	const pages = printed(['Ducks tikz']);
+	expect(placeOnPages(source, sourceLetters(source), pdfLetters(pages), pages, call)).toMatchObject({
+		stretches: [],
+		object: { range: call }
+	});
+});
 
 describe('words of a compiled PDF', () => {
 	it('are found in the source by the words around them, across line breaks and markup', () => {

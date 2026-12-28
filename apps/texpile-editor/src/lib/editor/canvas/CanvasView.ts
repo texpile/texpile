@@ -106,7 +106,7 @@ export class CanvasView implements VisualView {
 		this.index = new BlockIndex(props.state.doc);
 		this.styles = setup.engine.createStyles({
 			root: this.dom,
-			pageView: () => this.dom.classList.contains('page-view'),
+			...this.surface.settings,
 			language: () => this.viewProps.props.language,
 			readOnly: () => !this.fields.editable,
 			nodeOf: nodeOfElement,

@@ -19,6 +19,8 @@ export type CellEdges = {
 	align: CellAlign | null;
 	topTrim?: RuleTrim;
 	bottomTrim?: RuleTrim;
+	/** the cells below draw the rule under this one */
+	bottomBelow?: boolean;
 	/** a CSS color the cell is filled with */
 	fill?: string;
 	/** the space either side of the cell's text, a CSS length */
@@ -89,6 +91,7 @@ function ruleSpecOf(edges: CellEdges): TableRuleSpec {
 		edgeAlign: edges.align,
 		edgeTopTrim: edges.topTrim,
 		edgeBottomTrim: edges.bottomTrim,
+		edgeBottomBelow: edges.bottomBelow,
 		edgeFill: edges.fill,
 		edgePadX: edges.padX
 	};

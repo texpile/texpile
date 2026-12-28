@@ -1,6 +1,7 @@
 /* eslint id-denylist: "off" -- "info" here is @codemirror/autocomplete's Completion field */
 // one completion per command or environment the loaded packages define
-import { snippetCompletion, type Completion } from '@codemirror/autocomplete';
+import type { Completion } from '@codemirror/autocomplete';
+import { templateCompletion } from '$lib/editor/snippets/expand/completionTemplate';
 import { withAutoChain } from '../completion/shared';
 import { fieldsOf, formatOf, insertedArgs, takesStar } from '../../knowledge/entryForms';
 import type { LoadedFile } from '../../knowledge/loadedFiles';
@@ -16,7 +17,7 @@ function macroOf(label: string, e: StackedCommand): MacroCompletion {
 	const detail = e.prints || formatOf(e.args ?? undefined) || undefined;
 	const info = e.doc ?? undefined;
 	const base: Completion = inserted.length
-		? snippetCompletion(label + fieldsOf(inserted), { label, type: 'function', detail, info })
+		? templateCompletion(label + fieldsOf(inserted), { label, type: 'function', detail, info })
 		: { label, type: 'function', detail, info };
 	const option: MacroCompletion = inserted.length ? withAutoChain(base) : base;
 	if (e.in === 'math') option.math = true;

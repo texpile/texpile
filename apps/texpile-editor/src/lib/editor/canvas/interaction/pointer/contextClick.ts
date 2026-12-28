@@ -6,7 +6,7 @@ import { pressedNode } from './clickRules';
 
 export type ContextClickPlan = { kind: 'keep' } | { kind: 'node'; pos: number } | { kind: 'caret' } | { kind: 'word' };
 
-/** the node a right press selects: a formula, an island chip or a leaf that is selectable */
+/** the node a right press selects: a formula, an island chip, a figure card or a leaf that is selectable */
 function atomUnder(state: EditorState, hit: CanvasHit): number | null {
 	const pressed = pressedNode(state.doc, hit);
 	if (pressed < 0) return null;
@@ -16,6 +16,7 @@ function atomUnder(state: EditorState, hit: CanvasHit): number | null {
 	const drawn =
 		node.isAtom ||
 		target.kind === 'formula' ||
+		(target.kind === 'facePart' && target.part === 'picture') ||
 		(target.kind === 'island' && node.isInline) ||
 		(target.kind === 'leaf' && target.policy !== 'text' && target.policy !== 'island');
 	return drawn ? pressed : null;

@@ -10,6 +10,11 @@ export function rememberOldVersion(parse: ParseOrigins, old: ParseOrigins | null
 	if (old) oldParses.set(parse, old);
 	else oldParses.delete(parse);
 }
+
+/** the same text parsed again: the old version is still the one `was` had */
+export function carryOldVersion(was: ParseOrigins, now: ParseOrigins): void {
+	oldParses.set(now, oldParses.get(was) ?? was);
+}
 import type { Segment, SourceMap } from '../sourceSpans';
 import { ADDED, REMOVED, suggestionMarkOf, suggestionOf, type BlockSuggestion } from './suggestSchema';
 

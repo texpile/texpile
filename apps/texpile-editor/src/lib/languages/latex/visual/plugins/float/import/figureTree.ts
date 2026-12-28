@@ -2,10 +2,12 @@ import {
 	FIG_CAP_SLOT,
 	FIG_IMG_SLOT,
 	FIG_LAB_SLOT,
+	PICTURE_ENVIRONMENTS,
 	PieceCursor,
 	argText,
 	argTextContent,
 	bodyOf,
+	environmentNameOf,
 	hasStar,
 	imageOf,
 	mandatoryArgs,
@@ -22,6 +24,10 @@ import { figureGroupBlocks } from './figureGroupTree';
 import { otherFloatBlocks } from './floatTree';
 import { pictureFloatBlocks } from './pictureFloatTree';
 
+function isPictureNode(im: TreeImport, node: SyntaxNode): boolean {
+	return node.name === 'Environment' && PICTURE_ENVIRONMENTS.includes(environmentNameOf(im, node));
+}
+
 function callsNamed(im: TreeImport, env: SyntaxNode, name: string): ImportCall[] {
 	const out: ImportCall[] = [];
 	const word = `\\${name}`;
@@ -30,7 +36,9 @@ function callsNamed(im: TreeImport, env: SyntaxNode, name: string): ImportCall[]
 			const cursor = new PieceCursor(im.src, { ...bodyOf(node.parent), from: node.from });
 			out.push(im.core.readCall(cursor, cursor.next()!));
 		}
-		node = node.firstChild ?? node.nextSibling ?? nextUp(node, env);
+		// an image inside a tikzpicture is part of that drawing
+		const inside = isPictureNode(im, node) ? null : node.firstChild;
+		node = inside ?? node.nextSibling ?? nextUp(node, env);
 	}
 	return out;
 }

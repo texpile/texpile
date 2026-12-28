@@ -21,8 +21,12 @@ describe('the rules a LaTeX table prints', () => {
 	});
 
 	it('reads the bars and letters of a column spec past what stands between the columns', () => {
-		expect(columnsOf('|l|c|', 2)).toEqual({ bars: ['light', 'light', 'light'], letters: ['l', 'c'] });
-		expect(columnsOf('@{}l>{\\bfseries}r|p{3cm}@{}', 3)).toEqual({ bars: [null, null, 'light', null], letters: ['l', 'r', 'p'] });
+		expect(columnsOf('|l|c|', 2)).toEqual({ bars: ['light', 'light', 'light'], letters: ['l', 'c'], before: ['', ''] });
+		expect(columnsOf('@{}l>{\\bfseries}r|p{3cm}@{}', 3)).toEqual({
+			bars: [null, null, 'light', null],
+			letters: ['l', 'r', 'p'],
+			before: ['', '\\bfseries', '']
+		});
 		expect(columnsOf('l|*{2}{c}|', 3)?.bars).toEqual([null, 'light', null, 'light']);
 		expect(columnsOf('l||c', 2)?.bars).toEqual([null, 'double', null]);
 		expect(columnsOf('lS[table-format=2.1]', 2)?.letters).toEqual(['l', 'S']);
@@ -43,5 +47,22 @@ describe('the rules a LaTeX table prints', () => {
 		expect(new Set([...cellEdgesOf(made).values()].map((e) => JSON.stringify(e)))).toEqual(
 			new Set([JSON.stringify({ top: 'light', bottom: 'light', left: 'light', right: 'light', align: 'center' })])
 		);
+	});
+
+	it('fills a column with its columncolor under a row or cell color, and not under a multicolumn', () => {
+		const table = tableOf(
+			'\\begin{tabular}{l>{\\columncolor[HTML]{EEEEEE}}c}\na & \\multicolumn{1}{c}{b} \\\\\nc & d \\\\\n\\rowcolor[HTML]{FF0000} e & f \\\\\ng & \\cellcolor[HTML]{00FF00} h \\\\\n\\end{tabular}\n'
+		);
+		const fills = [...cellEdgesOf(table).values()].map((e) => e.fill);
+		expect(fills.map((fill) => fill && fill.toLowerCase())).toEqual([
+			undefined,
+			undefined,
+			undefined,
+			'#eeeeee',
+			'#ff0000',
+			'#ff0000',
+			undefined,
+			'#00ff00'
+		]);
 	});
 });

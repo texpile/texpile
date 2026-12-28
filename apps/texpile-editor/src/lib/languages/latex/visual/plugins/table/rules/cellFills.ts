@@ -1,10 +1,11 @@
-// the fill a cell prints from xcolor's table commands: a \rowcolor before its row's first cell, a \cellcolor in the cell
+// the fill a cell prints from xcolor's table commands: a \rowcolor before its row's first cell, a \cellcolor in the cell,
+// a \columncolor in the column spec
 import type { Node } from 'prosemirror-model';
 import { cssColor, cssModelColor } from '$lib/languages/latex/visual/core';
 
-type FillCommands = { rowcolor?: string; cellcolor?: string };
+type FillCommands = { rowcolor?: string; cellcolor?: string; columncolor?: string };
 
-const FILL = /\\(rowcolor|cellcolor)\s*(?:\[([^\]]*)\])?\s*\{([^{}]*)\}/g;
+const FILL = /\\(rowcolor|cellcolor|columncolor)\s*(?:\[([^\]]*)\])?\s*\{([^{}]*)\}/g;
 
 function commandsIn(source: string): FillCommands {
 	const found: FillCommands = {};
@@ -13,6 +14,11 @@ function commandsIn(source: string): FillCommands {
 		if (css) found[name as keyof FillCommands] = css;
 	}
 	return found;
+}
+
+/** the fill of a column from what `>{...}` puts before its cells */
+export function columnFill(before: string): string | undefined {
+	return commandsIn(before).columncolor;
 }
 
 function chipCommands(cell: Node): FillCommands {
@@ -24,7 +30,7 @@ function chipCommands(cell: Node): FillCommands {
 	return commandsIn(chips.join('\n'));
 }
 
-/** each cell's fill by its offset inside the table */
+/** the fill of each cell its row or its own command colors, by the cell's offset inside the table */
 export function cellFillsOf(table: Node): Map<number, string> {
 	const fills = new Map<number, string>();
 	let rowEnd = '';

@@ -4,6 +4,7 @@ import { callAt, rolesOf } from '$lib/languages/latex/knowledge/calls/commandCal
 import { commonEnvFacts, hasMathBody } from '$lib/languages/latex/knowledge/environments/envFacts';
 import { environmentName } from '$lib/languages/latex/syntax/treeMode';
 import type { Range } from '../match/places';
+import { drawingNamed } from './drawingInput';
 
 const DISPLAY = new Set(['DisplayMath', 'BracketMath', 'OwnMath']);
 
@@ -34,6 +35,12 @@ function pictureAt(text: string, node: SyntaxNode): Range | null {
 	return call?.args.some((a) => rolesOf(a.arg).includes('graphic')) ? { from: node.from, to: call.end } : null;
 }
 
+function drawingInputAt(text: string, node: SyntaxNode): Range | null {
+	if (node.name !== 'ControlWord' || text.slice(node.from, node.to) !== '\\input') return null;
+	const end = text.indexOf('}', node.to) + 1;
+	return drawingNamed(text.slice(node.from, end)) ? { from: node.from, to: end } : null;
+}
+
 /** the \includegraphics calls, drawings and tables between two offsets */
 export function objectsIn(text: string, tree: Tree, from: number, to: number): Range[] {
 	const out: Range[] = [];
@@ -46,7 +53,7 @@ export function objectsIn(text: string, tree: Tree, from: number, to: number): R
 				out.push({ from: node.from, to: node.to });
 				return false;
 			}
-			const picture = pictureAt(text, node);
+			const picture = pictureAt(text, node) ?? drawingInputAt(text, node);
 			if (picture) out.push(picture);
 		}
 	});

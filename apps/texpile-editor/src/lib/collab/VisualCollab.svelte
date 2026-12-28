@@ -15,6 +15,7 @@
 	import { peersOnText, setRemoteCursors } from '$lib/editor/visual/extensions/remoteCursors';
 	import { applyRemotePatch } from './remotePatch';
 	import { computeBlockPatch, protectCaretBlock } from '$lib/editor/visual/blockPatch';
+	import { withDrawnSuggestions } from '$lib/editor/visual/suggest/suggestKept';
 	import { caretAtOffset, offsetAtPm } from '$lib/editor/visual/sourceMap';
 	import { changedSpan } from '$lib/editor/changedSpan';
 	import { revealPosInCenter } from '$lib/editor/visual/jumpReveal';
@@ -132,7 +133,7 @@
 		// editor blurs (the focusout effect), or a collaborator's edit forces a real patch.
 		if (snapshot === oldSource) {
 			const head = v.state.selection.head;
-			const guarded = protectCaretBlock(v.state.doc, newDoc, head);
+			const guarded = protectCaretBlock(v.state.doc, withDrawnSuggestions(v.state.doc, newDoc), head);
 			const patch = computeBlockPatch(v.state.doc, guarded);
 			const focused = v.dom.ownerDocument.activeElement;
 			if (patch && head > patch.from && head < patch.to && focused && v.dom.contains(focused)) {
@@ -146,7 +147,7 @@
 		api.adopt(parsed, v.state.doc, snapshot);
 		if (revealStep) {
 			revealStep = false;
-			revealChange(v, oldSource, snapshot, parsed.map);
+			revealChange(v, oldSource, snapshot, api.sourceMap);
 		}
 		origStale = false;
 		deferredRestamp = false;

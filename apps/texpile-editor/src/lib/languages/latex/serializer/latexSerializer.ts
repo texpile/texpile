@@ -202,7 +202,9 @@ const assembly = createBlockAssembly((node, ctx) => serializeNode(node, ctx), {
 	// a control word ending the fresh bytes would fuse with a letter beginning the kept tail, and in
 	// prose line breaks meeting across the seam (a line taken out, a \\ before the file's own line
 	// end) would make a blank line, a new paragraph
-	keepApart: (bytes, tail, head, _gone, parent) => {
+	keepApart: (bytes, tail, head, gone, parent) => {
+		// a formula keeps its labels in its attrs, and an edit across one would drop it
+		if (parent.type.name === 'block_math' && /\\label\b/.test(gone)) return null;
 		if (!parent.type.spec.leafText && !parent.type.spec.code && blankLineAt(head, bytes, tail)) return null;
 		const out = /\\[a-zA-Z@]+$/.test(bytes) && /^[a-zA-Z]/.test(tail) ? bytes + ' ' : bytes;
 		return parent.type.spec.code ? out : guardBracket(head, bytes, tail, out);

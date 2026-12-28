@@ -7,9 +7,9 @@
 	"macros": [
 		{"name":"algorithmicbegin"},
 		{"name":"algorithmicend"},
-		{"name":"Begin"},
+		{"name":"Begin","args":[]},
 		{"name":"Do"},
-		{"name":"Else","doc":"Every \\Else matches the nearest \\If."},
+		{"name":"Else","doc":"Every \\Else matches the nearest \\If.","args":[]},
 		{"name":"End"},
 		{"name":"For","args":[{"kind":"m","placeholder":"init"},{"kind":"m","placeholder":"condition"},{"kind":"m","placeholder":"step"}]},
 		{"name":"If","args":[{"kind":"m","placeholder":"condition"}]},

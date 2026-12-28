@@ -46,6 +46,26 @@ export function paragraphLook(
 	return look;
 }
 
+export const NOINDENT_LABEL_TAG = 'noindent-label';
+const NOINDENT_LABEL_LOOK: StyleLook = {
+	position: 'absolute',
+	// on the first line's baseline
+	top: 'calc(var(--text-base) * 0.33)',
+	right: '100%',
+	marginRight: '0.4em',
+	color: 'var(--faint-text)',
+	fontFamily: 'var(--font-mono)',
+	fontSize: '0.7em',
+	whiteSpace: 'nowrap',
+	userSelect: 'none'
+};
+// three letters of it, \no: a label cut from the left would read "indent"
+const NOINDENT_LABEL_NARROW: StyleLook = { ...NOINDENT_LABEL_LOOK, maxWidth: '1.8em', overflow: 'hidden' };
+
+export function noindentLabelLook(gutterStacked: boolean): StyleLook {
+	return gutterStacked ? NOINDENT_LABEL_NARROW : NOINDENT_LABEL_LOOK;
+}
+
 const PAPER_SIZES = [1.4, 1.2, 1.05, 1, 1, 1];
 const MARKDOWN_SIZES = [
 	['--text-4xl', '--text-3xl'],

@@ -3,7 +3,7 @@
 import type { Node as PMNode, Schema } from 'prosemirror-model';
 import type { ChipFace } from './chipFace';
 
-export type ChipShows = 'face' | 'island' | 'placeholder' | 'bibliography' | 'figure-card' | 'raw-figure' | 'ieee-author';
+export type ChipShows = 'face' | 'island' | 'placeholder' | 'bibliography' | 'figure-card' | 'raw-figure';
 
 /** how a language draws its raw chips, from the chip's source alone */
 export type ChipDrawing = {

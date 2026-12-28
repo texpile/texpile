@@ -5,7 +5,15 @@ import { TextSelection } from 'prosemirror-state';
 import type { EditorView as PMEditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';
 import { type SourceMap } from '$lib/editor/visual/sourceSpans';
-import { adoptParse, withBlockRuns, type ParseOrigins } from '$lib/editor/visual/parseOrigins';
+import { adoptParse, parseOf, withBlockRuns, type ParseOrigins } from '$lib/editor/visual/parseOrigins';
+import { withDrawnSuggestions } from '$lib/editor/visual/suggest/suggestKept';
+import {
+	carryOldVersion,
+	docHoldsSuggestions,
+	holdsSuggestions,
+	mapToEditor,
+	stripSuggestions
+} from '$lib/editor/visual/suggest/suggestStrip';
 import { caretAtOffset, offsetAtPm } from '$lib/editor/visual/sourceMap';
 import { computeBlockPatches, protectCaretBlock, syncParseAttrs } from '$lib/editor/visual/blockPatch';
 import { carriedOffset, patchAroundCaret } from './caretPatch';
@@ -22,25 +30,39 @@ function scrollParent(el: HTMLElement | null): HTMLElement | null {
 	return null;
 }
 
+// a block's place among the ones the file has; null for one that a suggestion or the preamble writes otherwise
+function fileIndexOf(doc: PMNode, index: number): number | null {
+	const block = doc.child(index);
+	if (holdsSuggestions(block)) return null;
+	const file = stripSuggestions(doc).doc;
+	for (let i = 0; i < file.childCount; i++) if (file.child(i) === block) return bodyIndexOf(file, i);
+	return null;
+}
+
 /** `oldMap` is the live doc's map of `oldSource`, `newMap` the parse's map of `newSource` and
  *  `origins` what that parse knew about its blocks */
 export function applyRemotePatch(
 	v: PMEditorView,
-	parsedDoc: PMNode,
+	parse: PMNode,
 	oldMap: SourceMap,
-	newMap: SourceMap,
+	parseMap: SourceMap,
 	origins: ParseOrigins,
 	oldSource: string,
 	newSource: string
 ): void {
 	const tr = v.state.tr;
+	const parsedDoc = withDrawnSuggestions(v.state.doc, parse);
+	const newMap = parsedDoc === parse ? parseMap : mapToEditor(parseMap, stripSuggestions(parsedDoc));
+	const was = oldSource === newSource && docHoldsSuggestions(v.state.doc) ? parseOf(v.state.doc) : undefined;
 	const head = v.state.selection.head;
 	let srcOffset: number | null = null;
 	const caret = patchAroundCaret(tr, parsedDoc, head, oldMap, newMap, oldSource, newSource);
 	function adopt(doc: PMNode): void {
 		const runs = caret?.runs;
-		const index = caret && bodyIndexOf(doc, caret.index);
-		adoptParse(doc, runs && index != null ? withBlockRuns(origins, index, doc.child(caret.index), runs) : origins);
+		const index = caret && fileIndexOf(doc, caret.index);
+		const now = runs && index != null ? withBlockRuns(origins, index, doc.child(caret.index), runs) : origins;
+		if (was) carryOldVersion(was, now);
+		adoptParse(doc, now);
 	}
 	if (caret) {
 		syncParseAttrs(tr, parsedDoc);

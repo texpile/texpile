@@ -2,16 +2,16 @@
 import { describe, it, expect } from 'vitest';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import { snippet } from '@codemirror/autocomplete';
+import { insertTemplate } from '../../../../../src/lib/editor/snippets/expand/completionTemplate';
 import { SYMBOL_GROUPS, toCmSnippet, toSourceBlock, generateMatrixLatex } from '../../../../../src/lib/editor/visual/toolbar/mathSymbols';
 import { tableLatex } from '../../../../../src/lib/editor/source/toolbar/tableLatex';
 
-/** run a template through CodeMirror the way the toolbars do, and read back what landed.
+/** insert a template the way the toolbars do, and read back what landed.
  *  destroy eagerly: a live view keeps measuring in rAF, which throws in a layout-less jsdom. */
 function insert(template: string): string {
 	const view = new EditorView({ state: EditorState.create({ doc: '' }), parent: document.body });
 	try {
-		snippet(template)(view, null, 0, 0);
+		insertTemplate(view, template, { from: 0, to: 0 });
 		return view.state.doc.toString();
 	} finally {
 		view.destroy();

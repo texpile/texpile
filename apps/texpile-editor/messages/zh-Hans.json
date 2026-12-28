@@ -3398,6 +3398,8 @@
 	"keybindings_edit_failed_title": "无法保存按键",
 	"keybindings_cmd_next_problem": "下一个拼写问题",
 	"keybindings_cmd_previous_problem": "上一个拼写问题",
+	"keybindings_cmd_next_snippet_place": "代码片段中的下一个位置",
+	"keybindings_cmd_previous_snippet_place": "代码片段中的上一个位置",
 	"keybindings_builtin_note": "源代码编辑器内置",
 	"keybindings_builtin_comment": "切换行注释",
 	"keybindings_builtin_select_next": "选择下一个匹配项",

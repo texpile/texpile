@@ -1,5 +1,6 @@
 // helpers shared across completion/*.ts sources.
-import { pickedCompletion, snippetCompletion, startCompletion, type Completion, type CompletionResult } from '@codemirror/autocomplete';
+import { pickedCompletion, startCompletion, type Completion, type CompletionResult } from '@codemirror/autocomplete';
+import { templateCompletion } from '$lib/editor/snippets/expand/completionTemplate';
 import type { EditorView } from '@codemirror/view';
 
 /** render an xparse signature ("o m") as the shape users actually recognize ("[]{}"). */
@@ -51,7 +52,7 @@ export function macroCompletion(name: string, signature: string): Completion {
 	const base: Completion =
 		mandatory === 0
 			? { label: '\\' + name, type: 'function', detail }
-			: snippetCompletion('\\' + name + Array.from({ length: mandatory }, (_, i) => `{\${${i + 1}}}`).join(''), {
+			: templateCompletion('\\' + name + Array.from({ length: mandatory }, (_, i) => `{\${${i + 1}}}`).join(''), {
 					label: '\\' + name,
 					type: 'function',
 					detail

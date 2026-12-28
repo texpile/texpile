@@ -19,6 +19,7 @@ function edgesOf(decorations: readonly Decoration[]): CellEdges | null {
 				align: spec.edgeAlign ?? null,
 				topTrim: spec.edgeTopTrim,
 				bottomTrim: spec.edgeBottomTrim,
+				bottomBelow: spec.edgeBottomBelow,
 				fill: spec.edgeFill,
 				padX: spec.edgePadX
 			};

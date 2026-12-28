@@ -1,7 +1,6 @@
 import {
 	autocompletion,
 	insertCompletionText,
-	snippet,
 	type Completion,
 	type CompletionContext,
 	type CompletionResult
@@ -9,6 +8,7 @@ import {
 import { EditorState, type ChangeDesc, type Extension, type Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { LSPPlugin } from '@codemirror/lsp-client';
+import { insertTemplate } from '$lib/editor/snippets/expand/completionTemplate';
 import { positionCompletionInfo } from '$lib/editor/source/tooltips/completionInfoPosition';
 import { zoteroCompletion } from '$lib/editor/source/extensions/zotero-completion/zoteroCompletion';
 
@@ -99,7 +99,7 @@ export function applyLspItem(
 			from = tr.changes.mapPos(start, 1);
 			to = tr.changes.mapPos(end, 1);
 		}
-		snippet(toSnippetTemplate(text))(view, completion, from, to);
+		insertTemplate(view, toSnippetTemplate(text), { from, to }, completion);
 		return;
 	}
 	view.dispatch(insertCompletionText(view.state, text, start, end), { changes: extra });

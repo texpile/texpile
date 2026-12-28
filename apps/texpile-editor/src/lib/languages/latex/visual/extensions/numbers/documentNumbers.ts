@@ -2,7 +2,7 @@
 import type { Node as PMNode } from 'prosemirror-model';
 import type { CompiledEntry } from '$lib/editor/visual/extensions/tableofcontents/compiled/compiledNumbers';
 import { matchedNumbers } from '$lib/editor/visual/extensions/tableofcontents/compiled/compiledNumbers';
-import { isSingleLabelEnvironment, shownRowNumbers, type RowNumber } from '$lib/editor/visual/extensions/mathlivebridge/mathEnvironments';
+import { isSingleLabelEnvironment, rowNumbers, type RowNumber } from '$lib/editor/visual/extensions/mathlivebridge/mathEnvironments';
 import type { CounterChange, NumberingScheme, WithinChange } from './numberingScheme';
 import { ownStyleOf, parseForm, plainPrinted, readAnchor, renderForm, withOwnStyle, type NumberForm } from './numberForms';
 import { printedValue } from './printedNumber';
@@ -343,10 +343,11 @@ class Count {
 			return printed === null ? [] : [printed];
 		}
 		if (single && NONUMBER.test(text)) return [];
-		const rows: Exclude<RowNumber, 'none'>[] = single ? ['counted'] : shownRowNumbers(text);
+		const rows: RowNumber[] = single ? ['counted'] : rowNumbers(text);
 		const labels = (item.node.attrs.lineLabels as string[] | null) ?? [];
 		const numbers: string[] = [];
 		for (const [i, row] of rows.entries()) {
+			if (row === 'none') continue;
 			const label = (single ? item.node.attrs.label : labels[i]) as string | null;
 			if (row !== 'counted') {
 				this.note(label, row.text, 'equation');

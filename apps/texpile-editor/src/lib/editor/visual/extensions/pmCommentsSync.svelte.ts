@@ -56,20 +56,30 @@ export function syncPmComments(args: PmCommentsSyncArgs): void {
 	let lastFp = '';
 	let lastEpoch = -1;
 	let lastById = new Map<string, string>();
+	let lastRedrawn = 0;
+	let rebuilt = $state(0);
 	$effect(() => {
 		const v = args.view();
 		const ranges = args.ranges();
 		const epoch = args.epoch();
+		const redrawn = (args.patched?.() ?? 0) + rebuilt;
 		if (!v) return;
 		const byId = new Map(ranges.map((r) => [r.id, `${r.resolved ? 1 : 0}:${r.from}-${r.to}`]));
 		const fp = [...byId].map(([id, k]) => `${id}:${k}`).join('|');
-		if (fp === lastFp && epoch === lastEpoch) return;
+		const held = new Map((pmCommentsKey.getState(v.state)?.ranges ?? []).map((r) => [r.id, r]));
+		// a block drawn afresh takes the thread's range with it
+		function dropped(r: CommentRange) {
+			const h = held.get(r.id);
+			return !!h && h.from === h.to && r.to > r.from;
+		}
+		const again = redrawn !== lastRedrawn && ranges.some(dropped);
+		lastRedrawn = redrawn;
+		if (fp === lastFp && epoch === lastEpoch && !again) return;
 		const swapped = epoch !== lastEpoch;
 		lastFp = fp;
 		lastEpoch = epoch;
-		const held = new Map((pmCommentsKey.getState(v.state)?.ranges ?? []).map((r) => [r.id, r]));
 		function keeps(r: CommentRange) {
-			return !swapped && held.has(r.id) && lastById.get(r.id) === byId.get(r.id);
+			return !swapped && held.has(r.id) && !(again && dropped(r)) && lastById.get(r.id) === byId.get(r.id);
 		}
 		lastById = byId;
 		const placed = placePmComments(
@@ -117,8 +127,10 @@ export function syncPmComments(args: PmCommentsSyncArgs): void {
 			return;
 		}
 		void rebuildParsedFirst(v, log?.marks ?? marks, source).then((hidden) => {
-			if (hidden) suggestionVisibility.current = { hidden };
-			else if (lastMarks === marks) {
+			if (hidden) {
+				suggestionVisibility.current = { hidden };
+				rebuilt++;
+			} else if (lastMarks === marks) {
 				// the document moved on while the file was read: placed again once it settles
 				waiting = true;
 				retried++;

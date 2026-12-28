@@ -27,6 +27,8 @@ const EDITOR_KEYBINDINGS: DefaultKeybinding[] = [
 	// VS Code's Trigger Parameter Hints
 	{ command: 'editor.argumentHints', key: 'mod+shift+space' },
 	{ command: 'editor.quickFix', key: 'alt+enter' },
+	{ command: 'editor.nextSnippetPlace', key: 'tab' },
+	{ command: 'editor.previousSnippetPlace', key: 'shift+tab' },
 	{ command: 'editor.nextSpellingProblem', key: 'f8' },
 	{ command: 'editor.previousSpellingProblem', key: 'shift+f8' },
 	{ command: 'editor.nextChange', key: 'alt+f5' },

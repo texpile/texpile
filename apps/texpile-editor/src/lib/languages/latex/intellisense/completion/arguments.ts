@@ -1,6 +1,7 @@
 // argument/keyval completion, resolved through the package data (knowledge/keyCompletions.ts:
 // \usepackage options, \documentclass options, macro/env keyvals and values)
-import { snippetCompletion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete';
+import type { CompletionContext, CompletionResult } from '@codemirror/autocomplete';
+import { templateCompletion } from '$lib/editor/snippets/expand/completionTemplate';
 import type { EditorState } from '@codemirror/state';
 import { lastListToken } from './shared';
 import { keyListCompletions } from './keys/keyListCompletions';
@@ -39,7 +40,7 @@ export function argumentCompletionSource(ctx: CompletionContext): CompletionResu
 	if (releaseDate) {
 		return lastListToken(
 			bracketOf(ctx, behind, releaseDate),
-			[snippetCompletion('${1:YYYY}/${2:MM}/${3:DD}', { label: 'YYYY/MM/DD', detail: 'minimum release date', type: 'constant' })],
+			[templateCompletion('${1:YYYY}/${2:MM}/${3:DD}', { label: 'YYYY/MM/DD', detail: 'minimum release date', type: 'constant' })],
 			{ lenient: true }
 		);
 	}
