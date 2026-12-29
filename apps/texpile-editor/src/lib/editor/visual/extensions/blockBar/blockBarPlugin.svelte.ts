@@ -1,4 +1,4 @@
-// the bar over a block or picture selected whole: its own actions (Crop, Edit figure) and its settings
+// the bar over a block or picture selected whole: its own actions (Crop, Open in TikZ editor) and its settings
 import { mount, tick, unmount } from 'svelte';
 import { NodeSelection, Plugin, type Selection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';

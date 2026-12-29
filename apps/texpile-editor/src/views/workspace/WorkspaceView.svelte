@@ -46,7 +46,7 @@
 	import { startWorkspace } from './workspaceStartup';
 	import { projectConfigSync as projectConfig, compileConfig, latexLiveMode } from '$lib/workspace/projectConfigSync.svelte';
 	import { PaneLayout } from '$lib/workspace/paneLayout.svelte';
-	import { TerminalDockState } from '$lib/workspace/terminalDockState.svelte';
+	import { TerminalDockState, terminalOffered } from '$lib/workspace/terminalDockState.svelte';
 	import { mark } from '$lib/debug/startupDoctor';
 	import { bindPaletteCommands, bindWorkspaceShortcuts } from './workspaceShortcuts.svelte';
 	import { editSelect } from '$lib/chrome/menuBarCommands';
@@ -55,7 +55,7 @@
 	import { followFigureTabs } from '$lib/draw/host/figureTabs.svelte';
 	import ZoteroCitationDialog from '$lib/zotero/ZoteroCitationDialog.svelte';
 	import CiteByDoiDialog from '$lib/cite/CiteByDoiDialog.svelte';
-	import { basename, dirname, isDesktop } from '$lib/workspace/fileSystem';
+	import { basename, dirname } from '$lib/workspace/fileSystem';
 	import { shownFolderName } from '$lib/collab/shownFolderName';
 	import { fileService } from '$lib/files/service/fileService';
 	import { diskProvider } from '$lib/workspace/diskProvider';
@@ -174,7 +174,7 @@
 	// dock visibility/height/shrink live in lib/workspace/terminalDockState.svelte.ts
 	let termDock = $state(new TerminalDockState(() => guest));
 	$effect(() => {
-		termDock.available = isDesktop() && provider.caps.terminal;
+		termDock.available = terminalOffered(provider.caps);
 	});
 	/**
 	 * The bottom dock is confined to the editor column rather than spanning every column.

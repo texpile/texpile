@@ -4,6 +4,7 @@
 	// PreviewPane so the same component can render docked in the workspace grid or portalled into
 	// the popped-out preview window (PreviewPopout) - the pane chrome (splitter, divider chips)
 	// stays with the docked pane, which is the only place it means anything.
+	import { guestCompilesHere } from '$lib/collab/compile/browserCompile.svelte';
 	import PDFViewer from './PDFViewer.svelte';
 	import PreviewHeader from './PreviewHeader.svelte';
 	import { documentControls } from './documentControls.svelte';
@@ -192,6 +193,7 @@
 				bind:this={pdfViewer}
 				src={guestPdf ?? undefined}
 				filename={m.wsview_pdf_preview_label()}
+				saveName={collabGuest.pdfName}
 				label={m.wsview_pdf_preview_label()}
 				{onPopout}
 				{onClose}
@@ -201,7 +203,7 @@
 			/>
 		{:else if body === 'waiting'}
 			<div class="text-muted flex h-full items-center justify-center p-6 text-center text-sm">
-				{collabGuest.cloud ? m.session_pdf_waiting_cloud() : m.session_pdf_waiting()}
+				{guestCompilesHere() ? m.session_pdf_waiting_here() : collabGuest.cloud ? m.session_pdf_waiting_cloud() : m.session_pdf_waiting()}
 			</div>
 		{:else if body === 'no-main'}
 			<!-- No main file: EVERY body this pane could show is wrong - the Typst preview and the

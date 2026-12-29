@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { onToolPathChange } from '../shell/toolDirs';
 import { drawJob } from './drawJob';
-import { logErrors } from './drawLog';
+import { lastWords, logErrors } from './drawLog';
 
 const DONE = '@@TEXPILE_DRAW_DONE';
 const WARM = '@@TEXPILE_DRAW_WARM';
@@ -103,13 +103,6 @@ function noteFontFiles(fonts: ReportedFont[]): void {
 
 /** how a program that is not installed is reported to the window, which names it and offers to help */
 export const PROGRAM_MISSING = 'program missing: ';
-
-function lastWords(out: string): string {
-	const errors = logErrors(out).map((e) => e.message);
-	if (errors.length) return errors.join('\n');
-	const tail = out.trim().split('\n').slice(-3).join(' ').trim();
-	return tail ? `TeX stopped: ${tail.slice(-300)}` : 'TeX stopped without output.';
-}
 
 function kill(d: Daemon): void {
 	if (!d.exited) d.child.kill();

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { FigureEditor, type FigureEditorState } from '$lib/draw/editor';
 	import { workspaceRoot } from '$lib/workspace/workspaceStore';
-	import { collabHost } from '$lib/collab/hostStore.svelte';
+	import { currentSession, loadedText } from '$lib/collab/currentSession';
 	import { basename } from '$lib/workspace/fileSystem';
 	import { offsetToRowCol } from '$lib/workspace/docPositions';
 	import { figureProvider, pictureNeeds } from '../engine/figureProvider';
@@ -36,7 +36,7 @@
 		// the text as written this moment: a canvas edit that adds a library is drawn under it at once
 		preamble: async () => {
 			await writes.needsWritten();
-			const text = collabHost.loadedText(props.path) ?? follow.text;
+			const text = loadedText(props.path) ?? follow.text;
 			return documentPreamble(props.path, text, provider.language.listPictures(text)[index]?.from ?? 0);
 		}
 	});
@@ -68,7 +68,7 @@
 	$effect(() => () => closeFigure(props.figure));
 
 	function write(text: string): void {
-		if (!collabHost.readOnly) return writes.write(text);
+		if (!currentSession().collabFor(props.path)?.readOnly) return writes.write(text);
 		noteViewing();
 		editor?.sync(follow.text);
 	}

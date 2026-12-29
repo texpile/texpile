@@ -42,6 +42,8 @@
 		onRequestCompile?: () => void;
 		/** guest only: the host is compiling, so the request becomes a stop */
 		hostCompiling?: boolean;
+		/** web guest with the host away: Compile runs in the browser */
+		guestCompilesHere?: boolean;
 		onRequestCompileStop?: () => void;
 		onConfigureCompile: () => void;
 		onCompileFromScratch: () => void;
@@ -90,6 +92,7 @@
 		commandPending = false,
 		onRequestCompile,
 		hostCompiling = false,
+		guestCompilesHere = false,
 		onRequestCompileStop = () => {},
 		onConfigureCompile,
 		onCompileFromScratch,
@@ -199,6 +202,9 @@
 				<FolderOpen class={compact ? 'size-3.5' : 'size-4'} />
 				<span class="cap-center">{m.wsview_open_in_workspace()}</span>
 			</button>
+		{:else if guestCompilesHere && !terminalAvailable && !showPdf}
+			<!-- the browser compiles with its own settings, so there are no options -->
+			<CompileButton {...compile} {compact} alone />
 		{:else if terminalAvailable && !showPdf}
 			<div class="relative flex items-center">
 				<CompileButton {...compile} {compact} />
@@ -226,7 +232,7 @@
 				/>
 			</div>
 		{/if}
-		{#if withCompile && guest && onRequestCompile && !showPdf}
+		{#if withCompile && guest && onRequestCompile && !guestCompilesHere && !showPdf}
 			<!-- guest: ask the host to compile (its toolchain), in the same spot and style as the
 			     host's Compile so the bar reads the same on both sides. Hidden while the host
 			     streams a live Typst preview: the stream already follows every keystroke, so a

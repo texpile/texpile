@@ -26,6 +26,11 @@ export class GuestFileCache {
 		return hit?.url ?? '';
 	}
 
+	async bytesOf(rel: string): Promise<Uint8Array | null> {
+		const hit = this.cache.get(rel);
+		return hit ? new Uint8Array(await (await fetch(hit.url)).arrayBuffer()) : null;
+	}
+
 	/** revoke, don't just drop: a surviving object URL could render a previous host's bytes */
 	clear(): void {
 		for (const { url } of this.cache.values()) URL.revokeObjectURL(url);

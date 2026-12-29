@@ -1,5 +1,5 @@
 import { untrack } from 'svelte';
-import { collabHost } from '$lib/collab/hostStore.svelte';
+import { currentSession } from '$lib/collab/currentSession';
 import { activeFigure, activeFilePath } from '$lib/workspace/workspaceStore';
 import { editorGroups } from '$lib/workspace/groups/editorGroups.svelte';
 import { splitTarget } from '$lib/workspace/groups/splitDrop';
@@ -61,7 +61,7 @@ export function followFigureTabs(host: FigureTabsHost): void {
 		function open(e: Event) {
 			closeChipPanel('away');
 			const path = activeFilePath.current;
-			const ytext = path && collabHost.collabFor(path)?.ytext;
+			const ytext = path && currentSession().collabFor(path)?.ytext;
 			if (!path || !ytext) return;
 			const text = ytext.toString();
 			const picture = pictureOfCard(path, text, (e as CustomEvent<OpenFigureDetail>).detail);
@@ -70,7 +70,7 @@ export function followFigureTabs(host: FigureTabsHost): void {
 		function openAt(e: Event) {
 			closeChipPanel('away');
 			const { path, from } = (e as CustomEvent<OpenFigureAtDetail>).detail;
-			const ytext = collabHost.collabFor(path)?.ytext;
+			const ytext = currentSession().collabFor(path)?.ytext;
 			if (ytext) host.openTab(path, figureFor(path, ytext, ytext.toString(), from));
 		}
 		function close(e: Event) {

@@ -1,0 +1,140 @@
+// TeX Live in the engine's memory file system: every file starts as an empty placeholder of its real size and is
+// filled from its bundle, ahead of the run where the sources say so, else synchronously on its first open
+import { packagesLoaded, type TexManifest } from './texManifest';
+
+export const TEXLIVE_ROOT = '/texlive/';
+
+/** the part of Emscripten's FS the tree uses */
+export type EngineFs = {
+	writeFile(path: string, bytes: Uint8Array | string): void;
+	readFile(path: string, opts?: { encoding: 'utf8' }): Uint8Array & string;
+	mkdir(path: string): void;
+	unlink(path: string): void;
+	readdir(path: string): string[];
+	isDir(mode: number): boolean;
+	stat(path: string): { mode: number };
+	analyzePath(path: string): { exists: boolean };
+	lookupPath(path: string): { node: { usedBytes: number } };
+	chdir(path: string): void;
+	cwd(): string;
+	open: (path: unknown, ...rest: unknown[]) => unknown;
+};
+
+type Holder = string | number;
+
+function unpackBundle(bytes: Uint8Array): [path: string, content: Uint8Array][] {
+	const length = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true);
+	const list = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + length))) as [string, number][];
+	let at = 4 + length;
+	return list.map(([path, size]) => [path, bytes.subarray(at, (at += size))]);
+}
+
+function fetchNow(url: string, range?: string): Uint8Array {
+	const xhr = new XMLHttpRequest();
+	xhr.open('GET', url, false);
+	xhr.responseType = 'arraybuffer';
+	if (range) xhr.setRequestHeader('Range', range);
+	xhr.send();
+	if (xhr.status !== 200 && xhr.status !== 206) throw new Error(`${url}: ${xhr.status}`);
+	return new Uint8Array(xhr.response as ArrayBuffer);
+}
+
+async function fetchLater(url: string, range?: string): Promise<Uint8Array> {
+	const response = await fetch(url, range ? { headers: { Range: range } } : undefined);
+	if (!response.ok) throw new Error(`${url}: ${response.status}`);
+	return new Uint8Array(await response.arrayBuffer());
+}
+
+export class TexTree {
+	private waiting = new Map<string, Holder>();
+	private loaded = new Set<string>();
+	private byName: Map<string, string> | null = null;
+	/** files the last run opened before they arrived, for the next compile to fetch ahead */
+	missed: string[] = [];
+
+	constructor(
+		private readonly fs: EngineFs,
+		private readonly manifest: TexManifest,
+		private readonly base: string
+	) {
+		const made = new Set(['/']);
+		function makeDir(dir: string): void {
+			if (made.has(dir)) return;
+			makeDir(dir.slice(0, dir.lastIndexOf('/')) || '/');
+			fs.mkdir(dir);
+			made.add(dir);
+		}
+		for (const [path, [size, holder]] of Object.entries(manifest.files)) {
+			const full = TEXLIVE_ROOT + path;
+			makeDir(full.slice(0, full.lastIndexOf('/')));
+			fs.writeFile(full, new Uint8Array(0));
+			// kpathsea reads the size before the first open
+			this.fs.lookupPath(full).node.usedBytes = size;
+			this.waiting.set(full, holder);
+		}
+		const open = fs.open;
+		this.fs.open = (path: unknown, ...rest: unknown[]) => {
+			if (typeof path === 'string') this.fillNow(path.startsWith('/') ? path : `${fs.cwd()}/${path}`);
+			return open.call(fs, path, ...rest);
+		};
+	}
+
+	/** where a file with this name is, as kpathsea would find it */
+	pathOf(name: string): string | null {
+		if (!this.byName) {
+			this.byName = new Map();
+			for (const path of Object.keys(this.manifest.files)) {
+				const file = path.slice(path.lastIndexOf('/') + 1);
+				if (!this.byName.has(file)) this.byName.set(file, TEXLIVE_ROOT + path);
+			}
+		}
+		return this.byName.get(name) ?? null;
+	}
+
+	private bundleUrl(name: string): string {
+		return name ? `${this.base}packages/${name}.bundle` : `${this.base}core.bundle`;
+	}
+
+	private glyphRange(path: string): string {
+		const [size, offset] = this.manifest.files[path];
+		return `bytes=${offset}-${Number(offset) + size - 1}`;
+	}
+
+	private place(path: string, bytes: Uint8Array): void {
+		const full = TEXLIVE_ROOT + path;
+		if (!this.waiting.delete(full)) return;
+		this.fs.writeFile(full, bytes);
+	}
+
+	private placeBundle(name: string, bytes: Uint8Array): void {
+		this.loaded.add(name);
+		for (const [path, content] of unpackBundle(bytes)) this.place(path, content);
+	}
+
+	private fillNow(full: string): void {
+		const holder = this.waiting.get(full);
+		if (holder === undefined) return;
+		const path = full.slice(TEXLIVE_ROOT.length);
+		this.missed.push(path);
+		if (typeof holder === 'number') this.place(path, fetchNow(`${this.base}glyphs.pack`, this.glyphRange(path)));
+		else this.placeBundle(holder, fetchNow(this.bundleUrl(holder)));
+	}
+
+	/** the core, the bundles the sources load and the files earlier runs missed, in parallel */
+	async prefetch(sources: string[], learned: string[]): Promise<void> {
+		const bundles = new Set(['', ...packagesLoaded(sources, this.manifest).filter((name) => this.manifest.bundles[name]?.bytes)]);
+		const glyphs: string[] = [];
+		for (const path of learned) {
+			const holder = this.waiting.get(TEXLIVE_ROOT + path);
+			if (typeof holder === 'number') glyphs.push(path);
+			else if (holder !== undefined) bundles.add(holder);
+		}
+		this.missed = [];
+		await Promise.all([
+			...[...bundles]
+				.filter((name) => !this.loaded.has(name))
+				.map(async (name) => this.placeBundle(name, await fetchLater(this.bundleUrl(name)))),
+			...glyphs.map(async (path) => this.place(path, await fetchLater(`${this.base}glyphs.pack`, this.glyphRange(path))))
+		]);
+	}
+}

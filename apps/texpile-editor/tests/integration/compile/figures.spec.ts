@@ -36,7 +36,7 @@ async function openFigure(visual: VisualEditor, file = 'fig.tex', item = /B/): P
 	await settled(page);
 	const card = await inCanvas(page, ({ probe }) => probe.query('.figure-card')[0].rect);
 	await page.mouse.click(card.left + card.width / 2, card.top + card.height / 2);
-	await page.getByRole('button', { name: 'Edit figure' }).click();
+	await page.getByRole('button', { name: 'Open in TikZ editor' }).click();
 	await expect(visual.page.getByText(`Figure 1 - ${file}`)).toBeVisible();
 	await expect(visual.page.getByRole('treeitem', { name: item })).toBeVisible({ timeout: 120_000 });
 	await expect(visual.page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 120_000 });

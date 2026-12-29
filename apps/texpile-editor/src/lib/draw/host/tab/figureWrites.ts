@@ -1,4 +1,4 @@
-import { collabHost } from '$lib/collab/hostStore.svelte';
+import { currentSession, loadedText } from '$lib/collab/currentSession';
 import { changeTextNow } from '$lib/buffers/textNow';
 import { basename, samePath } from '$lib/workspace/fileSystem';
 import { documentMainFile } from '$lib/workspace/workspaceStore';
@@ -37,7 +37,7 @@ export function figureWrites(
 	let lastWrite = -Infinity;
 	let needsWritten: Promise<void> = Promise.resolve();
 	async function step(which: 'undo' | 'redo'): Promise<void> {
-		const binding = collabHost.collabFor(path());
+		const binding = currentSession().collabFor(path());
 		const range = picture();
 		if (!binding) return;
 		if (range && stepTouches(binding.undo, which, binding.ytext, range) === false && !(await askOutside(which, basename(path())))) return;
@@ -46,15 +46,15 @@ export function figureWrites(
 	return {
 		write(text) {
 			const file = path();
-			const now = collabHost.loadedText(file);
+			const now = loadedText(file);
 			if (now === text) return;
-			if (performance.now() - lastWrite > JOIN_MS) collabHost.collabFor(file)?.undo.stopCapturing();
+			if (performance.now() - lastWrite > JOIN_MS) currentSession().collabFor(file)?.undo.stopCapturing();
 			lastWrite = performance.now();
 			const range = picture();
 			const nextFrom = pictureIn(text);
 			const head = now !== null && range && nextFrom !== null ? headWrite(now, text, range.from, nextFrom) : null;
 			// both in this task, so nothing reads the text between them
-			if (head !== null) collabHost.edit(file, head);
+			if (head !== null) currentSession().edit(file, head);
 			void changeTextNow(file, () => text);
 			needsWritten = giveNeedsToMain(file, text);
 		},

@@ -2,13 +2,12 @@
 import { syntaxTree } from '@codemirror/language';
 import { StateEffect, type EditorState, type Extension } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
-import { GUEST_ROOT } from '$lib/collab/sessionProvider';
 import { unavailableTip } from '$lib/components/tooltip.svelte';
 import { m } from '$lib/paraglide/messages';
 import { samePath } from '$lib/workspace/fileSystem';
-import { workspaceRoot } from '$lib/workspace/workspaceStore';
 import { finderFor, isTypstFile } from '../anchor/pictureFinders';
 import { figuresOn, onFiguresChange } from '../anchor/openFigures.svelte';
+import { canEditFigures } from '../engine/figureAvailable';
 import { OPEN_FIGURE_AT, type OpenFigureAtDetail } from '../card/figureEvents';
 import { pictureStartAt } from './pictureAtCaret';
 
@@ -30,9 +29,10 @@ class EditFigureChip extends WidgetType {
 	toDOM(view: EditorView): HTMLElement {
 		const chip = document.createElement('button');
 		chip.className = 'cm-figure-chip text-muted hover:text-primary-ink cursor-pointer text-xs transition-colors';
-		chip.textContent = m.figure_edit();
+		const language = isTypstFile(this.path) ? 'CeTZ' : 'TikZ';
+		chip.textContent = m.figure_edit({ language });
 		chip.addEventListener('mousedown', (e) => e.preventDefault());
-		if (workspaceRoot.current === GUEST_ROOT) {
+		if (!canEditFigures(language)) {
 			chip.classList.add('opacity-50');
 			chip.setAttribute('aria-disabled', 'true');
 			this.stopTip = unavailableTip(chip, m.figure_needs_desktop())?.destroy;

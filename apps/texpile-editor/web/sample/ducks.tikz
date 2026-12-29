@@ -1,0 +1,8 @@
+\begin{tikzpicture}[font=\footnotesize]
+\pic at (0, 0) {duck={tophat=blue!60!black, bowtie=red!80!black}};
+\pic at (2.9, 0) {duck={body=orange!75, graduate, tassel=red}};
+\pic at (5.8, 0) {duck={body=cyan!45, magichat}};
+\node at (1.1, -0.35) {(a) Lorem};
+\node at (4, -0.35) {(b) Ipsum};
+\node at (6.9, -0.35) {(c) Dolor};
+\end{tikzpicture}

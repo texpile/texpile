@@ -48,7 +48,10 @@ export class SyncTexNav {
 			const path = loaded && d.hostPdf() && root ? relativeTo(root, loaded).replace(/\\/g, '/') : loaded;
 			if (!path) return;
 			const res = await collabGuest.syncForward(path, line);
-			if (!res) return;
+			if (!res) {
+				toaster.error({ title: 'SyncTeX', description: m.wsview_toast_synctex_no_match() });
+				return;
+			}
 			d.setPdfPaneOpen(true);
 			d.scrollPdfTo(res.page, res.x, res.y, res.w ?? 0, res.h ?? 0);
 			return;

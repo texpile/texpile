@@ -2102,7 +2102,7 @@
 	"image_edit_srgb": "Editar imagen. Las ediciones lo guardan en sRGB.",
 	"image_restore_original_tip": "Restaura la imagen a su estado anterior a su primera edición en Texpile",
 	"image_restore_body": "{name} vuelve a estar como estaba antes de su primera edición en Texpile.",
-	"figure_edit": "Editar figura",
+	"figure_edit": "Abrir en el editor de {language}",
 	"figure_card_tikz": "Figura TikZ",
 	"figure_card_cetz": "Figura CeTZ",
 	"figure_card_xy": "Diagrama xy-pic",

@@ -3,6 +3,8 @@
 // visibility flips. A guest has no shells of its own, so its toggles are never persisted.
 import { browser } from '$lib/runtime';
 import { layout, updateLayout } from '$lib/storage/layout';
+import { inDemo } from '$lib/demo/inDemo';
+import { isDesktop } from '$lib/workspace/fileSystem';
 import { startDrag, nudgeOnKey, clampTo, SNAP_SLACK } from '$lib/workspace/paneResize';
 
 const MIN_HEIGHT = 120;
@@ -25,6 +27,11 @@ export type DockHandle = {
 	ensureTerminal(): void;
 	interrupt(): void;
 };
+
+/** the demo shows the desktop app's dock, where the terminal says it needs the desktop app */
+export function terminalOffered(caps: { terminal: boolean }): boolean {
+	return inDemo || (isDesktop() && caps.terminal);
+}
 
 export class TerminalDockState {
 	/** client-only; set at mount so SSR and the first client render agree */

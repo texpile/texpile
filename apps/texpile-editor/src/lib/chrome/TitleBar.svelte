@@ -24,6 +24,7 @@
 	import { measureTitleBarLabels, titleBarLayout } from './titleBarLayout.svelte';
 	import { betweenWidth, centeredWidth } from './commandCenterWidth';
 	import iconUrl from '$branding/Logo-icon.svg';
+	import { inDemo } from '$lib/demo/inDemo';
 	import { m } from '$lib/paraglide/messages';
 
 	let {
@@ -153,11 +154,11 @@
 			<!-- where the window buttons sit on desktop, which the browser build leaves free -->
 			{#if __WEB__}
 				<a
-					class="app-no-drag text-muted hover:text-surface-950-50 hover:bg-surface-200-800 rounded-base mr-1 flex items-center gap-1.5 self-center px-2 py-1 text-xs whitespace-nowrap"
+					class="app-no-drag hover:bg-surface-200-800 rounded-base mr-1 flex items-center gap-1.5 self-center px-2 py-1 text-xs whitespace-nowrap"
 					href="https://texpile.com/download"
 					target="_blank"
 					rel="noopener noreferrer"
-					use:tip={m.web_get_desktop_note()}
+					use:tip={inDemo ? m.demo_note() : m.web_get_desktop_note()}
 				>
 					<Download class="size-3.5 shrink-0" />
 					<span class="cap-center">{m.web_get_desktop()}</span>

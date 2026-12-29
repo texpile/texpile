@@ -1,5 +1,6 @@
 <script lang="ts">
-	// the title bar's way to the Agent tab, there only where the agent can run: a bar button is never grayed
+	// the title bar's way to the Agent tab, there only where the agent can run: a bar button is never grayed.
+	// The demo keeps the desktop app's row, and the tab says why
 	import { Sparkles } from '@lucide/svelte';
 	import DockTabCount from '$lib/terminal/DockTabCount.svelte';
 	import { tip } from '$lib/components/tooltip.svelte';
@@ -7,13 +8,14 @@
 	import { m } from '$lib/paraglide/messages';
 	import { agentUnavailable } from '../agentAvailability';
 	import { aiTurnedOff } from '$lib/ai/agent/aiAgent.svelte';
+	import { inDemo } from '$lib/demo/inDemo';
 	import { agentSession } from '../agentSession.svelte';
 
 	type Props = { class: string; onOpen: () => void };
 	const props: Props = $props();
 </script>
 
-{#if !aiTurnedOff() && !agentUnavailable()}
+{#if !aiTurnedOff() && (inDemo || !agentUnavailable())}
 	<button
 		class="{props.class} gap-1"
 		onclick={props.onOpen}

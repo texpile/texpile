@@ -6,16 +6,16 @@ import { latexNodeViews } from '$lib/languages/latex/visual/latexNodeViews';
 import { schema } from '$lib/languages/latex/schema/latexPMSchema';
 import { createTestCanvasView } from '../../../editor/canvas/testing/testCanvasView';
 
-it('a block holding one TikZ picture draws as its card, whose Edit figure action opens the picture', () => {
+it('a block holding one TikZ picture draws as its card, whose Open in TikZ editor action opens the picture', () => {
 	const picture = '\\begin{tikzpicture}\n\\draw (0,0) -- (1,1);\n\\end{tikzpicture}';
 	const doc = schema.nodes.doc.create(null, [schema.nodes.raw_latex.create(null, schema.text(picture))]);
 	const view = createTestCanvasView(EditorState.create({ doc }), { props: latexNodeViews({ imageDir: () => '' }) });
 	const card = (view.nodeDOM(0) as unknown as HTMLElement).querySelector('.figure-card');
-	expect(card?.textContent).toContain('TikZ figure');
+	expect(card).toBeTruthy();
 	const opened: unknown[] = [];
 	window.addEventListener('texpileopenfigure', (e) => opened.push((e as CustomEvent).detail), { once: true });
 	const [edit] = view.canvas.blockActions(0);
-	expect(edit.label).toBe('Edit figure');
+	expect(edit.label).toBe('Open in TikZ editor');
 	edit.run();
 	expect(opened).toEqual([{ index: 0, source: picture }]);
 });

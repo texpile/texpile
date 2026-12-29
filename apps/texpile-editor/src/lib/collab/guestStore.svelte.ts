@@ -9,6 +9,7 @@ import { isValidShareCode } from './e2e/shareCode';
 import { GuestCloudLink, joinTimeoutMs, joinTransport } from './guestCloudLink.svelte';
 import { CollabSession, commentLogOf, manifestOf, locksOf, metaOf, textOf, type PeerInfo, type ManifestEntry } from './session';
 import { GhostDirs } from './guestGhostDirs';
+import { GuestPdf } from './guestPdf.svelte';
 import { GuestFileCache } from './guestFileCache';
 import { GuestControlRequests } from './guestControlRequests';
 import { GuestFileFetches } from './guestFileFetches';
@@ -23,7 +24,7 @@ import { RelayTransport, type Transport } from './transport';
 import { forgetJoinCode, rememberJoinCode, type JoinTarget } from './joinLink.svelte';
 import type { SharedCompileIntel } from './editSession';
 import { decodeParseContext, type SharedParseContext } from './parse/parseContext';
-import { MAX_CLOUD_FRAME_BYTES, type PreviewPayload } from './protocol';
+import { MAX_CLOUD_FRAME_BYTES, type ControlPayload, type PreviewPayload } from './protocol';
 import { isJoinRejection } from './session';
 
 class GuestCollabController {
@@ -73,7 +74,8 @@ class GuestCollabController {
 	hostOnline = $state(true);
 	files = $state<GuestFile[]>([]);
 	peers = $state<PeerInfo[]>([]);
-	pdf = $state<ArrayBuffer | null>(null);
+	readonly pdfCopy = new GuestPdf();
+	refreshPdfView = this.pdfCopy.refresh;
 	pdfName = $state('');
 	// bumped on every manifest/lock change; the editor keys its binding on it (mirrors the host's manifestRev)
 	rev = $state(0);
@@ -107,9 +109,6 @@ class GuestCollabController {
 	});
 	/** subscribers to host -> guest LSP traffic; a set because each open .typ editor has a transport */
 	private control = new GuestControlRequests((p) => this.session?.sendControl(p));
-	// intact master; `pdf` is always a copy, because pdf.js detaches the ArrayBuffer it renders and
-	// a re-render (pane re-open) would otherwise get an emptied buffer
-	private pdfMaster: Uint8Array | null = null;
 
 	private doc: Y.Doc | null = null;
 	/** where the visual editor's changes are made before they join the shared doc */
@@ -117,6 +116,8 @@ class GuestCollabController {
 	private session: CollabSession | null = null;
 	private transport: Transport | null = null;
 	private seenPdfRev = 0;
+	/** a compile made here keeps its problems until somebody else compiles */
+	private compileIntelRaw: unknown;
 	private requestedPdfRev = 0;
 	private joinTimer: ReturnType<typeof setTimeout> | null = null;
 	// fired when the shared file set changes; the guest's WorkspaceProvider re-scans off this
@@ -171,6 +172,11 @@ class GuestCollabController {
 		}
 	}
 
+	/** a session whose host runs in this page: the demo's sample folder */
+	joinInPage(transport: Transport, key: CryptoKey): void {
+		if (!this.busy) this.begin(transport, key, '');
+	}
+
 	/** go on under another link of the same shared project, with the doc and its editors as they are */
 	async switchLink(code: string): Promise<void> {
 		if (!this.session || !(this.transport instanceof RelayTransport)) return;
@@ -208,8 +214,7 @@ class GuestCollabController {
 						this.previewPage = new TextDecoder().decode(bytes);
 					} else if (blobName === 'pdf') {
 						this.seenPdfRev = Math.max(this.seenPdfRev, rev);
-						this.pdfMaster = bytes.slice();
-						this.pdf = this.pdfMaster.slice().buffer; // a copy for the viewer to consume/detach
+						this.pdfCopy.showShared(rev, bytes);
 					} else if (blobName.startsWith('f:')) {
 						if (!this.fileFetches.settle(blobName, bytes)) this.fileCache.receive(blobName.slice(2), rev, bytes);
 					}
@@ -217,9 +222,8 @@ class GuestCollabController {
 				onPreview: (p) => this.onPreviewFrame?.(p),
 				onControl: (payload, from) => {
 					if (from === session.hostId && this.versions.take(payload)) return;
-					if (payload.kind === 'synctex-inverse-result' || payload.kind === 'synctex-forward-result') {
-						this.syncRequests.resolve(payload);
-					} else if (payload.kind === 'typst-jump') this.onTypstJump?.(payload);
+					if (this.syncRequests.take(payload)) return;
+					if (payload.kind === 'typst-jump') this.onTypstJump?.(payload);
 					else if (payload.kind === 'lsp-result' || payload.kind === 'lsp-notify') {
 						for (const h of this.control.handlers) h(payload);
 					}
@@ -352,9 +356,12 @@ class GuestCollabController {
 		// a desktop guest of a cloud project compiles its own
 		if (host.pdfRev > this.seenPdfRev && host.pdfRev > this.requestedPdfRev && (__WEB__ || !host.cloud)) {
 			this.requestedPdfRev = host.pdfRev;
+			this.pdfCopy.expectShared(host.pdfRev);
 			this.session.requestBlob('pdf');
 		}
-		if (host.compileIntel) this.compileIntel = host.compileIntel;
+		const intel = metaOf(this.doc).get('compileIntel');
+		if (host.compileIntel && intel !== this.compileIntelRaw) this.compileIntel = host.compileIntel;
+		this.compileIntelRaw = intel;
 		this.folderSnippets = host.folderSnippets;
 		this.folderName = host.folderName;
 		this.hashesOffered = host.hashesOffered;
@@ -372,10 +379,12 @@ class GuestCollabController {
 		this.joinTimer = null;
 	}
 
-	/** hand the viewer a fresh, intact copy (call before re-showing a PDF pane that was closed). */
-	refreshPdfView(): void {
-		if (this.pdfMaster) this.pdf = this.pdfMaster.slice().buffer;
+	get pdf(): ArrayBuffer | null {
+		return this.pdfCopy.shown;
 	}
+
+	/** a file's bytes as they last arrived from the host, null when none did */
+	cachedFile = (rel: string): Promise<Uint8Array | null> => this.fileCache.bytesOf(rel);
 
 	/** the host records suggestions for its guests; a host from before that advertises no mode */
 	get hostRecords(): boolean {
@@ -434,20 +443,17 @@ class GuestCollabController {
 	/** send a new file to the host, which writes it to disk (drag-in / paste / upload). */
 	uploadFile = (rel: string, bytes: Uint8Array): void => this.session?.sendUpload(rel, bytes);
 
+	private askHost = (p: ControlPayload): boolean => {
+		this.session?.sendControl(p);
+		return !!this.session;
+	};
 	/** SyncTeX asks ride the control channel; see GuestSyncRequests */
-	private syncRequests = new GuestSyncRequests((p) => {
-		if (!this.session) return false;
-		this.session.sendControl(p);
-		return true;
-	});
+	private syncRequests = new GuestSyncRequests(this.askHost, this.pdfCopy, () => this.files);
 	syncInverse = (page: number, x: number, y: number) => this.syncRequests.inverse(page, x, y);
 	syncForward = (file: string, line: number) => this.syncRequests.forward(file, line);
 
 	/** a shared project's versions of a file, asked of its room */
-	readonly versions = new GuestVersionRequests(this.link, (p) => {
-		this.session?.sendControl(p);
-		return !!this.session;
-	});
+	readonly versions = new GuestVersionRequests(this.link, this.askHost);
 
 	/** the session as an LSP transport's back end: a guest's intellisense is the host's tinymist */
 	lspPort = () => this.control.port();
@@ -455,9 +461,7 @@ class GuestCollabController {
 	/** Typst src -> preview: the jump comes back over the preview channel routed to only this guest */
 	requestTypstScroll = this.control.typstScroll;
 
-	isLocked(rel: string): boolean {
-		return this.files.find((f) => f.rel === rel)?.locked ?? false;
-	}
+	isLocked = (rel: string): boolean => this.files.find((f) => f.rel === rel)?.locked ?? false;
 
 	requestCompile = this.control.compile;
 	requestCompileStop = this.control.compileStop;
@@ -508,8 +512,7 @@ class GuestCollabController {
 		this.fork = null;
 		this.files = [];
 		this.peers = [];
-		this.pdf = null;
-		this.pdfMaster = null;
+		this.pdfCopy.clear();
 		this.pdfName = '';
 		this.hostOnline = true;
 		this.compileIntel = null;
@@ -525,6 +528,7 @@ class GuestCollabController {
 		this.onTypstJump = null;
 		this.selfName = '';
 		this.seenPdfRev = 0;
+		this.compileIntelRaw = undefined;
 		this.requestedPdfRev = 0;
 		if (destroySession) session?.destroy();
 	}

@@ -28,6 +28,8 @@
 
 	type Props = {
 		filename?: string;
+		/** the name Save PDF offers, where `filename` is only a caption */
+		saveName?: string;
 		src?: string | ArrayBuffer;
 		/** SyncTeX inverse search: double-click reports page + position (PDF points) plus the clicked word for anchoring. */
 		/** `view`: which view of a split preview was double-clicked, so the jump lands in the editor beside it */
@@ -45,7 +47,7 @@
 		/** the project's controls (Compile and the rest), at the start of the top view's bar */
 		controls?: Snippet;
 	};
-	let { filename, src, onPageClick, label, onPopout, onClose, placement = 'window', controls }: Props = $props();
+	let { filename, saveName, src, onPageClick, label, onPopout, onClose, placement = 'window', controls }: Props = $props();
 	const asTabStrip = $derived(placement === 'pane');
 	const inEditor = $derived(placement === 'file');
 	// the preview splits; a .pdf opened as a tab is a file like any other
@@ -203,7 +205,7 @@
 		<PdfViewer
 			src={pdfSource}
 			documentKey={docKey}
-			downloadFilename={filename}
+			downloadFilename={saveName || filename}
 			onSavePdf={savePdfBytes}
 			zoom={layout.current.pdfZoom}
 			onzoom={rememberPdfZoom}

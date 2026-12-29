@@ -8,7 +8,7 @@ export function figureEditAction(source: string): ChipPanelAction | null {
 	if (pictures.length !== 1) return null;
 	const detail: OpenFigureDetail = { index: -1, source: source.slice(pictures[0].from, pictures[0].to) };
 	return {
-		label: m.figure_edit(),
+		label: m.figure_edit({ language: 'TikZ' }),
 		run: () => window.dispatchEvent(new CustomEvent(OPEN_FIGURE, { detail }))
 	};
 }

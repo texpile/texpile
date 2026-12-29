@@ -1,0 +1,214 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx, cite}
+\usepackage{booktabs, multirow}
+\usepackage[table]{xcolor}
+\usepackage{algorithm, algpseudocode}
+\usepackage{listings}
+\usepackage{pgfplots}
+% ctan.org/pkg/tikzducks, LPPL 1.3c
+\usepackage{tikzducks}
+\usepackage[hidelinks]{hyperref}
+
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\tikzset{duck/.pic={\duck[#1]}}
+\newtheorem{theorem}{Theorem}
+% keeps the abstract at the top of the first column
+\AddToHook{cmd/maketitle/after}{\suppressfloats}
+\lstset{language=Python, basicstyle=\ttfamily\footnotesize, keywordstyle=\bfseries,
+  commentstyle=\itshape, showstringspaces=false, xleftmargin=1em}
+
+\begin{document}
+
+\title{Lorem Ipsum Dolor Sit Amet}
+
+\author{\IEEEauthorblockN{Lorem I. Dolor}
+\IEEEauthorblockA{Institute of Consectetur\\
+Adipiscing, Elit\\
+lorem@example.org}
+\and
+\IEEEauthorblockN{Tempor Magna}
+\IEEEauthorblockA{Department of Incididunt\\
+Labore University\\
+magna@example.org}}
+
+\maketitle
+
+\begin{figure}[t]
+\centering
+\input{ducks.tikz}
+\caption{One sample from each of the three tasks.}\label{fig:tasks}
+\end{figure}
+
+\begin{abstract}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+\end{abstract}
+
+\begin{IEEEkeywords}
+lorem ipsum, dolor sit amet, tempor incididunt
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium~\cite{cicero45}, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo, as in Fig.~\ref{fig:tasks}. Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt~\cite{ipsum2024, magna2025}.
+
+Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit, sed quia non numquam eius modi tempora incidunt ut labore et dolore magnam aliquam quaerat voluptatem~\cite{veniam2023}. Ut enim ad minima veniam, quis nostrum exercitationem ullam corporis suscipit laboriosam, nisi ut aliquid ex ea commodi consequatur:
+\begin{itemize}
+\item quis autem vel eum iure reprehenderit qui in ea voluptate velit esse quam nihil molestiae consequatur;
+\item vel illum qui dolorem eum fugiat quo voluptas nulla pariatur, at the rate in \eqref{eq:rate};
+\item at vero eos et accusamus et iusto odio dignissimos, on the three tasks of Table~\ref{tab:results}.
+\end{itemize}
+
+\section{Method}
+
+Given pairs $(x_i, y_i)$ for $i = 1, \dots, N$ and a domain $\Omega$, the parameters $\theta$ minimize the loss
+\begin{align}
+L(\theta) &= \underbrace{\frac{1}{N} \sum_{i=1}^{N} \bigl\| y_i - f_\theta(x_i) \bigr\|^2}_{\text{data}}
++ \underbrace{\lambda \int_\Omega | \nabla f_\theta |^2 \, dx}_{\text{smoothness}}, \label{eq:loss} \\
+f_\theta(x) &= \sigma \left(
+\begin{bmatrix}
+w_{11} & \cdots & w_{1n} \\
+\vdots & \ddots & \vdots \\
+w_{m1} & \cdots & w_{mn}
+\end{bmatrix}
+\begin{bmatrix} x_1 \\ \vdots \\ x_n \end{bmatrix}
++ b \right), \label{eq:layer}
+\end{align}
+where $\lambda > 0$ and $\sigma(z) = \max(z, 0)$. Fig.~\ref{fig:domain} shows $\Omega$ after one layer of \eqref{eq:layer}. Nam libero tempore, cum soluta nobis est eligendi optio cumque nihil impedit quo minus id quod maxime placeat facere possimus, omnis voluptas assumenda est.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/waves.png}
+\caption{The domain $\Omega$ after one layer.}\label{fig:domain}
+\end{figure}
+
+Algorithm~1 takes gradient steps on \eqref{eq:loss} and halves the rate when a step does not reduce the loss enough.
+
+\begin{algorithm}[t]
+\caption{Descent with step halving}
+\begin{algorithmic}[1]
+\Require $\theta_0$, rate $\eta > 0$, tolerance $\varepsilon > 0$
+\State $t \gets 0$
+\While{$\| \nabla L(\theta_t) \| > \varepsilon$}
+\State $\theta' \gets \theta_t - \eta \, \nabla L(\theta_t)$
+\If{$L(\theta') > L(\theta_t) - \frac{\eta}{2} \| \nabla L(\theta_t) \|^2$}
+\State $\eta \gets \eta / 2$
+\Else
+\State $\theta_{t+1} \gets \theta'$
+\State $t \gets t + 1$
+\EndIf
+\EndWhile
+\State \textbf{return} $\theta_t$
+\end{algorithmic}
+\end{algorithm}
+
+\section{Analysis}
+
+Itaque earum rerum hic tenetur a sapiente delectus, ut aut reiciendis voluptatibus maiores alias consequatur aut perferendis doloribus asperiores repellat~\cite{veniam2023}. Fig.~\ref{fig:curves} compares the bound below with a run.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1, horizontal sep=1.75cm},
+  width=5.7cm, height=4.4cm, tick label style={font=\footnotesize}, label style={font=\footnotesize},
+  legend style={font=\scriptsize, draw=none, fill=none}, legend cell align=left,
+  every axis plot/.append style={semithick, mark size=1.4pt}]
+\nextgroupplot[legend pos=south west, ymin=0.008, ymode=log, xlabel={Step ($\times 10^3$)}, ylabel={Loss $L(\theta_t)$}, xmin=0, xmax=30]
+\addplot[gray, mark=square*] coordinates {(0,2.16) (2.5,1.72) (5,1.4) (7.5,1.08) (10,0.912) (12.5,0.767) (15,0.619) (17.5,0.547) (20,0.412) (22.5,0.372) (25,0.313) (27.5,0.277) (30,0.257)};
+\addplot[black, mark=triangle*] coordinates {(0,2.08) (2.5,1.43) (5,0.994) (7.5,0.695) (10,0.532) (12.5,0.361) (15,0.236) (17.5,0.199) (20,0.152) (22.5,0.126) (25,0.119) (27.5,0.0984) (30,0.0825)};
+\addplot[blue, mark=*] coordinates {(0,2.03) (2.5,1.23) (5,0.717) (7.5,0.416) (10,0.26) (12.5,0.167) (15,0.114) (17.5,0.077) (20,0.0582) (22.5,0.0499) (25,0.037) (27.5,0.0328) (30,0.0313)};
+\legend{Fixed rate, Tempor, Ours}
+\nextgroupplot[ymode=log, xlabel={Step ($\times 10^3$)}, ylabel={$\min_t \| \nabla L(\theta_t) \|^2$}, xmin=0, xmax=30, ymin=0.001]
+\addplot[black, dashed, domain=1:30, samples=30] {2.6/x};
+\addplot[blue, mark=*] coordinates {(1,1.43) (2.5,0.333) (5,0.169) (7.5,0.0704) (10,0.0493) (12.5,0.041) (15,0.0291) (17.5,0.0244) (20,0.0231) (22.5,0.0204) (25,0.0164) (27.5,0.0138) (30,0.0138)};
+\legend{Bound \eqref{eq:rate}, Ours}
+\nextgroupplot[xmode=log, xlabel={Parameters (M)}, ylabel={Score (\%)}, xmin=4, xmax=40, ymin=70, ymax=80,
+  xtick={5, 10, 20, 40}, xticklabels={5, 10, 20, 40}, legend pos=south east]
+\addplot[black, mark=triangle*, error bars/.cd, y dir=both, y explicit] coordinates {(5.3,71.4) +- (0,0.5) (12.1,74.8) +- (0,0.4) (30.4,76.9) +- (0,0.4)};
+\addplot[blue, mark=*, error bars/.cd, y dir=both, y explicit] coordinates {(5.1,73.6) +- (0,0.4) (11.8,77.0) +- (0,0.3) (29.7,78.7) +- (0,0.3)};
+\legend{Tempor, Ours}
+\end{groupplot}
+\end{tikzpicture}
+\caption{Loss, smallest gradient and score on Lorem. Bars show one standard deviation over five runs.}\label{fig:curves}
+\end{figure*}
+
+\begin{theorem}
+Let $\nabla L$ be Lipschitz with constant $\beta$, let $L \ge L^\star$, and let $\eta \le 1/\beta$. Then after $T$ steps
+\begin{equation}\label{eq:rate}
+\min_{0 \le t < T} \| \nabla L(\theta_t) \|^2 \le \frac{2 \bigl( L(\theta_0) - L^\star \bigr)}{\eta T} .
+\end{equation}
+\end{theorem}
+
+\begin{IEEEproof}
+Since $\nabla L$ is Lipschitz and $\eta \le 1/\beta$,
+\begin{align*}
+L(\theta_{t+1}) &\le L(\theta_t) - \eta \Bigl( 1 - \frac{\beta \eta}{2} \Bigr) \| \nabla L(\theta_t) \|^2 \\
+&\le L(\theta_t) - \frac{\eta}{2} \| \nabla L(\theta_t) \|^2 .
+\end{align*}
+Summing over $t = 0, \dots, T - 1$ and dividing by $T$ gives \eqref{eq:rate}.
+\end{IEEEproof}
+
+\section{Experiments}
+
+Temporibus autem quibusdam et aut officiis debitis aut rerum necessitatibus saepe eveniet ut et voluptates repudiandae sint. Table~\ref{tab:results} lists the scores, and Fig.~\ref{fig:curves} shows how they are reached.
+
+\begin{table}[t]
+\centering
+\caption{Scores on the Three Tasks}\label{tab:results}
+\begin{tabular}{llcccc}
+\toprule
+\multirow{2}{*}{Model} & \multirow{2}{*}{Size} & \multicolumn{3}{c}{Score (\%)} & Time \\
+\cmidrule(lr){3-5}
+& & Lorem & Ipsum & Dolor & (ms) \\
+\midrule
+\multirow{3}{*}{Tempor} & S & 71.4 & 64.9 & 58.2 & 3.1 \\
+& M & 74.8 & 68.3 & 61.7 & 5.8 \\
+& L & 76.9 & 70.1 & 63.0 & 11.6 \\
+\midrule
+\multirow{3}{*}{Ours} & S & 73.6 & 67.2 & 60.9 & 3.0 \\
+& M & 77.0 & 70.8 & 64.1 & 5.5 \\
+& L & \cellcolor{blue!8}\textbf{78.7} & \cellcolor{blue!8}\textbf{72.6} & \cellcolor{blue!8}\textbf{65.4} & 11.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Quis autem vel eum iure reprehenderit, qui in ea voluptate velit esse, quam nihil molestiae consequatur. The gradient stays below the bound in \eqref{eq:rate} throughout.
+
+Table~\ref{tab:ablation} removes one part at a time. Without the smoothness term of \eqref{eq:loss} the score falls the most.
+
+\begin{table}[t]
+\centering
+\caption{Effect of Each Part, Size M on Lorem}\label{tab:ablation}
+\begin{tabular}{cccrr}
+\toprule
+Smoothness & Halving & Bias & Score (\%) & Change \\
+\midrule
+$\checkmark$ & $\checkmark$ & $\checkmark$ & \textbf{77.0} & \\
+& $\checkmark$ & $\checkmark$ & 73.1 & $-3.9$ \\
+$\checkmark$ & & $\checkmark$ & 75.2 & $-1.8$ \\
+$\checkmark$ & $\checkmark$ & & 76.7 & $-0.3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The update itself takes a few lines of Python:
+\begin{lstlisting}
+def step(f, grad, x, r):
+    g = grad(x)
+    drop = g @ g / 2
+    # halve the rate until f falls enough
+    while f(x - r * g) > f(x) - r * drop:
+        r = r / 2
+    return x - r * g, r
+\end{lstlisting}
+
+\section{Conclusion}
+
+At vero eos et accusamus et iusto odio dignissimos ducimus, qui blanditiis praesentium voluptatum deleniti atque corrupti, quos dolores et quas molestias excepturi sint, obcaecati cupiditate non provident, similique sunt in culpa, qui officia deserunt mollitia animi, id est laborum et dolorum fuga~\cite{cicero45, nostrud2022}. Et harum quidem rerum facilis est et expedita distinctio.
+
+\bibliographystyle{IEEEtran}
+\bibliography{demo}
+
+\end{document}

@@ -8,6 +8,9 @@
 	import { dropGuestTypstLsp } from '$lib/languages/typst/intellisense/guest/guestLspExtension';
 	import SessionJoin from '$lib/collab/SessionJoin.svelte';
 	import WindowDialogs from '$lib/modals/window/WindowDialogs.svelte';
+	import { inDemo } from '$lib/demo/inDemo';
+	import WorkspaceSkeleton from '$lib/chrome/WorkspaceSkeleton.svelte';
+	import ErrorView from './ErrorView.svelte';
 	import WorkspaceView from './workspace/WorkspaceView.svelte';
 	import { workspaceRoot, activeFilePath, openFile, fileTree, texFiles } from '$lib/workspace/workspaceStore';
 	import { openSessionMirror } from '$lib/collab/mirror/openSessionMirror';
@@ -19,6 +22,9 @@
 	// collabGuest.joined, not the status: a connected socket is not yet an accepted join, and
 	// mounting on status alone flashed the whole workspace up and back down on a bad code
 	const joined = $derived(collabGuest.joined);
+
+	let sampleFailed = $state(false);
+	if (__WEB__ && inDemo) import('$lib/demo/sampleHost').then((sample) => sample.openSampleFolder()).catch(() => (sampleFailed = true));
 
 	function giveUp(): void {
 		if (cloudOpening.current) stopOpening();
@@ -77,6 +83,8 @@
 	{/key}
 {:else if cloudOpening.current && collabGuest.status !== 'ended'}
 	<CloudOpening {...cloudOpening.current} />
+{:else if inDemo}
+	{#if sampleFailed}<ErrorView status={500} />{:else}<WorkspaceSkeleton />{/if}
 {:else}
 	<SessionJoin />
 	{#if !__WEB__}<WindowDialogs />{/if}

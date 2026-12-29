@@ -5,7 +5,7 @@
 	"scripts": {
 		"dev": "vite dev",
 		"build": "pnpm sync && vite build",
-		"build:web": "pnpm sync && vite build --mode web --outDir dist-web && node -e \"require('fs').copyFileSync('web/_headers','dist-web/_headers')\"",
+		"build:web": "pnpm sync && vite build --mode web --outDir dist-web && node -e \"require('fs').cpSync('web','dist-web',{recursive:true})\"",
 		"deploy:web:staging": "pnpm build:web && npx wrangler@4 deploy --env staging",
 		"preview": "vite preview",
 		"sync": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --emit-ts-declarations --output-structure locale-modules && node scripts/sync-themes.mjs",

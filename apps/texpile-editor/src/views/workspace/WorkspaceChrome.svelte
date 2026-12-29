@@ -15,6 +15,7 @@
 	import SnippetPatternsBar from './SnippetPatternsBar.svelte';
 	import { workspaceRoot } from '$lib/workspace/workspaceStore';
 	import GuestPresence from '$lib/collab/presence/GuestPresence.svelte';
+	import { inDemo } from '$lib/demo/inDemo';
 	import OverleafMirrorPresence from '$lib/overleaf/ui/OverleafMirrorPresence.svelte';
 	import SessionMirrorPresence from '$lib/collab/mirror/SessionMirrorPresence.svelte';
 	import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
@@ -97,7 +98,7 @@
      On macOS the component mounts and draws no triggers; the system menu bar has them. -->
 <TitleBar>
 	{#snippet session()}
-		{#if guest}
+		{#if inDemo}<!-- nobody else is here -->{:else if guest}
 			<GuestPresence />
 		{:else}
 			{#if mirrorStatus.kind === 'overleaf'}<OverleafMirrorPresence

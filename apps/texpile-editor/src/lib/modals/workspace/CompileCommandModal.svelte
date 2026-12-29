@@ -12,6 +12,8 @@
 	import LatexCompileSettings from './LatexCompileSettings.svelte';
 	import TypstCompileSettings from './TypstCompileSettings.svelte';
 	import CompileOutputPaths from './CompileOutputPaths.svelte';
+	import { typstLiveHere } from '$lib/collab/compile/browserPreview.svelte';
+	import { inDemo } from '$lib/demo/inDemo';
 	import { tip } from '$lib/components/tooltip.svelte';
 	import { mainFile, workspaceRoot, effectiveCompileFormat } from '$lib/workspace/workspaceStore';
 	import { compileConfig, projectConfigSync } from '$lib/workspace/projectConfigSync.svelte';
@@ -38,7 +40,7 @@
 	let { open = $bindable(), command = $bindable(), outputs = $bindable(), advancedOpen = $bindable(), onSave, onRun }: Props = $props();
 
 	// the same call the pipeline makes, so what this dialog shows and what Compile runs cannot drift
-	const isTypst = $derived(effectiveCompileFormat(mainFile.current) === 'typst');
+	const isTypst = $derived(inDemo ? typstLiveHere() : effectiveCompileFormat(mainFile.current) === 'typst');
 
 	// The lane's built-in mode is running instead of the shell command: LaTeX's live mode (the
 	// pipeline ignores the setting for Typst) or Typst's preview. The command is still the folder's
@@ -64,76 +66,79 @@
 	<!-- (main-file selection lives in the first-compile confirm modal and the file
 	     tree's "Set as main file" - not here; this modal is only about the command) -->
 
-	<!-- Which typesetter is in effect: a readout, not a choice. It decides what every control
-	     under it means, and the main file decides IT. -->
-	<div class={ROW}>
-		<div class="flex items-center justify-between gap-4">
-			<span class="text-sm font-medium">{m.wsview_format_label()}</span>
-			<!-- LaTeX and Typst are product names, so they are not translated -->
-			<span class="text-muted text-sm">{isTypst ? 'Typst' : 'LaTeX'}</span>
-		</div>
-		<p class="text-muted mt-1 text-xs">{m.wsview_format_from_main()}</p>
-	</div>
-
-	<!-- the lane's own settings, so this block always describes the compiler that will run -->
-	{#if remote}
-		<p class="{ROW} text-sm">{m.wsview_compile_on_overleaf()}</p>
-	{:else if isTypst}
-		<TypstCompileSettings {superseded} row={ROW} />
-	{:else}
-		<LatexCompileSettings bind:command {superseded} {sessionActive} segment={SEGMENT} {seg} row={ROW} />
-	{/if}
-
-	{#if !superseded && !remote}
+	{#if inDemo}<p class="mb-3 text-sm">{m.demo_compile_settings()}</p>{/if}
+	<div inert={inDemo} class:opacity-60={inDemo}>
+		<!-- Which typesetter is in effect: a readout, not a choice. It decides what every control
+		     under it means, and the main file decides IT. -->
 		<div class={ROW}>
 			<div class="flex items-center justify-between gap-4">
-				<span class="text-sm font-medium">{m.wsview_command_label()}</span>
-				{#if command !== defaultCommand}
-					<button
-						type="button"
-						class="text-muted hover:text-surface-950-50 text-xs"
-						use:tip={m.wsview_use_default_title()}
-						onclick={() => (command = defaultCommand)}
+				<span class="text-sm font-medium">{m.wsview_format_label()}</span>
+				<!-- LaTeX and Typst are product names, so they are not translated -->
+				<span class="text-muted text-sm">{isTypst ? 'Typst' : 'LaTeX'}</span>
+			</div>
+			<p class="text-muted mt-1 text-xs">{m.wsview_format_from_main()}</p>
+		</div>
+
+		<!-- the lane's own settings, so this block always describes the compiler that will run -->
+		{#if remote}
+			<p class="{ROW} text-sm">{m.wsview_compile_on_overleaf()}</p>
+		{:else if isTypst}
+			<TypstCompileSettings {superseded} row={ROW} />
+		{:else}
+			<LatexCompileSettings bind:command {superseded} {sessionActive} segment={SEGMENT} {seg} row={ROW} />
+		{/if}
+
+		{#if !superseded && !remote}
+			<div class={ROW}>
+				<div class="flex items-center justify-between gap-4">
+					<span class="text-sm font-medium">{m.wsview_command_label()}</span>
+					{#if command !== defaultCommand}
+						<button
+							type="button"
+							class="text-muted hover:text-surface-950-50 text-xs"
+							use:tip={m.wsview_use_default_title()}
+							onclick={() => (command = defaultCommand)}
+						>
+							{m.wsview_use_default()}
+						</button>
+					{/if}
+				</div>
+				<!-- svelte-ignore a11y_autofocus -->
+				<textarea
+					class="textarea rounded-container mt-2 [field-sizing:content] w-full resize-none font-mono text-sm"
+					rows="1"
+					bind:value={command}
+					placeholder={defaultCommand}
+					spellcheck="false"
+					autofocus
+					onkeydown={(e) => {
+						if (e.key !== 'Enter') return;
+						e.preventDefault();
+						if (!needsMain) onSave(true);
+					}}></textarea>
+				<p class="text-muted mt-1 text-xs">
+					{m.wsview_compile_desc_pre()} <code class="bg-surface-200-800 rounded-base px-1">{'{main}'}</code>
+					{m.wsview_compile_desc_post()}
+				</p>
+			</div>
+
+			<div class={ROW}>
+				<div class="flex items-center justify-between gap-4">
+					<span class="text-sm font-medium">{m.wsview_completion_marker_label()}</span>
+					<Switch
+						checked={compileConfig.current.completionMarker}
+						onCheckedChange={(d) => projectConfigSync.setCompletionMarker(workspaceRoot.current, d.checked)}
 					>
-						{m.wsview_use_default()}
-					</button>
-				{/if}
+						<Switch.Control><Switch.Thumb /></Switch.Control>
+						<Switch.HiddenInput />
+					</Switch>
+				</div>
+				<p class="text-muted mt-1 text-xs">{m.wsview_completion_marker_desc()}</p>
 			</div>
-			<!-- svelte-ignore a11y_autofocus -->
-			<textarea
-				class="textarea rounded-container mt-2 [field-sizing:content] w-full resize-none font-mono text-sm"
-				rows="1"
-				bind:value={command}
-				placeholder={defaultCommand}
-				spellcheck="false"
-				autofocus
-				onkeydown={(e) => {
-					if (e.key !== 'Enter') return;
-					e.preventDefault();
-					if (!needsMain) onSave(true);
-				}}></textarea>
-			<p class="text-muted mt-1 text-xs">
-				{m.wsview_compile_desc_pre()} <code class="bg-surface-200-800 rounded-base px-1">{'{main}'}</code>
-				{m.wsview_compile_desc_post()}
-			</p>
-		</div>
 
-		<div class={ROW}>
-			<div class="flex items-center justify-between gap-4">
-				<span class="text-sm font-medium">{m.wsview_completion_marker_label()}</span>
-				<Switch
-					checked={compileConfig.current.completionMarker}
-					onCheckedChange={(d) => projectConfigSync.setCompletionMarker(workspaceRoot.current, d.checked)}
-				>
-					<Switch.Control><Switch.Thumb /></Switch.Control>
-					<Switch.HiddenInput />
-				</Switch>
-			</div>
-			<p class="text-muted mt-1 text-xs">{m.wsview_completion_marker_desc()}</p>
-		</div>
-
-		<CompileOutputPaths bind:outputs bind:open={advancedOpen} />
-	{/if}
+			<CompileOutputPaths bind:outputs bind:open={advancedOpen} />
+		{/if}
+	</div>
 
 	<div class="mt-4 flex items-center justify-between gap-3">
 		<span class="text-muted text-xs">
@@ -143,25 +148,27 @@
 		     draft engine or the Typst preview by the same conditions that hid the command above -->
 		<ModalActions
 			size="xs"
-			buttons={superseded || remote
-				? [
-						{ label: m.wsview_cancel_label(), role: 'cancel', onclick: () => (open = false) },
-						{
-							label: remote ? m.wsview_compile_label() : m.wsview_run_preview(),
-							role: 'primary',
-							icon: Play,
-							disabled: !mainFile.current,
-							onclick: () => {
-								open = false;
-								onRun();
+			buttons={inDemo
+				? [{ label: m.wsview_cancel_label(), role: 'cancel', onclick: () => (open = false) }]
+				: superseded || remote
+					? [
+							{ label: m.wsview_cancel_label(), role: 'cancel', onclick: () => (open = false) },
+							{
+								label: remote ? m.wsview_compile_label() : m.wsview_run_preview(),
+								role: 'primary',
+								icon: Play,
+								disabled: !mainFile.current,
+								onclick: () => {
+									open = false;
+									onRun();
+								}
 							}
-						}
-					]
-				: [
-						{ label: m.wsview_cancel_label(), role: 'cancel', onclick: () => (open = false) },
-						{ label: m.wsview_save_label(), onclick: () => onSave(false) },
-						{ label: m.wsview_save_and_run(), role: 'primary', icon: Play, disabled: needsMain, onclick: () => onSave(true) }
-					]}
+						]
+					: [
+							{ label: m.wsview_cancel_label(), role: 'cancel', onclick: () => (open = false) },
+							{ label: m.wsview_save_label(), onclick: () => onSave(false) },
+							{ label: m.wsview_save_and_run(), role: 'primary', icon: Play, disabled: needsMain, onclick: () => onSave(true) }
+						]}
 		/>
 	</div>
 </Modal>

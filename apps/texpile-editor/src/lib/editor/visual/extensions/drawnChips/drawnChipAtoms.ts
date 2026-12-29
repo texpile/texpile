@@ -46,7 +46,7 @@ function selectedChip(state: EditorState) {
 	return selection instanceof NodeSelection ? drawnChipOf(selection.node) : null;
 }
 
-/** a selected figure card opens its figure, as Edit figure in the bar over it does */
+/** a selected figure card opens its figure, as Open in TikZ editor in the bar over it does */
 function openFigureCard(view: EditorView): boolean {
 	const { selection } = view.state;
 	if (!(selection instanceof NodeSelection) || chipShows(selection.node) !== 'figure-card') return false;

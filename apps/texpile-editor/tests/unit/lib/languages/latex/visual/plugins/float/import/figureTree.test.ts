@@ -51,4 +51,11 @@ describe('figureBlocks', () => {
 		expect(parsed.doc.child(0).type.name).toBe('figure_group');
 		expect(parsed.doc.child(0).child(0).textContent).toContain('\\begin{tikzpicture}');
 	});
+
+	it('opens a figure whose drawing is a .tikz file as the drawing over its caption', () => {
+		const file = fileOf(['\\begin{figure}', '\\input{ducks.tikz}', '\\caption{Words}', '\\end{figure}']);
+		const parsed = parseLatexFile(file);
+		expect(parsed.doc.child(0).type.name).toBe('figure_group');
+		expect(serializeLatexFile(parsed, withoutOrigins(parsed.doc))).toBe(file);
+	});
 });

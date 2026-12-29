@@ -2,6 +2,7 @@
 	import { withKeyLabel } from '$lib/keybindings/keybindings.svelte';
 	// The left sidebar: folder header + explorer / source-control / find-in-files, with the file
 	// tree and (in explorer) a resizable table-of-contents. Presentational — logic stays in the view.
+	import { inDemo } from '$lib/demo/inDemo';
 	import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
 	import { parentRepoToConfirm } from '$lib/workspace/parentRepo.svelte';
 	import { untrack } from 'svelte';
@@ -15,7 +16,7 @@
 	import { scratchPadText } from '$lib/scratchPad/scratchPadText.svelte';
 	import { layout } from '$lib/storage/layout';
 	import { settings } from '$lib/settings';
-	import SidebarIconButton from './SidebarIconButton.svelte';
+	import SidebarIconButton, { type SidebarAction } from './SidebarIconButton.svelte';
 	import { isBuildArtifact } from '$lib/workspace/buildArtifacts';
 	import { collabHost } from '$lib/collab/hostStore.svelte';
 	import { workspaceRoot, fileTree, activeFilePath, mainFile } from '$lib/workspace/workspaceStore';
@@ -168,17 +169,6 @@
 	});
 
 	// One list, rendered either as a header icon or as a menu row, so the two can never drift apart.
-	// `active` is the view-toggle state the icon shows as a tint.
-	// count: drawn on the icon, as VS Code badges Source Control's with its changed files
-	type SidebarAction = {
-		key: string;
-		icon: typeof FilePlus;
-		label: string;
-		title?: string;
-		active?: boolean;
-		count?: number;
-		run: () => void;
-	};
 
 	/**
 	 * The plain actions, in the order they give way to the "..." menu (last one goes first).
@@ -205,9 +195,9 @@
 	);
 
 	// The view toggles hold their place at every width: each one carries state, and a tint inside a
-	// closed menu is a state you cannot see. A guest has neither.
+	// closed menu is a state you cannot see. A guest has neither; the demo shows both grayed.
 	const pinned = $derived<SidebarAction[]>(
-		guest
+		guest && !inDemo
 			? []
 			: [
 					{
@@ -336,14 +326,7 @@
 
 			<!-- after the menu, so the toggles keep the same two slots at the right edge whatever collapses -->
 			{#each pinned as action (action.key)}
-				<SidebarIconButton
-					icon={action.icon}
-					label={action.label}
-					title={action.title}
-					active={action.active}
-					count={action.count}
-					onclick={action.run}
-				/>
+				<SidebarIconButton {action} />
 			{/each}
 		</div>
 	</div>
@@ -418,7 +401,7 @@
 					{onMove}
 					{onImport}
 					{onCopyIn}
-					onSetMain={guest ? undefined : onSetMain}
+					onSetMain={guest && !inDemo ? undefined : onSetMain}
 					onReveal={guest ? undefined : onReveal}
 					localHistory={!guest && canKeepLocalHistory()}
 					history={guest ? null : fileHistory}

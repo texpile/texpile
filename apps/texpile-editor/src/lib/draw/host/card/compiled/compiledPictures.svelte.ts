@@ -1,4 +1,5 @@
-import { collabHost } from '$lib/collab/hostStore.svelte';
+import { textNow } from '$lib/buffers/textNow';
+import { collabGuest } from '$lib/collab/guestStore.svelte';
 import { GUEST_ROOT } from '$lib/collab/sessionProvider';
 import { fileService } from '$lib/files/service/fileService';
 import { pdfStore } from '$lib/stores/pdfStore';
@@ -8,6 +9,7 @@ import { pictureOfCard } from '../../anchor/figureAnchors';
 import { cachedDrawing, drawingTime, saveDrawing } from '../../drawingCache';
 import { chooseShown, isPdfCurrent } from './compiledFreshness';
 import { blobDataUrl, cropSvg, isCropSvg } from './keptCrop';
+import { guestCompiledPicture } from './guestCompiledPicture';
 import { pictureLines, regionFromBoxes, type PageRegion } from './pictureRegion';
 import { renderPictureCrop, type PictureCrop } from './renderPictureCrop';
 
@@ -37,6 +39,7 @@ function watch(): void {
 		$effect(() => {
 			void pdfStore.current;
 			void isDirty.current;
+			void collabGuest.pdfCopy.compiledHere;
 			changes.dispatchEvent(new Event('change'));
 		});
 	});
@@ -67,13 +70,18 @@ function regionOf(pdf: string, mtimeMs: number, file: string, first: number, las
 	return hit;
 }
 
-async function compiledPicture(picture: string, index: number): Promise<{ crop: PictureCrop; pdfMtimeMs: number } | null> {
+async function compiledPicture(
+	picture: string,
+	index: number,
+	file: string | null
+): Promise<{ crop: PictureCrop; pdfMtimeMs: number } | null> {
+	if (file && workspaceRoot.current === GUEST_ROOT) {
+		const crop = await guestCompiledPicture(file, picture, index);
+		return crop && { crop, pdfMtimeMs: Infinity };
+	}
 	const pdf = source?.pdfPath();
-	const file = activeFilePath.current;
-	if (!pdf || !file || workspaceRoot.current === GUEST_ROOT || isDirty.current) return null;
-	const ytext = collabHost.collabFor(file)?.ytext;
-	if (!ytext) return null;
-	const text = ytext.toString();
+	if (!pdf || !file || isDirty.current) return null;
+	const text = await textNow(file);
 	const span = pictureOfCard(file, text, { index, source: picture });
 	if (!span) return null;
 	const [pdfStat, fileStat, mainStat] = await Promise.all([
@@ -104,8 +112,8 @@ async function keepCompiled(key: string, crop: PictureCrop): Promise<void> {
 	if (image) saveDrawing(key, cropSvg(image, crop.width, crop.height));
 }
 
-export async function resolveCardPicture(key: string, picture: string, index: number): Promise<CardPicture> {
-	const compiled = await compiledPicture(picture, index).catch(() => null);
+export async function resolveCardPicture(key: string, picture: string, index: number, file?: string | null): Promise<CardPicture> {
+	const compiled = await compiledPicture(picture, index, file ?? activeFilePath.current).catch(() => null);
 	const cached = cachedDrawing(key);
 	const drawn = cached && !isCropSvg(cached) ? cached : null;
 	const shown = chooseShown(drawn, drawingTime(key), compiled?.crop ?? null, compiled?.pdfMtimeMs ?? 0);

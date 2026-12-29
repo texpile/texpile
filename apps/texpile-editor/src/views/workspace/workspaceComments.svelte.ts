@@ -35,6 +35,7 @@ import { carryClosedEdit } from '$lib/workspace/edits/closedFileEdit';
 import { carriedAnchors } from '$lib/workspace/threadPlacement';
 import type { TextEdit } from '$lib/workspace/edits/textEdits';
 import { ensureName } from '$lib/identity/ownName.svelte';
+import { inDemo } from '$lib/demo/inDemo';
 import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
 import { newHexCommentId } from '$lib/comments/commentIds';
 import { samePath } from '$lib/workspace/fileSystem';
@@ -56,10 +57,14 @@ export class WorkspaceComments {
 	private readonly mode: () => EditMode;
 
 	constructor(private d: CommentsDeps) {
+		// Overleaf records the suggestions of an Overleaf folder, as the host does a guest's; the demo has no other host
+		function records(): boolean {
+			return (!d.guest() || inDemo) && !mirrorStatus.kind;
+		}
 		function mode(): EditMode {
 			// a guest suggests only through a host that records it; an older host would take it as editing. A mirrored
 			// folder draws its typing at once as a guest does and takes the record back from the remote (Louis 2026-12-10)
-			const recorded = !d.guest() || collabGuest.hostRecords;
+			const recorded = !d.guest() || inDemo || collabGuest.hostRecords;
 			return suggesting.current && !fileMode.current && recorded ? 'suggesting' : 'editing';
 		}
 		this.mode = mode;
@@ -98,8 +103,7 @@ export class WorkspaceComments {
 			},
 			liveAnchors: (text) => this.liveAnchors(text),
 			mode,
-			// Overleaf records the suggestions of an Overleaf folder, as the host does a guest's
-			compares: () => !d.guest() && !mirrorStatus.kind,
+			compares: records,
 			rewraps: () => d.modes.mode === 'visual' && hasVisualMode(d.kind()),
 			applyEdit: (edit) => this.applyEdit(edit),
 			decideInEditor: (id, reject) => this.decideInEditor(id, reject),
@@ -118,7 +122,7 @@ export class WorkspaceComments {
 			const next = mode();
 			const author = preferredAuthor();
 			editMode.current = next;
-			recordsHere.current = !d.guest() && !mirrorStatus.kind;
+			recordsHere.current = records();
 			untrack(() => {
 				// a guest's typing so far goes out before its new mode does, so the host records it in the old one
 				if (d.guest() && next !== lastMode) d.flushSave();

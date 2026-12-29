@@ -2940,7 +2940,7 @@
 	"image_restore_confirm": "Restaurar",
 	"image_read_failed": "Não foi possível ler a imagem.",
 	"image_write_failed": "Não foi possível gravar a imagem.",
-	"figure_edit": "Editar figura",
+	"figure_edit": "Abrir no editor {language}",
 	"figure_card_tikz": "Figura TikZ",
 	"figure_card_cetz": "Figura CeTZ",
 	"figure_card_xy": "Diagrama xy-pic",

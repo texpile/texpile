@@ -10,17 +10,17 @@ afterEach(() => {
 });
 
 describe('floats in chips', () => {
-	it('draws a figure holding a TikZ picture as the figure card placeholder over its caption', () => {
+	it('draws a figure holding a TikZ picture as the figure card over its caption', () => {
 		const face = latexFace(
 			'\\begin{figure}\n\\begin{tikzpicture}\n\\draw (0,0) -- (1,1);\n\\end{tikzpicture}\\caption{A simple body.}\n\\end{figure}',
 			true
 		);
 		expect(face?.dom.className).toBe('drawn-float');
-		expect(face?.dom.querySelector('.figure-card')?.textContent).toContain('TikZ figure');
+		expect(face?.dom.querySelector('.figure-card')).toBeTruthy();
 		expect(face?.dom.querySelector('.drawn-caption')?.textContent).toContain('A simple body.');
 	});
 
-	it('gives the picture the figure card of the body, whose Edit figure action opens the picture', () => {
+	it('gives the picture the figure card of the body, whose Open in TikZ editor action opens the picture', () => {
 		const picture = '\\begin{tikzpicture}\n\\draw (0,0) -- (1,1);\n\\end{tikzpicture}';
 		const face = latexFace(`\\begin{figure}\n${picture}\n\\end{figure}`, true);
 		const opened: unknown[] = [];

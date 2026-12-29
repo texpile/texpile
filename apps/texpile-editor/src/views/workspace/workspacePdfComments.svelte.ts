@@ -56,7 +56,10 @@ export function wirePdfComments(d: PdfCommentsWiring): void {
 		ensureName: () => (d.guest() ? Promise.resolve(true) : ensureName(workspaceRoot.current)),
 		readText,
 		async changedSincePdf(file) {
-			if (side.fromHost()) return textsAtPdf.get(file) !== collabGuest.ytextFor(file)?.toString();
+			if (side.fromHost()) {
+				const compiled = collabGuest.pdfCopy.compiledHere;
+				return (compiled ? compiled.texts[file] : textsAtPdf.get(file)) !== collabGuest.ytextFor(file)?.toString();
+			}
 			const pdf = d.expectedPdfPath();
 			if (!pdf) return false;
 			await d.flushSaves();
