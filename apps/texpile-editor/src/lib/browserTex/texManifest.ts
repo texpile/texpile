@@ -9,9 +9,9 @@ export type TexManifest = {
 
 const LOADS = /\\(?:documentclass|usepackage|RequirePackage)\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/g;
 
-/** the packages a project's sources load, with everything those load, as named in the manifest */
-export function packagesLoaded(sources: string[], manifest: TexManifest): string[] {
-	const found = new Set<string>();
+/** the engine's own packages and the ones a project's sources load, with everything those load, as named in the manifest */
+export function packagesLoaded(sources: string[], manifest: TexManifest, engineBundle: string): string[] {
+	const found = new Set([engineBundle]);
 	for (const source of sources) {
 		const code = source.replace(/(^|[^\\])%.*$/gm, '$1');
 		for (const [, list] of code.matchAll(LOADS))

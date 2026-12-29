@@ -11,11 +11,23 @@ if npx wrangler@4 r2 object get "$bucket/$prefix/manifest.json" --file "$(mktemp
 	echo "$prefix is already published; the app pins it" >&2
 	exit 1
 fi
-put() { npx wrangler@4 r2 object put "$bucket/$prefix/$1" --file "$out/$1" --remote --content-type "$2" "${@:3}"; }
+# Cloudflare refuses calls that come too fast for about a minute
+put() {
+	for wait in 70 70 70 0; do
+		npx wrangler@4 r2 object put "$bucket/$prefix/$1" --file "$out/$1" --remote --content-type "$2" "${@:3}" && return
+		sleep "$wait"
+	done
+	return 1
+}
 brotli=(--content-encoding br)
 put glyphs.pack application/octet-stream
-put busytex.wasm application/wasm "${brotli[@]}"
-put busytex.mjs 'text/javascript; charset=utf-8' "${brotli[@]}"
+for engine in pdftex luahbtex; do
+	put "$engine.wasm" application/wasm "${brotli[@]}"
+	put "$engine.mjs" 'text/javascript; charset=utf-8' "${brotli[@]}"
+done
 put core.bundle application/octet-stream "${brotli[@]}"
-for file in "$out"/packages/*.bundle; do put "packages/$(basename "$file")" application/octet-stream "${brotli[@]}"; done
+export -f put
+export bucket prefix out
+find "$out/packages" -name '*.bundle' -printf 'packages/%f\0' |
+	xargs -0 -P 4 -I{} bash -euc 'put "$1" application/octet-stream --content-encoding br > /dev/null' _ {}
 put manifest.json 'application/json; charset=utf-8' "${brotli[@]}"

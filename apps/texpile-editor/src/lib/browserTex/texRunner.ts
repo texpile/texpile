@@ -1,6 +1,7 @@
-// pdflatex, bibtex8 and makeindex in the order latexmk would run them, rerunning while the .aux moves
+// the engine, bibtex8 and makeindex in the order latexmk would run them, rerunning while the .aux moves
 import type { CompileNews } from '$lib/preview/waiting/compileProgress.svelte';
-import { PDFLATEX_FORMAT, PROJECT_ROOT, type WarmTex } from './warmTex';
+import { TEX_ENGINES } from './texEngines';
+import { PROJECT_ROOT, type WarmTex } from './warmTex';
 
 export type TexRunResult = {
 	pdf: Uint8Array | null;
@@ -25,7 +26,7 @@ export function bibFilesOf(aux: string): string[] {
 	return names.map((name) => name.trim().replace(/(\.bib)?$/, '.bib'));
 }
 
-/** another pdflatex pass is due: the .aux moved or the log asks for one */
+/** another pass is due: the .aux moved or the log asks for one */
 export function wantsRerun(auxBefore: string, auxAfter: string, log: string): boolean {
 	return auxBefore !== auxAfter || RERUN.test(log);
 }
@@ -65,17 +66,8 @@ export class TexRunner {
 		const fs = this.tex.fs;
 		fs.chdir(PROJECT_ROOT);
 		const job = main.replace(/^.*\//, '').replace(/\.tex$/, '');
-		const args = [
-			'pdflatex',
-			'--progname=pdflatex',
-			// there is no shell to run; off outright, every paper with a picture gets a warning from epstopdf
-			'--shell-restricted',
-			'--interaction=nonstopmode',
-			'--synctex=-1',
-			'--fmt',
-			PDFLATEX_FORMAT,
-			main
-		];
+		const { command, format } = TEX_ENGINES[this.tex.name];
+		const args = [...command, '--interaction=nonstopmode', '--synctex=-1', '--fmt', format, main];
 		const pdfPath = `${PROJECT_ROOT}/${job}.pdf`;
 		if (fs.analyzePath(pdfPath).exists) fs.unlink(pdfPath);
 		let aux = this.auxText();

@@ -1,6 +1,7 @@
-# Builds the browser's TeX Live from a published vendor-texlive version: the pdfLaTeX engine from that year's source
-# and the bundles from its Linux tree, so join.texpile.com compiles with the packages the desktop app installs. Puts
-# them on dl.texpile.com/vendor/texlive-web/<version>/, which `texliveWebRelease.ts` pins. Started by hand only.
+# Builds the browser's TeX Live from a published vendor-texlive version: the pdfLaTeX and LuaLaTeX engines from that
+# year's source and the bundles from its Linux tree, so join.texpile.com compiles with the packages the desktop app
+# installs. Puts them on dl.texpile.com/vendor/texlive-web/<version>/, where the browser looks for the version the
+# desktop app pins (`TEXLIVE_VERSION` in texliveRelease.ts): run it before moving that pin. Started by hand only.
 name: vendor-texlive-web
 
 on:
@@ -23,7 +24,7 @@ concurrency: vendor-texlive-web
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       VERSION: ${{ inputs.version }}
       OUT: texlive-web-${{ inputs.version }}
@@ -37,8 +38,11 @@ jobs:
       - name: Download the version's Linux tree and source
         run: scripts/texlive/web/download.sh "$VERSION" dl
 
-      - name: Build the engine
+      - name: Build the engines
         run: scripts/texlive/web/engine.sh dl/source.tar.xz engine
+
+      - name: Make LuaLaTeX's format and font caches
+        run: node scripts/texlive/web/lualatex.mjs dl/texlive engine
 
       - name: Pack the bundles
         run: node scripts/texlive/web/pack.mjs dl/texlive engine "$OUT"

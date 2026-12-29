@@ -2,7 +2,8 @@
 import { lastWords, logErrors } from '../../../../../../electron/src/draw/drawLog';
 import { preambleHead } from '../../../../../../electron/src/draw/preambleHead';
 import type { EngineResult } from '$lib/draw/tikz/tikzResult';
-import { PDFLATEX_FORMAT, texSources, type ProjectFiles, type WarmTex } from '../warmTex';
+import { TEX_ENGINES } from '../texEngines';
+import { texSources, type ProjectFiles, type WarmTex } from '../warmTex';
 import { formatJob, IMAGES_FILE, imagesFile, PICTURE_JOB, RESULT_FILE } from './captureMacros';
 import { drawnPicture } from './drawResult';
 import { TexFonts } from './texFonts';
@@ -61,7 +62,7 @@ export class FigureTex {
 		this.write('preamble.tex', formatJob(head));
 		if (this.read(`${JOB}.fmt`)) this.tex.fs.unlink(`${DRAW_ROOT}/${JOB}.fmt`);
 		this.preamble = null;
-		const log = this.run('--ini', `&${PDFLATEX_FORMAT.replace(/\.fmt$/, '')}`, 'preamble.tex');
+		const log = this.run('--ini', `&${TEX_ENGINES.pdflatex.format.replace(/\.fmt$/, '')}`, 'preamble.tex');
 		if (!this.read(`${JOB}.fmt`)) throw new Error(lastWords(log));
 		this.preamble = preamble;
 		this.preambleLog = log;

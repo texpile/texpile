@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The browser's pdfLaTeX engine: busytex's pdfTeX, bibtex8, makeindex and kpathsea applets, built with Emscripten from
-# TeX Live's source, as <out>/busytex.mjs and <out>/busytex.wasm.
+# The browser's engines: busytex's pdfTeX in <out>/pdftex.{mjs,wasm} and LuaHBTeX in <out>/luahbtex.{mjs,wasm}, each with
+# bibtex8, makeindex and the kpathsea applets, built with Emscripten from TeX Live's source.
 #   scripts/texlive/web/engine.sh <texlive-source.tar.xz> <out>
 # WORK keeps the checkouts and the build between runs; a fresh temporary folder otherwise.
 set -euo pipefail
@@ -24,6 +24,8 @@ if [ ! -d "$work/busytex" ]; then
 	git -C "$work/busytex" checkout -q "$busytex_commit"
 	# globals pdfTeX gained after busytex's TeX Live 2023, which would clash with the other engines' copies
 	sed -i 's/^PDFTEX_REDEFINE = /PDFTEX_REDEFINE = zisbitset savearitherror outputcanend oldselectorignorederr /' "$work/busytex/Makefile"
+	# split off libluaharfbuzz.a after busytex's TeX Live 2023
+	sed -i 's/ libluaharfbuzz\.a libmputil\.a / libluaharfbuzz.a libluaharfbuzzsubset.a libmputil.a /' "$work/busytex/Makefile"
 	# names busytex's ICU options misspell
 	sed -i 's/PKGDATA_OPTS="$(PKGDATAFLAGS_IC)"/PKGDATA_OPTS="$(PKGDATAFLAGS_ICU_wasm)"/; s/PKGDATA_OPTS="$(PKGDATAFLAGS_ICU)"/PKGDATA_OPTS="$(PKGDATAFLAGS_ICU_native)"/' "$work/busytex/Makefile"
 	mkdir -p "$work/busytex/source/texlive"
@@ -39,29 +41,48 @@ for target in native wasm; do
 	make "$b/texlive.configured"
 	# bibtex-x builds bibtexu beside bibtex8, which needs ICU
 	make "$b/texlive/libs/icu/icu-build/lib/libicuuc.a"
-	make "$b/texlive/libs/zlib/libz.a" "$b/texlive/libs/libpng/libpng.a" "$b/texlive/libs/xpdf/libxpdf.a"
+	# one at a time: busytex names every library in one pattern rule, which make runs once for all of them
+	for lib in zlib/libz.a libpng/libpng.a xpdf/libxpdf.a; do make "$b/texlive/libs/$lib"; done
 	make "$b/texlive/texk/kpathsea/.libs/libkpathsea.a" "$b/texlive/texk/web2c/lib/lib.a"
 	make "$b/texlive/texk/web2c/busytex_libpdftex.a"
+	# the tool that writes LuaTeX's MetaPost library as C
+	if [ $target = native ]; then make -C "$b/texlive/texk/web2c" ctangle tie; fi
 done
 b=build/wasm
+for lib in harfbuzz/libharfbuzz.a graphite2/libgraphite2.a pplib/libpplib.a freetype2/libfreetype.a zziplib/libzzip.a lua53/.libs/libtexlua53.a; do
+	make "$b/texlive/libs/$lib"
+done
+make $b/texlive/texk/web2c/busytex_libluahbtex.a
 make $b/texlive/texk/kpathsea/busytex_kpsewhich.o $b/texlive/texk/kpathsea/busytex_kpsestat.o \
 	$b/texlive/texk/kpathsea/busytex_kpseaccess.o $b/texlive/texk/kpathsea/busytex_kpsereadlink.o \
 	$b/texlive/texk/makeindexk/busytex_makeindex.a $b/texlive/texk/bibtex-x/busytex_bibtex8.a
 
 w=$b/texlive/texk/web2c
-# the LuaTeX build makes it in busytex's own targets
 emmake make -C $w libmd5.a
-emcc -Oz -DBUSYTEX_PDFTEX -DBUSYTEX_BIBTEX8 -DBUSYTEX_KPSE -DBUSYTEX_MAKEINDEX -c busytex.c -o $b/busytex-pdf.o
+link() {
+	local name="$1"
+	shift
+	em++ -Oz -o "$out/$name.mjs" "$@" $w/lib/lib.a $w/libmd5.a \
+		$b/texlive/texk/bibtex-x/busytex_bibtex8.a $b/texlive/texk/makeindexk/busytex_makeindex.a \
+		$b/texlive/libs/libpng/libpng.a $b/texlive/libs/zlib/libz.a \
+		$b/texlive/texk/kpathsea/busytex_kpsewhich.o $b/texlive/texk/kpathsea/busytex_kpsestat.o \
+		$b/texlive/texk/kpathsea/busytex_kpseaccess.o $b/texlive/texk/kpathsea/busytex_kpsereadlink.o \
+		$b/texlive/texk/kpathsea/.libs/libkpathsea.a \
+		--static -sERROR_ON_UNDEFINED_SYMBOLS=1 -sTOTAL_MEMORY=536870912 -sSTACK_SIZE=8388608 -sEXIT_RUNTIME=0 \
+		-sINVOKE_RUN=0 -sFORCE_FILESYSTEM=1 -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=worker,node -sEXPORT_NAME=busytex \
+		-sEXPORTED_FUNCTIONS='["_main","_flush_streams"]' -sEXPORTED_RUNTIME_METHODS='["callMain","FS","ENV","HEAPU8"]'
+}
+applets="-DBUSYTEX_BIBTEX8 -DBUSYTEX_KPSE -DBUSYTEX_MAKEINDEX"
+emcc -Oz -DBUSYTEX_PDFTEX $applets -c busytex.c -o $b/busytex-pdf.o
+emcc -Oz -DBUSYTEX_LUATEX $applets -c busytex.c -o $b/busytex-lua.o
 emcc -Oz -c "$here/pdftexAlone.c" -o $b/pdftexAlone.o
-em++ -Oz -o "$out/busytex.mjs" $b/busytex-pdf.o $b/pdftexAlone.o \
+link pdftex $b/busytex-pdf.o $b/pdftexAlone.o \
 	$w/synctexdir/pdftex-synctex.o $w/pdftex-pdftexini.o $w/pdftex-pdftex0.o $w/pdftex-pdftex-pool.o \
-	$w/pdftexdir/pdftex-pdftexextra.o $w/lib/lib.a $w/libmd5.a $w/busytex_libpdftex.a \
-	$b/texlive/texk/bibtex-x/busytex_bibtex8.a $b/texlive/texk/makeindexk/busytex_makeindex.a \
-	$b/texlive/libs/xpdf/libxpdf.a $b/texlive/libs/libpng/libpng.a $b/texlive/libs/zlib/libz.a \
-	$b/texlive/texk/kpathsea/busytex_kpsewhich.o $b/texlive/texk/kpathsea/busytex_kpsestat.o \
-	$b/texlive/texk/kpathsea/busytex_kpseaccess.o $b/texlive/texk/kpathsea/busytex_kpsereadlink.o \
-	$b/texlive/texk/kpathsea/.libs/libkpathsea.a \
-	--static -sERROR_ON_UNDEFINED_SYMBOLS=1 -sTOTAL_MEMORY=536870912 -sSTACK_SIZE=8388608 -sEXIT_RUNTIME=0 \
-	-sINVOKE_RUN=0 -sFORCE_FILESYSTEM=1 -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=worker -sEXPORT_NAME=busytex \
-	-sEXPORTED_FUNCTIONS='["_main","_flush_streams"]' -sEXPORTED_RUNTIME_METHODS='["callMain","FS","ENV","HEAPU8"]'
+	$w/pdftexdir/pdftex-pdftexextra.o $w/busytex_libpdftex.a $b/texlive/libs/xpdf/libxpdf.a
+link luahbtex $b/busytex-lua.o \
+	$w/luatexdir/luahbtex-luatex.o $w/mplibdir/luahbtex-lmplib.o $w/libluahbtexspecific.a $w/libluaharfbuzz.a \
+	$w/libluaharfbuzzsubset.a $w/busytex_libluahbtex.a $w/libff.a $w/libluamisc.a $w/libluasocket.a $w/libluaffi.a \
+	$w/libmplibcore.a $w/libmputil.a $w/libunilib.a $b/texlive/libs/harfbuzz/libharfbuzz.a \
+	$b/texlive/libs/graphite2/libgraphite2.a $b/texlive/libs/freetype2/libfreetype.a $b/texlive/libs/pplib/libpplib.a \
+	$b/texlive/libs/zziplib/libzzip.a $b/texlive/libs/lua53/.libs/libtexlua53.a
 ls -l "$out"

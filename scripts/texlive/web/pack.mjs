@@ -1,30 +1,35 @@
 // The browser's TeX Live, from an installed tree and the engine engine.sh built, as the files upload.sh puts on
 // dl.texpile.com/vendor/texlive-web/<version>/:
 //   manifest.json      every file the browser may read: its size and the bundle or glyph pack offset that holds it
-//   core.bundle        the format and the files most papers read
-//   packages/<n>.bundle one per TeX Live package, the rest of its runfiles
-//   glyphs.pack        Type 1 and TrueType glyph files, read by byte range
-//   busytex.mjs, busytex.wasm
+//   core.bundle        the files most papers read (core/shared.txt)
+//   packages/<n>.bundle one per TeX Live package, the rest of its runfiles; pdftex and luahbtex also hold that engine's
+//                      format and the fonts most papers read with it (core/<engine>.txt)
+//   glyphs.pack        Type 1, TrueType and OpenType glyph files, read by byte range
+//   pdftex.mjs, pdftex.wasm, luahbtex.mjs, luahbtex.wasm
 // Everything but glyphs.pack is stored brotli-compressed and served with Content-Encoding: br.
+// lualatex.mjs has to have run on the tree first.
 //   node scripts/texlive/web/pack.mjs <texlive-dir> <engine-dir> <out>
 import { brotliCompressSync, constants } from 'node:zlib';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, openSync, writeSync, closeSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const [tree, engineDir, out] = process.argv.slice(2);
 if (!out) throw new Error('usage: pack.mjs <texlive-dir> <engine-dir> <out>');
 const here = dirname(fileURLToPath(import.meta.url));
 
-// pdfTeX reads Type 1 and TrueType glyphs; OpenType, AFM and PFM files are for other engines and tools
-const GLYPH = /\.(pfb|ttf)$/;
-const UNREAD = /\.(otf|ttc|afm|pfm)$/;
-// the engines and the formats pdfLaTeX does not load
-const SKIP = /^texmf-dist\/(scripts|doc|source)\/|^texmf-var\/(web2c\/(?!pdftex\/pdflatex\.fmt$)|luatex-cache\/|fonts\/pk\/)/;
+/** each engine and the packages it reads for nearly every paper */
+const ENGINES = { pdftex: ['ec'], luahbtex: [] };
+const GLYPH = /\.(pfb|ttf|otf)$/;
+const UNREAD = /\.(ttc|afm|pfm)$/;
+// the programs and the formats of the other engines
+const SKIP = /^texmf-dist\/(scripts|doc|source)\/|^texmf-var\/(web2c\/(?!pdftex\/pdflatex\.fmt$|luahbtex\/lualatex\.fmt$)|fonts\/pk\/)/;
+// what only makes a format, a Metafont font or luaotfload's own checks
+const BUILD_ONLY = /\/fonts\/source\/|\/(latex\.ltx|expl3-code\.tex|luaotfload-characters\.lua|fontloader-reference\.lua)$/;
 
 const size = (path) => statSync(join(tree, path)).size;
 const present = (path) => existsSync(join(tree, path)) && statSync(join(tree, path)).isFile();
-const wanted = (path) => !SKIP.test(path) && !UNREAD.test(path) && present(path);
+const wanted = (path) => !SKIP.test(path) && !BUILD_ONLY.test(path) && !UNREAD.test(path) && present(path);
 
 function readRunfiles() {
 	const packages = new Map();
@@ -105,26 +110,35 @@ function writeBundle(name, paths) {
 
 mkdirSync(out, { recursive: true });
 const packages = readRunfiles();
+for (const engine in ENGINES) if (!packages.has(engine)) packages.set(engine, []);
 const ownerByName = new Map();
 for (const [name, files] of packages) for (const file of files) if (!ownerByName.has(basename(file))) ownerByName.set(basename(file), name);
 
-const core = readFileSync(join(here, 'core.txt'), 'utf8')
-	.split('\n')
-	.filter((p) => p && present(p))
-	.concat(['texmf-dist/web2c/texmf.cnf', 'texmf-dist/ls-R', 'texmf-var/ls-R'].filter(present));
-const inCore = new Set(core);
+const listed = (name) =>
+	readFileSync(join(here, `core/${name}.txt`), 'utf8')
+		.split('\n')
+		.filter((p) => p && present(p));
+const filesUnder = (dir) =>
+	readdirSync(join(tree, dir), { withFileTypes: true, recursive: true })
+		.filter((e) => e.isFile())
+		.map((e) => relative(tree, join(e.parentPath, e.name)));
+
+const core = [...new Set([...listed('shared'), ...['texmf-dist/web2c/texmf.cnf', 'texmf-dist/ls-R', 'texmf-var/ls-R'].filter(present)])];
 const files = {};
 for (const p of core) files[p] = [size(p), ''];
-writeBundle('core.bundle', [...new Set(core)]);
+writeBundle('core.bundle', core);
+
+const byEngine = { pdftex: listed('pdftex'), luahbtex: [...listed('luahbtex'), ...filesUnder('texmf-var/luatex-cache')] };
+for (const engine in ENGINES) for (const p of byEngine[engine]) files[p] = [size(p), engine];
 
 const glyphs = openSync(join(out, 'glyphs.pack'), 'w');
 let offset = 0;
 const bundles = {};
 const deps = readDependencies(packages, ownerByName);
 for (const [name, paths] of packages) {
-	const bundled = [];
+	const bundled = byEngine[name]?.slice() ?? [];
 	for (const p of paths) {
-		if (inCore.has(p) || files[p]) continue;
+		if (files[p]) continue;
 		if (GLYPH.test(p)) {
 			const bytes = readFileSync(join(tree, p));
 			writeSync(glyphs, bytes);
@@ -135,7 +149,10 @@ for (const [name, paths] of packages) {
 			files[p] = [size(p), name];
 		}
 	}
-	bundles[name] = { deps: deps[name], bytes: bundled.length ? writeBundle(`packages/${name}.bundle`, bundled) : 0 };
+	bundles[name] = {
+		deps: [...(ENGINES[name] ?? []), ...deps[name]],
+		bytes: bundled.length ? writeBundle(`packages/${name}.bundle`, bundled) : 0
+	};
 }
 closeSync(glyphs);
 
@@ -147,7 +164,8 @@ for (const [file, name] of ownerByName) {
 }
 const manifest = Buffer.from(JSON.stringify({ files, bundles, owner }));
 writeFileSync(join(out, 'manifest.json'), brotli(manifest));
-for (const name of ['busytex.mjs', 'busytex.wasm']) writeFileSync(join(out, name), brotli(readFileSync(join(engineDir, name))));
+for (const name of Object.keys(ENGINES).flatMap((e) => [`${e}.mjs`, `${e}.wasm`]))
+	writeFileSync(join(out, name), brotli(readFileSync(join(engineDir, name))));
 
 const stored = (dir) =>
 	readdirSync(dir, { withFileTypes: true }).reduce(

@@ -1,4 +1,4 @@
-// a web guest whose host is away compiles the main file in the browser, with pdfLaTeX or Typst
+// a web guest whose host is away compiles the main file in the browser, with LaTeX or Typst
 import { collabGuest } from '../guestStore.svelte';
 import type { CompiledHere } from '../guestPdf.svelte';
 import { demoMain } from '$lib/demo/demoMainFile.svelte';
@@ -12,6 +12,7 @@ import type { LogEntry } from '$lib/compileLog/types';
 import type { SharedDiagnostic } from '../editSession';
 import { SyncTexData } from '$lib/browserTex/syncTexData';
 import { CompileProgress, type CompileNews } from '$lib/preview/waiting/compileProgress.svelte';
+import { engineFor } from '$lib/browserTex/engineFor';
 import { learnedFiles, learnFiles } from '$lib/browserTex/learnedFiles';
 import { PROJECT_ROOT, type ProjectFiles } from '$lib/browserTex/warmTex';
 import type { TexCompileReply, TexCompileRequest } from '$lib/browserTex/tex.worker';
@@ -20,8 +21,8 @@ import type { TypstCompileReply, TypstCompileRequest, TypstProblem } from '$lib/
 // what pdfLaTeX or Typst can include; the host's other binaries stay out of the worker
 const INCLUDED = /\.(png|jpe?g|pdf|jbig2|eps|gif|webp|svg)$/i;
 
-// fontspec's refusal, which every package for system fonts ends in
-const WANTS_OTHER_ENGINE = /requires either XeTeX or|cannot-use-pdftex/;
+// iftex's refusal, which the packages for XeLaTeX alone end in
+const WANTS_XETEX = /XeTeX is required/;
 
 function runName(main: string): string {
 	return `${collabGuest.folderName}/${main}`;
@@ -238,14 +239,16 @@ class BrowserCompile {
 	}
 
 	private async runTex(main: string, files: ProjectFiles): Promise<void> {
-		const reply = await this.tex.ask({ main, files, learned: learnedFiles(runName(main)) });
+		const engine = await engineFor(main, files);
+		const run = `${engine}:${runName(main)}`;
+		const reply = await this.tex.ask({ engine, main, files, learned: learnedFiles(run) });
 		if (!reply) return;
 		if ('failure' in reply) return reportFailure(reply);
-		learnFiles(runName(main), reply.missed);
+		learnFiles(run, reply.missed);
 		if (reply.pdf) this.show(main, reply.pdf, compiledFrom(files, reply.synctex ?? ''));
-		const parsed = await parseCompileDiagnosticsInWorker(reply.log, reply.blg, null, 'pdflatex');
+		const parsed = await parseCompileDiagnosticsInWorker(reply.log, reply.blg, null, engine);
 		shareProblems(sharedDiagnosticsOf(parsed.entries));
-		if (!reply.pdf && WANTS_OTHER_ENGINE.test(reply.log)) toaster.warning({ title: m.session_browser_compile_engine() });
+		if (!reply.pdf && WANTS_XETEX.test(reply.log)) toaster.warning({ title: m.session_browser_compile_engine() });
 		else if (reply.needsBiber) toaster.warning({ title: m.session_browser_compile_biber() });
 		else if (!reply.pdf) toaster.error({ title: m.compile_no_output_title() });
 	}

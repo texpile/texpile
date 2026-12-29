@@ -1,6 +1,7 @@
 // TeX Live in the engine's memory file system: every file starts as an empty placeholder of its real size and is
 // filled from its bundle, ahead of the run where the sources say so, else synchronously on its first open
 import type { EngineDownload } from './engineDownload';
+import { TEXLIVE_FILE_TIME } from './texEngines';
 import { packagesLoaded, type TexManifest } from './texManifest';
 
 export const TEXLIVE_ROOT = '/texlive/';
@@ -14,6 +15,7 @@ export type EngineFs = {
 	readdir(path: string): string[];
 	isDir(mode: number): boolean;
 	stat(path: string): { mode: number };
+	utime(path: string, atime: number, mtime: number): void;
 	analyzePath(path: string): { exists: boolean };
 	lookupPath(path: string): { node: { usedBytes: number } };
 	chdir(path: string): void;
@@ -51,6 +53,7 @@ export class TexTree {
 		private readonly fs: EngineFs,
 		private readonly manifest: TexManifest,
 		private readonly base: string,
+		private readonly engineBundle: string,
 		private readonly download: EngineDownload
 	) {
 		const made = new Set(['/']);
@@ -66,6 +69,7 @@ export class TexTree {
 			fs.writeFile(full, new Uint8Array(0));
 			// kpathsea reads the size before the first open
 			this.fs.lookupPath(full).node.usedBytes = size;
+			fs.utime(full, TEXLIVE_FILE_TIME, TEXLIVE_FILE_TIME);
 			this.waiting.set(full, holder);
 		}
 		const open = fs.open;
@@ -105,6 +109,7 @@ export class TexTree {
 		const full = TEXLIVE_ROOT + path;
 		if (!this.waiting.delete(full)) return;
 		this.fs.writeFile(full, bytes);
+		this.fs.utime(full, TEXLIVE_FILE_TIME, TEXLIVE_FILE_TIME);
 	}
 
 	private placeBundle(name: string, bytes: Uint8Array): void {
@@ -121,9 +126,12 @@ export class TexTree {
 		else this.placeBundle(holder, fetchNow(this.bundleUrl(holder)));
 	}
 
-	/** the core, the bundles the sources load and the files earlier runs missed, in parallel */
+	/** the core, the engine's own bundles, the bundles the sources load and the files earlier runs missed, in parallel */
 	async prefetch(sources: string[], learned: string[]): Promise<void> {
-		const bundles = new Set(['', ...packagesLoaded(sources, this.manifest).filter((name) => this.manifest.bundles[name]?.bytes)]);
+		const bundles = new Set([
+			'',
+			...packagesLoaded(sources, this.manifest, this.engineBundle).filter((name) => this.manifest.bundles[name]?.bytes)
+		]);
 		const glyphs: string[] = [];
 		for (const path of learned) {
 			const holder = this.waiting.get(TEXLIVE_ROOT + path);

@@ -1,6 +1,7 @@
-// pdfTeX compiled to WebAssembly, started once and run any number of times over the same files
+// TeX compiled to WebAssembly, started once and run any number of times over the same files
 import { EngineDownload } from './engineDownload';
 import { TEXLIVE_WEB_URL } from './texliveWebRelease';
+import { HEAP_START, TEX_ENGINES, TEX_ENV, type BrowserTexEngine } from './texEngines';
 import { TexTree, type EngineFs } from './texTree';
 import type { TexManifest } from './texManifest';
 
@@ -13,22 +14,12 @@ export type TexEngine = {
 
 type EngineFactory = (options: Record<string, unknown>) => Promise<TexEngine & { ENV: Record<string, string> }>;
 
-const TEX_ENV = {
-	TEXMFDIST: '/texlive/texmf-dist',
-	TEXMFVAR: '/texlive/texmf-var',
-	TEXMFSYSVAR: '/texlive/texmf-var',
-	TEXMFCNF: '/texlive/texmf-dist/web2c',
-	TEXMFLOG: '/tmp/texmf.log'
-};
-
 export const PROJECT_ROOT = '/project';
-export const PDFLATEX_FORMAT = '/texlive/texmf-var/web2c/pdftex/pdflatex.fmt';
-// busytex restores the engine's static data from this much of the heap after every run
-const HEAP_START = 2 ** 26;
 
 export type ProjectFiles = Record<string, Uint8Array | string>;
 
 type StartOptions = {
+	name?: BrowserTexEngine;
 	env?: Record<string, string>;
 	/** each line the engine prints to its terminal */
 	said?: (line: string) => void;
@@ -40,16 +31,23 @@ export class WarmTex {
 	private written = new Set<string>();
 
 	private constructor(
+		readonly name: BrowserTexEngine,
 		private readonly engine: TexEngine,
 		readonly tree: TexTree
 	) {
 		this.heapStart = engine.HEAPU8.slice(0, HEAP_START);
 	}
 
-	static async start({ env = {}, said = () => {}, download = new EngineDownload() }: StartOptions = {}): Promise<WarmTex> {
+	static async start({
+		name = 'pdflatex',
+		env = {},
+		said = () => {},
+		download = new EngineDownload()
+	}: StartOptions = {}): Promise<WarmTex> {
+		const { bundle } = TEX_ENGINES[name];
 		const [manifest, engineModule] = await Promise.all([
 			fetch(`${TEXLIVE_WEB_URL}manifest.json`).then((r) => r.json() as Promise<TexManifest>),
-			import(/* @vite-ignore */ `${TEXLIVE_WEB_URL}busytex.mjs`) as Promise<{ default: EngineFactory }>
+			import(/* @vite-ignore */ `${TEXLIVE_WEB_URL}${bundle}.mjs`) as Promise<{ default: EngineFactory }>
 		]);
 		const engine = await engineModule.default({
 			thisProgram: '/bin/busytex',
@@ -62,7 +60,11 @@ export class WarmTex {
 		engine.FS.mkdir('/bin');
 		engine.FS.writeFile('/bin/busytex', '');
 		engine.FS.mkdir(PROJECT_ROOT);
-		return new WarmTex(engine, new TexTree(engine.FS, manifest, TEXLIVE_WEB_URL, download));
+		// the names of TeX Live's fonts ship with it; looking for a missing one would read every font
+		engine.FS.mkdir('/config');
+		engine.FS.mkdir('/config/luaotfload');
+		engine.FS.writeFile('/config/luaotfload/luaotfload.conf', '[db]\nupdate-live = false\n');
+		return new WarmTex(name, engine, new TexTree(engine.FS, manifest, TEXLIVE_WEB_URL, bundle, download));
 	}
 
 	get fs(): EngineFs {
