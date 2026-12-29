@@ -1,11 +1,13 @@
 <script lang="ts">
 	// Host-side share dialog: start/stop the session, show the code, count the guests.
 	import { tip } from '$lib/components/tooltip.svelte';
+	import CustomRelayNote from '$lib/collab/CustomRelayNote.svelte';
+	import { isDefaultRelay } from '$lib/collab/relayAddress';
 	import { collabHost } from '$lib/collab/hostStore.svelte';
 	import { MAX_GUESTS } from '$lib/collab/protocol';
-	import { settings, updateSettings, DEFAULT_COLLAB_RELAY_URL } from '$lib/settings';
+	import { settings } from '$lib/settings';
 	import { m } from '$lib/paraglide/messages';
-	import { Copy, Check, RotateCcw, ShieldCheck, ChevronDown, TriangleAlert } from '@lucide/svelte';
+	import { Copy, Check, ShieldCheck, TriangleAlert } from '@lucide/svelte';
 	import { joinLinkFor } from '$lib/collab/joinLink.svelte';
 	import Modal from '$lib/modals/Modal.svelte';
 	import ModalActions from '$lib/modals/ModalActions.svelte';
@@ -17,26 +19,13 @@
 		onBeforeStart
 	}: { open?: boolean; root: string | null; onBeforeStart?: () => Promise<void> } = $props();
 
-	let relayDraft = $state(settings.current.collabRelayUrl);
-	let relayTouched = $state(false);
 	let copied = $state(false);
 	let linkCopied = $state(false);
-	let advancedOpen = $state(false);
-	$effect(() => {
-		const url = settings.current.collabRelayUrl;
-		// reveal the relay field unprompted only when it isn't the default one
-		if (!relayTouched) {
-			relayDraft = url;
-			advancedOpen = url.trim().replace(/\/+$/, '') !== DEFAULT_COLLAB_RELAY_URL;
-		}
-	});
 
 	async function start() {
 		if (!root) return;
 		// the guests see the host by name: git's, or one asked for now
 		if (!(await ensureName(root))) return;
-		const trimmed = relayDraft.trim();
-		if (trimmed && trimmed !== settings.current.collabRelayUrl) updateSettings({ collabRelayUrl: trimmed });
 		try {
 			// flush the open file's unsaved edits to disk first, so the session seeds current content
 			await onBeforeStart?.();
@@ -58,7 +47,7 @@
 
 	// only offered on the default relay: the public join page cannot reach a session on someone
 	// else's relay, and a link that quietly fails is worse than no link
-	const linkable = $derived(settings.current.collabRelayUrl.trim().replace(/\/+$/, '') === DEFAULT_COLLAB_RELAY_URL);
+	const linkable = $derived(isDefaultRelay(settings.current.collabRelayUrl));
 
 	async function copyLink() {
 		try {
@@ -75,13 +64,6 @@
 	}
 
 	const guestCount = $derived(collabHost.guestCount());
-	// trailing slashes are stripped by the transport, so treat them as the same address here too
-	const relayIsDefault = $derived(relayDraft.trim().replace(/\/+$/, '') === DEFAULT_COLLAB_RELAY_URL);
-
-	function resetRelay() {
-		relayDraft = DEFAULT_COLLAB_RELAY_URL;
-		relayTouched = true;
-	}
 </script>
 
 <Modal bind:open title={m.share_title()}>
@@ -95,31 +77,7 @@
 			<p class="text-error-ink mb-3 text-sm">{m.share_error_generic({ message: collabHost.lastError })}</p>
 		{/if}
 
-		<!-- plumbing almost nobody changes: collapsed unless they're already on a custom relay -->
-		<button
-			type="button"
-			class="text-muted hover:text-surface-950-50 inline-flex items-center gap-1 text-xs"
-			onclick={() => (advancedOpen = !advancedOpen)}
-		>
-			<ChevronDown class="size-3.5 transition-transform {advancedOpen ? '' : '-rotate-90'}" />
-			<span class="cap-center">{m.share_relay_label()}</span>
-		</button>
-		{#if advancedOpen}
-			<div class="mt-2 flex items-stretch gap-2">
-				<input class="input flex-1 text-sm" bind:value={relayDraft} oninput={() => (relayTouched = true)} />
-				<button
-					type="button"
-					class="btn preset-tonal shrink-0 px-3"
-					onclick={resetRelay}
-					disabled={relayIsDefault}
-					use:tip={m.collab_relay_reset_title()}
-					aria-label={m.collab_relay_reset()}
-				>
-					<RotateCcw class="size-4" />
-				</button>
-			</div>
-			<span class="text-muted mt-1 block text-xs">{m.share_relay_hint()}</span>
-		{/if}
+		<CustomRelayNote onChange={() => (open = false)} />
 
 		<p class="text-muted border-surface-200-800 mt-4 flex items-start gap-1.5 border-t pt-3 text-xs">
 			<span class="flex h-[1lh] shrink-0 items-center"><ShieldCheck class="text-success-ink size-3.5" /></span>

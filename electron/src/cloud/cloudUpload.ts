@@ -1,6 +1,5 @@
 // Upload this folder: a new private repo made with the GitHub sign-in's token, and the folder as its second
 // commit through the git data API, which needs a first commit to build on (auto_init's README)
-import { net } from 'electron';
 import { githubSession } from '../git/auth/githubSession';
 import { folderFiles, type FolderFile } from './folderFiles';
 import { GithubError, githubRequest } from './githubRequest';
@@ -12,7 +11,7 @@ async function uploadWith(token: string, name: string, files: FolderFile[]): Pro
 	async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
 		return (await githubRequest(token, method, path, body)).json() as Promise<T>;
 	}
-	const repo = await call<GithubRepo & { default_branch: string }>('POST', '/user/repos', { name, private: true, auto_init: true });
+	const repo = await call<GithubRepo>('POST', '/user/repos', { name, private: true, auto_init: true });
 	const at = `/repos/${repo.full_name}`;
 	const ref = `${at}/git/ref/heads/${encodeURIComponent(repo.default_branch)}`;
 	// a repo made a moment ago can answer 409 or 404 for its first commit

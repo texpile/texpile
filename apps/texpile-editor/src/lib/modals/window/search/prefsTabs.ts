@@ -28,7 +28,7 @@ export const PREFS_TABS: TabDef[] = [
 	// the Spelling menu leads here
 	{ id: 'proofing', label: () => m.prefs_group_proofing(), sections: ['spellFolder', 'spellAll'] },
 	{ id: 'vcs', label: () => m.prefs_group_history(), desktopOnly: true, sections: ['git', 'localHistory'] },
-	{ id: 'collaboration', label: () => m.prefs_group_collaboration() },
+	{ id: 'collaboration', label: () => m.prefs_group_collaboration(), sections: ['sharedSessions', 'sharedProjects'] },
 	{ id: 'toolchain', label: () => m.prefs_group_toolchain(), desktopOnly: true },
 	{ id: 'integrations', label: () => m.prefs_group_integrations(), desktopOnly: true },
 	{ id: 'startup', label: () => m.prefs_group_startup(), desktopOnly: true },

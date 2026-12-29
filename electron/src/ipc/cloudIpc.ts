@@ -1,6 +1,7 @@
 import { cloudAccount, cloudCall, connect, disconnect } from '../cloud/cloudAccount';
 import { uploadFolder } from '../cloud/cloudUpload';
 import { listRepos } from '../cloud/githubRepos';
+import { repoHasDocuments } from '../cloud/repoDocuments';
 import { addServer, removeServer, serverCall, serverName, uploadToServer } from '../cloud/selfHostedServers';
 import { handleFs } from './ipcResult';
 
@@ -10,6 +11,7 @@ export function registerCloudIpc(): void {
 	handleFs('cloud:disconnect', disconnect);
 	handleFs('cloud:call', async (method: string, path: string, body?: unknown) => cloudCall(String(method), String(path), body));
 	handleFs('cloud:repos', listRepos);
+	handleFs('cloud:repoHasDocuments', async (fullName: string, branch: string) => repoHasDocuments(String(fullName), String(branch)));
 	handleFs('cloud:upload', async (name: string, root: string, rels: string[]) =>
 		uploadFolder(String(name), String(root), rels.map(String))
 	);

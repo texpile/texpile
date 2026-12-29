@@ -1,21 +1,20 @@
 <script lang="ts">
 	// The join screen for a shared session: enter the code, or the goodbye screen after it ends.
 	// Once joined, App swaps to WorkspaceView (guest mode) — this only covers the not-yet-editing states.
-	import { tip } from '$lib/components/tooltip.svelte';
 	import { navigate } from '$lib/router.svelte';
 	import { collabGuest } from '$lib/collab/guestStore.svelte';
 	import { formatShareCode, isValidShareCode, normalizeShareCode } from '$lib/collab/e2e/shareCode';
 	import { pendingJoin, pendingJoinName, targetFromJoinLink, appLinkFor, takeRejoin, type JoinTarget } from '$lib/collab/joinLink.svelte';
 	import { onMount } from 'svelte';
 	import AppFrame from '$lib/chrome/AppFrame.svelte';
-	import { settings, updateSettings, DEFAULT_COLLAB_RELAY_URL } from '$lib/settings';
 	import { userData, updateUserData } from '$lib/storage/userData';
 	import { m } from '$lib/paraglide/messages';
-	import { RotateCcw, ShieldCheck, ChevronDown, ExternalLink } from '@lucide/svelte';
+	import { ShieldCheck, ExternalLink } from '@lucide/svelte';
 	import Modal from '$lib/modals/Modal.svelte';
 	import ModalActions from '$lib/modals/ModalActions.svelte';
 	import { joinErrorText } from './joinErrorText';
 	import CloudPrivacyNote from '$lib/cloud/ui/CloudPrivacyNote.svelte';
+	import CustomRelayNote from './CustomRelayNote.svelte';
 	import JoinServer from './JoinServer.svelte';
 	import JoinPreferencesButton from './JoinPreferencesButton.svelte';
 
@@ -38,17 +37,6 @@
 		if (handedName) nameInput = handedName;
 	});
 	let nameInput = $state(loadName());
-	let relayDraft = $state(settings.current.collabRelayUrl);
-	let relayTouched = $state(false);
-	let advancedOpen = $state(false);
-	$effect(() => {
-		const url = settings.current.collabRelayUrl;
-		// reveal the relay field unprompted only when it isn't the default one
-		if (!relayTouched) {
-			relayDraft = url;
-			advancedOpen = url.trim().replace(/\/+$/, '') !== DEFAULT_COLLAB_RELAY_URL;
-		}
-	});
 
 	function loadName(): string {
 		return userData.current.collabName;
@@ -63,8 +51,6 @@
 	});
 
 	async function join() {
-		const trimmedRelay = relayDraft.trim();
-		if (trimmedRelay && trimmedRelay !== settings.current.collabRelayUrl) updateSettings({ collabRelayUrl: trimmedRelay });
 		updateUserData({ collabName: nameInput.trim() });
 		await collabGuest.join(target, nameInput);
 	}
@@ -142,13 +128,6 @@
 	// a page can ask only Texpile's server
 	const appOnly = $derived(__WEB__ && !!target.server);
 	const joinDisabled = $derived(joining || appOnly || !isValidShareCode(codeInput) || !nameInput.trim());
-	// trailing slashes are stripped by the transport, so treat them as the same address here too
-	const relayIsDefault = $derived(relayDraft.trim().replace(/\/+$/, '') === DEFAULT_COLLAB_RELAY_URL);
-
-	function resetRelay() {
-		relayDraft = DEFAULT_COLLAB_RELAY_URL;
-		relayTouched = true;
-	}
 </script>
 
 <svelte:head><title>Texpile</title></svelte:head>
@@ -202,30 +181,7 @@
 				{#if __WEB__}
 					<JoinPreferencesButton {target} bind:name={nameInput} />
 				{:else if !target.cloud}
-					<!-- plumbing almost nobody changes: collapsed unless they're already on a custom relay -->
-					<button
-						type="button"
-						class="text-muted hover:text-surface-950-50 inline-flex items-center gap-1 text-xs"
-						onclick={() => (advancedOpen = !advancedOpen)}
-					>
-						<ChevronDown class="size-3.5 transition-transform {advancedOpen ? '' : '-rotate-90'}" />
-						<span class="cap-center">{m.session_relay_label()}</span>
-					</button>
-					{#if advancedOpen}
-						<div class="mt-2 flex items-stretch gap-2">
-							<input class="input flex-1 text-sm" bind:value={relayDraft} oninput={() => (relayTouched = true)} />
-							<button
-								type="button"
-								class="btn preset-tonal shrink-0 px-3"
-								onclick={resetRelay}
-								disabled={relayIsDefault}
-								use:tip={m.collab_relay_reset_title()}
-								aria-label={m.collab_relay_reset()}
-							>
-								<RotateCcw class="size-4" />
-							</button>
-						</div>
-					{/if}
+					<CustomRelayNote />
 				{/if}
 
 				<p class="text-muted border-surface-200-800 mt-4 flex items-start gap-1.5 border-t pt-3 text-xs">

@@ -9,6 +9,7 @@ import { openSpelling } from '$lib/editor/spellcheck/languages/folderLanguageMen
 import { LATEX_CHECK_IDS, type LatexCheckId } from '$lib/languages/latex/intellisense/checks/checkSwitches';
 import { checkName, checkNote } from '$lib/languages/latex/intellisense/checks/checkTexts';
 import { agentOffered } from '$lib/ai/agent/aiAgent.svelte';
+import { COLLABORATION_ROWS } from './prefsCollaborationRows';
 import type { PrefsTab } from './prefsTabs';
 
 const SECTIONS = {
@@ -24,6 +25,8 @@ const SECTIONS = {
 	spellAll: () => m.prefs_spell_all_folders(),
 	git: () => m.prefs_group_git(),
 	localHistory: () => m.prefs_group_local_history(),
+	sharedSessions: () => m.prefs_group_shared_sessions(),
+	sharedProjects: () => m.prefs_cloud(),
 	aiModels: () => m.prefs_group_ai_models()
 } satisfies Record<string, () => string>;
 
@@ -31,6 +34,11 @@ export type PrefsSectionId = keyof typeof SECTIONS;
 
 export function sectionLabel(id: PrefsSectionId): string {
 	return SECTIONS[id]();
+}
+
+/** the sidebar has no room for "(Experimental)" */
+export function sectionSidebarLabel(id: PrefsSectionId): string {
+	return id === 'sharedProjects' ? m.prefs_cloud_sidebar() : sectionLabel(id);
 }
 
 /** a section is on screen while one of its rows is */
@@ -326,22 +334,7 @@ const STATIC_ROWS = [
 		shown: canKeepLocalHistory
 	},
 
-	{ id: 'collab-name', tab: 'collaboration', label: () => m.prefs_collab_name(), note: () => m.prefs_collab_name_note() },
-	{ id: 'cloud', tab: 'collaboration', label: () => m.prefs_cloud(), note: () => m.prefs_cloud_note(), shown: isDesktop },
-	{
-		id: 'cloud-servers',
-		tab: 'collaboration',
-		label: () => m.prefs_cloud_servers(),
-		note: () => m.prefs_cloud_servers_note(),
-		shown: () => isDesktop() && settings.current.cloudEnabled !== false
-	},
-	{
-		id: 'cloud-add-server',
-		tab: 'collaboration',
-		label: () => m.prefs_cloud_add_server(),
-		note: () => m.prefs_cloud_add_server_note(),
-		shown: () => isDesktop() && settings.current.cloudEnabled !== false
-	},
+	...COLLABORATION_ROWS,
 
 	{ id: 'compiler-latex', tab: 'toolchain', label: () => m.prefs_group_latex() },
 	{ id: 'compiler-typst', tab: 'toolchain', label: () => m.prefs_group_typst() },

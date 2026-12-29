@@ -7,6 +7,7 @@
 	import AllowRepoStep from './AllowRepoStep.svelte';
 	import CloudEncryptionNote from './CloudEncryptionNote.svelte';
 	import CloudSourcePicker from './CloudSourcePicker.svelte';
+	import ConfirmRepoStep from './ConfirmRepoStep.svelte';
 	import ConnectGitHubButton from './ConnectGitHubButton.svelte';
 	import ServerSelect from './ServerSelect.svelte';
 	import UploadFolderButton from './UploadFolderButton.svelte';
@@ -41,8 +42,11 @@
 		<ConnectGitHubButton onclick={() => void flow.connect()} />
 	{:else if flow.allowing}
 		<AllowRepoStep {flow} allowing={flow.allowing} />
+	{:else if flow.confirming}
+		<ConfirmRepoStep {flow} repo={flow.confirming} />
 	{:else}
 		<CloudSourcePicker {flow} />
+		<p class="text-muted mt-4 text-xs">{m.cloud_free_note()}</p>
 	{/if}
 	{#if flow.error}<p class="text-error-ink mt-3 text-sm">{flow.error}</p>{/if}
 </Modal>

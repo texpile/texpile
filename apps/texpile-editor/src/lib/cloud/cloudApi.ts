@@ -39,6 +39,9 @@ export async function cloudRepos(): Promise<Extract<CloudRepoList, { ok: true }>
 	if (!list.ok) throw new CloudApiError(401, list.failure);
 	return list;
 }
+export function repoHasDocuments(repo: CloudRepo): Promise<boolean> {
+	return cloudBridge()!.repoHasDocuments(repo.fullName, repo.branch);
+}
 export async function cloudProjects(server: string): Promise<CloudProject[]> {
 	return (await call<{ projects: CloudProject[] }>(server, 'GET', '/projects')).projects.map((p) => ({ ...p, server }));
 }

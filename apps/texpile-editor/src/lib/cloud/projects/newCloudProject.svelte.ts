@@ -3,7 +3,7 @@
 import { pickFolder } from '$lib/workspace/fileSystem';
 import { m } from '$lib/paraglide/messages';
 import { cloudAccount } from '../cloudAccount.svelte';
-import { CloudApiError, cloudRepos, createCloudProject, type CloudProject } from '../cloudApi';
+import { CloudApiError, cloudRepos, createCloudProject, repoHasDocuments, type CloudProject } from '../cloudApi';
 import type { CloudRepo } from '../cloudBridge';
 import { cloudErrorText } from '../cloudErrorText';
 import { connectGithub } from '../connectGithub';
@@ -14,7 +14,7 @@ import { serverName } from '../servers/serverNames.svelte';
 import { cloudProjects } from './cloudProjects.svelte';
 import { repoNameOf, uploadFolderToGithub, uploadFolderToServer } from './uploadFolder';
 
-export type NewCloudStep = 'checking' | 'connect' | 'allow' | 'source';
+export type NewCloudStep = 'checking' | 'connect' | 'confirm' | 'allow' | 'source';
 type GithubAnswer = { login: string; repos: CloudRepo[]; organizationsUrl: string };
 
 // the dialog opens on what GitHub said last time and asks again behind it
@@ -24,6 +24,8 @@ export class NewCloudProject {
 	private github = $state.raw<GithubAnswer | null>(lastAnswer?.login === cloudAccount.login ? lastAnswer : null);
 	/** the repo GitHub is asked to let Texpile reach, and its page for that */
 	allowing = $state.raw<{ repo: CloudRepo; url: string } | null>(null);
+	/** the picked repo with no LaTeX or Typst file, until they say it is the right one */
+	confirming = $state.raw<CloudRepo | null>(null);
 	checking = $state(false);
 	uploading = $state(false);
 	openingRepo = $state<number | null>(null);
@@ -51,7 +53,8 @@ export class NewCloudProject {
 
 	get step(): NewCloudStep {
 		if (!cloudAccount.login) return cloudAccount.checked ? 'connect' : 'checking';
-		return this.allowing ? 'allow' : 'source';
+		if (this.allowing) return 'allow';
+		return this.confirming ? 'confirm' : 'source';
 	}
 
 	/** null until GitHub answered */
@@ -120,7 +123,7 @@ export class NewCloudProject {
 	}
 
 	backToSource(): void {
-		this.allowing = null;
+		this.allowing = this.confirming = null;
 		this.awaitsGithub = false;
 		this.error = '';
 		void this.check();
@@ -146,9 +149,22 @@ export class NewCloudProject {
 		});
 	}
 
+	/** a repo picked in the list; one already shared was the right one before */
 	openRepo(repo: CloudRepo): Promise<void> {
+		return this.withRepo(repo, async () => {
+			const shared = cloudProjects.list.some((p) => p.server === TEXPILE_SERVER && p.fullName === repo.fullName);
+			if (shared || (await repoHasDocuments(repo))) await this.make(repo);
+			else this.confirming = repo;
+		});
+	}
+
+	useRepo(repo: CloudRepo): Promise<void> {
+		return this.withRepo(repo, () => this.make(repo));
+	}
+
+	private withRepo(repo: CloudRepo, work: () => Promise<void>): Promise<void> {
 		this.openingRepo = repo.id;
-		return this.run(() => this.make(repo)).finally(() => (this.openingRepo = null));
+		return this.run(work).finally(() => (this.openingRepo = null));
 	}
 
 	private async make(repo: CloudRepo): Promise<void> {

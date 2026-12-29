@@ -19,7 +19,7 @@ Open a folder in the desktop app, choose `File › Shared Session`, click **Star
 ![The Shared Session dialog before a session starts](../../landing/src/lib/assets/showcase/docs/review/share-dialog.png)
 
 - Click the guest avatars in the title bar to reopen the dialog. **End Session** stops the code for everyone. Closing the folder or window, or reloading, also ends it.
-- Change the **Relay Server** address only when someone gives you another one. Guests then enter the same address and join with the code instead of the link.
+- Change **Relay server** in `Preferences › Collaboration` only when someone gives you another address. Guests then enter the same address there and join with the code instead of the link.
 - Only you compile, with the programs on your computer. Guests see the PDF and the problems.
 - During a session, shell escape and LaTeX live preview are off. Guests see the Typst preview, which needs Typst on your computer only.
 - Guest edits, new files, renames and deletes are written into your folder. Deleted files go to your trash.

@@ -44,4 +44,4 @@ Add a server under **Servers** in `Preferences › Collaboration` with the addre
 
 ## Turn it on or off
 
-**Shared Projects (Experimental)** in `Preferences › Collaboration` shows or hides shared projects on the start screen. It is on by default.
+**Show shared projects** in `Preferences › Collaboration` shows or hides shared projects on the start screen. It is on by default.

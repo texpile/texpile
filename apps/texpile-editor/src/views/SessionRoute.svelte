@@ -7,6 +7,7 @@
 	import { sessionProvider, GUEST_ROOT } from '$lib/collab/sessionProvider';
 	import { dropGuestTypstLsp } from '$lib/languages/typst/intellisense/guest/guestLspExtension';
 	import SessionJoin from '$lib/collab/SessionJoin.svelte';
+	import WindowDialogs from '$lib/modals/window/WindowDialogs.svelte';
 	import WorkspaceView from './workspace/WorkspaceView.svelte';
 	import { workspaceRoot, activeFilePath, openFile, fileTree, texFiles } from '$lib/workspace/workspaceStore';
 	import { openSessionMirror } from '$lib/collab/mirror/openSessionMirror';
@@ -78,4 +79,5 @@
 	<CloudOpening {...cloudOpening.current} />
 {:else}
 	<SessionJoin />
+	{#if !__WEB__}<WindowDialogs />{/if}
 {/if}

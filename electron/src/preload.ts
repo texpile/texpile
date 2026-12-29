@@ -541,6 +541,7 @@ contextBridge.exposeInMainWorld('texpileCloud', {
 	disconnect: () => invokeFs('cloud:disconnect'),
 	call: (method: string, path: string, body?: unknown) => invokeFs('cloud:call', method, path, body),
 	repos: () => invokeFs('cloud:repos'),
+	repoHasDocuments: (fullName: string, branch: string) => invokeFs('cloud:repoHasDocuments', fullName, branch),
 	upload: (name: string, root: string, rels: string[]) => invokeFs('cloud:upload', name, root, rels),
 	addServer: (address: string, key: string) => invokeFs('cloud:addServer', address, key),
 	removeServer: (address: string) => invokeFs('cloud:removeServer', address),

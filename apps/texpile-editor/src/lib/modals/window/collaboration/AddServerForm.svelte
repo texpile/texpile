@@ -40,4 +40,6 @@
 		{#if adding}<Loader2 class="size-4 animate-spin" />{/if}<span class="cap-center">{m.cloud_add_server()}</span>
 	</button>
 </form>
-{#if error}<p class="text-error-ink mt-2 text-xs">{error}</p>{/if}
+{#if error}
+	<p class="text-error-ink mt-2 text-xs" {@attach (line) => line.scrollIntoView({ block: 'nearest' })}>{error}</p>
+{/if}

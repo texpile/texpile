@@ -6,6 +6,7 @@ import { GithubError, githubRequest } from './githubRequest';
 export type GithubRepo = {
 	id: number;
 	full_name: string;
+	default_branch: string;
 	pushed_at: string | null;
 	archived: boolean;
 	owner: { login: string; id: number; type: string };
@@ -14,6 +15,7 @@ export type GithubRepo = {
 export type ListedRepo = {
 	id: number;
 	fullName: string;
+	branch: string;
 	pushedAt: string | null;
 	account: { login: string; id: number; organization: boolean };
 };
@@ -26,6 +28,7 @@ export function shownRepo(r: GithubRepo): ListedRepo {
 	return {
 		id: r.id,
 		fullName: r.full_name,
+		branch: r.default_branch,
 		pushedAt: r.pushed_at,
 		account: { login: r.owner.login, id: r.owner.id, organization: r.owner.type === 'Organization' }
 	};

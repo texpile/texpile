@@ -5,6 +5,8 @@ export type CloudUploadResult =
 export type CloudRepo = {
 	id: number;
 	fullName: string;
+	/** the default branch, which a shared project commits to */
+	branch: string;
 	pushedAt: string | null;
 	account: { login: string; id: number; organization: boolean };
 };
@@ -22,6 +24,8 @@ export type CloudBridge = {
 	disconnect(): Promise<void>;
 	call(method: string, path: string, body?: unknown): Promise<CloudReply>;
 	repos(): Promise<CloudRepoList>;
+	/** whether the branch holds a LaTeX or Typst file */
+	repoHasDocuments(fullName: string, branch: string): Promise<boolean>;
 	upload(name: string, root: string, rels: string[]): Promise<CloudUploadResult>;
 	addServer(address: string, key: string): Promise<AddServerResult>;
 	removeServer(address: string): Promise<void>;
