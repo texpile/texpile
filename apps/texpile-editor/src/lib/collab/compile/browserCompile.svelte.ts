@@ -11,6 +11,7 @@ import { parseCompileDiagnosticsInWorker } from '$lib/compileLog/parseInWorker';
 import type { LogEntry } from '$lib/compileLog/types';
 import type { SharedDiagnostic } from '../editSession';
 import { SyncTexData } from '$lib/browserTex/syncTexData';
+import { CompileProgress, type CompileNews } from '$lib/preview/waiting/compileProgress.svelte';
 import { learnedFiles, learnFiles } from '$lib/browserTex/learnedFiles';
 import { PROJECT_ROOT, type ProjectFiles } from '$lib/browserTex/warmTex';
 import type { TexCompileReply, TexCompileRequest } from '$lib/browserTex/tex.worker';
@@ -101,20 +102,35 @@ export function mainOfProject(): string | null {
 type Failed = { failure: string };
 
 /** a compiler's worker, started for its first compile and kept warm */
-class CompileWorker<Request, Reply> {
+class CompileWorker<Request, Reply extends object> {
 	private worker: Worker | null = null;
 	/** answers the compile in flight; null when Stop ended it */
 	private settle: ((reply: Reply | null) => void) | null = null;
 
-	constructor(private readonly start: () => Worker) {}
+	constructor(
+		private readonly start: () => Worker,
+		private readonly tell: (news: CompileNews) => void
+	) {}
+
+	get started(): boolean {
+		return this.worker !== null;
+	}
 
 	ask(request: Request): Promise<Reply | Failed | null> {
 		this.worker ??= this.start();
 		const worker = this.worker;
 		const reply = new Promise<Reply | Failed | null>((resolve) => {
 			this.settle = resolve;
-			worker.onmessage = (e: MessageEvent<Reply>) => resolve(e.data);
-			worker.onerror = (e) => resolve({ failure: e.message });
+			worker.onmessage = (e: MessageEvent<Reply | Failed | { news: CompileNews }>) => {
+				if ('news' in e.data) return this.tell(e.data.news);
+				// an engine that crashed stays unusable
+				if ('failure' in e.data) this.discard();
+				resolve(e.data);
+			};
+			worker.onerror = (e) => {
+				this.discard();
+				resolve({ failure: e.message });
+			};
 		});
 		worker.postMessage(request);
 		return reply.finally(() => (this.settle = null));
@@ -122,9 +138,13 @@ class CompileWorker<Request, Reply> {
 
 	stop(): void {
 		if (!this.settle) return;
+		this.discard();
+		this.settle(null);
+	}
+
+	private discard(): void {
 		this.worker?.terminate();
 		this.worker = null;
-		this.settle(null);
 	}
 }
 
@@ -144,16 +164,21 @@ function reportFailure(reply: Failed): void {
 
 class BrowserCompile {
 	compiling = $state(false);
+	/** the steps of the running compile, for the wait with no PDF on the pane */
+	readonly progress = new CompileProgress();
+	private readonly tell = (news: CompileNews) => this.progress.tell(news);
 	private busy = false;
 	private typedMeanwhile = false;
 	/** the main file whose PDF is on the pane */
 	private shown: string | null = null;
 	private readonly made = new Map<string, { pdf: Uint8Array; compiled: CompiledHere }>();
 	private readonly tex = new CompileWorker<TexCompileRequest, TexCompileReply>(
-		() => new Worker(new URL('../../browserTex/tex.worker.ts', import.meta.url), { type: 'module' })
+		() => new Worker(new URL('../../browserTex/tex.worker.ts', import.meta.url), { type: 'module' }),
+		this.tell
 	);
 	private readonly typst = new CompileWorker<TypstCompileRequest, TypstCompileReply>(
-		() => new Worker(new URL('../../browserTypst/typst.worker.ts', import.meta.url), { type: 'module' })
+		() => new Worker(new URL('../../browserTypst/typst.worker.ts', import.meta.url), { type: 'module' }),
+		this.tell
 	);
 
 	/** quiet for a compile the typing asked for: no Stop button, and a file that does not compile yet is no news */
@@ -162,12 +187,16 @@ class BrowserCompile {
 		if (this.busy || !main) return;
 		this.busy = true;
 		this.compiling = !quiet;
+		const { started } = isTypst(main) ? this.typst : this.tex;
+		// a warm Typst is done before a card is worth reading
+		if (!quiet && !(started && isTypst(main))) this.progress.begin(started ? 'typeset' : 'download');
 		try {
 			const files = await projectFiles();
 			if (isTypst(main)) await this.runTypst(main, files, quiet);
 			else await this.runTex(main, files);
 		} finally {
 			this.busy = this.compiling = false;
+			this.progress.end();
 		}
 		if (!this.typedMeanwhile) return;
 		this.typedMeanwhile = false;
@@ -186,7 +215,6 @@ class BrowserCompile {
 		// the visitor opened another document while this one compiled
 		if (inDemo && this.shown && mainOfProject() !== main) return;
 		this.shown = main;
-		collabGuest.pdfCopy.live = compilesAlone() && isTypst(main);
 		collabGuest.pdfCopy.show(pdf, compiled);
 		collabGuest.pdfName = main.replace(/^.*\//, '').replace(/\.(tex|typ)$/, '.pdf');
 	}

@@ -9,7 +9,7 @@ let warm: Promise<{ tex: WarmTex; figure: FigureTex }> | null = null;
 let turn: Promise<void> = Promise.resolve();
 
 async function start(learned: string[]): Promise<{ tex: WarmTex; figure: FigureTex }> {
-	const tex = await WarmTex.start({ TEXINPUTS: `${PROJECT_ROOT}:` });
+	const tex = await WarmTex.start({ env: { TEXINPUTS: `${PROJECT_ROOT}:` } });
 	return { tex, figure: await FigureTex.start(tex, learned) };
 }
 

@@ -231,9 +231,6 @@ export function decodeFrame(bytes: Uint8Array): Frame {
 // the relay caps a session at this many guests; the client only displays it, the relay enforces it
 export const MAX_GUESTS = 8;
 
-/** the upload name a shared project's guest sends its compiled PDF under, for web guests; never a path */
-export const CLOUD_PDF_UPLOAD = ':pdf/';
-export const MAX_CLOUD_PDF_BYTES = 30 * 1024 * 1024;
 /** the largest frame on a shared project's socket, where a push can rewrite a whole project at once */
 export const MAX_CLOUD_FRAME_BYTES = 16 * 1024 * 1024;
 

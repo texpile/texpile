@@ -350,11 +350,11 @@ class GuestCollabController {
 		this.typstPreviewOffered = host.typstPreviewOffered;
 		this.hostMainFile = host.mainFile;
 		this.hostCompiling = host.compiling;
-		this.pdfName = host.pdfName;
+		// everyone in a shared project compiles their own
+		if (!host.cloud) this.pdfName = host.pdfName;
 		// a rev we haven't seen means we missed the broadcast (joined late / was offline): ask once.
 		// requestedPdfRev guards against a re-request storm if the meta map churns.
-		// a desktop guest of a cloud project compiles its own
-		if (host.pdfRev > this.seenPdfRev && host.pdfRev > this.requestedPdfRev && (__WEB__ || !host.cloud)) {
+		if (host.pdfRev > this.seenPdfRev && host.pdfRev > this.requestedPdfRev) {
 			this.requestedPdfRev = host.pdfRev;
 			this.pdfCopy.expectShared(host.pdfRev);
 			this.session.requestBlob('pdf');

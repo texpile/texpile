@@ -3,7 +3,7 @@ import { nativeBridge, type DraftResult } from '$lib/workspace/fileSystem';
 import { readBackExtensions } from '$lib/languages/latex/knowledge/registries/sidecarExtensions';
 import { installMissingFile, texLiveInUse } from '$lib/modals/window/toolchain/install/texLivePackages';
 import { m } from '$lib/paraglide/messages';
-import { CompileProgress } from './waiting/compileProgress.svelte';
+import { CompileProgress } from '$lib/preview/waiting/compileProgress.svelte';
 
 type CompilerHooks = {
 	root: () => string;
@@ -37,7 +37,11 @@ export class DraftCompiler {
 	private newest: Promise<boolean | null> | null = null;
 
 	constructor(private hooks: CompilerHooks) {
-		this.progress = new CompileProgress(hooks.root);
+		this.progress = new CompileProgress((tell) =>
+			nativeBridge()?.onDraftProgress?.((at) => {
+				if (at.root === hooks.root()) tell(at);
+			})
+		);
 	}
 
 	/** true when the pass landed pages, false when it failed or never ran, null when a newer pass superseded it */

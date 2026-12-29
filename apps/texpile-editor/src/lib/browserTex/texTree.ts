@@ -1,5 +1,6 @@
 // TeX Live in the engine's memory file system: every file starts as an empty placeholder of its real size and is
 // filled from its bundle, ahead of the run where the sources say so, else synchronously on its first open
+import type { EngineDownload } from './engineDownload';
 import { packagesLoaded, type TexManifest } from './texManifest';
 
 export const TEXLIVE_ROOT = '/texlive/';
@@ -39,12 +40,6 @@ function fetchNow(url: string, range?: string): Uint8Array {
 	return new Uint8Array(xhr.response as ArrayBuffer);
 }
 
-async function fetchLater(url: string, range?: string): Promise<Uint8Array> {
-	const response = await fetch(url, range ? { headers: { Range: range } } : undefined);
-	if (!response.ok) throw new Error(`${url}: ${response.status}`);
-	return new Uint8Array(await response.arrayBuffer());
-}
-
 export class TexTree {
 	private waiting = new Map<string, Holder>();
 	private loaded = new Set<string>();
@@ -55,7 +50,8 @@ export class TexTree {
 	constructor(
 		private readonly fs: EngineFs,
 		private readonly manifest: TexManifest,
-		private readonly base: string
+		private readonly base: string,
+		private readonly download: EngineDownload
 	) {
 		const made = new Set(['/']);
 		function makeDir(dir: string): void {
@@ -95,6 +91,11 @@ export class TexTree {
 		return name ? `${this.base}packages/${name}.bundle` : `${this.base}core.bundle`;
 	}
 
+	private bundleSize(name: string): number {
+		if (name) return this.manifest.bundles[name].bytes;
+		return Object.values(this.manifest.files).reduce((sum, [size, holder]) => (holder === '' ? sum + size : sum), 0);
+	}
+
 	private glyphRange(path: string): string {
 		const [size, offset] = this.manifest.files[path];
 		return `bytes=${offset}-${Number(offset) + size - 1}`;
@@ -130,11 +131,12 @@ export class TexTree {
 			else if (holder !== undefined) bundles.add(holder);
 		}
 		this.missed = [];
+		const wanted = [...bundles].filter((name) => !this.loaded.has(name));
+		for (const name of wanted) this.download.expect(this.bundleSize(name));
+		for (const path of glyphs) this.download.expect(this.manifest.files[path][0]);
 		await Promise.all([
-			...[...bundles]
-				.filter((name) => !this.loaded.has(name))
-				.map(async (name) => this.placeBundle(name, await fetchLater(this.bundleUrl(name)))),
-			...glyphs.map(async (path) => this.place(path, await fetchLater(`${this.base}glyphs.pack`, this.glyphRange(path))))
+			...wanted.map(async (name) => this.placeBundle(name, await this.download.bytes(this.bundleUrl(name)))),
+			...glyphs.map(async (path) => this.place(path, await this.download.bytes(`${this.base}glyphs.pack`, this.glyphRange(path))))
 		]);
 	}
 }

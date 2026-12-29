@@ -33,7 +33,6 @@ import { toaster } from '$lib/modals/toaster-svelte';
 import { reportMissingTool } from './toolMissing';
 import { installForCompileLog } from '$lib/modals/window/toolchain/install/texLivePackages';
 import { m } from '$lib/paraglide/messages';
-import { shareCloudPdf } from '$lib/cloud/cloudPdf';
 
 // what the Compile menu asked for besides a plain run: both are latexmk flags spliced into the same command
 type CompileMode = 'normal' | 'scratch' | 'clean';
@@ -489,7 +488,6 @@ export class CompilePipeline {
 	// shown so the poller and finalizeCompile can't reload it twice
 	private showCompiledPdf(pdfPath: string, mtimeMs: number) {
 		void this.deps.getSession().pushPdf(pdfPath); // shared session: guests get the fresh bytes
-		void shareCloudPdf(pdfPath);
 		const file = this.deps.fileUrl(pdfPath);
 		const url = file.startsWith('blob:') ? file : file + '&t=' + Math.round(mtimeMs); // cache-bust so it reloads
 		if (pdfStore.current === url) return;

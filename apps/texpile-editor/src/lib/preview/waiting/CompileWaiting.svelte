@@ -2,15 +2,18 @@
 	// the wait before the first pages: the compile's steps with their times, and what TeX names as it goes
 	import { Check, Loader2 } from '@lucide/svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { basename } from '$lib/workspace/fileSystem';
 	import { compileNoteKind } from './compileNotes';
 	import type { CompileProgress, StartedStep } from './compileProgress.svelte';
 
 	const props: { progress: CompileProgress; mainFile: string } = $props();
-	const { started, notes, page, elapsed } = $derived(props.progress);
+	const { started, notes, page, received, elapsed } = $derived(props.progress);
 	const drawing = $derived(started.at(-1)?.step === 'draw');
+	const receivedPercent = $derived(new Intl.NumberFormat(getLocale(), { style: 'percent' }).format(received));
 
 	function label(at: StartedStep): string {
+		if (at.step === 'download') return m.compile_wait_download();
 		if (at.step === 'engine') return m.draft_wait_engine();
 		if (at.step === 'bibliography') return m.draft_wait_bibliography();
 		if (at.step === 'draw') return m.draft_wait_draw();
@@ -41,6 +44,8 @@
 					<span class="text-muted cap-center text-xs tabular-nums">
 						{m.draft_wait_seconds({ secs: ((next.at - at.at) / 1000).toFixed(1) })}
 					</span>
+				{:else if received && at.step === 'download'}
+					<span class="text-muted cap-center text-xs font-normal tabular-nums">{receivedPercent}</span>
 				{:else if page && at.step === 'typeset'}
 					<span class="text-muted cap-center text-xs font-normal tabular-nums">{m.draft_wait_page({ page })}</span>
 				{/if}

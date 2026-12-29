@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCompileNotes, compileNoteKind } from '$lib/draft/waiting/compileNotes';
+import { addCompileNotes, compileNoteKind } from '$lib/preview/waiting/compileNotes';
 
 describe('compile notes', () => {
 	it('puts pages shipped in a row on one line and keeps the newest lines', () => {

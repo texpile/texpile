@@ -1,4 +1,5 @@
 // pdflatex, bibtex8 and makeindex in the order latexmk would run them, rerunning while the .aux moves
+import type { CompileNews } from '$lib/preview/waiting/compileProgress.svelte';
 import { PDFLATEX_FORMAT, PROJECT_ROOT, type WarmTex } from './warmTex';
 
 export type TexRunResult = {
@@ -33,7 +34,10 @@ export class TexRunner {
 	private bibtexRanOn: string | null = null;
 	private indexRanOn: string | null = null;
 
-	constructor(private readonly tex: WarmTex) {}
+	constructor(
+		private readonly tex: WarmTex,
+		private readonly tell: (news: CompileNews) => void = () => {}
+	) {}
 
 	private read(path: string): string | null {
 		const fs = this.tex.fs;
@@ -77,6 +81,7 @@ export class TexRunner {
 		let aux = this.auxText();
 		let needsBiber = false;
 		for (let pass = 1; pass <= MAX_PASSES; pass++) {
+			this.tell({ step: 'typeset', pass });
 			this.tex.run(args);
 			const next = this.auxText();
 			const mainAux = this.read(`${PROJECT_ROOT}/${job}.aux`) ?? '';
@@ -88,6 +93,7 @@ export class TexRunner {
 			const bibThere = bibFiles.length > 0 && bibFiles.every((file) => this.exists(file));
 			const bibInput = [job, bib, ...bibFiles.map((file) => this.read(`${PROJECT_ROOT}/${file}`))].join('\n');
 			if (bibThere && bibInput !== this.bibtexRanOn) {
+				this.tell({ step: 'bibliography', pass });
 				this.tex.run(['bibtex8', '--8bit', job]);
 				this.bibtexRanOn = bibInput;
 				again = true;

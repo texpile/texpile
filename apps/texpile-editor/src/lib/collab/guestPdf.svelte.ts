@@ -9,8 +9,6 @@ export class GuestPdf {
 	shown = $state<ArrayBuffer | null>(null);
 	/** null for the host's PDF, whose data the host has */
 	compiledHere = $state.raw<(CompiledHere & { url: string }) | null>(null);
-	/** a Typst preview that follows the typing, which a shared PDF does not replace */
-	live = false;
 	private master: Uint8Array | null = null;
 	private asked: { rev: number; over: GuestPdf['compiledHere'] } | null = null;
 
@@ -29,7 +27,7 @@ export class GuestPdf {
 
 	showShared(rev: number, bytes: Uint8Array): void {
 		const late = this.asked?.rev === rev && this.asked.over !== this.compiledHere;
-		if (!this.live && !late) this.show(bytes);
+		if (!late) this.show(bytes);
 	}
 
 	/** hand the viewer a fresh, intact copy (call before re-showing a PDF pane that was closed) */
@@ -38,7 +36,6 @@ export class GuestPdf {
 	};
 
 	clear(): void {
-		this.live = false;
 		this.asked = null;
 		this.master = null;
 		this.setCompiled(null);

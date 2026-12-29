@@ -1,4 +1,5 @@
 // pdfTeX compiled to WebAssembly, started once and run any number of times over the same files
+import { EngineDownload } from './engineDownload';
 import { TEXLIVE_WEB_URL } from './texliveWebRelease';
 import { TexTree, type EngineFs } from './texTree';
 import type { TexManifest } from './texManifest';
@@ -27,6 +28,13 @@ const HEAP_START = 2 ** 26;
 
 export type ProjectFiles = Record<string, Uint8Array | string>;
 
+type StartOptions = {
+	env?: Record<string, string>;
+	/** each line the engine prints to its terminal */
+	said?: (line: string) => void;
+	download?: EngineDownload;
+};
+
 export class WarmTex {
 	private readonly heapStart: Uint8Array;
 	private written = new Set<string>();
@@ -38,7 +46,7 @@ export class WarmTex {
 		this.heapStart = engine.HEAPU8.slice(0, HEAP_START);
 	}
 
-	static async start(env: Record<string, string> = {}): Promise<WarmTex> {
+	static async start({ env = {}, said = () => {}, download = new EngineDownload() }: StartOptions = {}): Promise<WarmTex> {
 		const [manifest, engineModule] = await Promise.all([
 			fetch(`${TEXLIVE_WEB_URL}manifest.json`).then((r) => r.json() as Promise<TexManifest>),
 			import(/* @vite-ignore */ `${TEXLIVE_WEB_URL}busytex.mjs`) as Promise<{ default: EngineFactory }>
@@ -47,14 +55,14 @@ export class WarmTex {
 			thisProgram: '/bin/busytex',
 			noInitialRun: true,
 			preRun: [(m: { ENV: Record<string, string> }) => Object.assign(m.ENV, TEX_ENV, env)],
-			print: () => {},
+			print: said,
 			printErr: () => {}
 		});
 		// kpathsea finds TeX Live from the program's own path
 		engine.FS.mkdir('/bin');
 		engine.FS.writeFile('/bin/busytex', '');
 		engine.FS.mkdir(PROJECT_ROOT);
-		return new WarmTex(engine, new TexTree(engine.FS, manifest, TEXLIVE_WEB_URL));
+		return new WarmTex(engine, new TexTree(engine.FS, manifest, TEXLIVE_WEB_URL, download));
 	}
 
 	get fs(): EngineFs {

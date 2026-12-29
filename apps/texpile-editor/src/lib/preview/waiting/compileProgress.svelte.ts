@@ -1,10 +1,12 @@
 // where the compile is, for the wait before the first pages: each step as it starts and what TeX names as it goes
-import { nativeBridge } from '$lib/workspace/fileSystem';
 import { addCompileNotes, lastPageShipped } from './compileNotes';
 
-export type CompileStep = 'engine' | 'typeset' | 'bibliography' | 'install' | 'draw';
+export type CompileStep = 'download' | 'engine' | 'typeset' | 'bibliography' | 'install' | 'draw';
 /** `file` is the package file an install step fetches, `at` when the step started (performance.now) */
 export type StartedStep = { step: CompileStep; pass: number; at: number; file?: string };
+
+/** what a compile tells as it goes; `received` is the share of the download that has arrived, 0 to 1 */
+export type CompileNews = { step?: CompileStep; pass?: number; notes?: string[]; received?: number };
 
 const NOTES_SHOWN = 5;
 
@@ -14,32 +16,37 @@ export class CompileProgress {
 	notes = $state.raw<string[]>([]);
 	/** the last page the running step shipped, 0 before its first */
 	page = $state(0);
+	/** the share of the running download that has arrived, 0 to 1 */
+	received = $state(0);
 	/** ms since the compile began */
 	elapsed = $state(0);
 	private unlisten: (() => void) | undefined;
 	private clock: ReturnType<typeof setInterval> | undefined;
 	private began = 0;
 
-	constructor(private root: () => string) {}
+	/** `listen` subscribes to a compile that runs in another process */
+	constructor(private listen?: (tell: (news: CompileNews) => void) => (() => void) | undefined) {}
 
-	begin(): void {
+	begin(first: CompileStep = 'engine'): void {
 		this.began = performance.now();
-		this.started = [{ step: 'engine', pass: 1, at: this.began }];
+		this.started = [{ step: first, pass: 1, at: this.began }];
 		this.notes = [];
-		this.page = 0;
+		this.page = this.received = 0;
 		this.elapsed = 0;
 		clearInterval(this.clock);
 		this.clock = setInterval(() => (this.elapsed = performance.now() - this.began), 100);
-		this.unlisten ??= nativeBridge()?.onDraftProgress?.((at) => {
-			if (at.root !== this.root() || !this.started.length) return;
-			const pass = at.pass ?? 1;
-			// a later pass starts its own engine, which is part of typesetting again
-			if (at.step) this.start(at.step === 'engine' && pass > 1 ? 'typeset' : at.step, pass);
-			if (at.notes) {
-				this.notes = addCompileNotes(this.notes, at.notes, NOTES_SHOWN);
-				this.page = lastPageShipped(at.notes) ?? this.page;
-			}
-		});
+		this.unlisten ??= this.listen?.((news) => this.tell(news));
+	}
+
+	tell({ step, pass = 1, notes, received }: CompileNews): void {
+		if (!this.started.length) return;
+		// a later pass starts its own engine, which is part of typesetting again
+		if (step) this.start(step === 'engine' && pass > 1 ? 'typeset' : step, pass);
+		if (notes) {
+			this.notes = addCompileNotes(this.notes, notes, NOTES_SHOWN);
+			this.page = lastPageShipped(notes) ?? this.page;
+		}
+		if (received !== undefined) this.received = received;
 	}
 
 	drawing(): void {

@@ -1,4 +1,7 @@
 // worker entry: pdfLaTeX in the browser, one engine kept warm for every compile of the session
+import { terminalNotes } from '../../../../../electron/src/draft/terminalNotes';
+import type { CompileNews } from '$lib/preview/waiting/compileProgress.svelte';
+import { EngineDownload } from './engineDownload';
 import { TexRunner, type TexRunResult } from './texRunner';
 import { texSources, WarmTex, type ProjectFiles } from './warmTex';
 
@@ -14,8 +17,22 @@ export type TexCompileReply = (TexRunResult & { missed: string[] }) | { failure:
 type Warm = { tex: WarmTex; runner: TexRunner };
 let warm: Promise<Warm> | null = null;
 
+function tell(news: CompileNews): void {
+	self.postMessage({ news });
+}
+
+function said(line: string): void {
+	const notes = terminalNotes(line);
+	if (notes.length) tell({ notes });
+}
+
+async function start(): Promise<Warm> {
+	const tex = await WarmTex.start({ said, download: new EngineDownload((received) => tell({ received })) });
+	return { tex, runner: new TexRunner(tex, tell) };
+}
+
 async function compile(request: TexCompileRequest): Promise<TexCompileReply> {
-	warm ??= WarmTex.start().then((tex) => ({ tex, runner: new TexRunner(tex) }));
+	warm ??= start();
 	const { tex, runner } = await warm;
 	tex.writeProject(request.files);
 	await tex.tree.prefetch(texSources(request.files), request.learned);
@@ -27,8 +44,6 @@ self.onmessage = async (e: MessageEvent<TexCompileRequest>) => {
 		const reply = await compile(e.data);
 		self.postMessage(reply, { transfer: 'pdf' in reply && reply.pdf ? [reply.pdf.buffer] : [] });
 	} catch (err) {
-		// an aborted engine stays aborted
-		warm = null;
 		self.postMessage({ failure: err instanceof Error ? err.message : String(err) } satisfies TexCompileReply);
 	}
 };

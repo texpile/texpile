@@ -17,7 +17,7 @@
 	import { pagesInverted } from '$lib/preview/invertColors/pagesInverted';
 	import { wheelZoomFactor } from '$lib/preview/zoom/wheelZoom';
 	import ProgressLine from '$lib/components/progress/ProgressLine.svelte';
-	import DraftWaiting from './waiting/DraftWaiting.svelte';
+	import CompileWaiting from '$lib/preview/waiting/CompileWaiting.svelte';
 	import { DraftSession } from './draftSession.svelte';
 	import type { TeleportOutcome } from './draftTeleport.svelte';
 	import { openToolchainPrefs } from '$lib/stores/dialogStore';
@@ -308,7 +308,7 @@
 		{#if !ctrl.pages.length && compiler.progress.started.length}
 			<!-- outside the scroller, whose scrollbar gutter puts a child left of the pane's middle -->
 			<div class="absolute inset-0 flex overflow-auto p-5">
-				<DraftWaiting progress={compiler.progress} {mainFile} />
+				<CompileWaiting progress={compiler.progress} {mainFile} />
 			</div>
 		{:else if !ctrl.pages.length && ctrl.empty && !compiler.error}
 			<div class="absolute inset-0 flex p-5">

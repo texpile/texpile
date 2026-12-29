@@ -16,7 +16,7 @@ Texpile's server keeps a working copy of the project's text and comments and pas
 
 Texpile's server uses GitHub for storage. Google Drive may be added later.
 
-The desktop app compiles with the programs on your computer. In a browser, **Compile** runs pdfLaTeX, and the preview of a Typst file follows your typing. Papers that need XeLaTeX, LuaLaTeX, biber or a Typst package compile in the desktop app. The browser also shows a PDF that someone compiles there.
+Everyone compiles their own PDF. The desktop app compiles with the programs on your computer. In a browser, **Compile** runs pdfLaTeX, and the preview of a Typst file follows your typing. Papers that need XeLaTeX, LuaLaTeX, biber or a Typst package compile in the desktop app.
 
 ## GitHub access
 

@@ -4,7 +4,8 @@
 	// PreviewPane so the same component can render docked in the workspace grid or portalled into
 	// the popped-out preview window (PreviewPopout) - the pane chrome (splitter, divider chips)
 	// stays with the docked pane, which is the only place it means anything.
-	import { guestCompilesHere } from '$lib/collab/compile/browserCompile.svelte';
+	import { browserCompile, guestCompilesHere, mainOfProject } from '$lib/collab/compile/browserCompile.svelte';
+	import CompileWaiting from './waiting/CompileWaiting.svelte';
 	import PDFViewer from './PDFViewer.svelte';
 	import PreviewHeader from './PreviewHeader.svelte';
 	import { documentControls } from './documentControls.svelte';
@@ -202,9 +203,15 @@
 				{controls}
 			/>
 		{:else if body === 'waiting'}
-			<div class="text-muted flex h-full items-center justify-center p-6 text-center text-sm">
-				{guestCompilesHere() ? m.session_pdf_waiting_here() : collabGuest.cloud ? m.session_pdf_waiting_cloud() : m.session_pdf_waiting()}
-			</div>
+			{#if browserCompile.progress.started.length}
+				<div class="flex h-full overflow-auto p-5">
+					<CompileWaiting progress={browserCompile.progress} mainFile={mainOfProject() ?? ''} />
+				</div>
+			{:else}
+				<div class="text-muted flex h-full items-center justify-center p-6 text-center text-sm">
+					{guestCompilesHere() ? m.session_pdf_waiting_here() : m.session_pdf_waiting()}
+				</div>
+			{/if}
 		{:else if body === 'no-main'}
 			<!-- No main file: EVERY body this pane could show is wrong - the Typst preview and the
 			     draft engine have no document (both are pinned to the main), and the PDF viewer
