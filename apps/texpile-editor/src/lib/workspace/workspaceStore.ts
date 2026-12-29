@@ -16,6 +16,9 @@ export const workspaceRoot = box<string | null>(null);
 
 export const texFiles = box<TexFile[]>([]);
 
+/** the folder whose documents are not known yet, so none of them is no sign of an empty one */
+export const scanningRoot = box<string | null>(null);
+
 export const fileTree = box<TreeEntry[]>([]);
 
 /**

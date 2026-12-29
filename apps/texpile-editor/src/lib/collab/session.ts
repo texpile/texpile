@@ -28,6 +28,9 @@ import {
 } from './protocol';
 import type { Transport, TransportStatus } from './transport';
 import { THIS_VERSION, commonVersion, sessionMismatch, type SessionVersion } from './compatibility';
+import { closeReason, type SessionEndReason } from './sessionEnd';
+
+export { isJoinRejection, type SessionEndReason } from './sessionEnd';
 
 export type PeerInfo = {
 	name: string;
@@ -38,16 +41,6 @@ export type PeerInfo = {
 	/** the name the peer signs comments with, absent when its build does not advertise one */
 	author?: string;
 };
-
-export type SessionEndReason =
-	'host-ended' | 'relay-closed' | 'quota' | 'error' | 'no-session' | 'full' | 'host-outdated' | 'guest-outdated' | 'app-outdated';
-
-const JOIN_REJECTIONS = ['no-session', 'full', 'host-outdated', 'guest-outdated', 'app-outdated'] as const;
-
-/** an end that refuses the join, which the join form shows */
-export function isJoinRejection(reason: SessionEndReason): reason is (typeof JOIN_REJECTIONS)[number] {
-	return (JOIN_REJECTIONS as readonly string[]).includes(reason);
-}
 
 // the relay drops any WebSocket message over 1 MiB, which would crash the session into a reconnect
 // loop; stay under it with margin for the seal nonce/tag and the codec byte. Frames still over this
@@ -81,16 +74,6 @@ async function unpack(body: Uint8Array): Promise<Uint8Array> {
 	return body[0] === 1 ? gunzip(rest) : rest;
 }
 
-// a relay close code is authoritative for WHY the socket ended (the relay only sends 4003/4006 at
-// join time, never mid-session), so the code alone maps to a reason
-function closeReason(code?: string): SessionEndReason {
-	if (code === '4010') return 'quota';
-	if (code === '4001') return 'host-ended';
-	if (code === '4006') return 'full';
-	if (code === '4003') return 'no-session';
-	return 'relay-closed';
-}
-
 const OUTDATED_REASON = { them: 'host-outdated', guest: 'guest-outdated', me: 'app-outdated' } as const;
 
 export type SessionEvents = {
@@ -106,6 +89,8 @@ export type SessionEvents = {
 	onPreview?: (payload: PreviewPayload, from: number) => void;
 	onStatus?: (s: TransportStatus | 'host-gone' | 'host-back', detail?: string) => void;
 	onSessionEnd?: (reason: SessionEndReason, detail?: string) => void;
+	/** a shared project's room says what this link may do */
+	onRole?: (role: 'edit' | 'view') => void;
 };
 
 /** shared-doc layout: the manifest (file tree), per-file bodies, and host locks. */
@@ -117,6 +102,10 @@ export function locksOf(doc: Y.Doc) {
 }
 export function metaOf(doc: Y.Doc) {
 	return doc.getMap<number | string>('meta');
+}
+/** the session's comment log, one event per line, read in one order by every side */
+export function commentLogOf(doc: Y.Doc): Y.Array<string> {
+	return doc.getArray<string>('comments');
 }
 /** the name a file's text is first shared under */
 export function textName(relPath: string): string {
@@ -160,12 +149,13 @@ export class CollabSession {
 	private readonly lastSeen = new Map<number, PeerInfo>();
 
 	private readonly transport: Transport;
-	private readonly key: CryptoKey;
+	private key: CryptoKey;
 	private readonly events: SessionEvents;
 	private readonly assembler = new BlobAssembler();
 	private readonly uploadAssembler = new BlobAssembler();
 	private user: PeerInfo;
 	private readonly version: SessionVersion;
+	private readonly maxFrameBytes: number;
 	// peers on a version this one cannot share a session with; nothing they send is applied
 	private readonly outdated = new Set<number>();
 	// host only: the versions of the guests it let in, which a newcomer must share a session with too
@@ -196,9 +186,11 @@ export class CollabSession {
 		events?: SessionEvents;
 		version?: SessionVersion;
 		awareness?: Awareness;
+		maxFrameBytes?: number;
 	}) {
 		this.doc = opts.doc;
 		this.version = opts.version ?? THIS_VERSION;
+		this.maxFrameBytes = opts.maxFrameBytes ?? MAX_FRAME_BYTES;
 		this.transport = opts.transport;
 		this.key = opts.key;
 		this.role = opts.role;
@@ -226,6 +218,11 @@ export class CollabSession {
 
 	get clientId(): number {
 		return this.doc.clientID;
+	}
+
+	/** the same session under another code, as its transport moves there */
+	rekey(key: CryptoKey): void {
+		this.key = key;
 	}
 
 	setIdentity(user: { name: string; color: string }): void {
@@ -289,8 +286,8 @@ export class CollabSession {
 		this.sendChain = this.sendChain
 			.then(async () => {
 				const sealed = await seal(this.key, await pack(framed));
-				if (sealed.byteLength > MAX_FRAME_BYTES) {
-					console.warn(`[collab] dropping a ${sealed.byteLength}-byte frame over the relay's ${MAX_FRAME_BYTES}-byte cap`);
+				if (sealed.byteLength > this.maxFrameBytes) {
+					console.warn(`[collab] dropping a ${sealed.byteLength}-byte frame over the relay's ${this.maxFrameBytes}-byte cap`);
 					return;
 				}
 				this.transport.send(sealed);
@@ -473,6 +470,11 @@ export class CollabSession {
 		if (n.t === 'session-end') this.end('host-ended');
 		else if (n.t === 'host-gone') this.events.onStatus?.('host-gone');
 		else if (n.t === 'host-back') this.events.onStatus?.('host-back');
+		else if (n.t === 'role' && n.role) {
+			this.events.onRole?.(n.role);
+			// what was typed as the link stopped editing was dropped, and later edits build on it
+			if (n.role === 'edit') this.handshake();
+		}
 		// a 'peer-left' has no id; the departing peer's awareness removal (or the 30s timeout) prunes
 		// the roster via rebuildPeers, so nothing to do here
 	};

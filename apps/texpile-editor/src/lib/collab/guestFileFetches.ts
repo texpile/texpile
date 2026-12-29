@@ -6,6 +6,10 @@ type Waiter = { resolve(bytes: Uint8Array): void; reject(error: Error): void };
 export class GuestFileFetches {
 	private readonly waiting = new Map<string, Waiter[]>();
 
+	get any(): boolean {
+		return this.waiting.size > 0;
+	}
+
 	/** `request` asks the host for the blob the first time a file is waited on */
 	ask(name: string, request: (name: string) => void): Promise<Uint8Array> {
 		return new Promise((resolve, reject) => {

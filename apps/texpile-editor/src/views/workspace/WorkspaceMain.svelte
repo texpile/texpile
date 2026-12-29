@@ -15,7 +15,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { activeCompare, setSuggesting, setViewing, workspaceRoot } from '$lib/workspace/workspaceStore';
 	import { ensureName } from '$lib/identity/ownName.svelte';
-	import { activeSuggestions, suggesting, viewing } from '$lib/comments/activeSuggestions.svelte';
+	import { activeSuggestions, suggesting, viewing, viewOnly } from '$lib/comments/activeSuggestions.svelte';
 	import { collabGuest } from '$lib/collab/guestStore.svelte';
 	import { mirrorShowsHostPdf, mirrorShowsHostTypst } from '$lib/collab/mirror/hostPreview.svelte';
 	import { typstPreviewPaused } from '$lib/languages/typst/preview/previewPause';
@@ -75,14 +75,14 @@
 	// One gate for every forward-sync entry point: the docked chip, the popped-out button, and
 	// the context menu's "Show in preview/PDF". Guest: the open file must match what the host's
 	// pane shows - a streamed Typst preview syncs .typ files, a pushed PDF syncs .tex ones (via
-	// the host's SyncTeX data). Host: same rule against the main file's engine; Typst syncs only
+	// the host's SyncTeX data, which a shared project's server lacks). Host: same rule against the main file's engine; Typst syncs only
 	// through the live preview (no SyncTeX in its PDFs), so a shell-compiled .typ gets no entry
 	// points at all, and diff has no caret to sync.
 	const canSync = $derived(
 		guest
 			? guestTypstOffered
 				? kind === 'typ'
-				: kind === 'tex'
+				: kind === 'tex' && !collabGuest.cloud
 			: (mainIsTypst ? kind === 'typ' && typstPreviewWanted : kind === 'tex') && !activeCompare.current
 	);
 	// Version History's panel takes room in the editor column (EditorPane draws it beside a comparison with a
@@ -100,6 +100,7 @@
 	// a lone file has no project to hold the log, so the menus drop their Add comment entry
 	const canComment = $derived(!fileMode.current);
 	async function pickMode(mode: 'editing' | 'suggesting' | 'viewing') {
+		if (viewOnly.current) return;
 		const next = mode === 'suggesting';
 		// a suggestion carries its author's name: git's, or one asked for now
 		if (next && !session.isGuest && !(await ensureName(workspaceRoot.current))) return;
@@ -203,7 +204,7 @@
 		onResumeDraft={actions.resumeDraft}
 		onCompile={compiler.runCompile}
 		commandPending={panes.commandPending}
-		onRequestCompile={actions.requestCompile}
+		onRequestCompile={collabGuest.cloud ? undefined : actions.requestCompile}
 		hostCompiling={session.isGuest && collabGuest.hostCompiling && collabGuest.hostOnline}
 		onRequestCompileStop={actions.requestCompileStop}
 		onConfigureCompile={actions.openCompileModal}
@@ -217,7 +218,7 @@
 		onShowComments={actions.showComments}
 		onShowAgent={termDock.available ? actions.showAgent : undefined}
 		editModeName={viewing.current ? 'viewing' : suggesting.current ? 'suggesting' : 'editing'}
-		onPickMode={canComment && (!session.isGuest || collabGuest.hostRecords) ? pickMode : undefined}
+		onPickMode={canComment && (!session.isGuest || collabGuest.hostRecords || viewOnly.current) ? pickMode : undefined}
 		onTogglePdf={layout.togglePdfPane}
 		onSyncToCursor={layout.pdfPopout && !mainUnset ? syncToCursor : null}
 		syncTargetsPreview={guest ? guestTypstOffered : typstPreviewWanted}

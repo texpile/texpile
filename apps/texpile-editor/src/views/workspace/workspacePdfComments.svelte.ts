@@ -50,7 +50,8 @@ export function wirePdfComments(d: PdfCommentsWiring): void {
 		},
 		get offered() {
 			if (d.comments.store.locked || viewing.current || fileMode.current || /\.typ$/i.test(documentMainFile() ?? '')) return false;
-			return !d.guest() || collabGuest.status === 'online';
+			// a shared project's server has the PDF without its SyncTeX data
+			return !d.guest() || (collabGuest.status === 'online' && !collabGuest.cloud);
 		},
 		ensureName: () => (d.guest() ? Promise.resolve(true) : ensureName(workspaceRoot.current)),
 		readText,

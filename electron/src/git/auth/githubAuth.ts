@@ -2,13 +2,14 @@
 // it has no client secret to hand: the device flow. Texpile asks GitHub for a one-time code, the
 // author types it at github.com/login/device, and Texpile polls until GitHub hands over a token.
 // The token then answers git's github.com questions (gitAskpass.ts), as VS Code's GitHub
-// credential provider answers its git extension's: Sync and Publish both sign in with it.
+// credential provider answers its git extension's: Sync and Publish both sign in with it, and so
+// do shared projects (cloud/cloudAccount.ts).
 //
 // Same scopes as VS Code asks for git: repo, workflow, user:email, read:user. The token is kept
 // sealed by the system keychain (Electron's safeStorage) and never reaches the window; without a
 // keychain it lasts until Texpile quits. No Electron in the flow itself, so the tests can hand it
 // a fetch of their own.
-import { GITHUB_CLIENT_ID } from './githubAuthConfig';
+import { GITHUB_API, GITHUB_CLIENT_ID, GITHUB_WEB } from './githubAuthConfig';
 
 export const GITHUB_SCOPES = ['repo', 'workflow', 'user:email', 'read:user'];
 
@@ -61,7 +62,7 @@ const FORM = { Accept: 'application/json', 'Content-Type': 'application/x-www-fo
 
 /** Step one: a code for the author to type at github.com/login/device */
 export async function requestDeviceCode(fetchImpl: FetchLike, clientId = GITHUB_CLIENT_ID, now = Date.now()): Promise<DeviceCode> {
-	const res = await fetchImpl('https://github.com/login/device/code', {
+	const res = await fetchImpl(`${GITHUB_WEB}/login/device/code`, {
 		method: 'POST',
 		headers: FORM,
 		body: new URLSearchParams({ client_id: clientId, scope: GITHUB_SCOPES.join(' ') }).toString()
@@ -78,7 +79,7 @@ export async function requestDeviceCode(fetchImpl: FetchLike, clientId = GITHUB_
 	if (!json.device_code || !json.user_code || !json.verification_uri)
 		throw new Error(json.error_description ?? 'Failed to get one-time code');
 	// only GitHub's own page: the address is opened in the author's browser
-	if (!/^https:\/\/github\.com\//.test(json.verification_uri)) throw new Error('Unexpected verification address');
+	if (!json.verification_uri.startsWith(`${GITHUB_WEB}/`)) throw new Error('Unexpected verification address');
 	return {
 		deviceCode: json.device_code,
 		userCode: json.user_code,
@@ -106,7 +107,7 @@ export async function pollForToken(
 		if (signal.aborted) return { failure: 'cancelled' };
 		let json: TokenReply;
 		try {
-			const res = await fetchImpl('https://github.com/login/oauth/access_token', {
+			const res = await fetchImpl(`${GITHUB_WEB}/login/oauth/access_token`, {
 				method: 'POST',
 				headers: FORM,
 				body: new URLSearchParams({
@@ -145,7 +146,7 @@ function tokenOf(token: string, json: TokenReply): GithubToken {
 
 /** a new token for one that ran out, or null when GitHub wants a new sign-in; the device flow's tokens need no client secret */
 export async function renewToken(fetchImpl: FetchLike, refreshToken: string, clientId = GITHUB_CLIENT_ID): Promise<GithubToken | null> {
-	const res = await fetchImpl('https://github.com/login/oauth/access_token', {
+	const res = await fetchImpl(`${GITHUB_WEB}/login/oauth/access_token`, {
 		method: 'POST',
 		headers: FORM,
 		body: new URLSearchParams({ client_id: clientId, grant_type: 'refresh_token', refresh_token: refreshToken }).toString()
@@ -157,7 +158,7 @@ export async function renewToken(fetchImpl: FetchLike, refreshToken: string, cli
 
 /** who the token belongs to, for the username git is given and the account the window names */
 export async function accountOf(fetchImpl: FetchLike, token: string): Promise<{ login: string; id: number } | null> {
-	const res = await fetchImpl('https://api.github.com/user', {
+	const res = await fetchImpl(`${GITHUB_API}/user`, {
 		method: 'GET',
 		headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28' }
 	});

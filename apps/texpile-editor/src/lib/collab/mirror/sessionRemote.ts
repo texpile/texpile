@@ -1,10 +1,11 @@
 import type * as Y from 'yjs';
 import type { Awareness } from 'y-protocols/awareness';
 import { MAX_BINARY_BYTES, contentHash } from '../sharedFiles';
+import { gitBlobHash } from '$lib/overleaf/mirror/gitBlobHash';
 import type { MirrorBuffers, MirrorRemote, MirrorRemoteEvents, RemoteConnectionState, RemoteEntry } from '$lib/mirror/mirrorRemote';
 import { awaitsHash, changesBetween, entriesOfSession, entryOfFile, sessionEntryId, type SessionFile } from './sessionEntries';
 import { CommentLogBridge } from './commentLogBridge';
-import { commentLogOf } from '../sharedComments';
+import { commentLogOf } from '../session';
 import { SessionPresence } from './sessionPresence';
 import { TextBridge } from './textBridge';
 
@@ -16,6 +17,8 @@ export type SessionGuest = {
 	readonly joinError: string;
 	readonly endedReason: string;
 	readonly hashesOffered: boolean;
+	/** a shared project, which lists binaries by git blob sha */
+	readonly cloud: boolean;
 	readonly files: readonly SessionFile[];
 	readonly sessionDoc: Y.Doc | null;
 	readonly awareness: Awareness | null;
@@ -87,7 +90,7 @@ export class SessionRemote implements MirrorRemote {
 	}
 
 	hashOf(bytes: Uint8Array): Promise<string> {
-		return contentHash(bytes);
+		return this.guest.cloud ? gitBlobHash(bytes) : contentHash(bytes);
 	}
 
 	async start(events: MirrorRemoteEvents, buffers: MirrorBuffers): Promise<void> {
@@ -231,7 +234,7 @@ export class SessionRemote implements MirrorRemote {
 	async write(path: string, bytes: Uint8Array): Promise<RemoteEntry | null> {
 		await this.untilOnline();
 		const before = this.guest.files.find((f) => f.rel === path);
-		const hash = await contentHash(bytes);
+		const hash = await this.hashOf(bytes);
 		this.guest.uploadFile(path, bytes);
 		await this.until(() => {
 			const now = this.guest.files.find((f) => f.rel === path);

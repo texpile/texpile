@@ -33,7 +33,7 @@ function keysRequested(): string[] {
 function keysSupplied(): string[] {
 	// 'function labels(' unclosed: it takes the open file's formatter, so the signature has a param
 	const body = native.slice(native.indexOf('function labels('), native.indexOf('export function publishMenuState'));
-	return [...body.matchAll(/^\t\t([A-Za-z]+):\s*m\./gm)].map((m) => m[1]);
+	return [...body.matchAll(/^\t\t([A-Za-z]+):\s*(?:m\.|shareLabel\()/gm)].map((m) => m[1]);
 }
 
 function messages(locale: string): Record<string, string> {

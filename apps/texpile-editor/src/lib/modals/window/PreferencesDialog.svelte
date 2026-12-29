@@ -16,7 +16,7 @@
 	import PrefsKeybindingsPanel from './keybindings/PrefsKeybindingsPanel.svelte';
 	import PrefsSpellingPanel from './spelling/PrefsSpellingPanel.svelte';
 	import PrefsVersionControlPanel from './PrefsVersionControlPanel.svelte';
-	import PrefsCollaborationPanel from './PrefsCollaborationPanel.svelte';
+	import PrefsCollaborationPanel from './collaboration/PrefsCollaborationPanel.svelte';
 	import PrefsToolchainPanel from './PrefsToolchainPanel.svelte';
 	import PrefsIntegrationsPanel from './integrations/PrefsIntegrationsPanel.svelte';
 	import PrefsStartupPanel from './startup/PrefsStartupPanel.svelte';

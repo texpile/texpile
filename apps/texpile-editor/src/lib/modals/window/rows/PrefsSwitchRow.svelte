@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { Switch } from '@skeletonlabs/skeleton-svelte';
 	import type { PrefsRowId } from '../search/prefsRows';
 	import PrefsRow from './PrefsRow.svelte';
@@ -10,11 +11,12 @@
 		disabled?: boolean;
 		why?: string;
 		docs?: string;
+		below?: Snippet;
 	};
 	const props: Props = $props();
 </script>
 
-<PrefsRow id={props.id} why={props.why} docs={props.docs}>
+<PrefsRow id={props.id} why={props.why} docs={props.docs} below={props.below}>
 	{#snippet children(def)}
 		<Switch checked={props.checked} disabled={props.disabled || !!props.why} onCheckedChange={(d) => props.onChange(d.checked)}>
 			<Switch.Control><Switch.Thumb /></Switch.Control>

@@ -1,3 +1,4 @@
+import { shareLabel } from '$lib/collab/folderSharing';
 import {
 	CircleUser,
 	FileOutput,
@@ -123,7 +124,7 @@ export const FILE_COMMANDS: CommandInfo[] = [
 	},
 	{
 		id: 'file.shareSession',
-		title: () => m.menubar_share_session(),
+		title: shareLabel,
 		category,
 		palette: { keywords: 'collaborate invite guest live together', icon: Users }
 	}

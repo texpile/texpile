@@ -24,6 +24,7 @@
 	import { confirmAsk } from '$lib/modals/confirm.svelte';
 	import { toaster } from '$lib/modals/toaster-svelte';
 	import { revealElementInCenter } from '$lib/editor/jumpPlacement';
+	import { canRestoreDeleted } from '$lib/workspace/localHistory/localHistory.svelte';
 	import { openLocalHistory, openRestoreDeleted } from '$lib/workspace/localHistory/localHistoryDialog.svelte';
 
 	type Props = {
@@ -246,7 +247,7 @@
 					? conversion.targets(entry.path).map((to) => ({ label: targetLabel(to), onclick: () => void conversion.convert(entry.path, to) }))
 					: [],
 			onLocalHistory: localHistory ? (e) => openLocalHistory(e.path) : undefined,
-			onRestoreDeleted: localHistory ? (dir) => openRestoreDeleted(dir) : undefined,
+			onRestoreDeleted: localHistory && canRestoreDeleted() ? (dir) => openRestoreDeleted(dir) : undefined,
 			onCopy: copySelection,
 			...(!readOnly && {
 				onCreate: (dir: string, type: 'file' | 'dir' | 'include') => editor.startCreate(dir, type),

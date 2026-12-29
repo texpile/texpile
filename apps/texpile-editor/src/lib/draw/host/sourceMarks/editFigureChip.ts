@@ -35,7 +35,7 @@ class EditFigureChip extends WidgetType {
 		if (workspaceRoot.current === GUEST_ROOT) {
 			chip.classList.add('opacity-50');
 			chip.setAttribute('aria-disabled', 'true');
-			this.stopTip = unavailableTip(chip, m.unavailable_guest())?.destroy;
+			this.stopTip = unavailableTip(chip, m.figure_needs_desktop())?.destroy;
 			return chip;
 		}
 		chip.addEventListener('click', () => {

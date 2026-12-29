@@ -33,6 +33,9 @@ export const recordsHere = box(true);
 /** this window may read the folder and not change it */
 export const viewing = box(false);
 
+/** a Can view link to a shared project: Viewing is the only mode */
+export const viewOnly = box(false);
+
 function joins(r: DrawnSuggestion): boolean {
 	return editMode.current === 'suggesting' && r.mine;
 }

@@ -11,5 +11,7 @@
 	},
 	// wrangler provisions the DNS record and the certificate on deploy
 	"routes": [{ "pattern": "join.texpile.com", "custom_domain": true }],
-	"observability": { "enabled": true }
+	"observability": { "enabled": true },
+	// a branch's page, to try before a release: pnpm deploy:web:staging
+	"env": { "staging": { "name": "texpile-join-staging", "routes": [], "workers_dev": true } }
 }

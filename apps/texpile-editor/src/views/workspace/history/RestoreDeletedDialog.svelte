@@ -58,7 +58,7 @@
 
 	async function load(p: string) {
 		const mine = ++seq;
-		const list = await listLocalHistory(p);
+		const list = (await listLocalHistory(p)) ?? [];
 		const counted = await copyStats(list, (id) => readLocalHistory(p, id), null);
 		if (mine !== seq) return;
 		entries = list;

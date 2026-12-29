@@ -27,7 +27,7 @@
 	import type { TocList } from '$lib/editor/visual/extensions/tableofcontents/tocStore';
 	import { canCombine } from '$lib/workspace/scm/branches/gitCombine';
 	import { canClone } from '$lib/workspace/scm/remote/gitClone';
-	import { canKeepLocalHistory } from '$lib/workspace/localHistory/localHistory.svelte';
+	import { canKeepLocalHistory, canRestoreDeleted } from '$lib/workspace/localHistory/localHistory.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import type { Snippet } from 'svelte';
 
@@ -63,7 +63,6 @@
 			/** kind of the open file; the menus adapt to what it supports (see WorkspaceMenuBar) */
 			fileKind: import('$lib/workspace/documentBuffer.svelte').FileKind;
 			imageDir: string | undefined;
-			shareable: boolean;
 			/** the disk-backed host rather than a guest: folder lifecycle, terminal, on-disk checks */
 			hostMode: boolean;
 			canManageTree: boolean;
@@ -103,8 +102,8 @@
 		{:else}
 			{#if mirrorStatus.kind === 'overleaf'}<OverleafMirrorPresence
 					onClose={actions.closeWorkspace}
-				/>{:else if mirrorStatus.kind === 'session'}<SessionMirrorPresence />{/if}
-			<SessionPresence onShareSession={menu.shareable ? actions.openShare : undefined} />
+				/>{:else if mirrorStatus.kind === 'session'}<SessionMirrorPresence onShare={actions.openShare} />{/if}
+			<SessionPresence onShareSession={actions.openShare} />
 		{/if}
 	{/snippet}
 	{#snippet status()}
@@ -127,10 +126,10 @@
 			onSaveAsTemplate={menu.hostMode && userTemplatesAvailable() && !fileMode.current ? actions.saveAsTemplate : undefined}
 			onCloneRepository={menu.hostMode && canClone() ? actions.cloneRepository : undefined}
 			onLocalHistory={menu.hostMode && canKeepLocalHistory() ? actions.localHistory : undefined}
-			onRestoreDeleted={menu.hostMode && canKeepLocalHistory() ? actions.restoreDeleted : undefined}
+			onRestoreDeleted={menu.hostMode && canRestoreDeleted() ? actions.restoreDeleted : undefined}
 			onCloseWorkspace={menu.hostMode ? actions.closeWorkspace : undefined}
 			onSave={actions.save}
-			onShareSession={menu.shareable ? actions.openShare : undefined}
+			onShareSession={actions.openShare}
 			onFormatDocument={menu.canFormat ? actions.openFormatModal : undefined}
 			onZoomIn={actions.uiZoomIn}
 			onZoomOut={actions.uiZoomOut}

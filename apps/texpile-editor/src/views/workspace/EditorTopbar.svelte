@@ -38,8 +38,8 @@
 		onCompile: () => void;
 		/** the project asks for an unaccepted compile command; the slot shows blocked (see runCompile) */
 		commandPending?: boolean;
-		/** guest only: ask the host to compile (it owns the toolchain). */
-		onRequestCompile: () => void;
+		/** guest only: ask the host to compile (it owns the toolchain). Absent in a shared project, which no one hosts */
+		onRequestCompile?: () => void;
 		/** guest only: the host is compiling, so the request becomes a stop */
 		hostCompiling?: boolean;
 		onRequestCompileStop?: () => void;
@@ -226,7 +226,7 @@
 				/>
 			</div>
 		{/if}
-		{#if withCompile && guest && !showPdf}
+		{#if withCompile && guest && onRequestCompile && !showPdf}
 			<!-- guest: ask the host to compile (its toolchain), in the same spot and style as the
 			     host's Compile so the bar reads the same on both sides. Hidden while the host
 			     streams a live Typst preview: the stream already follows every keystroke, so a

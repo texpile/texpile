@@ -101,6 +101,8 @@ export type AppSettings = FontSettings & {
 	citeByDoiEnabled: boolean;
 	/** Open Overleaf Project on the start screen */
 	overleafEnabled: boolean;
+	/** Cloud projects on the start screen; a link someone sends opens either way */
+	cloudEnabled: boolean;
 	/** Convert To through the writer's own pandoc */
 	pandocEnabled: boolean;
 	/** modal keybindings for the source editor and code blocks. */
@@ -111,6 +113,8 @@ export type AppSettings = FontSettings & {
 	uiLocale: 'en' | 'zh-Hans' | 'zh-Hant' | 'de' | 'pt-BR' | 'es';
 	/** shared-session relay endpoint (ws:// or wss://); the self-hosted-relay escape hatch. */
 	collabRelayUrl: string;
+	/** the shared projects server a cloud link joins; a hand-edit for a local server */
+	cloudServerUrl: string;
 	/** folders open across windows; maintained by the MAIN process for session restore.
 	 *  read-only here: renderers never write it. */
 	openFolders: string[];
@@ -150,6 +154,7 @@ export const DEFAULT_COMPILE_COMMAND =
 
 /** the hosted blind relay; users can point at their own, and the share/join dialogs reset to this */
 export const DEFAULT_COLLAB_RELAY_URL = 'wss://collab.texpile.com';
+export const DEFAULT_CLOUD_SERVER_URL = 'wss://projects.texpile.com';
 
 const DEFAULTS: AppSettings = {
 	...FONT_DEFAULTS,
@@ -188,11 +193,13 @@ const DEFAULTS: AppSettings = {
 	zoteroEnabled: true,
 	citeByDoiEnabled: true,
 	overleafEnabled: true,
+	cloudEnabled: true,
 	pandocEnabled: true,
 	editorKeymap: 'default',
 	foldOnOpen: 'off',
 	uiLocale: 'en',
 	collabRelayUrl: DEFAULT_COLLAB_RELAY_URL,
+	cloudServerUrl: DEFAULT_CLOUD_SERVER_URL,
 	openFolders: [],
 	mcpPort: 0,
 	aiOff: false,

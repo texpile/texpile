@@ -534,6 +534,21 @@ contextBridge.exposeInMainWorld('texpileOverleaf', {
 	}
 });
 
+// shared projects' owner side; the tokens stay in the main process (electron/src/cloud)
+contextBridge.exposeInMainWorld('texpileCloud', {
+	account: () => invokeFs('cloud:account'),
+	connect: () => invokeFs('cloud:connect'),
+	disconnect: () => invokeFs('cloud:disconnect'),
+	call: (method: string, path: string, body?: unknown) => invokeFs('cloud:call', method, path, body),
+	repos: () => invokeFs('cloud:repos'),
+	upload: (name: string, root: string, rels: string[]) => invokeFs('cloud:upload', name, root, rels),
+	addServer: (address: string, key: string) => invokeFs('cloud:addServer', address, key),
+	removeServer: (address: string) => invokeFs('cloud:removeServer', address),
+	serverName: (address: string) => invokeFs('cloud:serverName', address),
+	serverCall: (address: string, method: string, path: string, body?: unknown) => invokeFs('cloud:serverCall', address, method, path, body),
+	serverUpload: (address: string, name: string, root: string, rels: string[]) => invokeFs('cloud:serverUpload', address, name, root, rels)
+});
+
 // the folder a joined session is mirrored into (see electron/src/mirror)
 contextBridge.exposeInMainWorld('texpileMirror', {
 	sessionFolder: (name: string) => invokeFs('mirror:sessionFolder', name),

@@ -6,6 +6,8 @@
 // Reactive via one svelte store; frecency is the hot writer here (a write per accepted
 // completion), which localStorage absorbs without the IPC+disk cost settings.json would pay.
 
+import type { SelfHostedServer } from '$lib/cloud/servers/selfHostedServers.svelte';
+import type { KnownProjects } from '$lib/cloud/projects/knownProjects';
 import { box } from '$lib/runes/box.svelte';
 import { isDictionaryLanguage, type DictionaryLanguage } from '$lib/editor/spellcheck/languages/spellLanguages';
 
@@ -29,6 +31,10 @@ export type UserData = {
 	advancedWarningDismissed: boolean;
 	/** the Overleaf server the last sign-in used */
 	overleafServer: string;
+	/** the names of the shared projects last listed, last opened first */
+	sharedProjects: KnownProjects | null;
+	/** the self-hosted servers for shared projects; their keys are in the keychain */
+	projectServers: SelfHostedServer[];
 };
 
 const KEY = 'texpile:users';
@@ -45,7 +51,9 @@ const DEFAULTS: UserData = {
 	recentTypstSymbols: [],
 	recentLatexSymbols: [],
 	advancedWarningDismissed: false,
-	overleafServer: ''
+	overleafServer: '',
+	sharedProjects: null,
+	projectServers: []
 };
 
 function stringsOf(list: unknown): string[] {
@@ -59,6 +67,22 @@ function wordListsOf(lists: unknown): UserData['languageWords'] {
 	);
 }
 
+function sharedProjectsOf(known: unknown): KnownProjects | null {
+	const { login, answered, projects } = (known ?? {}) as Partial<KnownProjects>;
+	if (!Array.isArray(answered) || !Array.isArray(projects)) return null;
+	return {
+		login: typeof login === 'string' && login ? login : null,
+		answered: stringsOf(answered),
+		projects: projects.filter((p) => typeof p?.id === 'string' && typeof p.fullName === 'string' && typeof p.server === 'string')
+	};
+}
+
+function projectServersOf(servers: unknown): SelfHostedServer[] {
+	return Array.isArray(servers)
+		? servers.filter((s) => typeof s?.address === 'string' && s.address && typeof s.name === 'string' && typeof s.login === 'string')
+		: [];
+}
+
 function read(fallback: UserData = DEFAULTS): UserData {
 	if (typeof localStorage === 'undefined') return { ...fallback };
 	try {
@@ -69,6 +93,8 @@ function read(fallback: UserData = DEFAULTS): UserData {
 			merged.recentFolders = merged.recentFolders.filter((p): p is string => typeof p === 'string').slice(0, MAX_RECENT);
 			merged.recentTypstSymbols = stringsOf(merged.recentTypstSymbols);
 			merged.recentLatexSymbols = stringsOf(merged.recentLatexSymbols);
+			merged.sharedProjects = sharedProjectsOf(merged.sharedProjects);
+			merged.projectServers = projectServersOf(merged.projectServers);
 			merged.languageWords = wordListsOf(merged.languageWords);
 			return merged;
 		}

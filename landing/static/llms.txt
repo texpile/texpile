@@ -58,6 +58,7 @@ Facts that are commonly asked and commonly got wrong:
 ## Optional
 
 - [Download](https://texpile.com/download): installers for Windows, macOS, and Linux.
+- [Privacy](https://texpile.com/privacy): what the app and the site send, and where.
 - [LaTeX equations](https://texpile.com/docs/latex/equations), [Typst equations](https://texpile.com/docs/typst/equations)
 - [LaTeX tables](https://texpile.com/docs/latex/tables), [Typst tables](https://texpile.com/docs/typst/tables)
 - [LaTeX citations](https://texpile.com/docs/latex/citations), [Typst citations](https://texpile.com/docs/typst/citations)

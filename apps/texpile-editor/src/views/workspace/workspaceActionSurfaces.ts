@@ -1,5 +1,6 @@
 // The workspace's three callback surfaces: the editor-column actions WorkspaceMain hands
 // down, the chrome actions the menu bar and sidebar get, and the Ctrl+K palette commands.
+import { canShareFolder } from '$lib/collab/folderSharing';
 import { fileService } from '$lib/files/service/fileService';
 import { editorGroups } from '$lib/workspace/groups/editorGroups.svelte';
 import { moveToWindow } from '$lib/workspace/groups/tabMoves';
@@ -297,6 +298,11 @@ function openSourceControl(d: ActionSurfaceDeps): void {
 	focusScmMessage();
 }
 
+// never a guest: a guest is IN someone's session, not in a position to open one
+function openShare(d: ActionSurfaceDeps): (() => void) | undefined {
+	return isDesktop() && !d.guest() && capsOf(d.provider).share && canShareFolder() ? () => d.setShareModalOpen(true) : undefined;
+}
+
 /** the callback surface WorkspaceChrome hands to the menu bar and sidebar */
 export function makeChromeActions(d: ActionSurfaceDeps) {
 	return {
@@ -321,7 +327,9 @@ export function makeChromeActions(d: ActionSurfaceDeps) {
 		},
 		closeWorkspace: () => void d.files().folder.close(),
 		save: () => d.wsdoc.save(),
-		openShare: () => d.setShareModalOpen(true),
+		get openShare() {
+			return openShare(d);
+		},
 		openCompileModal: () => d.fmt.openCompileModal(),
 		newTerminal: () => d.termDock().newTerminal(),
 		toggleTerminal: () => d.termDock().toggle(),
@@ -394,7 +402,7 @@ export function makePaletteActions(d: ActionSurfaceDeps) {
 		// same condition the app-icon menu uses: desktop only, never for a guest, and never a lone file's folder.
 		// Getters: the palette asks when it opens, and a window can turn to a lone file before then
 		get openShareSession() {
-			return isDesktop() && !d.guest() && capsOf(d.provider).share ? () => d.setShareModalOpen(true) : undefined;
+			return openShare(d);
 		},
 		newFile: (ext?: string) => d.files().newFileOfType(ext),
 		// the host's own folder, in the desktop app, where the templates folder is

@@ -40,7 +40,8 @@
 		useParentRepoNow,
 		showMoreGitHistory
 	} from '$lib/workspace/scm/gitStore';
-	import { basename, type TreeEntry } from '$lib/workspace/fileSystem';
+	import { type TreeEntry } from '$lib/workspace/fileSystem';
+	import { shownFolderName } from '$lib/collab/shownFolderName';
 	import type { FileHistory } from '$lib/workspace/fileHistory.svelte';
 	import type { TocList } from '$lib/editor/visual/extensions/tableofcontents/tocStore';
 	import type { GitStatusEntry, GitLogEntry, GitFileChange } from '$lib/workspace/scm/git';
@@ -282,7 +283,7 @@
 		<!-- min-w-0: the name is what gives up room as the sidebar narrows, truncating to a stub before
 		     any action is allowed to collapse into the menu -->
 		<span class="min-w-0 truncate text-sm font-semibold" use:tip={workspaceRoot.current ?? ''}>
-			{workspaceRoot.current ? basename(workspaceRoot.current) : m.wsview_no_folder()}
+			{workspaceRoot.current ? shownFolderName(workspaceRoot.current) : m.wsview_no_folder()}
 		</span>
 		<div class="flex shrink-0 items-center gap-1">
 			{#each inlineActions as action (action.key)}

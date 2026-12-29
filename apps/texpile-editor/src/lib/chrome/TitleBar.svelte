@@ -56,6 +56,7 @@
 	const BADGE_FROM = 320; // below this the Ctrl+K badge is dropped so the title keeps its room
 
 	let winWidth = $state(1280);
+	let leftEl = $state<HTMLElement | null>(null);
 	let leftW = $state(0); // app icon + menus, AS CURRENTLY RENDERED
 	let rightW = $state(0); // window controls
 
@@ -67,9 +68,13 @@
 	 * once is a ResizeObserver loop.
 	 */
 	$effect(() => {
-		const [w, l, r] = [winWidth, leftW, rightW];
+		const [w, r] = [winWidth, rightW];
+		void leftW;
 		void titleBarLayout.pdfIconOnly; // a step that changes no width still needs the next one
-		const frame = requestAnimationFrame(() => titleBarLayout.fit(w, l, r, measureTitleBarLabels(barEl)));
+		const frame = requestAnimationFrame(() => {
+			// measured in the frame: leftW can still be the width from before the last step
+			titleBarLayout.fit(w, leftEl?.clientWidth ?? 0, r, measureTitleBarLabels(barEl));
+		});
 		return () => cancelAnimationFrame(frame);
 	});
 
@@ -107,7 +112,7 @@
 	<div bind:this={barEl} class="border-surface-200-800 bg-surface-100-900 relative flex h-8 shrink-0 items-stretch border-b text-sm">
 		<!-- measured as one block: everything to the left of the centre. On macOS that is the gap the
 		     OS draws the traffic lights into; trafficLightPosition in main.ts matches the inset. -->
-		<div class="flex shrink-0 items-stretch" bind:clientWidth={leftW}>
+		<div bind:this={leftEl} class="flex shrink-0 items-stretch" bind:clientWidth={leftW}>
 			<!-- empty like .app-window-controls: room for window buttons a Linux desktop puts on the left -->
 			{#if !isMac && desktop}
 				<div class="app-window-controls-start shrink-0"></div>

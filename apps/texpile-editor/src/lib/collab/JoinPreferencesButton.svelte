@@ -3,12 +3,12 @@
 	import { onMount } from 'svelte';
 	import { Settings } from '@lucide/svelte';
 	import { isValidShareCode } from '$lib/collab/e2e/shareCode';
-	import { rememberJoinCode } from '$lib/collab/joinLink.svelte';
+	import { rememberJoinCode, type JoinTarget } from '$lib/collab/joinLink.svelte';
 	import { takePreferencesReopen } from '$lib/stores/dialogStore';
 	import { userData, updateUserData } from '$lib/storage/userData';
 	import { m } from '$lib/paraglide/messages';
 
-	let { code, name = $bindable() }: { code: string; name: string } = $props();
+	let { target, name = $bindable() }: { target: JoinTarget; name: string } = $props();
 
 	let PreferencesDialog = $state<typeof import('$lib/modals/window/PreferencesDialog.svelte').default | null>(null);
 	let open = $state(false);
@@ -16,7 +16,7 @@
 
 	async function show() {
 		// a language change reloads the page, and the code from the link is already out of the URL
-		if (isValidShareCode(code)) rememberJoinCode(code);
+		if (isValidShareCode(target.code)) rememberJoinCode(target);
 		if (name.trim() && name.trim() !== userData.current.collabName) updateUserData({ collabName: name.trim() });
 		PreferencesDialog ??= (await import('$lib/modals/window/PreferencesDialog.svelte')).default;
 		nameAtOpen = userData.current.collabName;

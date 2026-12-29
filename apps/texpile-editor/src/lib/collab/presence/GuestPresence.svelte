@@ -16,7 +16,13 @@
 	const online = $derived(collabGuest.status === 'online' && collabGuest.hostOnline);
 	// only said when something is off (reconnecting, host gone); a healthy session needs nothing beside "Collaborating"
 	const label = $derived(
-		online ? m.session_collaborating() : !collabGuest.hostOnline ? m.session_host_gone() : m.session_status_reconnecting()
+		online
+			? collabGuest.cloud
+				? m.session_cloud_label()
+				: m.session_collaborating()
+			: !collabGuest.hostOnline
+				? m.session_host_gone()
+				: m.session_status_reconnecting()
 	);
 
 	$effect(() => {

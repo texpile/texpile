@@ -1,30 +1,21 @@
 // The GitHub sign-in's session (githubAuth.ts): kept sealed in the same keychain-backed store as
 // git's typed sign-ins (gitSignIns.ts), so Forget saved Git sign-ins forgets it too, and held in
-// memory only where there is no keychain. The window starts and cancels a sign-in and learns the
-// account name; the token itself never leaves this process.
-import { ipcMain, net, shell } from 'electron';
-import {
-	accountOf,
-	githubSignInAvailable,
-	GITHUB_SCOPES,
-	pollForToken,
-	renewToken,
-	requestDeviceCode,
-	sessionExpired,
-	type DeviceCode,
-	type GithubSession,
-	type GithubToken,
-	type SignInResult
-} from './githubAuth';
+// memory only where there is no keychain. The token itself never leaves this process.
+import { net } from 'electron';
+import { GITHUB_SCOPES, renewToken, sessionExpired, type GithubSession, type GithubToken } from './githubAuth';
 import type { SignIns } from './gitSignIns';
 
 const KEY = 'texpile:github-session';
 
 let store: (() => SignIns) | null = null;
 let memory: GithubSession | null = null;
-let pending: { code: DeviceCode; abort: AbortController } | null = null;
 
-function fetchImpl(url: string, init: { method: string; headers: Record<string, string>; body?: string }): Promise<Response> {
+/** where the session is kept; until this is called nobody is signed in */
+export function keepGithubSessionIn(signIns: () => SignIns): void {
+	store = signIns;
+}
+
+export function githubFetch(url: string, init: { method: string; headers: Record<string, string>; body?: string }): Promise<Response> {
 	return net.fetch(url, init);
 }
 
@@ -64,7 +55,7 @@ export async function githubSession(): Promise<GithubSession | null> {
 }
 
 async function renew(session: GithubSession, refreshToken: string): Promise<GithubSession | null> {
-	const got = await renewToken(fetchImpl, refreshToken);
+	const got = await renewToken(githubFetch, refreshToken);
 	// signed out, or in again, while GitHub was answering
 	if (stored()?.token !== session.token) return githubSession();
 	if (!got) {
@@ -72,7 +63,7 @@ async function renew(session: GithubSession, refreshToken: string): Promise<Gith
 		return null;
 	}
 	const renewed = sessionOf(got, session);
-	save(renewed);
+	keep(renewed);
 	return renewed;
 }
 
@@ -87,7 +78,12 @@ function sessionOf(got: GithubToken, account: { login: string; id: number }): Gi
 	};
 }
 
-function save(session: GithubSession): void {
+/** signed in with a new token */
+export function keepGithubSignIn(got: GithubToken, account: { login: string; id: number }): void {
+	keep(sessionOf(got, account));
+}
+
+function keep(session: GithubSession): void {
 	const s = store?.();
 	if (s?.available) s.keep([[KEY, JSON.stringify(session)]]);
 	else memory = session;
@@ -99,50 +95,4 @@ export function forgetGithubSession(refused?: string): void {
 	if (refused !== undefined && stored()?.token !== refused) return;
 	memory = null;
 	store?.().forget([KEY]);
-}
-
-async function finish(): Promise<SignInResult> {
-	const p = pending;
-	if (!p) return { ok: false, failure: 'other' };
-	try {
-		const got = await pollForToken(fetchImpl, p.code, p.abort.signal);
-		if ('failure' in got) return { ok: false, failure: got.failure, error: got.error };
-		const account = await accountOf(fetchImpl, got.token);
-		if (!account) return { ok: false, failure: 'other', error: 'GitHub did not say whose token this is' };
-		save(sessionOf(got, account));
-		return { ok: true, login: account.login };
-	} catch (e) {
-		return { ok: false, failure: 'network', error: e instanceof Error ? e.message : String(e) };
-	} finally {
-		if (pending === p) pending = null;
-	}
-}
-
-export function registerGithubAuthIpc(signIns: () => SignIns): void {
-	store = signIns;
-	ipcMain.handle('github:available', () => githubSignInAvailable());
-	ipcMain.handle('github:account', () => githubAccount()?.login ?? null);
-	// step one: the code to show; the device code GitHub polls with stays here
-	ipcMain.handle('github:startSignIn', async () => {
-		if (!githubSignInAvailable()) return { ok: false, failure: 'unavailable' };
-		pending?.abort.abort();
-		try {
-			const code = await requestDeviceCode(fetchImpl);
-			pending = { code, abort: new AbortController() };
-			return { ok: true, userCode: code.userCode, verificationUri: code.verificationUri };
-		} catch (e) {
-			return { ok: false, failure: 'network', error: e instanceof Error ? e.message : String(e) };
-		}
-	});
-	// GitHub's own page, in the browser: the address came from GitHub and was checked in requestDeviceCode
-	ipcMain.handle('github:openVerification', () => (pending ? shell.openExternal(pending.code.verificationUri) : undefined));
-	ipcMain.handle('github:finishSignIn', () => finish());
-	ipcMain.handle('github:cancelSignIn', () => {
-		pending?.abort.abort();
-		return true;
-	});
-	ipcMain.handle('github:signOut', () => {
-		forgetGithubSession();
-		return true;
-	});
 }

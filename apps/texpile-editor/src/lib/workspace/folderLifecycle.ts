@@ -11,6 +11,7 @@ import { docPositions } from '$lib/workspace/docPositions';
 import { visualDocCache } from '$lib/workspace/visualDocCache';
 import {
 	workspaceRoot,
+	scanningRoot,
 	texFiles,
 	fileTree,
 	activeFilePath,
@@ -91,6 +92,7 @@ export class FolderLifecycle {
 			docPositions.bind(root, d.hostMode());
 			visualDocCache.clear();
 			texFiles.current = [];
+			scanningRoot.current = root;
 			fileTree.current = [];
 			addRecentFolder(root);
 			// old-folder shells and references must not serve the new root while the scan runs;
@@ -106,6 +108,8 @@ export class FolderLifecycle {
 			if (workspaceRoot.current === root && !activeFilePath.current) openFile(want ?? files[0]?.path ?? null);
 		} catch (e) {
 			console.error('Failed to open folder:', e);
+		} finally {
+			if (scanningRoot.current === root) scanningRoot.current = null;
 		}
 	}
 

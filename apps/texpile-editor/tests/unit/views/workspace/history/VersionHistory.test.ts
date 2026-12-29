@@ -32,6 +32,7 @@ vi.mock('$lib/workspace/localHistory/localHistory.svelte', () => ({
 		h.files.filter((f) => f.resource.toLowerCase().startsWith(under.toLowerCase().replace(/\\+$/, '') + '\\'))
 	),
 	sourceLabel: (s?: string) => s ?? 'File Saved',
+	entryLabel: (e: { source?: string }) => e.source ?? 'File Saved',
 	localHistoryRevision: { current: 0 }
 }));
 vi.mock('$lib/workspace/localHistory/localHistoryActions.svelte', () => ({ localHistoryActions: { current: h.actions } }));

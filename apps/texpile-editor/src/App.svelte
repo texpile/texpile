@@ -10,7 +10,7 @@
 	import UpdateAvailableModal from '$lib/modals/window/UpdateAvailableModal.svelte';
 	import WhatsNewModal from '$lib/modals/window/WhatsNewModal.svelte';
 	import { entriesToShow, whatsNewOpen } from '$lib/whatsNew';
-	import { codeFromJoinLink, nameFromJoinLink, pendingJoinCode, pendingJoinName } from '$lib/collab/joinLink.svelte';
+	import { nameFromJoinLink, pendingJoin, pendingJoinName, targetFromJoinLink } from '$lib/collab/joinLink.svelte';
 	import { themeFromLink } from '$lib/customThemes/themeLink';
 	import { themeGallery } from '$lib/customThemes/themeGallery.svelte';
 	import { openPreferencesAt } from '$lib/stores/dialogStore';
@@ -126,9 +126,9 @@
 				themeGallery.show(theme);
 				return;
 			}
-			const code = codeFromJoinLink(url);
-			if (!code) return;
-			pendingJoinCode.current = code;
+			const target = targetFromJoinLink(url);
+			if (!target) return;
+			pendingJoin.current = target;
 			const name = nameFromJoinLink(url);
 			if (name) pendingJoinName.current = name;
 			loadSession();

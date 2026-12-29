@@ -6,35 +6,25 @@ import { announceFilesArrived } from '$lib/editor/visual/fileAccess';
 import * as Y from 'yjs';
 import { deriveSessionKeys } from './e2e/keys';
 import { isValidShareCode } from './e2e/shareCode';
-import { CollabSession, manifestOf, locksOf, metaOf, textName, textOf, type PeerInfo, type ManifestEntry } from './session';
+import { GuestCloudLink, joinTimeoutMs, joinTransport } from './guestCloudLink.svelte';
+import { CollabSession, commentLogOf, manifestOf, locksOf, metaOf, textOf, type PeerInfo, type ManifestEntry } from './session';
 import { GhostDirs } from './guestGhostDirs';
 import { GuestFileCache } from './guestFileCache';
 import { GuestControlRequests } from './guestControlRequests';
 import { GuestFileFetches } from './guestFileFetches';
-import { liveManifestEntries, readHostMeta } from './guestHostMeta';
+import { readHostMeta } from './guestHostMeta';
+import { guestFilesOf, liveManifestEntries, type GuestFile } from './guestFiles';
 import { presenceIdentity } from './identity';
 import { GuestSyncRequests } from './guestSyncRequests';
+import { GuestVersionRequests } from './guestVersionRequests';
 import { manifestMoves } from './manifestMoves';
 import { LocalFork } from './localFork';
 import { RelayTransport, type Transport } from './transport';
-import { forgetJoinCode, rememberJoinCode } from './joinLink.svelte';
-import { commentLogOf } from './sharedComments';
+import { forgetJoinCode, rememberJoinCode, type JoinTarget } from './joinLink.svelte';
 import type { SharedCompileIntel } from './editSession';
 import { decodeParseContext, type SharedParseContext } from './parse/parseContext';
-import { type PreviewPayload } from './protocol';
-import { settings } from '$lib/settings';
+import { MAX_CLOUD_FRAME_BYTES, type PreviewPayload } from './protocol';
 import { isJoinRejection } from './session';
-
-export type GuestFile = {
-	rel: string;
-	kind: 'text' | 'binary';
-	locked: boolean;
-	size: number;
-	/** the name the file's text has in the session's doc, which a move keeps */
-	text: string;
-	rev: number;
-	hash?: string;
-};
 
 class GuestCollabController {
 	status = $state<'idle' | 'joining' | 'online' | 'reconnecting' | 'ended'>('idle');
@@ -71,6 +61,9 @@ class GuestCollabController {
 	folderName = $state('');
 	/** the host fills in the content hash of every binary it lists */
 	hashesOffered = $state(false);
+	/** the session is a shared project */
+	cloud = $state(false);
+	readonly link = new GuestCloudLink();
 	private fileFetches = new GuestFileFetches();
 	/** why the session ended, for the goodbye screen. */
 	endedReason = $state<'host-ended' | 'relay-closed' | 'quota' | 'error' | ''>('');
@@ -143,7 +136,8 @@ class GuestCollabController {
 		return this.session?.awareness ?? null;
 	}
 
-	async join(code: string, name: string): Promise<void> {
+	async join(target: JoinTarget, name: string): Promise<void> {
+		const { code, cloud } = target;
 		// also bail while reconnecting: a second join would build a fresh transport and orphan the old
 		// one (its backoff loop keeps running), leaking a socket
 		if (this.busy) return;
@@ -154,21 +148,22 @@ class GuestCollabController {
 		}
 		this.status = 'joining';
 		this.changed();
-		rememberJoinCode(code);
+		rememberJoinCode(target);
+		this.link.joined(target);
 		try {
 			const keys = await deriveSessionKeys(code);
-			const transport = new RelayTransport(settings.current.collabRelayUrl.trim(), keys.roomId, keys.joinProof);
-			this.begin(transport, keys.contentKey, name);
+			const transport = joinTransport(target, keys, () => this.fileFetches.any);
+			this.begin(transport, keys.contentKey, name, cloud ? MAX_CLOUD_FRAME_BYTES : undefined);
 			transport.connect();
 
 			// belt-and-braces: the relay now closes with a specific code for a bad join, but if it's
 			// unreachable entirely we'd otherwise spin — surface a timeout. Cleared on connect/teardown.
 			this.joinTimer = setTimeout(() => {
 				if (this.status === 'joining') {
-					this.joinError = 'no-session';
+					this.joinError = cloud ? 'cloud-unavailable' : 'no-session';
 					this.leave();
 				}
-			}, 8000);
+			}, joinTimeoutMs(cloud));
 		} catch (e) {
 			forgetJoinCode();
 			this.status = 'idle';
@@ -176,11 +171,22 @@ class GuestCollabController {
 		}
 	}
 
+	/** go on under another link of the same shared project, with the doc and its editors as they are */
+	async switchLink(code: string): Promise<void> {
+		if (!this.session || !(this.transport instanceof RelayTransport)) return;
+		const keys = await deriveSessionKeys(code);
+		this.session.rekey(keys.contentKey);
+		this.transport.move(keys.roomId, keys.joinProof);
+		const { server } = this.link;
+		rememberJoinCode({ code, cloud: true, server });
+		this.link.joined({ code, server });
+	}
+
 	private get busy(): boolean {
 		return this.status === 'joining' || this.status === 'online' || this.status === 'reconnecting';
 	}
 
-	private begin(transport: Transport, key: CryptoKey, name: string): void {
+	private begin(transport: Transport, key: CryptoKey, name: string, maxFrameBytes?: number): void {
 		this.selfName = presenceIdentity('guest', 0, name).name;
 		const doc = new Y.Doc();
 		const fork = new LocalFork(doc);
@@ -190,6 +196,7 @@ class GuestCollabController {
 			key,
 			role: 'guest',
 			user: presenceIdentity('guest', doc.clientID, name),
+			maxFrameBytes,
 			events: {
 				onPeersChange: (peers) => {
 					this.peers = [...peers.values()];
@@ -208,7 +215,8 @@ class GuestCollabController {
 					}
 				},
 				onPreview: (p) => this.onPreviewFrame?.(p),
-				onControl: (payload) => {
+				onControl: (payload, from) => {
+					if (from === session.hostId && this.versions.take(payload)) return;
 					if (payload.kind === 'synctex-inverse-result' || payload.kind === 'synctex-forward-result') {
 						this.syncRequests.resolve(payload);
 					} else if (payload.kind === 'typst-jump') this.onTypstJump?.(payload);
@@ -227,13 +235,15 @@ class GuestCollabController {
 					else if (s === 'host-back') this.hostOnline = true;
 					this.changed();
 				},
+				onRole: (role) => this.link.toldRole(role),
 				onSessionEnd: (reason, detail) => {
 					this.clearJoinTimer();
 					// a join-time rejection (unknown code, full room) is a join failure, not a
 					// mid-session end — surface it on the join form instead of the goodbye screen
 					if (isJoinRejection(reason)) {
-						this.joinError = reason === 'full' ? 'session-full' : reason;
+						this.joinError = reason === 'full' ? 'session-full' : reason === 'no-session' && this.cloud ? 'link-removed' : reason;
 						this.joinErrorVersion = detail ?? '';
+						if (this.cloud) this.link.keepForJoinForm(this.selfName);
 						this.teardown(false);
 						this.status = 'idle';
 					} else {
@@ -266,17 +276,7 @@ class GuestCollabController {
 			this.files.map((f) => f.rel),
 			manifestOf(this.doc)
 		);
-		const locks = locksOf(this.doc);
-		const out = liveManifestEntries(this.doc).map(([rel, e]) => ({
-			rel,
-			kind: e.kind,
-			locked: locks.has(rel),
-			size: e.size,
-			text: e.text ?? textName(rel),
-			rev: e.rev ?? 0,
-			hash: e.hash
-		}));
-		out.sort((a, b) => a.rel.localeCompare(b.rel));
+		const out = guestFilesOf(this.doc);
 		this.ghostState.prune(out);
 		this.files = out;
 		// bump the rebind key only when the shared SET changed (a file added/removed/became shared),
@@ -349,7 +349,8 @@ class GuestCollabController {
 		this.pdfName = host.pdfName;
 		// a rev we haven't seen means we missed the broadcast (joined late / was offline): ask once.
 		// requestedPdfRev guards against a re-request storm if the meta map churns.
-		if (host.pdfRev > this.seenPdfRev && host.pdfRev > this.requestedPdfRev) {
+		// a desktop guest of a cloud project compiles its own
+		if (host.pdfRev > this.seenPdfRev && host.pdfRev > this.requestedPdfRev && (__WEB__ || !host.cloud)) {
 			this.requestedPdfRev = host.pdfRev;
 			this.session.requestBlob('pdf');
 		}
@@ -357,6 +358,7 @@ class GuestCollabController {
 		this.folderSnippets = host.folderSnippets;
 		this.folderName = host.folderName;
 		this.hashesOffered = host.hashesOffered;
+		this.cloud = host.cloud;
 		this.changed();
 		const context = metaOf(this.doc).get('parseContext');
 		if (context !== this.parseContextRaw) {
@@ -441,6 +443,12 @@ class GuestCollabController {
 	syncInverse = (page: number, x: number, y: number) => this.syncRequests.inverse(page, x, y);
 	syncForward = (file: string, line: number) => this.syncRequests.forward(file, line);
 
+	/** a shared project's versions of a file, asked of its room */
+	readonly versions = new GuestVersionRequests(this.link, (p) => {
+		this.session?.sendControl(p);
+		return !!this.session;
+	});
+
 	/** the session as an LSP transport's back end: a guest's intellisense is the host's tinymist */
 	lspPort = () => this.control.port();
 
@@ -482,6 +490,8 @@ class GuestCollabController {
 		this.fileFetches.rejectAll();
 		this.folderName = '';
 		this.hashesOffered = false;
+		this.cloud = false;
+		this.link.reset();
 		forgetJoinCode();
 		this.clearJoinTimer();
 		this.hostSeen = false;

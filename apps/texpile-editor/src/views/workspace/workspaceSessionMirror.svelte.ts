@@ -1,5 +1,6 @@
 // the open folder's mirror of the session it was made for, started when the folder holds `.texpile/mirror.json` of a session
 import { untrack } from 'svelte';
+import { serverName } from '$lib/cloud/servers/serverNames.svelte';
 import { collabHost } from '$lib/collab/hostStore.svelte';
 import { collabGuest } from '$lib/collab/guestStore.svelte';
 import { sessionMirror } from '$lib/collab/mirror/startSessionMirror';
@@ -28,6 +29,12 @@ function peersOf(awareness: NonNullable<typeof collabHost.files>['awareness']): 
 		});
 }
 
+function remoteName(): string {
+	if (!collabGuest.cloud) return m.session_mirror_remote();
+	const { server } = collabGuest.link;
+	return server ? serverName(server) : m.session_mirror_remote_cloud();
+}
+
 export function attachSessionMirror(d: WorkspaceMirrorDeps): void {
 	$effect(() => {
 		const root = workspaceRoot.current;
@@ -43,12 +50,13 @@ export function attachSessionMirror(d: WorkspaceMirrorDeps): void {
 			void (async () => {
 				const config = await readMirrorConfig(root);
 				// a session folder opened with no session of this window is a plain folder
-				if (config?.kind !== 'session' || closed || !collabGuest.joined) return;
+				if (closed) return;
+				if (config?.kind !== 'session' || !collabGuest.joined) return activeSessionMirror.onFilled?.();
 				mirrorStatus.begin('session');
 				let finished = false;
 				const mirror = sessionMirror({
 					...mirrorFolderSide(d, root, buffers),
-					confirmRemoteDelete: (paths) => confirmRemoteDelete(m.session_mirror_remote(), paths),
+					confirmRemoteDelete: (paths) => confirmRemoteDelete(remoteName(), paths),
 					onDownloading: (paths) => (mirrorDownloads.pending = new Set(paths)),
 					onConnection: (state, error) => {
 						mirrorStatus.connection = state;
@@ -60,6 +68,7 @@ export function attachSessionMirror(d: WorkspaceMirrorDeps): void {
 					onConflictCopy: (path, copy) => toaster.warning({ title: m.session_mirror_conflict({ path, copy }) }),
 					onError: (message) => toaster.error({ title: m.session_mirror_error({ message }) })
 				});
+				void mirror.filled.then(() => activeSessionMirror.onFilled?.());
 				async function finish() {
 					finished = true;
 					await finishSessionFolder(root!, () => mirror.stop());

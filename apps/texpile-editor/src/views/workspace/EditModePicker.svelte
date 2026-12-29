@@ -5,6 +5,7 @@
 	import { tip } from '$lib/components/tooltip.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
+	import { viewOnly } from '$lib/comments/activeSuggestions.svelte';
 
 	export type PickedMode = 'editing' | 'suggesting' | 'viewing';
 
@@ -15,14 +16,18 @@
 	const groups = $derived([
 		{
 			options: [
-				{
-					value: 'editing',
-					label: m.suggest_mode_editing(),
-					note: m.suggest_mode_editing_note(),
-					icon: Pencil,
-					checked: props.mode === 'editing'
-				},
-				...(mirrorStatus.noReview
+				...(viewOnly.current
+					? []
+					: [
+							{
+								value: 'editing',
+								label: m.suggest_mode_editing(),
+								note: m.suggest_mode_editing_note(),
+								icon: Pencil,
+								checked: props.mode === 'editing'
+							}
+						]),
+				...(mirrorStatus.noReview || viewOnly.current
 					? []
 					: [
 							{

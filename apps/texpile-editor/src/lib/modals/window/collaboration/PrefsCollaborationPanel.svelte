@@ -1,10 +1,12 @@
 <script lang="ts">
-	// The Collaboration category: the name the other people in a session see. Git Identity is under
+	// The Collaboration category: the name the other people in a session see, and shared projects. Git Identity is under
 	// Version Control, with the rest of Git's settings.
 	import { userData, updateUserData } from '$lib/storage/userData';
 	import { collabHost } from '$lib/collab/hostStore.svelte';
 	import { collabGuest } from '$lib/collab/guestStore.svelte';
-	import PrefsRow from './rows/PrefsRow.svelte';
+	import PrefsRow from '../rows/PrefsRow.svelte';
+	import PrefsSharedProjects from './PrefsSharedProjects.svelte';
+	import { isDesktop } from '$lib/workspace/fileSystem';
 	import { m } from '$lib/paraglide/messages';
 
 	const live = $derived(collabHost.active || collabGuest.joined);
@@ -29,3 +31,4 @@
 		oninput={(e) => write({ collabName: e.currentTarget.value })}
 	/>
 </PrefsRow>
+{#if isDesktop()}<PrefsSharedProjects />{/if}

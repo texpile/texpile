@@ -14,6 +14,7 @@
 	import type TypstPreview from '$lib/languages/typst/preview/TypstPreview.svelte';
 	import type TypstPreviewRemote from '$lib/languages/typst/preview/TypstPreviewRemote.svelte';
 	import { latexLiveMode } from '$lib/workspace/projectConfigSync.svelte';
+	import { collabGuest } from '$lib/collab/guestStore.svelte';
 	import { m } from '$lib/paraglide/messages';
 
 	// DraftView drags in opentype.js; draft mode is opt-in, so it loads only when first shown
@@ -200,7 +201,7 @@
 			/>
 		{:else if body === 'waiting'}
 			<div class="text-muted flex h-full items-center justify-center p-6 text-center text-sm">
-				{m.session_pdf_waiting()}
+				{collabGuest.cloud ? m.session_pdf_waiting_cloud() : m.session_pdf_waiting()}
 			</div>
 		{:else if body === 'no-main'}
 			<!-- No main file: EVERY body this pane could show is wrong - the Typst preview and the

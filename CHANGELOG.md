@@ -5,6 +5,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 ## [Unreleased]
 
+- feat: shared projects kept in a GitHub repo or on your own server (experimental) (by @louisqli)
 - feat: removed the transparent window (by @louisqli)
 - feat: shared themes gallery with one-click install (by @louisqli)
 - feat: convert files to Word and other formats with Pandoc (by @louisqli)

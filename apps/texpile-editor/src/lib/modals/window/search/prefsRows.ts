@@ -287,6 +287,14 @@ const STATIC_ROWS = [
 		shown: isDesktop
 	},
 	{
+		id: 'github-account',
+		tab: 'vcs',
+		section: 'git',
+		label: () => m.prefs_github_account(),
+		note: () => m.prefs_github_account_note(),
+		shown: isDesktop
+	},
+	{
 		id: 'check-new-versions',
 		tab: 'vcs',
 		section: 'git',
@@ -319,6 +327,21 @@ const STATIC_ROWS = [
 	},
 
 	{ id: 'collab-name', tab: 'collaboration', label: () => m.prefs_collab_name(), note: () => m.prefs_collab_name_note() },
+	{ id: 'cloud', tab: 'collaboration', label: () => m.prefs_cloud(), note: () => m.prefs_cloud_note(), shown: isDesktop },
+	{
+		id: 'cloud-servers',
+		tab: 'collaboration',
+		label: () => m.prefs_cloud_servers(),
+		note: () => m.prefs_cloud_servers_note(),
+		shown: () => isDesktop() && settings.current.cloudEnabled !== false
+	},
+	{
+		id: 'cloud-add-server',
+		tab: 'collaboration',
+		label: () => m.prefs_cloud_add_server(),
+		note: () => m.prefs_cloud_add_server_note(),
+		shown: () => isDesktop() && settings.current.cloudEnabled !== false
+	},
 
 	{ id: 'compiler-latex', tab: 'toolchain', label: () => m.prefs_group_latex() },
 	{ id: 'compiler-typst', tab: 'toolchain', label: () => m.prefs_group_typst() },

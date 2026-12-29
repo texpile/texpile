@@ -22,9 +22,9 @@ vi.mock('electron', () => ({
 }));
 vi.mock('../../../../../../../electron/src/git/auth/githubSession', () => ({
 	githubSession: async () => h.signedIn,
-	forgetGithubSession: () => {},
-	registerGithubAuthIpc: () => {}
+	forgetGithubSession: () => {}
 }));
+vi.mock('../../../../../../../electron/src/git/auth/githubAuthIpc', () => ({ registerGithubAuthIpc: () => {} }));
 vi.mock('../../../../../../../electron/src/git/auth/githubAuth', () => ({ githubSignInAvailable: () => true }));
 
 import { withAskpass, registerAskpassIpc } from '../../../../../../../electron/src/git/auth/gitAskpass';

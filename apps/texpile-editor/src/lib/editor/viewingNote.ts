@@ -1,6 +1,6 @@
 // typing in Viewing says so once in a while, from either editor
 import { toaster } from '$lib/modals/toaster-svelte';
-import { viewing } from '$lib/comments/activeSuggestions.svelte';
+import { viewing, viewOnly } from '$lib/comments/activeSuggestions.svelte';
 import { m } from '$lib/paraglide/messages';
 
 const QUIET_MS = 4000;
@@ -11,7 +11,7 @@ export function noteViewing(): void {
 	const now = Date.now();
 	if (now - last < QUIET_MS) return;
 	last = now;
-	toaster.info({ title: m.suggest_mode_viewing_typed() });
+	toaster.info({ title: viewOnly.current ? m.suggest_mode_view_only_typed() : m.suggest_mode_viewing_typed() });
 }
 
 function changesText(event: KeyboardEvent): boolean {

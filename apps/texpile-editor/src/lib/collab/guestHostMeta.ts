@@ -1,7 +1,7 @@
 import type * as Y from 'yjs';
 import type { SharedCompileIntel } from './editSession';
 import { isSafeRel } from './protocol';
-import { manifestOf, metaOf, type ManifestEntry } from './session';
+import { metaOf } from './session';
 
 export type GuestHostMeta = {
 	typstPreviewOffered: boolean;
@@ -13,6 +13,8 @@ export type GuestHostMeta = {
 	folderSnippets: string | null;
 	folderName: string;
 	hashesOffered: boolean;
+	/** a shared project: the server keeps the folder and compiles nothing */
+	cloud: boolean;
 };
 
 export function readHostMeta(doc: Y.Doc): GuestHostMeta {
@@ -38,10 +40,7 @@ export function readHostMeta(doc: Y.Doc): GuestHostMeta {
 		compileIntel,
 		folderSnippets: typeof snippets === 'string' && snippets ? snippets : null,
 		folderName: typeof folder === 'string' ? folder : '',
-		hashesOffered: Number(meta.get('hashes') ?? 0) === 1
+		hashesOffered: Number(meta.get('hashes') ?? 0) === 1,
+		cloud: Number(meta.get('cloud') ?? 0) === 1
 	};
-}
-
-export function liveManifestEntries(doc: Y.Doc): [string, ManifestEntry][] {
-	return [...manifestOf(doc).entries()].filter(([, e]) => !(e as ManifestEntry).gone) as [string, ManifestEntry][];
 }

@@ -25,7 +25,8 @@ vi.mock('$lib/workspace/texpileDir', () => ({
 }));
 
 const { CommentStore } = await import('$lib/comments/store.svelte');
-const { commentLogOf, shareCommentLog } = await import('$lib/collab/sharedComments');
+const { shareCommentLog } = await import('$lib/collab/sharedComments');
+const { commentLogOf } = await import('$lib/collab/session');
 
 it('writes back the lines it cannot read, in place, and drops merge leftovers', async () => {
 	const open = JSON.stringify(

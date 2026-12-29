@@ -235,6 +235,7 @@
 			canSaveTemplate: !!onSaveAsTemplate,
 			canClone: !!onCloneRepository,
 			canLocalHistory: !!onLocalHistory,
+			canRestoreDeleted: !!onRestoreDeleted,
 			fileOpen: !!activeFilePath.current,
 			recentFolders: recentFolders.current
 		})
@@ -297,6 +298,7 @@
 			canSaveAsTemplate={!!onSaveAsTemplate}
 			canClone={!!onCloneRepository}
 			canLocalHistory={!!onLocalHistory}
+			canRestoreDeleted={!!onRestoreDeleted}
 			fileOpen={!!activeFilePath.current}
 			canCloseWorkspace={!!onCloseWorkspace}
 			canShareSession={!!onShareSession}

@@ -34,7 +34,8 @@ vi.mock('$lib/comments/author', () => ({
 }));
 
 const { CommentsController } = await import('$lib/workspace/commentsController.svelte');
-const { commentLogOf, shareComments } = await import('$lib/collab/sharedComments');
+const { shareComments } = await import('$lib/collab/sharedComments');
+const { commentLogOf } = await import('$lib/collab/session');
 
 /** two copies of a shared doc that pass every change straight to each other, as a session does */
 function linkedDocs(): [Y.Doc, Y.Doc] {

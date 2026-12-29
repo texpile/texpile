@@ -70,9 +70,14 @@ function pictureContent(picture: Picture, key: string): ReplacedContent {
 	};
 }
 
-/** the card's action in the bar over it while it is selected; a guest has no folder on disk for the figure tab to draw from */
+/** a browser guest has no folder on disk for the figure tab to draw from */
+function inBrowser(): boolean {
+	return workspaceRoot.current === GUEST_ROOT;
+}
+
+/** the card's action in the bar over it while it is selected */
 function cardActions(parts: FigureCardParts): readonly BlockAction[] {
-	if (workspaceRoot.current === GUEST_ROOT || parts.deleted?.()) return [];
+	if (inBrowser() || parts.deleted?.()) return [];
 	return [{ key: 'edit-figure', label: m.figure_edit(), icon: Pencil, run: parts.open }];
 }
 
@@ -85,10 +90,12 @@ export function figureCardFace(parts: FigureCardParts): ChipFace {
 	const drawn = picture.state === 'ready';
 	const dom = faceElement('div', 'figure-card');
 	setLook(dom, { display: 'flex', justifyContent: 'center', margin: 'calc(var(--spacing) * 2) 0', padding: 'calc(var(--spacing) * 2)' });
-	dom.on.dblclick = () => {
-		parts.open();
-		return true;
-	};
+	if (!inBrowser()) {
+		dom.on.dblclick = () => {
+			parts.open();
+			return true;
+		};
+	}
 	const frame = dom.appendChild(faceElement('div', 'figure-card-frame'));
 	// the block bar's Edit figure shows on hover, as an image's Crop does
 	frame.anchor = 'picture';
@@ -106,6 +113,6 @@ export function figureCardFace(parts: FigureCardParts): ChipFace {
 		image.setAttribute('data-source', cropSizes.has(key) ? 'pdf' : 'drawing');
 		image.replaced = pictureContent(picture, key);
 		setLook(image, { maxWidth: '100%', height: 'auto', fontSize: 'var(--text-base)' });
-	} else frame.appendChild(figurePlaceholderFace(parts.title, m.figure_card_open()));
+	} else frame.appendChild(figurePlaceholderFace(parts.title, inBrowser() ? m.figure_needs_desktop() : m.figure_card_open()));
 	return { dom, line: true, reads: [{ kind: 'bitmap', source: key }], actions: () => cardActions(parts) };
 }
