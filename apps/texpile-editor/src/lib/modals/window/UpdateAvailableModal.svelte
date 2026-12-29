@@ -13,6 +13,7 @@
 	const pkexec = $derived(u.installMode === 'package-manager');
 	// a portable copy has nothing to install over; the download page hands out a fresh zip
 	const portable = $derived(u.installMode === 'portable');
+	const manual = $derived(u.installMode === 'manual');
 	const title = $derived(
 		u.phase === 'downloading'
 			? m.updatemodal_title_downloading()
@@ -39,6 +40,9 @@
 	<Modal bind:open={updateModalOpen.current} {title} icon={Download} card="flex max-h-full max-w-md flex-col p-5">
 		{#if u.phase === 'available'}
 			<p class="text-muted mb-4 text-sm">{m.updatemodal_version_available({ version: u.version ?? '' })}</p>
+			{#if manual}
+				<p class="mb-4 text-sm">{m.updatemodal_manual_install()}</p>
+			{/if}
 			{#if u.notes?.length}
 				<ul class="text-muted mb-4 min-h-0 list-disc space-y-1 overflow-y-auto pl-5 text-sm">
 					{#each u.notes as note (note)}
@@ -57,7 +61,7 @@
 				size="xs"
 				buttons={[
 					{ label: m.updatemodal_dismiss(), role: 'cancel', onclick: close },
-					portable
+					portable || manual
 						? { label: m.updatemodal_open_download_page(), role: 'primary', icon: ExternalLink, onclick: openDownloadPage }
 						: { label: m.updatemodal_download_update(), role: 'primary', icon: Download, onclick: () => startDownload() }
 				]}

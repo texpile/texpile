@@ -1159,6 +1159,7 @@
 	"updatemodal_title_error": "更新失败",
 	"updatemodal_title_available": "有可用更新",
 	"updatemodal_version_available": "Texpile v{version} 已发布。",
+	"updatemodal_manual_install": "此更新需要手动安装。请下载后直接覆盖安装当前版本。",
 	"updatemodal_check_updates_on_launch": "启动时检查更新",
 	"updatemodal_dismiss": "忽略",
 	"updatemodal_download_update": "下载更新",

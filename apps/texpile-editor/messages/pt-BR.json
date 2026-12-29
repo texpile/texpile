@@ -1041,6 +1041,7 @@
 	"updatemodal_title_error": "Falha na atualização",
 	"updatemodal_title_available": "Atualização disponível",
 	"updatemodal_version_available": "Texpile v{version} está disponível.",
+	"updatemodal_manual_install": "Esta atualização precisa ser instalada manualmente. Baixe-a e instale-a sobre esta versão.",
 	"updatemodal_check_updates_on_launch": "Verificar atualizações ao iniciar",
 	"updatemodal_dismiss": "Ignorar",
 	"updatemodal_download_update": "Baixar atualização",

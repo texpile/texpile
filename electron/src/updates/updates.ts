@@ -19,8 +19,9 @@ export type CheckResult =
 			/** latest*.yml releaseNotes (one note per line) or null. */
 			notes: string | null;
 			/** 'package-manager' = linux deb/rpm/pacman: full download + a pkexec password prompt.
-			 *  'portable' = the Windows zip: nothing to install over, the modal offers the download page. */
-			installMode: 'restart' | 'package-manager' | 'portable';
+			 *  'portable' = the Windows zip: nothing to install over, the modal offers the download page.
+			 *  'manual' = the feed says this version refuses the new certificate: download and reinstall. */
+			installMode: 'restart' | 'package-manager' | 'portable' | 'manual';
 	  }
 	| { status: 'none' }
 	| { status: 'error'; message: string }
@@ -94,6 +95,11 @@ function wire(): void {
 	});
 }
 
+// texpile-updates adds the field to the feed (MANUAL_INSTALL_FROM)
+function asksForReinstall(found: object): boolean {
+	return (found as { manualInstall?: unknown }).manualInstall === true;
+}
+
 export async function check(manual: boolean): Promise<CheckResult> {
 	if (!app.isPackaged) return { status: 'unsupported' };
 	wire();
@@ -109,7 +115,7 @@ export async function check(manual: boolean): Promise<CheckResult> {
 			status: 'update',
 			version: found.version,
 			notes: typeof found.releaseNotes === 'string' && found.releaseNotes.trim() ? found.releaseNotes : null,
-			installMode: installMode()
+			installMode: asksForReinstall(found) && !portable ? 'manual' : installMode()
 		};
 	} catch (err) {
 		return { status: 'error', message: err instanceof Error ? err.message : String(err) };

@@ -17,8 +17,9 @@ export type UpdateState = {
 	transferred: number;
 	total: number;
 	/** 'package-manager' = linux deb/rpm/pacman: full download, then a system password prompt.
-	 *  'portable' = the Windows zip: nothing to install over, the modal offers the download page. */
-	installMode: 'restart' | 'package-manager' | 'portable';
+	 *  'portable' = the Windows zip: nothing to install over, the modal offers the download page.
+	 *  'manual' = the new version cannot install over this one by itself: download and reinstall. */
+	installMode: 'restart' | 'package-manager' | 'portable' | 'manual';
 	error: string | null;
 };
 
@@ -28,7 +29,7 @@ export const updateState = box<UpdateState>({ ...IDLE });
 export const updateModalOpen = box(false);
 
 type CheckResult =
-	| { status: 'update'; version: string; notes: string | null; installMode: 'restart' | 'package-manager' | 'portable' }
+	| { status: 'update'; version: string; notes: string | null; installMode: 'restart' | 'package-manager' | 'portable' | 'manual' }
 	| { status: 'none' }
 	| { status: 'error'; message: string }
 	| { status: 'unsupported' };
