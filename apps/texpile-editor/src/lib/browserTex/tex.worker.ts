@@ -35,7 +35,11 @@ async function start(name: BrowserTexEngine): Promise<Warm> {
 
 async function compile(request: TexCompileRequest): Promise<TexCompileReply> {
 	if (warm?.engine !== request.engine) warm = { engine: request.engine, started: start(request.engine) };
-	const { tex, runner } = await warm.started;
+	const { tex, runner } = await warm.started.catch((err: unknown) => {
+		// a download that failed is tried again at the next compile
+		warm = null;
+		throw err;
+	});
 	tex.writeProject(request.files);
 	await tex.tree.prefetch(texSources(request.files), request.learned);
 	return { ...runner.compile(request.main), missed: tex.tree.missed };

@@ -6,20 +6,13 @@ import { TEX_ENGINES } from '../texEngines';
 import { texSources, type ProjectFiles, type WarmTex } from '../warmTex';
 import { formatJob, IMAGES_FILE, imagesFile, PICTURE_JOB, RESULT_FILE } from './captureMacros';
 import { drawnPicture } from './drawResult';
+import type { FigureDrawing, FigureJob } from './figureDrawing';
 import { TexFonts } from './texFonts';
-
-export type FigureJob = {
-	preamble: string;
-	picture: string;
-	/** null while they are as the last job had them */
-	files: ProjectFiles | null;
-	learned: string[];
-};
 
 const DRAW_ROOT = '/draw';
 const JOB = 'figure';
 
-export class FigureTex {
+export class FigureTex implements FigureDrawing {
 	private preamble: string | null = null;
 	private preambleLog = '';
 	private images = '';

@@ -1,4 +1,3 @@
-import path from 'node:path';
 import { preambleHead } from './preambleHead';
 
 // pdfTeX's names a figure written for pdfLaTeX may use, where LuaTeX has none
@@ -8,7 +7,7 @@ const PDFTEX_NAMES =
 
 function capture(luaDir: string): string {
 	function lua(name: string): string {
-		return path.join(luaDir, name).replace(/\\/g, '/');
+		return `${luaDir.replace(/\\/g, '/')}/${name}`;
 	}
 	return (
 		'\\makeatletter\n' +
