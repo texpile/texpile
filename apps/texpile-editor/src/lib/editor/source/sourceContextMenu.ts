@@ -1,5 +1,6 @@
 // The source editor's right-click menu: what the editor can do at the pointer, as items for the
 // shared menu (lib/menus).
+import { viewing } from '$lib/comments/activeSuggestions.svelte';
 import type { EditorView as CMView } from '@codemirror/view';
 import { selectAll } from '@codemirror/commands';
 import { openSearchPanel } from '@codemirror/search';
@@ -61,7 +62,7 @@ export function openSourceContextMenu(event: MouseEvent, view: CMView, deps: Sou
 	if (refine.length) items.push({ separator: true }, ...refine);
 	// the same gesture the margin pill offers, for people who reach for the menu instead; disabled
 	// rather than hidden with nothing selected, so it is discoverable
-	if (deps.onAddComment) {
+	if (deps.onAddComment && !viewing.current) {
 		const add = deps.onAddComment;
 		items.push(
 			{ separator: true },

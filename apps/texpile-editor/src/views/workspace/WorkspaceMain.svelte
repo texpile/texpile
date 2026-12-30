@@ -161,9 +161,9 @@
 		get canSync() {
 			return canSync;
 		},
-		// Viewing changes nothing, comments included
+		// an editor reads this once as it opens, so its comment button and menus ask Viewing themselves
 		get canComment() {
-			return canComment && !viewing.current && !mirrorStatus.noReview;
+			return canComment && !mirrorStatus.noReview;
 		},
 		get pickMain() {
 			return onPickMain;

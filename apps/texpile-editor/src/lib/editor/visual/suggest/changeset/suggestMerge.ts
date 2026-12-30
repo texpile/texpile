@@ -300,11 +300,11 @@ export function mergeVersions(
 	newDoc: PMNode,
 	ownerOf: ChangeOwner = () => `s${counter++}`,
 	texts?: BlockTexts,
-	clip: (c: DiffRange) => DiffRange = (c) => c
+	clip: (c: DiffRange) => DiffRange[] = (c) => [c]
 ): PMNode {
 	const stamps: Stamp[] = [];
 	const found = versionChanges(oldDoc, newDoc, stamps, texts);
-	const changes = joinOverlaps(found.changes.map((c) => widenToSelfRendered(clip(c), oldDoc, newDoc)));
+	const changes = joinOverlaps(found.changes.flatMap(clip).map((c) => widenToSelfRendered(c, oldDoc, newDoc)));
 	const placed = changes.map((c) => placeChange(c, oldDoc, newDoc, stamps));
 	const blocks = joinRuns([...placed.filter(isBlockRun), ...found.whole]);
 	function outside(w: WordRun): boolean {

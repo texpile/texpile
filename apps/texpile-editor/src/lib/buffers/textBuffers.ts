@@ -40,7 +40,7 @@ export class TextBuffers {
 	readonly local = new Y.Doc();
 	readonly awareness = new Awareness(this.shared);
 	private readonly localAwareness = new Awareness(this.local);
-	private readonly fork = new LocalFork(this.shared);
+	private readonly fork = new LocalFork(this.shared, true);
 	hooks: WriteHooks = {};
 	/** a change to a file's text from anywhere but its own seeding */
 	onChange: ((rel: string, origin: unknown) => void) | null = null;

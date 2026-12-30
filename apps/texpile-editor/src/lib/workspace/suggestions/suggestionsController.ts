@@ -21,9 +21,9 @@ import { readsAsCommitted } from '../scm/gitCommitted';
 import type { AgentEdit, SourceEdit, SuggestionsDeps, UndoableAccept } from './suggestionsDeps';
 import { editorCaughtUp, fileTextNow, gesturesAfter, onlySpaceBetween } from './editorText';
 import { outsideEdit } from './outsideEdit';
-import { fitSuggestions, type Carried } from './suggestionFit';
+import { PlacedRecords } from './placedRecords';
 import { restoredAnchors, SuggestionReturns } from './suggestionReturns';
-import { placedAgain, renamedFile, restoredOver, type FileState, type RemoteEdit } from './suggestionStates';
+import { atOwnEdit, joinedOwn, placedAgain, renamedFile, restoredOver, type FileState, type RemoteEdit } from './suggestionStates';
 import { sameMark, sameSuggestions, suggestionMarks, withoutRejected } from './suggestionStates';
 import { noteKnownDoc } from '$lib/editor/visual/suggest/suggestRebuild';
 
@@ -40,26 +40,24 @@ export class SuggestionsController {
 	private timer: ReturnType<typeof setTimeout> | null = null;
 	private me: string | null = null;
 	private visual: VisualRecord | null = null;
-	// a reader who does not record just had an event from the recorder
-	private caughtUp = false;
-	// the suggestions such a reader drew from its own typing, which the recorder answers under its own ids
-	private drawnHere = new Set<string>();
-	private changedElsewhere = new Set<string>();
+	private readonly records: PlacedRecords;
 	/** the files this window changed since it last recorded where their suggestions stand */
 	private editedHere = new Set<string>();
 	private accepts = new Map<number, UndoableAccept>();
 	private acceptSeq = 0;
 	private returns = new SuggestionReturns();
 
-	constructor(private readonly deps: SuggestionsDeps) {}
+	constructor(private readonly deps: SuggestionsDeps) {
+		this.records = new PlacedRecords(deps);
+	}
 
-	place(file: string, text: string): Set<string> {
+	place(file: string, text: string, atRest = false): Set<string> {
 		const known = this.states.get(file);
 		const reopened = !known || file !== this.placedFile;
 		this.placedFile = file;
 		const against = reopened ? text : known.text;
 		const carried = new Map(reopened ? [] : known.placed.map((s, i) => [s.id, { ...s, i }]));
-		const { kept, lost } = this.fit(file, against, carried);
+		const { kept, lost } = this.records.fit(file, against, carried, atRest);
 		const same = !reopened && sameSuggestions(known.placed, kept);
 		this.states.set(file, { text: against, placed: kept });
 		if (!same && file === this.deps.activeFile()) this.show(against, kept);
@@ -76,20 +74,6 @@ export class SuggestionsController {
 		return state?.text === text ? state.placed : null;
 	}
 
-	private fit(file: string, against: string, carried: Carried) {
-		const { caughtUp, drawnHere, changedElsewhere: changed } = this;
-		const r = fitSuggestions(this.deps.store.forFile(file), against, carried, {
-			compares: this.deps.compares(),
-			caughtUp,
-			drawnHere,
-			changed
-		});
-		this.caughtUp = false;
-		this.drawnHere = r.drawnHere;
-		this.changedElsewhere = r.changed;
-		return r;
-	}
-
 	/** a file or folder renamed in the tree; what is known of the files under it follows */
 	moved(from: string, to: string): void {
 		this.states = new Map([...this.states].map(([file, state]) => [renamedFile(file, from, to), state]));
@@ -102,8 +86,8 @@ export class SuggestionsController {
 	/** events from the recorder arrived, about these threads */
 	answered(threads: Iterable<string> = []): void {
 		const each = this.deps.eachRecords?.();
-		if (each) for (const id of threads) this.changedElsewhere.add(id);
-		if (each || !this.deps.compares()) this.caughtUp = true;
+		if (each) for (const id of threads) this.records.changed.add(id);
+		if (each || !this.deps.compares()) this.records.caughtUp = true;
 	}
 
 	clear(): void {
@@ -150,7 +134,7 @@ export class SuggestionsController {
 	/** a collaborator's change, recorded under their name and mode; the reader's own typing up to
 	 *  `before` is compared first, in the reader's mode, so it stays theirs */
 	remoteEdit(file: string, before: string, after: string, edit: RemoteEdit): Promise<void> {
-		if (!this.states.has(file)) this.states.set(file, { text: before, placed: this.fit(file, before, new Map()).kept });
+		if (!this.states.has(file)) this.states.set(file, { text: before, placed: this.records.fit(file, before, new Map()).kept });
 		const active = file === this.deps.activeFile();
 		void this.run(file, before, active ? this.deps.mode() : 'editing', active ? undefined : 'paragraphs');
 		const agent: AgentEdit = { by: edit.by, note: '', gestures: edit.gestures, opened: [], recordedThere: edit.recordedThere };
@@ -170,8 +154,20 @@ export class SuggestionsController {
 	 *  each window shows what the log says */
 	async rested(file: string, content: string): Promise<void> {
 		this.editedHere.add(file);
+		await this.chain;
+		if (this.states.get(file)?.text === content) await this.withdrawCovered(file, content);
 		await this.beforeWrite(file, content);
 		if (this.states.get(file)?.text === content) this.refit(file);
+	}
+
+	// two windows' records can leave one suggestion inside another, where nobody can see or answer it
+	private async withdrawCovered(file: string, content: string): Promise<void> {
+		this.refit(file, true);
+		const changes = this.records.covered.map((id) => ({ t: 'withdraw' as const, id }));
+		if (changes.length) {
+			const by = await this.deps.author();
+			this.deps.store.stage(...changeEvents(file, content, { placed: [], changes }, by, '', this.deps.store.threads));
+		}
 	}
 
 	/** someone else rejected `id`; the words it puts back arrive as their edit, which is that Reject and not a new change */
@@ -231,7 +227,7 @@ export class SuggestionsController {
 	/** what is known of `file` when its text is `before`; for a file not open, read from the log's anchors */
 	private stateOn(file: string, before: string): FileState {
 		const known = this.states.get(file);
-		return known?.text === before ? known : { text: before, placed: this.fit(file, before, new Map()).kept };
+		return known?.text === before ? known : { text: before, placed: this.records.fit(file, before, new Map()).kept };
 	}
 
 	async discardUnsaved(file: string): Promise<void> {
@@ -384,16 +380,19 @@ export class SuggestionsController {
 		if (!agent) this.me = author;
 		const current = this.states.get(file);
 		if (!current || current.text !== state.text) return;
-		const r = suggestionsAfter(file, current, after, mode, author, how);
+		const all = suggestionsAfter(file, current, after, mode, author, how);
+		const r = records && !agent && this.deps.eachRecords?.() ? atOwnEdit(current, after, all) : all;
 		this.states.set(file, { text: after, placed: r.placed });
 		// a reader who does not record draws suggested typing at once; the recorder's events replace it
 		if (!records) {
-			for (const c of r.changes) if (c.t === 'open') this.drawnHere.add(c.id);
-			if (mode === 'editing' || this.changedElsewhere.size) return this.refit(file);
+			for (const c of r.changes) if (c.t === 'open') this.records.drawnHere.add(c.id);
+			if (this.me && this.deps.compares())
+				this.deps.store.stage(...changeEvents(file, after, joinedOwn(current, r, this.me), this.me, '', this.deps.store.threads));
+			if (mode === 'editing' || this.records.changed.size) return this.refit(file);
 			if (file === this.deps.activeFile()) this.show(after, r.placed);
 			return;
 		}
-		for (const c of r.changes) this.changedElsewhere.delete(c.id);
+		for (const c of r.changes) this.records.changed.delete(c.id);
 		for (const c of r.changes)
 			if (agent && (c.t === 'open' || c.t === 'revise') && r.placed.some((s) => s.id === c.id && s.author === author))
 				agent.opened.push(c.id);
@@ -430,9 +429,9 @@ export class SuggestionsController {
 		if (file === this.deps.activeFile()) this.show(state.text, state.placed);
 	}
 
-	private refit(file: string): void {
+	private refit(file: string, atRest = false): void {
 		const state = this.states.get(file)!;
-		const lost = this.place(file, state.text);
+		const lost = this.place(file, state.text, atRest);
 		const now = this.states.get(file)!;
 		if (file === this.deps.activeFile()) this.show(now.text, now.placed);
 		this.deps.onLost?.(file, lost);

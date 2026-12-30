@@ -10,6 +10,8 @@ import { workspaceRoot } from '../workspaceStore';
 import type { CommentsController } from '../commentsController.svelte';
 
 const REST_MS = 1500;
+// whether this window made the open file's last change, and so knows exactly where it left the comments
+let typedHere = false;
 
 type OthersEditsDeps = {
 	ctl: CommentsController;
@@ -49,6 +51,7 @@ export function attachOthersEdits(d: OthersEditsDeps): void {
 			const who = authorOf(ev.transaction.origin, guest);
 			const file = d.ctl.activeFile;
 			const root = workspaceRoot.current;
+			typedHere = !who;
 			if (!who || !file || !root || before === running || relativeTo(root, path!) !== file) return;
 			d.ctl.remoteEdit(file, before, running, {
 				...who,
@@ -61,13 +64,23 @@ export function attachOthersEdits(d: OthersEditsDeps): void {
 	});
 }
 
-/** once a shared project's file has stood still, one of its windows records where the suggestions and comments ended up */
-export function recordAnchorsAtRest(d: { on: () => boolean; text: () => string; record: (text: string) => void }): void {
+/** once a shared project's file has stood still, one of its windows records where the suggestions and comments ended up.
+ *  `moved`: for the first time since the text changed. A log that changed on its own asks for no second record of the
+ *  comments, or two windows that place one differently would answer each other for ever */
+export function recordAnchorsAtRest(d: { on: () => boolean; text: () => string; record: (text: string, moved: boolean) => void }): void {
+	let seen = '';
+	let moved = false;
 	$effect(() => {
 		if (!d.on()) return;
 		const text = d.text();
-		// apart from each other, so the first one's record spares the rest theirs
-		const timer = setTimeout(() => d.record(text), REST_MS * (1 + Math.random()));
+		if (text !== seen) moved = true;
+		seen = text;
+		function record(): void {
+			d.record(text, moved);
+			moved = false;
+		}
+		// the one who typed last first, the rest apart from each other: one record spares the others theirs
+		const timer = setTimeout(record, REST_MS * (typedHere ? 1 : 1.5 + Math.random()));
 		return () => clearTimeout(timer);
 	});
 }

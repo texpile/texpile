@@ -1,7 +1,7 @@
 // the pure side of SuggestionsController: a file's text with the suggestions placed on it
 import { buildAnchor, type CommentAnchor } from '$lib/comments/anchor';
 import { compareSuggestions, type ComparedSuggestions, type EditMode, type PlacedSuggestion } from '$lib/comments/suggestCompare';
-import { dialectWhitespace } from '$lib/comments/suggestHunks';
+import { commonEnds, dialectWhitespace } from '$lib/comments/suggestHunks';
 import type { TextSpan } from '$lib/comments/editGestures';
 import type { SuggestionMark } from '$lib/comments/activeSuggestions.svelte';
 
@@ -85,6 +85,14 @@ export function restoredOver(file: string, state: FileState, text: string): Comp
 	return { ...r, changes: r.changes.filter((c) => !dropped.has(c.id)), dropped };
 }
 
+/** the changes somebody else's edit made to `me`'s own suggestions by joining two that touch, which only this window
+ *  knows of: the one that is gone, and the one that took its words */
+export function joinedOwn(before: FileState, r: ComparedSuggestions, me: string | null): ComparedSuggestions {
+	const mine = new Set([...before.placed, ...r.placed].filter((s) => s.author === me).map((s) => s.id));
+	const own = r.changes.filter((c) => mine.has(c.id) && c.t !== 'open');
+	return { placed: r.placed, changes: own.some((c) => c.t === 'withdraw') && own.some((c) => c.t === 'revise') ? own : [] };
+}
+
 /** `file` after `from`, a file or folder, was renamed `to` */
 export function renamedFile(file: string, from: string, to: string): string {
 	return file === from ? to : file.startsWith(from + '/') ? to + file.slice(from.length) : file;
@@ -100,4 +108,15 @@ export function suggestionMarks(text: string, placed: PlacedSuggestion[], me: st
 		mine: s.author === me,
 		anchor: buildAnchor(text, s.from, s.to)
 	}));
+}
+
+/** the changes `r` makes where the reader's own edit is: the editor can have joined suggestions other people are typing
+ *  elsewhere, which their windows record */
+export function atOwnEdit<T extends ComparedSuggestions>(before: FileState, after: string, r: T): T {
+	const { start, end } = commonEnds(before.text, after);
+	function touched(placed: PlacedSuggestion[], length: number): string[] {
+		return placed.filter((s) => s.from <= length - end && s.to >= start).map((s) => s.id);
+	}
+	const near = new Set([...touched(before.placed, before.text.length), ...touched(r.placed, after.length)]);
+	return { ...r, changes: r.changes.filter((c) => near.has(c.id)) };
 }

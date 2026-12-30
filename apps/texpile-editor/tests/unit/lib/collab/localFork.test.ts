@@ -47,3 +47,32 @@ it('types after a word a collaborator deleted and typed again, not before it', (
 		fork.destroy();
 	}
 });
+
+it('leaves a word somebody else is typing whole when one edit changes the text on both sides of it', () => {
+	const { shared, fork, remote } = sharedWithFork('The theater Ha opens  early.');
+	const theirs = remote.getText('f');
+	const at = Y.createRelativePositionFromTypeIndex(theirs, 'The theater Ha'.length, -1);
+	fork.fold(shared.getText('f'), 'The theater\n\nHa opens early.!', 'The theater Ha opens  early.!', 'edit');
+	theirs.insert(Y.createAbsolutePositionFromRelativePosition(at, remote)!.index, 'l32');
+	expect(shared.getText('f').toString()).toBe('The theater\n\nHal32 opens early.!');
+	fork.destroy();
+});
+
+it('keeps the first letter of a word typed before one that begins alike and is taken out meanwhile', () => {
+	for (const typed of ['E ', 'E']) {
+		const { shared, fork, remote } = sharedWithFork('The river Eve94 opens.');
+		remote.getText('f').delete('The river '.length, 'Eve94 '.length);
+		fork.fold(shared.getText('f'), `The river ${typed}Eve94 opens.!`, 'The river Eve94 opens.!', 'edit');
+		expect(shared.getText('f').toString()).toBe(`The river ${typed}opens.!`);
+		fork.destroy();
+	}
+});
+
+it('puts a letter doubled at the end of a word after the first one, where the caret is', () => {
+	const { shared, fork, remote } = sharedWithFork('The a opens.');
+	const theirs = remote.getText('f');
+	const first = Y.createRelativePositionFromTypeIndex(theirs, 'The '.length);
+	fork.fold(shared.getText('f'), 'The aa opens.!', 'The a opens.!', 'edit');
+	expect(Y.createAbsolutePositionFromRelativePosition(first, remote)!.index).toBe('The '.length);
+	fork.destroy();
+});

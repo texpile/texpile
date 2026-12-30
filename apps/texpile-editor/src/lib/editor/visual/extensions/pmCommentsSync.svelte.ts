@@ -64,7 +64,7 @@ export function syncPmComments(args: PmCommentsSyncArgs): void {
 		const epoch = args.epoch();
 		const redrawn = (args.patched?.() ?? 0) + rebuilt;
 		if (!v) return;
-		const byId = new Map(ranges.map((r) => [r.id, `${r.resolved ? 1 : 0}:${r.from}-${r.to}`]));
+		const byId = new Map(ranges.map((r) => [r.id, `${r.resolved ? 1 : 0}:${r.from}-${r.to}@${r.placed ?? 0}`]));
 		const fp = [...byId].map(([id, k]) => `${id}:${k}`).join('|');
 		const held = new Map((pmCommentsKey.getState(v.state)?.ranges ?? []).map((r) => [r.id, r]));
 		// a block drawn afresh takes the thread's range with it
@@ -78,10 +78,11 @@ export function syncPmComments(args: PmCommentsSyncArgs): void {
 		const swapped = epoch !== lastEpoch;
 		lastFp = fp;
 		lastEpoch = epoch;
-		function keeps(r: CommentRange) {
-			return !swapped && held.has(r.id) && !(again && dropped(r)) && lastById.get(r.id) === byId.get(r.id);
-		}
+		const before = lastById;
 		lastById = byId;
+		function keeps(r: CommentRange) {
+			return !swapped && held.has(r.id) && !(again && dropped(r)) && before.get(r.id) === byId.get(r.id);
+		}
 		const placed = placePmComments(
 			v.state.doc,
 			ranges.filter((r) => !keeps(r)),

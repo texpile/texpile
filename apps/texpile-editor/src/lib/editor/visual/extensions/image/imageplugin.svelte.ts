@@ -5,6 +5,8 @@ import type { ImagePluginAction, ImagePluginSettings } from './types';
 import { imagePluginKey } from './imagepluginutils';
 import { joinPath, relativeInside, pathOfPickedFile } from '$lib/workspace/fileSystem';
 import { fileService } from '$lib/files/service/fileService';
+import { collabHost } from '$lib/collab/hostStore.svelte';
+import { noteViewing } from '$lib/editor/viewingNote';
 import { knownLocalImageUrl, localImagePaths, localImageUrl } from './localImageUrl';
 
 export const defaultExtraAttributes = {
@@ -85,6 +87,10 @@ const LOCAL_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
 
 /** the path the file references the picture by, relative to `imageDir`; source mode's paste writes pictures here too */
 export async function uploadLocalImage(file: File, imageDir: string): Promise<string> {
+	if (collabHost.readOnly) {
+		noteViewing();
+		throw new Error('The folder takes no changes');
+	}
 	if (!LOCAL_IMAGE_TYPES.includes(file.type)) {
 		dispatchEvent(new CustomEvent('toast', { detail: { message: 'Only PNG, JPEG, GIF and WebP images are supported.', timeout: 3000 } }));
 		throw new Error('Unsupported image type');

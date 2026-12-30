@@ -15,7 +15,10 @@ export async function changeTextNow(path: string, change: (text: string) => stri
 		if (next !== loaded) currentSession().edit(path, next);
 		return;
 	}
-	const text = (await fileService.exists(path)) ? await fileService.readText(path) : '';
+	const there = await fileService.exists(path);
+	const text = there ? await fileService.readText(path) : '';
 	const next = change(text);
-	if (next !== text) await fileService.writeText(path, next);
+	if (next === text) return;
+	// a session's guest can only add a file, never write one
+	await (there ? fileService.writeText(path, next) : fileService.create(path, 'file', next));
 }

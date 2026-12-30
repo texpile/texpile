@@ -147,7 +147,7 @@ export class WorkspaceComments {
 		recordAnchorsAtRest({
 			on: () => eachRecords() && !viewOnly.current,
 			text: () => (void this.ctl.threads, this.activeText()),
-			record: (text) => void this.atRest(text)
+			record: (text, moved) => void this.atRest(text, moved)
 		});
 
 		$effect(() => {
@@ -280,12 +280,12 @@ export class WorkspaceComments {
 		await this.ctl.suggestions.beforeSave(file, content);
 	}
 
-	private async atRest(text: string): Promise<void> {
+	private async atRest(text: string, moved: boolean): Promise<void> {
 		const { path } = this.d.doc;
 		const file = this.ctl.activeFile;
 		if (!path || !file || text !== this.activeText()) return;
 		await this.ctl.suggestions.rested(file, text);
-		await this.ctl.syncAnchorsToText(path, text);
+		if (moved) await this.ctl.syncAnchorsToText(path, text);
 	}
 
 	discarded(absPath: string): void {

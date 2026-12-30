@@ -19,6 +19,7 @@ export type SessionGuest = {
 	readonly hashesOffered: boolean;
 	/** a shared project, which lists binaries by git blob sha */
 	readonly cloud: boolean;
+	readonly link: { readonly viewOnly: boolean };
 	readonly files: readonly SessionFile[];
 	readonly sessionDoc: Y.Doc | null;
 	readonly awareness: Awareness | null;
@@ -43,7 +44,11 @@ function under(path: string, dir: string): boolean {
 /** a shared session as the remote side of a mirror folder */
 export class SessionRemote implements MirrorRemote {
 	readonly maxFileBytes = MAX_BINARY_BYTES;
-	readonly readOnly = false;
+
+	/** a Can view link: the server drops what this side sends, so the folder only follows */
+	get readOnly(): boolean {
+		return this.guest.link.viewOnly;
+	}
 
 	/** the relay gives no receipt: an edit from just before the connection dropped may not have reached the host */
 	hasUnsentReview(): boolean {
@@ -196,10 +201,15 @@ export class SessionRemote implements MirrorRemote {
 		this.unbindText(entry.id);
 		const remote = this.guest.ytextFor(entry.path);
 		if (!remote || !this.available) return;
-		const bridge = new TextBridge(text, remote, (synced) => {
-			this.lastEditAt = Date.now();
-			this.events?.onSynced(entry.id, synced);
-		});
+		const bridge = new TextBridge(
+			text,
+			remote,
+			(synced) => {
+				this.lastEditAt = Date.now();
+				this.events?.onSynced(entry.id, synced);
+			},
+			() => this.readOnly
+		);
 		this.bridges.set(entry.id, bridge);
 		const merge = bridge.join(base);
 		if (merge.conflict) this.events?.onConflict(entry.id, merge.localText);

@@ -1,6 +1,7 @@
 // A copied picture pasted where its src no longer reaches its file: pointed at again inside the same folder, copied
 // into the file's images folder from another folder or window
 import type { EditorView } from 'prosemirror-view';
+import { collabHost } from '$lib/collab/hostStore.svelte';
 import { fileService } from '$lib/files/service/fileService';
 import { extUri } from '$lib/files/identity/extUri';
 import { fileUriOf, isFileInside, pathBelow } from '$lib/files/identity/fileUris';
@@ -28,7 +29,7 @@ function inSession(path: string, root: string | null): string {
 
 export function imagePasteTarget(dir: string | null | undefined, dialect: PasteDialect): ImagePasteTarget | null {
 	const root = workspaceRoot.current;
-	return dir === null || dir === undefined ? null : { dir: inSession(dir, root), root, dialect };
+	return dir === null || dir === undefined || collabHost.readOnly ? null : { dir: inSession(dir, root), root, dialect };
 }
 
 export function viewImagePasteTarget(view: EditorView, dialect: PasteDialect): ImagePasteTarget | null {

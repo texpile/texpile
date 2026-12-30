@@ -30,7 +30,7 @@ import type { EditMode } from '$lib/comments/suggestCompare';
 import { SuggestionsController } from './suggestions/suggestionsController';
 import type { SourceEdit, SuggestionsDeps } from './suggestions/suggestionsDeps';
 import type { RemoteEdit } from './suggestions/suggestionStates';
-import { driftedAnchors, placeThreads, withAnchors } from './threadPlacement';
+import { carriedRanges, driftedAnchors, placeThreads, putBack, withAnchors, withSuggestionsLost } from './threadPlacement';
 import { ghostThreads, placementBadges } from './threadBadges';
 import { PlacementVerdicts } from './placementVerdicts';
 
@@ -109,6 +109,7 @@ export class CommentsController {
 	/** a thread we are opening a different file for; selected once that file re-anchors */
 	private pendingOpen: string | null = null;
 	private lastWords = new Map<string, CommentAnchor>();
+	private placements = 0;
 	private carried: { text: string; anchors: Map<string, CommentAnchor> } | null = null;
 	knownAnchors = $state.raw<Map<string, CommentAnchor>>(new Map());
 
@@ -298,15 +299,7 @@ export class CommentsController {
 
 	private suggestionsLost(file: string, lost: Set<string>): void {
 		if (file !== this.file) return;
-		const ids = new Set(
-			this.store
-				.forFile(file)
-				.filter(isSuggestion)
-				.map((t) => t.id)
-		);
-		const next = new Set([...this.activeLost].filter((id) => !ids.has(id)));
-		for (const id of lost) next.add(id);
-		this.activeLost = next;
+		this.activeLost = withSuggestionsLost(this.activeLost, this.store.forFile(file), lost);
 		this.applyOrphans();
 	}
 
@@ -375,7 +368,10 @@ export class CommentsController {
 		if (!root || !body.trim()) return null;
 		const id = this.deps.newId?.() ?? crypto.randomUUID();
 		await this.commit(openEvent({ id, file, by: await this.author(by), body: body.trim(), anchor, at: new Date().toISOString() }));
-		if (file === this.file) this.placeOne(id, anchor, false);
+		if (file === this.file) {
+			this.catchUpRanges();
+			this.placeOne(id, anchor, false);
+		}
 		return id;
 	}
 
@@ -388,6 +384,7 @@ export class CommentsController {
 		await this.commit(
 			anchorEvent({ thread: thread.id, anchor, file: moved ? file : undefined, by: await this.author(by), at: new Date().toISOString() })
 		);
+		this.catchUpRanges();
 		if (file === this.file) this.placeOne(thread.id, anchor, thread.resolved);
 		else if (thread.file === this.file) this.dropRange(thread.id);
 	}
@@ -410,7 +407,10 @@ export class CommentsController {
 		if (relativeTo(root, absPath) !== this.file) return;
 		const live = this.deps.liveAnchors?.(text);
 		if (!live) return;
-		const moved = driftedAnchors(this.store.forFile(this.file), text, live);
+		const threads = this.store.forFile(this.file);
+		// words a change took out and put back with it, as another window's save of a whole list item does
+		for (const b of putBack(threads, text, live)) this.placeOne(b.id, b.anchor, false);
+		const moved = driftedAnchors(threads, text, live);
 		if (moved.length === 0) return;
 		const by = await this.author();
 		const at = new Date().toISOString();
@@ -431,11 +431,7 @@ export class CommentsController {
 	async setResolved(thread: CommentThread, resolved: boolean, by?: string): Promise<void> {
 		if (this.store.locked || viewing.current) return;
 		await this.commit(resolveEvent({ thread: thread.id, by: await this.author(by), resolved, at: new Date().toISOString() }));
-		if (isSuggestion(thread)) {
-			if (thread.file === this.file) this.resolve();
-			return;
-		}
-		this.ranges = this.ranges.map((r) => (r.id === thread.id ? { ...r, resolved } : r));
+		if (thread.file === this.file) this.resolve();
 	}
 
 	/** one thread's range on the active file, from the live text; lost there when the quote is not */
@@ -443,7 +439,7 @@ export class CommentsController {
 		const text = this.fresh();
 		const hit = anchor.quote ? resolveAnchor(text, anchor) : { from: anchor.start, to: anchor.end, exact: true, weak: false };
 		const rest = this.ranges.filter((r) => r.id !== id);
-		this.ranges = hit ? [...rest, { id, from: hit.from, to: hit.to, resolved }] : rest;
+		this.ranges = hit ? [...rest, { id, from: hit.from, to: hit.to, resolved, placed: ++this.placements }] : rest;
 		if (hit) this.activeLost.delete(id);
 		else this.activeLost.add(id);
 		this.setWeak(id, hit?.weak === true);
@@ -459,12 +455,15 @@ export class CommentsController {
 		if (this.selected === id) this.selected = null;
 	}
 
+	/** the ranges moved to where the editor carried them: typing leaves these at the text they were resolved in.
+	 *  Called once before a change to some of them, since the editor takes that change a moment later */
+	private catchUpRanges(): void {
+		const live = this.deps.liveAnchors?.(this.fresh());
+		if (live) this.ranges = carriedRanges(this.ranges, live);
+	}
+
 	private setWeak(id: string, on: boolean): void {
-		if (this.weak.has(id) === on) return;
-		const next = new Set(this.weak);
-		if (on) next.add(id);
-		else next.delete(id);
-		this.weak = next;
+		if (this.weak.has(id) !== on) this.weak = new Set(on ? [...this.weak, id] : [...this.weak].filter((x) => x !== id));
 	}
 
 	/** rewrite one message. Not restricted to your own: the log is a file anyone can edit anyway */
@@ -479,7 +478,9 @@ export class CommentsController {
 	async removeMessage(thread: CommentThread, message: CommentMessage): Promise<void> {
 		if (!canChangeMessage(thread, message)) return;
 		await this.commit(deleteMessageEvent({ message: message.id, by: await this.author(), at: new Date().toISOString() }));
-		if (thread.messages.length <= 1) this.dropRange(thread.id);
+		if (thread.messages.length > 1) return;
+		this.catchUpRanges();
+		this.dropRange(thread.id);
 	}
 
 	/** reveal a thread: scroll to it here, or open the file it is on and scroll once it lands */
@@ -533,8 +534,11 @@ export class CommentsController {
 		if (dropped || events.some((e) => touchesSuggestions(e, before, events))) {
 			this.suggestions.answered(events.map(threadOf));
 			this.resolve();
+			// which keeps a comment where this editor has it, and a record is where it is now
+			for (const e of events) if (e.t === 'anchor') this.applyIngested(e);
 			return;
 		}
+		this.catchUpRanges();
 		for (const e of events) this.applyIngested(e);
 	}
 
@@ -542,11 +546,12 @@ export class CommentsController {
 		if (event.t === 'open' && event.file === this.file) {
 			this.placeOne(event.id, event.anchor, false);
 		} else if (event.t === 'resolve') {
-			this.ranges = this.ranges.map((r) => (r.id === event.thread ? { ...r, resolved: event.resolved } : r));
+			if (this.ranges.some((r) => r.id === event.thread)) this.resolve();
 		} else if (event.t === 'delete') {
 			this.dropRange(event.thread);
 		} else if (event.t === 'anchor') {
 			const t = this.store.threads.find((x) => x.id === event.thread);
+			if (t && isSuggestion(t)) return;
 			if (t && t.file === this.file) this.placeOne(t.id, t.anchor, t.resolved);
 			else this.dropRange(event.thread);
 		}

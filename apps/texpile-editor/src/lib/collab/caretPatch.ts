@@ -10,7 +10,7 @@ import { carriedRuns } from './caretRuns';
 import { diffInts } from '$lib/diff/iterables/diffIterableUtil';
 
 /** a change between two texts, where it starts in each */
-type NearChange = { oldIndex: number; remove: number; newIndex: number; insert: string };
+export type NearChange = { oldIndex: number; remove: number; newIndex: number; insert: string };
 
 // blocks either side searched for one that came through unchanged
 const NEIGHBOURS = 4;
@@ -93,7 +93,7 @@ export function carriedOffset(doc: PMNode, head: number, offset: number, oldMap:
  * bytes came through unchanged: changes elsewhere in the file read as one stretch that covers the
  * block otherwise. `shift` is how far the text before them moved
  */
-function changeNear(
+export function changeNear(
 	doc: PMNode,
 	ci: number,
 	oldMap: SourceMap,

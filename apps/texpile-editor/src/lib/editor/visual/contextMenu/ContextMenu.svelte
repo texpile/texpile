@@ -9,6 +9,7 @@
 	import { NodeSelection, TextSelection } from 'prosemirror-state';
 	import { setPmCommentPending, type SourceAnchorFn } from '$lib/editor/visual/extensions/pmComments';
 	import type { CommentAnchor } from '$lib/comments/anchor';
+	import { viewing } from '$lib/comments/activeSuggestions.svelte';
 	import { buildMenuItems, buildTableMenuItems, type ContextMenuEntry } from './contextMenuItems';
 	import { showContextMenu, type ContextMenuItem } from '$lib/menus/contextMenu.svelte';
 	import { m } from '$lib/paraglide/messages';
@@ -147,7 +148,7 @@
 		if (image.length) items.push({ separator: true }, ...image);
 		const refine = refineMenuItems(hasTextSelection, () => selectionBox(editorViewStore.current!));
 		if (refine.length) items.push({ separator: true }, ...refine);
-		if (onAddComment) {
+		if (onAddComment && !viewing.current) {
 			// the same gesture the floating tooltip offers, for people who reach for the menu;
 			// disabled rather than hidden with nothing selected, so it is discoverable
 			items.push(

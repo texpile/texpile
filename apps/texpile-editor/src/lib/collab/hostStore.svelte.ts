@@ -346,7 +346,7 @@ class HostCollabController {
 		function lf(s: string) {
 			return s.replace(/\r\n?/g, '\n');
 		}
-		if (rel && !this.remoteLock) this.buffers?.fold(rel, lf(content), before === undefined ? undefined : lf(before));
+		if (rel && !this.readOnly) this.buffers?.fold(rel, lf(content), before === undefined ? undefined : lf(before));
 	}
 
 	/** the file is about to open: its text comes into the buffers, or catches up with its disk */

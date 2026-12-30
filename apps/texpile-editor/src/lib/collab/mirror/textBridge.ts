@@ -36,7 +36,8 @@ export class TextBridge {
 	constructor(
 		readonly local: Y.Text,
 		readonly remote: Y.Text,
-		private readonly onSynced: (text: string) => void
+		private readonly onSynced: (text: string) => void,
+		private readonly readOnly: () => boolean = () => false
 	) {
 		local.observe(this.fromLocal);
 		remote.observe(this.fromRemote);
@@ -44,7 +45,9 @@ export class TextBridge {
 
 	/** both sides take the merge of what each holds since `base`; the folder's text that lost is reported back */
 	join(base: string | undefined): BridgeMerge {
-		const merge = mergeBridgeTexts(base, this.local.toString(), this.remote.toString());
+		const local = this.local.toString();
+		const remote = this.remote.toString();
+		const merge = this.readOnly() ? { text: remote, conflict: false, localText: local } : mergeBridgeTexts(base, local, remote);
 		makeEqual(this.local, merge.text);
 		makeEqual(this.remote, merge.text);
 		this.onSynced(merge.text);
@@ -69,7 +72,12 @@ export class TextBridge {
 
 	private readonly fromLocal = (event: Y.YTextEvent, transaction: Y.Transaction): void => {
 		if (transaction.origin === BRIDGE_ORIGIN || transaction.origin === SEED_ORIGIN) return;
+		if (this.readOnly()) return queueMicrotask(this.takeBack);
 		this.carry(this.remote, event);
+	};
+
+	private readonly takeBack = (): void => {
+		if (!this.closed) makeEqual(this.local, this.remote.toString());
 	};
 
 	private readonly fromRemote = (event: Y.YTextEvent, transaction: Y.Transaction): void => {

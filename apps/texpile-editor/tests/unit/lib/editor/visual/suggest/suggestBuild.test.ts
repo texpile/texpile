@@ -83,3 +83,17 @@ it("words struck right beside someone else's suggestion are read as their own su
 		['ann2', 'per']
 	]);
 });
+
+it('added words beside words that begin alike keep their own letters, each under its own suggestion', () => {
+	const text = '\\documentclass{article}\n\\begin{document}\nThe offline sugg later sugg opens at dawn.\n\\end{document}\n';
+	const one = text.indexOf('offline');
+	const two = text.indexOf('later');
+	const { state } = drawnFromLog(text, [
+		{ id: 'ann', from: one, to: two, restore: '' },
+		{ id: 'ben', from: two, to: text.indexOf('opens'), restore: '' }
+	]);
+	expect(suggestionSpans(state.doc).map((s) => [s.id, state.doc.textBetween(s.from, s.to)])).toEqual([
+		['ann', 'offline sugg '],
+		['ben', 'later sugg ']
+	]);
+});

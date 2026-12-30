@@ -13,12 +13,15 @@ import { toaster } from '$lib/modals/toaster-svelte';
 import { m } from '$lib/paraglide/messages';
 import type { TreeEntry } from '$lib/workspace/fileSystem';
 import type { WorkspaceProvider } from '$lib/workspace/workspaceProvider';
+import { collabGuest } from '$lib/collab/guestStore.svelte';
 import type { EditSession } from '$lib/collab/editSession';
 
 /** every file path in the tree, flattened, for pruning tabs whose file vanished */
 export function flatFiles(es: TreeEntry[]): string[] {
 	return es.flatMap((e) => (e.type === 'dir' ? flatFiles(e.children ?? []) : [e.path]));
 }
+
+const UNLISTED_MS = 4000;
 
 function listed(paths: string[], path: string): boolean {
 	return paths.some((p) => samePath(p, path));
@@ -33,6 +36,12 @@ export type TreeRefreshDeps = {
 	/** a file left the folder: its tabs close and the editor moves on */
 	detachGone?(path: string): void;
 };
+
+// one it just made or renamed is listed once the host has it, or never when somebody else's rename came first
+function closeUnlisted(path: string, deps: TreeRefreshDeps): void {
+	if (collabGuest.status !== 'online' || activeFilePath.current !== path) return;
+	if (!listed(flatFiles(fileTree.current), path)) deps.detachGone?.(path);
+}
 
 export async function refreshTree(deps: TreeRefreshDeps): Promise<void> {
 	const { provider, session } = deps;
@@ -54,9 +63,12 @@ export async function refreshTree(deps: TreeRefreshDeps): Promise<void> {
 		const live = flatFiles(children);
 		tabs.prune(live); // tabs for files that vanished (remote deletes, external rm)
 		texFiles.current = files;
-		// a guest has no disk sync to close the open file the host deleted or renamed; one it just made or renamed is not listed yet
+		// a guest has no disk sync to close the open file the host deleted or renamed
 		const active = activeFilePath.current;
-		if (session.isGuest && active && listed(before, active) && !listed(live, active)) deps.detachGone?.(active);
+		if (session.isGuest && active && !listed(live, active)) {
+			if (listed(before, active)) deps.detachGone?.(active);
+			else setTimeout(() => closeUnlisted(active, deps), UNLISTED_MS);
+		}
 	} catch (e) {
 		console.error('Failed to read folder tree:', e);
 	}
