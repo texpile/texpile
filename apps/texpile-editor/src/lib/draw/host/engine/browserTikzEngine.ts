@@ -1,5 +1,5 @@
 // a web guest's figures are drawn by TeX in the page, from the shared folder's files
-import { engineFor } from '$lib/browserTex/engineFor';
+import { browserEngine } from '$lib/browserTex/browserEngine';
 import { learnedFiles, learnFiles } from '$lib/browserTex/learnedFiles';
 import type { BrowserTexEngine } from '$lib/browserTex/texEngines';
 import type { ProjectFiles } from '$lib/browserTex/warmTex';
@@ -64,12 +64,12 @@ function sameFiles(a: ProjectFiles, b: ProjectFiles): boolean {
 
 /** `path` is the file the picture is in: its text changes with every edit and the picture is sent apart from it */
 export function browserTikzEngine(where: { path: string; preamble: () => Promise<string> }): FigureEngine {
-	let engine: BrowserTexEngine = 'pdflatex';
+	let engine = browserEngine();
 	return {
 		render: async (picture) => {
 			const preamble = await where.preamble();
 			const { [where.path]: _own, ...files } = await projectFiles();
-			engine = await engineFor(where.path, { ...files, [where.path]: preamble });
+			engine = browserEngine();
 			const had = sent.get(engine);
 			const fresh = !had || !sameFiles(files, had);
 			if (fresh) sent.set(engine, files);

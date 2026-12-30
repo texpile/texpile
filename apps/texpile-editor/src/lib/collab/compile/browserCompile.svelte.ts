@@ -12,7 +12,7 @@ import type { LogEntry } from '$lib/compileLog/types';
 import type { SharedDiagnostic } from '../editSession';
 import { SyncTexData } from '$lib/browserTex/syncTexData';
 import { CompileProgress, type CompileNews } from '$lib/preview/waiting/compileProgress.svelte';
-import { engineFor } from '$lib/browserTex/engineFor';
+import { browserEngine } from '$lib/browserTex/browserEngine';
 import { learnedFiles, learnFiles } from '$lib/browserTex/learnedFiles';
 import { PROJECT_ROOT, type ProjectFiles } from '$lib/browserTex/warmTex';
 import type { TexCompileReply, TexCompileRequest } from '$lib/browserTex/tex.worker';
@@ -239,7 +239,7 @@ class BrowserCompile {
 	}
 
 	private async runTex(main: string, files: ProjectFiles): Promise<void> {
-		const engine = await engineFor(main, files);
+		const engine = browserEngine();
 		const run = `${engine}:${runName(main)}`;
 		const reply = await this.tex.ask({ engine, main, files, learned: learnedFiles(run) });
 		if (!reply) return;

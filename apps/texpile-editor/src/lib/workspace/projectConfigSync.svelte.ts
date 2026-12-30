@@ -22,6 +22,7 @@ import {
 	workspaceRoot,
 	isCommandTrusted,
 	trustCommand,
+	trustedCommand,
 	type CompileOutputs
 } from '$lib/workspace/workspaceStore';
 import { joinPath } from '$lib/workspace/fileSystem';
@@ -74,10 +75,25 @@ export function latexLiveMode(): boolean {
 export class ProjectConfigSync {
 	/** a command the project asks for that this machine has not accepted; drives the bar */
 	pending = $state<PendingCommand | null>(null);
+	/** a shared project opens in a new folder each time, so its commands are accepted under the project */
+	private shared: { root: string; project: string } | null = null;
+	private lastTurn: Promise<unknown> = Promise.resolve();
+
+	/** one read or write of the file at a time: they carry forward what they read */
+	private inTurn(work: () => Promise<void>): Promise<void> {
+		const done = this.lastTurn.then(work);
+		this.lastTurn = done.catch(() => {});
+		return done;
+	}
+
+	private trustRoot(root: string): string {
+		return this.shared?.root === root ? this.shared.project : root;
+	}
 
 	/** folder closed or switched: back to defaults so nothing leaks across roots. */
 	reset(): void {
 		this.pending = null;
+		this.shared = null;
 		compileConfig.current = defaults();
 		projectSpelling.current = null;
 		projectChecks.current = {};
@@ -91,7 +107,11 @@ export class ProjectConfigSync {
 	 * do anything but point the compiler at the right files. The command is held back unless it has
 	 * already been accepted here.
 	 */
-	async adopt(root: string | null): Promise<void> {
+	adopt(root: string | null): Promise<void> {
+		return this.inTurn(() => this.adoptFile(root));
+	}
+
+	private async adoptFile(root: string | null): Promise<void> {
 		if (!root) {
 			this.pending = null;
 			return;
@@ -140,7 +160,7 @@ export class ProjectConfigSync {
 			// project's build settings, so "no override here" has to mean something.
 			state[format].outputs = fc?.outputs ?? {};
 			if (!fc?.command) continue;
-			if (isCommandTrusted(root, format, fc.command)) state[format].command = fc.command;
+			if (isCommandTrusted(this.trustRoot(root), format, fc.command)) state[format].command = fc.command;
 			// only ask about the format this project actually builds with. Prompting for the other
 			// lane's command would be a question about something the user is not doing.
 			else if (format === effectiveCompileFormat(savedMainFile(root))) pending = { root, format, command: fc.command };
@@ -179,7 +199,7 @@ export class ProjectConfigSync {
 		if (stashed?.command) {
 			// 0.16.1 was latex-only, so a stashed command is the latex lane's
 			state.latex.command = stashed.command;
-			trustCommand(root, 'latex', stashed.command);
+			trustCommand(this.trustRoot(root), 'latex', stashed.command);
 		}
 		if (stashed?.outputs) state.latex.outputs = stashed.outputs;
 		compileConfig.current = state;
@@ -189,7 +209,22 @@ export class ProjectConfigSync {
 			writeMigrationStash(next);
 		}
 		const hasAny = !!savedMainFileRel(root) || !!stashed || !!stash?.toggles;
-		if (hasAny) await this.save(root);
+		if (hasAny) await this.writeFile(root);
+	}
+
+	/** the commands in a shared project's own config; a lane without one takes what was accepted here before */
+	takeSharedCommands(root: string, project: string, commands: { latex?: string; typst?: string }): Promise<void> {
+		return this.inTurn(async () => {
+			this.shared = { root, project };
+			const cfg = (await readProjectConfig(root)) ?? { v: 1 };
+			for (const lane of ['latex', 'typst'] as const) {
+				const command = commands[lane] ?? trustedCommand(project, lane);
+				if (command) cfg[lane] = { ...cfg[lane], command };
+				else delete cfg[lane]?.command;
+			}
+			await writeProjectConfig(root, cfg);
+			await this.adoptFile(root);
+		});
 	}
 
 	/** the user pressed Use it: remember the command for this project and apply it */
@@ -197,7 +232,7 @@ export class ProjectConfigSync {
 		const p = this.pending;
 		if (!p) return;
 		this.pending = null;
-		trustCommand(p.root, p.format, p.command);
+		trustCommand(this.trustRoot(p.root), p.format, p.command);
 		compileConfig.current = { ...compileConfig.current, [p.format]: { ...compileConfig.current[p.format], command: p.command } };
 	}
 
@@ -207,7 +242,7 @@ export class ProjectConfigSync {
 	 *  definition, or reopening the folder would ask them to approve their own command. */
 	setCommand(root: string | null, format: 'latex' | 'typst', command: string | null): void {
 		compileConfig.current = { ...compileConfig.current, [format]: { ...compileConfig.current[format], command } };
-		if (root && command) trustCommand(root, format, command);
+		if (root && command) trustCommand(this.trustRoot(root), format, command);
 		this.pending = null; // saving settles the question the bar was asking, whatever was typed
 		void this.save(root);
 	}
@@ -265,7 +300,10 @@ export class ProjectConfigSync {
 	 * ours" (kept).
 	 */
 	async save(root: string | null): Promise<void> {
-		if (!root) return;
+		if (root) await this.inTurn(() => this.writeFile(root));
+	}
+
+	private async writeFile(root: string): Promise<void> {
 		const prev = await readProjectConfig(root);
 		const state = compileConfig.current;
 		const cfg: ProjectConfig = { v: 1 };
@@ -275,7 +313,7 @@ export class ProjectConfigSync {
 		for (const lane of ['latex', 'typst'] as const) {
 			const local = state[lane].command ?? undefined;
 			const kept = prev?.[lane]?.command;
-			const command = local || (kept && !isCommandTrusted(root, lane, kept) ? kept : undefined);
+			const command = local || (kept && !isCommandTrusted(this.trustRoot(root), lane, kept) ? kept : undefined);
 			const outputs = state[lane].outputs;
 			const hasOutputs = !!(outputs.pdf || outputs.log);
 			const liveMode = lane === 'latex' && state.latex.liveMode ? { liveMode: true } : {};

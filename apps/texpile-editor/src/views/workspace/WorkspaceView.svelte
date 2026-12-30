@@ -205,7 +205,7 @@
 	const mirrorDeps = { guest: () => guest, files: () => files, comments: () => commentsCtl, pdf: () => compiler.expectedPdfPath() };
 	attachWorkspaceMirror(mirrorDeps);
 	attachSessionMirror(mirrorDeps);
-	attachSessionSettings(mirrorDeps);
+	attachSessionSettings(mirrorDeps, () => cc.resolveNow());
 
 	// compile-command dialog + Format-document modal live in ./workspaceFormatting.svelte.ts
 	const fmt = new WorkspaceFormatting({

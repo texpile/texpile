@@ -13,7 +13,7 @@ import { GuestPdf } from './guestPdf.svelte';
 import { GuestFileCache } from './guestFileCache';
 import { GuestControlRequests } from './guestControlRequests';
 import { GuestFileFetches } from './guestFileFetches';
-import { readHostMeta } from './guestHostMeta';
+import { readHostMeta, type FolderCommands } from './guestHostMeta';
 import { guestFilesOf, liveManifestEntries, type GuestFile } from './guestFiles';
 import { presenceIdentity } from './identity';
 import { GuestSyncRequests } from './guestSyncRequests';
@@ -23,7 +23,7 @@ import { LocalFork } from './localFork';
 import { RelayTransport, type Transport } from './transport';
 import { forgetJoinCode, rememberJoinCode, type JoinTarget } from './joinLink.svelte';
 import type { SharedCompileIntel } from './editSession';
-import { decodeParseContext, type SharedParseContext } from './parse/parseContext';
+import type { SharedParseContext } from './parse/parseContext';
 import { MAX_CLOUD_FRAME_BYTES, type ControlPayload, type PreviewPayload } from './protocol';
 import { isJoinRejection } from './session';
 
@@ -85,7 +85,9 @@ class GuestCollabController {
 	compileIntel = $state<SharedCompileIntel | null>(null);
 	parseContext = $state.raw<SharedParseContext | null>(null);
 	folderSnippets = $state<string | null>(null);
-	private parseContextRaw: unknown = null;
+	folderCommands = $state.raw<FolderCommands>({});
+	/** a shared project's room, the same each time it is opened with this link */
+	projectRoom: string | null = null;
 	/** the host's main file, manifest-relative */
 	hostMainFile = $state<string | null>(null);
 	hostCompiling = $state(false);
@@ -155,6 +157,7 @@ class GuestCollabController {
 			const keys = await deriveSessionKeys(code);
 			const transport = joinTransport(target, keys, () => this.fileFetches.any);
 			this.begin(transport, keys.contentKey, name, cloud ? MAX_CLOUD_FRAME_BYTES : undefined);
+			this.projectRoom = cloud ? keys.roomId : null;
 			transport.connect();
 
 			// belt-and-braces: the relay now closes with a specific code for a bad join, but if it's
@@ -183,6 +186,7 @@ class GuestCollabController {
 		const keys = await deriveSessionKeys(code);
 		this.session.rekey(keys.contentKey);
 		this.transport.move(keys.roomId, keys.joinProof);
+		this.projectRoom = keys.roomId;
 		const { server } = this.link;
 		rememberJoinCode({ code, cloud: true, server });
 		this.link.joined({ code, server });
@@ -367,11 +371,8 @@ class GuestCollabController {
 		this.hashesOffered = host.hashesOffered;
 		this.cloud = host.cloud;
 		this.changed();
-		const context = metaOf(this.doc).get('parseContext');
-		if (context !== this.parseContextRaw) {
-			this.parseContextRaw = context;
-			this.parseContext = decodeParseContext(context);
-		}
+		if (JSON.stringify(host.folderCommands) !== JSON.stringify(this.folderCommands)) this.folderCommands = host.folderCommands;
+		if (JSON.stringify(host.parseContext) !== JSON.stringify(this.parseContext)) this.parseContext = host.parseContext;
 	}
 
 	private clearJoinTimer(): void {
@@ -518,7 +519,8 @@ class GuestCollabController {
 		this.compileIntel = null;
 		this.parseContext = null;
 		this.folderSnippets = null;
-		this.parseContextRaw = null;
+		this.folderCommands = {};
+		this.projectRoom = null;
 		this.typstPreviewOffered = false;
 		this.hostMainFile = null;
 		this.hostCompiling = false;
