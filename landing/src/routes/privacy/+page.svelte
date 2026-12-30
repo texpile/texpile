@@ -85,6 +85,10 @@
 			The server saves only to the repositories you allow on GitHub. The app sends your GitHub sign-in to the server to check who you are.
 			The server does not store it.
 		</p>
+		<p>
+			Texpile counts how many projects and links are used each day, week and month, and whether they open in the app or a browser. The
+			counts hold no names, links or network addresses.
+		</p>
 		<p>A shared project can also be kept on a self-hosted server. Whoever runs that server can read it.</p>
 		<p>Anyone with a link can open the project. A <strong>Can edit</strong> link also shows earlier versions of its files.</p>
 

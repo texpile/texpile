@@ -7,11 +7,12 @@ export type SessionEndReason =
 	| 'no-session'
 	| 'full'
 	| 'paused'
+	| 'too-large'
 	| 'host-outdated'
 	| 'guest-outdated'
 	| 'app-outdated';
 
-const JOIN_REJECTIONS = ['no-session', 'full', 'paused', 'host-outdated', 'guest-outdated', 'app-outdated'] as const;
+const JOIN_REJECTIONS = ['no-session', 'full', 'paused', 'too-large', 'host-outdated', 'guest-outdated', 'app-outdated'] as const;
 
 /** an end that refuses the join, which the join form shows */
 export function isJoinRejection(reason: SessionEndReason): reason is (typeof JOIN_REJECTIONS)[number] {
@@ -27,5 +28,6 @@ export function closeReason(code?: string): SessionEndReason {
 	if (code === '4003') return 'no-session';
 	// a shared project whose GitHub app or repo access is gone
 	if (code === '4011') return 'paused';
+	if (code === '4012') return 'too-large';
 	return 'relay-closed';
 }

@@ -3607,6 +3607,8 @@
 	"cloud_remove_failed": "Teilen konnte nicht beendet werden",
 	"cloud_cancel": "Abbrechen",
 	"session_error_paused": "Dieses Projekt ist pausiert.",
+	"session_error_project_full": "Dieses Projekt ist voll. Bis zu {max} Personen können es gleichzeitig geöffnet haben.",
+	"session_error_too_large": "Dieses Projekt ist zu groß. Ein geteiltes Projekt fasst bis zu 12 MB Text.",
 	"session_error_link_removed": "Dieser Link öffnet kein Projekt. Bitte den Eigentümer um einen neuen.",
 	"session_error_cloud_unavailable": "Dieses Projekt konnte nicht geöffnet werden. Versuche es in ein paar Minuten noch einmal.",
 	"cloud_opening": "{name} wird geöffnet…",

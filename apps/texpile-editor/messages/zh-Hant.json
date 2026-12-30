@@ -3607,6 +3607,8 @@
 	"cloud_remove_failed": "無法停止共享",
 	"cloud_cancel": "取消",
 	"session_error_paused": "此專案已暫停。",
+	"session_error_project_full": "此專案人數已滿。最多 {max} 人可以同時開啟。",
+	"session_error_too_large": "此專案過大。共享專案最多可容納 12 MB 文字。",
 	"session_error_link_removed": "此連結無法開啟專案。請向擁有者索取新連結。",
 	"session_error_cloud_unavailable": "無法開啟此專案。請過幾分鐘再試。",
 	"cloud_opening": "正在開啟 {name}…",

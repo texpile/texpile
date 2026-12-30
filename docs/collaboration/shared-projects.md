@@ -24,7 +24,7 @@ Shared projects use the same GitHub sign-in as Source Control. **New Shared Proj
 
 **Manage Repos** in `Preferences › Collaboration` opens the GitHub page where you add or remove repositories. Removing a repository there pauses its shared project.
 
-An organization might have two approvals for its owner to give: one for the sign-in, so that its repositories are listed, and one for the repository. **Allow it on GitHub** under the list asks for the first. Everyone who can write to an organization's repository opens the same shared project and can share or stop it.
+An organization might have two approvals for its owner to give: one for the sign-in, so that its repositories are listed, and one for the repository. **Allow it on GitHub** under the list asks for the first. Everyone who can write to an organization's repository opens the same shared project and can share or stop it. Someone who leaves the organization keeps access until a teammate clicks **Stop Sharing**.
 
 **Sign Out** in `Preferences › Version Control` or `Preferences › Collaboration` signs out of GitHub for Source Control and shared projects. Your shared projects stay online.
 
@@ -35,6 +35,15 @@ Shared projects are not end-to-end encrypted. Texpile's server has to read the t
 A [shared session](README.md) is end-to-end encrypted. Use one when only the people in it may read the text.
 
 **Stop Sharing** deletes the working copy from Texpile's server. The repository stays on GitHub. [Privacy](https://texpile.com/privacy) lists what the server keeps and for how long.
+
+## Limits
+
+- Up to 8 people can have a project open at the same time.
+- A project holds up to 12 MB of text. Images and other files can be up to 100 MB each.
+- You can have up to 20 shared projects, with up to 50 links each.
+- **Upload a Folder** leaves out compile output and the files in `.gitignore`.
+- A deleted file comes back from the repository's history on GitHub. **Restore Deleted File** works in local folders.
+- Version History needs a **Can edit** link.
 
 ## Self-hosted servers
 

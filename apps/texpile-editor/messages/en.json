@@ -3607,6 +3607,8 @@
 	"cloud_remove_failed": "Could not stop sharing",
 	"cloud_cancel": "Cancel",
 	"session_error_paused": "This project is paused.",
+	"session_error_project_full": "This project is full. Up to {max} people can have it open at the same time.",
+	"session_error_too_large": "This project is too large. A shared project holds up to 12 MB of text.",
 	"session_error_link_removed": "This link does not open a project. Ask the owner for a new one.",
 	"session_error_cloud_unavailable": "This project could not be opened. Try again in a few minutes.",
 	"cloud_opening": "Opening {name}…",
