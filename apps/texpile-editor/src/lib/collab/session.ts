@@ -246,11 +246,13 @@ export class CollabSession {
 		return origin === this ? this.applyingFrom : null;
 	}
 
-	/** who a peer's changes are recorded as while they apply: its name, and suggesting only when it says so */
-	authorOf(id: number): { by: string; mode: 'editing' | 'suggesting' } {
+	/** who a peer's changes are recorded as while they apply: its name, and suggesting only when it says so. Where each
+	 *  window records its own, a catch-up brings the records along */
+	authorOf(id: number, recordedThere = false): { by: string; mode: 'editing' | 'suggesting' } {
 		const peer = this.peers.get(id) ?? this.lastSeen.get(id);
 		// nothing in a catch-up says who deleted what, so its deletions are all kept, if under one name
-		const suggesting = peer?.suggesting || (this.applyingCatchUp && this.applyingFrom === id);
+		const catchUp = this.applyingCatchUp && this.applyingFrom === id;
+		const suggesting = recordedThere ? peer?.suggesting && !catchUp : peer?.suggesting || catchUp;
 		return { by: peer?.author ?? peer?.name ?? (id === this.authHostId ? 'Host' : 'Guest'), mode: suggesting ? 'suggesting' : 'editing' };
 	}
 

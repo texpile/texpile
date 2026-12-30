@@ -5,7 +5,7 @@ import type { SuggestionMark } from '$lib/comments/activeSuggestions.svelte';
 import type { RegionParse, RegionParser, SourceMap } from '../sourceSpans';
 import { stripSuggestions } from './suggestStrip';
 import { adoptParse, parseOf, rememberParseMap, type ParseOrigins } from '../parseOrigins';
-import { newVersion, oldVersion, type RegionNow, type RegionOld } from './suggestOldVersion';
+import { newVersion, oldVersion, type RegionNow } from './suggestOldVersion';
 import { attrsEqualExceptStamps, blockEq } from '../blockPatch';
 import { changeOwner, clipToSpans, type OwnedSpan } from './changeset/suggestOwner';
 import { mergeVersions, topBlockTexts } from './changeset/suggestMerge';
@@ -140,7 +140,6 @@ function regionNowOf(
 	const lead = parse.origins[0]?.pre ?? null;
 	return {
 		parse,
-		from: range.from,
 		pre: before !== null && before <= range.from && lead !== null ? source.text.slice(before, range.from) + lead : null,
 		post: after !== undefined && after >= range.to && parse.tail !== null ? parse.tail + source.text.slice(range.to, after) : null
 	};
@@ -194,7 +193,7 @@ function regionNodes(
 	source: SuggestionSource,
 	hidden: Set<string>,
 	underFirst: Set<string>
-): { nodes: PMNode[]; old?: RegionOld; now?: RegionNow } {
+): { nodes: PMNode[]; old?: ParseOrigins; now?: RegionNow } {
 	const current = kids.slice(region.first, region.last + 1).map((k) => k.node);
 	const schema = current[0].type.schema;
 	const own = topNodes(stripSuggestions(kidsDoc(schema, current)).doc);
@@ -212,7 +211,7 @@ function regionNodes(
 	if (marks.length === 0) return { nodes: plain, now: regionNow };
 	const was = parse(old);
 	const before = topNodes(was.doc);
-	const regionOld = { parse: rememberParseMap(was.doc, was.map, { text: old, from: 0, to: old.length }), from: range.from };
+	const regionOld = rememberParseMap(was.doc, was.map, { text: old, from: 0, to: old.length });
 	const sources = { old: topBlockTexts(was.doc, was.map, old), new: topBlockTexts(fresh.doc, fresh.map, now) };
 	const oldDoc = kidsDoc(schema, writtenOf(before));
 	const newDoc = kidsDoc(schema, writtenOf(plain));
@@ -291,7 +290,7 @@ export function* buildInSteps(doc: PMNode, marks: SuggestionMark[], source: Sugg
 	const live = liveMarks(marks, source, hidden);
 	const regions = regionsOf(kids, live, hidden);
 	const underFirst = new Set<string>();
-	const built: { old?: RegionOld; now?: RegionNow }[] = [];
+	const built: { old?: ParseOrigins; now?: RegionNow }[] = [];
 	for (const region of regions) {
 		yield;
 		const drawn = regionNodes(kids, region, source, hidden, underFirst);
@@ -327,8 +326,7 @@ export function* buildInSteps(doc: PMNode, marks: SuggestionMark[], source: Sugg
 			? oldVersion(
 					body,
 					kids,
-					regions.map((r, i) => ({ ...r, old: built[i].old })),
-					shown
+					regions.map((r, i) => ({ ...r, old: built[i].old }))
 				)
 			: null,
 		now: replacements.length

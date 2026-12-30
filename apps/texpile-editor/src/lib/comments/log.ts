@@ -195,6 +195,11 @@ export function foldLog(events: CommentEvent[]): CommentThread[] {
 	return [...byId.values()].filter((t) => !deleted.has(t.id));
 }
 
+/** the thread an event is about, '' when it names none */
+export function threadOf(e: CommentEvent): string {
+	return e.t === 'open' ? e.id : 'thread' in e ? e.thread : '';
+}
+
 export function openEvent(o: {
 	id: string;
 	file: string;

@@ -8,7 +8,13 @@ import type { SuggestionMark } from '$lib/comments/activeSuggestions.svelte';
 export type FileState = { text: string; placed: PlacedSuggestion[] };
 
 /** a collaborator's change as it applied: who made it, in which mode, and where it landed */
-export type RemoteEdit = { by: string; mode: EditMode; gestures: TextSpan[] };
+export type RemoteEdit = {
+	by: string;
+	mode: EditMode;
+	gestures: TextSpan[];
+	/** their own window records it, so this one only draws it until that record arrives */
+	recordedThere?: boolean;
+};
 
 /** a Reject someone else made, whose words are still on their way here, and what stood behind it at its spot */
 export type ExpectedReject = { file: string; s: PlacedSuggestion; text: string; behind: Set<string> };

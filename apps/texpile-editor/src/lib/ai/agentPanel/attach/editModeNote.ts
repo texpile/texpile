@@ -18,7 +18,7 @@ const SUGGESTING_UNTRACKED =
 /** in Suggesting, a change to a file from any program lands as a suggestion: the host records a guest's, Overleaf tracks a mirror's */
 export function fileEditsTracked(): boolean {
 	if (!suggesting.current || fileMode.current) return false;
-	if (collabGuest.joined || mirrorStatus.kind === 'session') return collabGuest.hostRecords;
+	if (collabGuest.joined || mirrorStatus.kind === 'session') return collabGuest.canSuggest;
 	return !mirrorStatus.noReview;
 }
 

@@ -15,6 +15,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: demo in the browser with sample papers (by @louisqli)
 - feat: custom keys for moving through a snippet (by @louisqli)
 - fix: words mixed up when two people type at once in the visual editor (by @louisqli)
+- fix: Suggesting joining several people's edits into one suggestion (by @louisqli)
+- fix: list losing its indentation after editing an item with a suggestion (by @louisqli)
 - fix: buttons on the editor and preview bars at uneven heights (by @louisqli)
 - fix: macOS file handle leak (by @louisqli)
 - fix: folder picker hanging on Windows (by @louisqli)

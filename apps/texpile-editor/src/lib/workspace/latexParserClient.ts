@@ -26,6 +26,11 @@ type PendingRequest = {
 	onProgress?: (phase: ParsePhase) => void;
 };
 
+type StartedMessage = {
+	type: 'started';
+	id: number;
+};
+
 type ProgressMessage = {
 	type: 'progress';
 	id: number;
@@ -51,7 +56,7 @@ type ErrorMessage = {
 	message: string;
 };
 
-type WorkerMessage = ResultMessage | ErrorMessage | ProgressMessage;
+type WorkerMessage = StartedMessage | ResultMessage | ErrorMessage | ProgressMessage;
 
 /** timeout errors carry this exact message so callers can pick them out. */
 export const PARSE_TIMEOUT = 'parse-timeout';
@@ -59,9 +64,10 @@ export const PARSE_TIMEOUT = 'parse-timeout';
 export const PARSE_ABANDONED = 'parse-abandoned';
 
 // the worker reads one file at a time, so a parse's deadline starts when the worker takes it up: timed from the post,
-// the parse of the file just left, queued behind a long one, ran out and took the long one down with the worker
+// the parse of the file just left, queued behind a long one, ran out and took the long one down with the worker, and a
+// browser still downloading the worker called a short file too large
 const queue: PendingRequest[] = [];
-let running: { pend: PendingRequest; timeoutId: ReturnType<typeof setTimeout> } | null = null;
+let running: { pend: PendingRequest; timeoutId: ReturnType<typeof setTimeout> | undefined } | null = null;
 let nextId = 1;
 let wired = false;
 /** the parses whose callers have their answer (abandoned ones too): a result that still comes back is dropped */
@@ -114,15 +120,18 @@ function next(): void {
 	if (running) return;
 	const pend = queue.shift();
 	if (!pend) return;
-	const timeoutId = setTimeout(() => {
+	running = { pend, timeoutId: undefined };
+	ensureWorker().postMessage(pend.request);
+}
+
+function startDeadline(pend: PendingRequest): void {
+	running!.timeoutId = setTimeout(() => {
 		if (running?.pend !== pend) return;
 		finish();
 		// terminate the runaway worker; a new one boots for the next parse
 		dropWorker();
 		settle(pend, () => new Error(PARSE_TIMEOUT));
 	}, pend.timeoutMs);
-	running = { pend, timeoutId };
-	ensureWorker().postMessage(pend.request);
 }
 
 function ensureWorker(): Worker {
@@ -132,6 +141,7 @@ function ensureWorker(): Worker {
 	w.onmessage = (event: MessageEvent<WorkerMessage>) => {
 		const msg = event.data;
 		if (running?.pend.request.id !== msg.id) return;
+		if (msg.type === 'started') return startDeadline(running.pend);
 		if (msg.type === 'progress') {
 			if (!answered.has(running.pend)) running.pend.onProgress?.(msg.phase);
 			return;

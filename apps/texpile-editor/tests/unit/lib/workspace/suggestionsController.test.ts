@@ -57,6 +57,7 @@ function suggestion(id: string, text: string, words: string, restore: string, at
 function make(initial: string, mode: 'editing' | 'suggesting' = 'editing', name = 'main.tex') {
 	let text = initial;
 	let visual = false;
+	let file: string | undefined;
 	const edits: { from: number; to: number; insert: string }[] = [];
 	const marks: number[] = [];
 	const ctl = new CommentsController({
@@ -64,6 +65,7 @@ function make(initial: string, mode: 'editing' | 'suggesting' = 'editing', name 
 		preferredAuthor: () => 'louis',
 		openFileAt: () => {},
 		activeText: () => text,
+		fileText: () => file ?? text,
 		mode: () => mode,
 		rewraps: () => visual,
 		applyEdit: async (e) => {
@@ -84,6 +86,8 @@ function make(initial: string, mode: 'editing' | 'suggesting' = 'editing', name 
 		marks,
 		open,
 		type: (next: string) => (text = next),
+		/** the file ahead of the editor, by someone else's words */
+		setFile: (next: string | undefined) => (file = next),
 		text: () => text,
 		setMode: (next: typeof mode) => (mode = next),
 		setVisual: (next: boolean) => (visual = next)
@@ -618,5 +622,19 @@ describe('a suggestion in the file', () => {
 		await ctl.suggestions.beforeSave('main.tex', after);
 		const opened = logged().find((e) => e.t === 'open');
 		expect(opened).toMatchObject({ restore: 'sharp', anchor: { quote: 'tight' } });
+	});
+
+	it('leaves out words of another person the visual editor does not show yet', async () => {
+		const { ctl, open, type, setVisual, setFile } = make(TEXT, 'suggesting');
+		await open();
+		setVisual(true);
+		const theirs = TEXT.replace('prove', 'can prove');
+		await ctl.suggestions.remoteEdit('main.tex', TEXT, theirs, { by: 'mei', mode: 'editing', gestures: [] });
+		const mine = TEXT.replace('smooth', 'very smooth');
+		type(mine);
+		setFile(theirs.replace('smooth', 'very smooth'));
+		ctl.suggestions.textChanged(FILE, mine);
+		await ctl.suggestions.settle();
+		expect(ctl.suggestions.placedIn('main.tex', theirs.replace('smooth', 'very smooth'))?.map((s) => s.restore)).toEqual(['']);
 	});
 });

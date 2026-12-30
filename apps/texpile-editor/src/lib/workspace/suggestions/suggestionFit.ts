@@ -16,27 +16,32 @@ type Reader = {
 	caughtUp: boolean;
 	/** the suggestions a reader who does not record drew from its own typing */
 	drawnHere: Set<string>;
+	/** the suggestions someone else changed in the log since they were last placed from it */
+	changed: Set<string>;
 };
 
-/** `lost`: open suggestions that could not be placed; `drawnHere`: the reader's own drawing still shown */
+/** `lost`: open suggestions that could not be placed; `drawnHere`: the reader's own drawing still shown; `changed`:
+ *  those whose changed record is not of this text yet */
 export function fitSuggestions(
 	threads: CommentThread[],
 	against: string,
 	carried: Carried,
 	o: Reader
-): { kept: PlacedSuggestion[]; lost: Set<string>; drawnHere: Set<string> } {
+): { kept: PlacedSuggestion[]; lost: Set<string>; drawnHere: Set<string>; changed: Set<string> } {
 	const placed: PlacedSuggestion[] = [];
 	const order = new Map<string, number>();
 	const lost = new Set<string>();
 	const known = new Set<string>();
 	const waiting: string[] = [];
+	const changed = new Set<string>();
 	for (const t of threads.filter(isOpenSuggestion)) {
 		known.add(t.id);
 		const base = { id: t.id, restore: t.restore ?? '', author: suggestionAuthor(t) };
 		// a reader who does not record takes the recorder's word for where a suggestion stands, and
 		// only falls back on its own reckoning while that anchor has not caught up with the text
 		const s = carried.get(t.id);
-		const hit = s && o.compares ? null : resolveExactly(against, t.anchor);
+		const hit = s && o.compares && !o.changed.has(t.id) ? null : resolveExactly(against, t.anchor);
+		if (!hit && o.changed.has(t.id)) changed.add(t.id);
 		if (hit) placed.push({ ...base, from: hit.from, to: hit.to });
 		else if (s) placed.push({ ...base, from: s.from, to: s.to });
 		else waiting.push(t.id);
@@ -62,5 +67,5 @@ export function fitSuggestions(
 		if (!prev || s.from >= prev.to) kept.push(s);
 		else if (known.has(s.id)) lost.add(s.id);
 	}
-	return { kept, lost, drawnHere: new Set(own.map((s) => s.id)) };
+	return { kept, lost, drawnHere: new Set(own.map((s) => s.id)), changed };
 }

@@ -387,9 +387,10 @@ class GuestCollabController {
 	/** a file's bytes as they last arrived from the host, null when none did */
 	cachedFile = (rel: string): Promise<Uint8Array | null> => this.fileCache.bytesOf(rel);
 
-	/** the host records suggestions for its guests; a host from before that advertises no mode */
-	get hostRecords(): boolean {
-		return this.peers.some((p) => p.role === 'host' && p.suggesting !== undefined);
+	/** what this window suggests is recorded: by itself in a shared project, by the host in a live session. A host from
+	 *  before suggestions advertises no mode */
+	get canSuggest(): boolean {
+		return this.cloud || this.peers.some((p) => p.role === 'host' && p.suggesting !== undefined);
 	}
 
 	private suggesting = false;
@@ -408,11 +409,10 @@ class GuestCollabController {
 		this.session?.setAuthor(name);
 	}
 
-	/** who made a change this guest received and in which mode, or null for its own */
-	remoteAuthorOf(origin: unknown): ReturnType<CollabSession['authorOf']> | null {
-		const session = this.session;
-		const from = session?.senderOf(origin) ?? null;
-		return session && from !== null ? session.authorOf(from) : null;
+	/** who made a change this guest received and in which mode, or null for its own; with no origin, the change being applied now */
+	remoteAuthorOf(origin: unknown = this.session): ReturnType<CollabSession['authorOf']> | null {
+		const from = this.session?.senderOf(origin) ?? null;
+		return from === null ? null : this.session!.authorOf(from, this.cloud);
 	}
 
 	/** null until the host shares the file as text: a file this guest just made or renamed is not there yet */

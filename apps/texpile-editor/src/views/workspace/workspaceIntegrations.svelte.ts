@@ -265,7 +265,7 @@ export class WorkspaceIntegrations {
 			void viewing.current;
 			void mirrorStatus.kind;
 			void mirrorStatus.noReview;
-			void collabGuest.hostRecords;
+			void collabGuest.canSuggest;
 			void sourceCaretMoves.current;
 			publishWindowState(modes.mode);
 		});

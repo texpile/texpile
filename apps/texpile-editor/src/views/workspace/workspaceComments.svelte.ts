@@ -11,7 +11,6 @@ import { collabGuest } from '$lib/collab/guestStore.svelte';
 import { collabHost } from '$lib/collab/hostStore.svelte';
 import { isSafeRel } from '$lib/collab/protocol';
 import { shareComments } from '$lib/collab/sharedComments';
-import { changedSpans } from '$lib/collab/sharedFiles';
 import type * as Y from 'yjs';
 import { editorViewStore, sourceCmView } from '$lib/stores/editorStore';
 import { pmCommentsKey, revealPmComment, sourceAnchorFor } from '$lib/editor/visual/extensions/pmComments';
@@ -22,14 +21,15 @@ import { relativeTo } from '$lib/comments/store.svelte';
 import { hasVisualMode, type DocumentBuffer, type FileKind } from '$lib/workspace/documentBuffer.svelte';
 import type { ViewModeSwitch } from '$lib/workspace/viewModeSwitch.svelte';
 import type { ParsedLatexFile } from '$lib/workspace/latexRoundtrip';
-import type { SourceEdit } from '$lib/workspace/suggestions/suggestionsController';
+import type { SourceEdit } from '$lib/workspace/suggestions/suggestionsDeps';
+import { attachOthersEdits, recordAnchorsAtRest } from '$lib/workspace/suggestions/othersEdits.svelte';
 import { editOpenFile } from '$lib/workspace/edits/openEditorEdit';
 import { decideInDoc } from '$lib/editor/visual/suggest/suggestDecide';
 import { fileWriter, noteDecidedDoc } from '$lib/editor/visual/suggest/suggestRebuild';
 import { KEEP_AS_IS } from '$lib/editor/visual/suggest/record/suggestRecord';
 import { onDecisionStep } from '$lib/comments/decisionHistory';
 import { markDecision } from '$lib/buffers/fileUndo';
-import { editMode, recordsHere, suggesting } from '$lib/comments/activeSuggestions.svelte';
+import { editMode, recordsHere, suggesting, viewOnly } from '$lib/comments/activeSuggestions.svelte';
 import type { EditMode } from '$lib/comments/suggestCompare';
 import { carryClosedEdit } from '$lib/workspace/edits/closedFileEdit';
 import { carriedAnchors } from '$lib/workspace/threadPlacement';
@@ -57,14 +57,18 @@ export class WorkspaceComments {
 	private readonly mode: () => EditMode;
 
 	constructor(private d: CommentsDeps) {
+		// a shared project's server records nothing: every window there records what its own reader does
+		function eachRecords(): boolean {
+			return collabGuest.cloud && (d.guest() || mirrorStatus.kind === 'session');
+		}
 		// Overleaf records the suggestions of an Overleaf folder, as the host does a guest's; the demo has no other host
 		function records(): boolean {
-			return (!d.guest() || inDemo) && !mirrorStatus.kind;
+			return eachRecords() || ((!d.guest() || inDemo) && !mirrorStatus.kind);
 		}
 		function mode(): EditMode {
-			// a guest suggests only through a host that records it; an older host would take it as editing. A mirrored
-			// folder draws its typing at once as a guest does and takes the record back from the remote (Louis 2026-12-10)
-			const recorded = !d.guest() || inDemo || collabGuest.hostRecords;
+			// a live session's guest suggests only through a host that records it; an older host would take it as editing. A folder
+			// that follows one draws its typing at once as a guest does and takes the record back from the remote (Louis 2026-12-10)
+			const recorded = !d.guest() || inDemo || collabGuest.canSuggest;
 			return suggesting.current && !fileMode.current && recorded ? 'suggesting' : 'editing';
 		}
 		this.mode = mode;
@@ -88,6 +92,7 @@ export class WorkspaceComments {
 			// new anchors and event resolution read the LIVE buffer; the reanchor snapshot goes stale
 			// under remote edits in a shared session (see the controller's activeText comment)
 			activeText: () => this.activeText(),
+			fileText: () => d.doc.fileText,
 			// the mode-preserving jump, not openFileAtLine: revealing a comment from the panel must not
 			// yank a visual-mode reader into source - the same courtesy SyncTeX inverse clicks get
 			openFileAt: (abs, line) => d.jumpToFileLine(abs, line),
@@ -104,6 +109,7 @@ export class WorkspaceComments {
 			liveAnchors: (text) => this.liveAnchors(text),
 			mode,
 			compares: records,
+			eachRecords,
 			rewraps: () => d.modes.mode === 'visual' && hasVisualMode(d.kind()),
 			applyEdit: (edit) => this.applyEdit(edit),
 			decideInEditor: (id, reject) => this.decideInEditor(id, reject),
@@ -137,26 +143,11 @@ export class WorkspaceComments {
 			untrack(() => void this.ctl.suggestions.settle(was));
 		});
 
-		// a guest keeps the others' changes to the open file theirs: named, in their mode, and not
-		// compared as this guest's own typing
-		$effect(() => {
-			if (!d.guest()) return;
-			void collabGuest.rev;
-			const path = d.doc.path;
-			const t = path ? collabGuest.ytextFor(path) : null;
-			if (!path || !t) return;
-			let running = t.toString();
-			const onChange = (ev: Y.YTextEvent) => {
-				const before = running;
-				running = t.toString();
-				const who = collabGuest.remoteAuthorOf(ev.transaction.origin);
-				const file = this.ctl.activeFile;
-				const root = workspaceRoot.current;
-				if (!who || !file || !root || before === running || relativeTo(root, path) !== file) return;
-				this.ctl.remoteEdit(file, before, running, { ...who, gestures: changedSpans(ev.delta, before, running) });
-			};
-			t.observe(onChange);
-			return () => t.unobserve(onChange);
+		attachOthersEdits({ ctl: this.ctl, path: () => d.doc.path, guest: d.guest, eachRecords });
+		recordAnchorsAtRest({
+			on: () => eachRecords() && !viewOnly.current,
+			text: () => (void this.ctl.threads, this.activeText()),
+			record: (text) => void this.atRest(text)
 		});
 
 		$effect(() => {
@@ -287,6 +278,14 @@ export class WorkspaceComments {
 		const file = relativeTo(root, absPath);
 		if (file === absPath.replace(/\\/g, '/')) return;
 		await this.ctl.suggestions.beforeSave(file, content);
+	}
+
+	private async atRest(text: string): Promise<void> {
+		const { path } = this.d.doc;
+		const file = this.ctl.activeFile;
+		if (!path || !file || text !== this.activeText()) return;
+		await this.ctl.suggestions.rested(file, text);
+		await this.ctl.syncAnchorsToText(path, text);
 	}
 
 	discarded(absPath: string): void {

@@ -340,13 +340,14 @@ function readEntries(
 		if (head === old.length && head === fresh.length) continue;
 		read.push({ id, from: a + head, to: b - tail, wasFrom: c + head, wasTo: d - tail });
 	}
-	// two suggestions that both took the spaces between them leave those spaces to the first
-	read.sort((x, y) => x.from - y.from || x.to - y.to);
+	// two suggestions that both took the spaces between them leave those spaces to the first, as far as the second holds them.
+	// In the old version's order: of two deletions side by side, either may have taken the space before them
+	read.sort((x, y) => x.wasFrom - y.wasFrom || x.from - y.from || x.to - y.to);
 	for (let i = 1; i < read.length; i++) {
 		const prev = read[i - 1];
 		const e = read[i];
-		if (e.from < prev.to) e.from = Math.min(prev.to, e.to);
-		if (e.wasFrom < prev.wasTo) e.wasFrom = Math.min(prev.wasTo, e.wasTo);
+		if (e.from < prev.to) prev.to = Math.max(prev.from, (e.from = Math.min(prev.to, e.to)));
+		if (e.wasFrom < prev.wasTo) prev.wasTo = Math.max(prev.wasFrom, (e.wasFrom = Math.min(prev.wasTo, e.wasTo)));
 	}
 	const oldText = sides(0, 0).was.text;
 	return withOld(read.map(({ id, from, to, wasFrom, wasTo }) => ({ id, from, to, restore: oldText.slice(wasFrom, wasTo) })));

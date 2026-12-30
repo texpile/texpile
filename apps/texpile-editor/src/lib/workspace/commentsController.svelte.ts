@@ -16,6 +16,7 @@ import {
 	replyEvent,
 	resolveEvent,
 	parseLog,
+	threadOf,
 	type CommentEvent,
 	type CommentMessage,
 	type CommentThread
@@ -26,13 +27,14 @@ import type { CommentRange } from '$lib/editor/visual/extensions/comments';
 import { canChangeMessage, isSuggestion, touchesSuggestions } from '$lib/comments/suggest';
 import { activeSuggestions, suggestionVisibility, viewing } from '$lib/comments/activeSuggestions.svelte';
 import type { EditMode } from '$lib/comments/suggestCompare';
-import { SuggestionsController, type SourceEdit, type SuggestionsDeps } from './suggestions/suggestionsController';
+import { SuggestionsController } from './suggestions/suggestionsController';
+import type { SourceEdit, SuggestionsDeps } from './suggestions/suggestionsDeps';
 import type { RemoteEdit } from './suggestions/suggestionStates';
 import { driftedAnchors, placeThreads, withAnchors } from './threadPlacement';
 import { ghostThreads, placementBadges } from './threadBadges';
 import { PlacementVerdicts } from './placementVerdicts';
 
-type Deps = Partial<Pick<SuggestionsDeps, 'decideInEditor'>> & {
+type Deps = Partial<Pick<SuggestionsDeps, 'decideInEditor' | 'eachRecords' | 'compares' | 'rewraps' | 'saveNow' | 'markDecision'>> & {
 	/** absolute workspace root, or null before a folder is open */
 	root: () => string | null;
 	/** the Preferences name; blank falls back to git */
@@ -48,6 +50,7 @@ type Deps = Partial<Pick<SuggestionsDeps, 'decideInEditor'>> & {
 	 * snapshot detaches the thread everywhere. Everything offset-shaped refreshes through this.
 	 */
 	activeText?: () => string;
+	fileText?: () => string; // see SuggestionsDeps
 	/** open a file and put the caret on a line (1-based) */
 	openFileAt: (absPath: string, line: number) => void;
 	/**
@@ -58,10 +61,6 @@ type Deps = Partial<Pick<SuggestionsDeps, 'decideInEditor'>> & {
 	liveAnchors?: (text: string) => Map<string, CommentAnchor> | null;
 	mode?: () => EditMode;
 	applyEdit?: (edit: SourceEdit) => Promise<boolean>;
-	markDecision?: (seq: number) => void;
-	saveNow?: () => void;
-	compares?: () => boolean;
-	rewraps?: () => boolean;
 };
 
 export class CommentsController {
@@ -122,11 +121,12 @@ export class CommentsController {
 		store: this.store,
 		author: () => this.author(),
 		commit: (...events) => this.commit(...events),
-		recordsSuggestions: () => this.deps.compares?.() ?? true
+		recordsSuggestions: () => (this.deps.compares?.() ?? true) && !this.deps.eachRecords?.()
 	});
 
 	constructor(private readonly deps: Deps) {
 		this.suggestions = new SuggestionsController({
+			...deps,
 			store: this.store,
 			activeFile: () => this.file,
 			activeText: () => this.fresh(),
@@ -134,7 +134,6 @@ export class CommentsController {
 			author: () => this.author(),
 			commit: (...events) => this.commit(...events),
 			applyEdit: (edit) => deps.applyEdit?.(edit) ?? Promise.resolve(false),
-			decideInEditor: deps.decideInEditor,
 			markDecision: (seq) => deps.markDecision?.(seq),
 			saveNow: () => deps.saveNow?.(),
 			compares: () => deps.compares?.() ?? true,
@@ -407,7 +406,7 @@ export class CommentsController {
 
 	async syncAnchorsToText(absPath: string, text: string): Promise<void> {
 		const root = this.deps.root();
-		if (!root || !this.file || !this.store.writable) return;
+		if (!root || !this.file || !(this.store.writable || this.deps.eachRecords?.())) return;
 		if (relativeTo(root, absPath) !== this.file) return;
 		const live = this.deps.liveAnchors?.(text);
 		if (!live) return;
@@ -532,7 +531,7 @@ export class CommentsController {
 		this.store.follow();
 		void this.store.flush();
 		if (dropped || events.some((e) => touchesSuggestions(e, before, events))) {
-			this.suggestions.answered();
+			this.suggestions.answered(events.map(threadOf));
 			this.resolve();
 			return;
 		}

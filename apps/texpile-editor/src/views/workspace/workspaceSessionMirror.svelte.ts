@@ -100,10 +100,10 @@ export function attachSessionMirror(d: WorkspaceMirrorDeps): void {
 		};
 	});
 
-	// a mirrored folder's own mode goes to the host, which records its edits as suggestions
+	// a mirrored folder's own mode goes to the host, which records its edits as suggestions, or to the shared project's other windows
 	$effect(() => {
 		if (mirrorStatus.kind !== 'session') return;
-		const on = suggesting.current && collabGuest.hostRecords;
+		const on = suggesting.current && collabGuest.canSuggest;
 		const author = userData.current.commentAuthor || userData.current.collabName || collabGuest.selfName;
 		untrack(() => {
 			collabGuest.setSuggesting(on);

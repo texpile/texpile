@@ -21,6 +21,7 @@ self.onmessage = (event: MessageEvent<ParseRequest>) => {
 	function post(m: unknown) {
 		return (self as unknown as { postMessage: (m: unknown) => void }).postMessage(m);
 	}
+	post({ type: 'started', id });
 	try {
 		function onPhase(phase: ParsePhase) {
 			post({ type: 'progress', id, phase });

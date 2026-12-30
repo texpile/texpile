@@ -3,7 +3,7 @@ import type { Node as PMNode } from 'prosemirror-model';
 import { type CommentEvent, type CommentThread, type SuggestionDecision } from '$lib/comments/log';
 import type { EditMode, PlacedSuggestion, TypingSide, WhitespaceChanges } from '$lib/comments/suggestCompare';
 import { isOpenSuggestion } from '$lib/comments/suggest';
-import { carryGestures, carryGesturesThrough, type TextSpan } from '$lib/comments/editGestures';
+import type { TextSpan } from '$lib/comments/editGestures';
 import { commonEnds } from '$lib/comments/suggestHunks';
 import {
 	activeSuggestions,
@@ -12,14 +12,14 @@ import {
 	takeTypedSides,
 	takeVisualSuggestions,
 	viewing,
-	type EditedPlaces,
 	type VisualRecord
 } from '$lib/comments/activeSuggestions.svelte';
-import type { CommentStore } from '$lib/comments/store.svelte';
 import { takeHistoryStep } from '$lib/comments/decisionHistory';
 import { changeEvents, decisionEvent, movedAnchorEvents } from './suggestionEvents';
 import { suggestionsAfter, type ComparedChange } from './comparedChange';
 import { readsAsCommitted } from '../scm/gitCommitted';
+import type { AgentEdit, SourceEdit, SuggestionsDeps, UndoableAccept } from './suggestionsDeps';
+import { editorCaughtUp, fileTextNow, gesturesAfter, onlySpaceBetween } from './editorText';
 import { outsideEdit } from './outsideEdit';
 import { fitSuggestions, type Carried } from './suggestionFit';
 import { restoredAnchors, SuggestionReturns } from './suggestionReturns';
@@ -29,33 +29,6 @@ import { noteKnownDoc } from '$lib/editor/visual/suggest/suggestRebuild';
 
 const SPACE_WAIT_MS = 1000;
 const VISUAL_IDLE_MS = 400; // the visual document is read for its suggestions when typing pauses
-
-export type SourceEdit = { from: number; to: number; insert: string };
-
-export type SuggestionsDeps = {
-	store: CommentStore;
-	activeFile: () => string | null;
-	activeText: () => string;
-	mode: () => EditMode;
-	author: () => Promise<string>;
-	commit: (...events: CommentEvent[]) => Promise<void>;
-	applyEdit: (edit: SourceEdit) => Promise<boolean>;
-	/** an Accept (`reject` null) or a Reject made in the open editor's document; false when it does not draw the suggestion */
-	decideInEditor?: (id: string, reject: SourceEdit | null) => boolean;
-	saveNow: () => void;
-	compares: () => boolean;
-	rewraps: () => boolean;
-	onLost?: (file: string, lost: Set<string>) => void;
-	/** puts the Accept numbered `seq` into the open editor's undo history; see comments/decisionHistory.ts */
-	markDecision?: (seq: number) => void;
-};
-
-/** an Accept the editors' undo can take back, and where the suggestion stood */
-
-type UndoableAccept = { file: string; thread: CommentThread; at?: PlacedSuggestion };
-
-/** an edit recorded for someone other than the reader: `gestures` is where it landed, `opened` the suggestions it made or revised */
-type AgentEdit = { by: string; note: string; gestures: TextSpan[]; opened: string[] };
 
 export class SuggestionsController {
 	private states = new Map<string, FileState>();
@@ -71,6 +44,9 @@ export class SuggestionsController {
 	private caughtUp = false;
 	// the suggestions such a reader drew from its own typing, which the recorder answers under its own ids
 	private drawnHere = new Set<string>();
+	private changedElsewhere = new Set<string>();
+	/** the files this window changed since it last recorded where their suggestions stand */
+	private editedHere = new Set<string>();
 	private accepts = new Map<number, UndoableAccept>();
 	private acceptSeq = 0;
 	private returns = new SuggestionReturns();
@@ -101,10 +77,16 @@ export class SuggestionsController {
 	}
 
 	private fit(file: string, against: string, carried: Carried) {
-		const reader = { compares: this.deps.compares(), caughtUp: this.caughtUp, drawnHere: this.drawnHere };
-		const r = fitSuggestions(this.deps.store.forFile(file), against, carried, reader);
+		const { caughtUp, drawnHere, changedElsewhere: changed } = this;
+		const r = fitSuggestions(this.deps.store.forFile(file), against, carried, {
+			compares: this.deps.compares(),
+			caughtUp,
+			drawnHere,
+			changed
+		});
 		this.caughtUp = false;
 		this.drawnHere = r.drawnHere;
+		this.changedElsewhere = r.changed;
 		return r;
 	}
 
@@ -117,9 +99,11 @@ export class SuggestionsController {
 		this.returns.moved(from, to);
 	}
 
-	/** an event from the recorder arrived */
-	answered(): void {
-		if (!this.deps.compares()) this.caughtUp = true;
+	/** events from the recorder arrived, about these threads */
+	answered(threads: Iterable<string> = []): void {
+		const each = this.deps.eachRecords?.();
+		if (each) for (const id of threads) this.changedElsewhere.add(id);
+		if (each || !this.deps.compares()) this.caughtUp = true;
 	}
 
 	clear(): void {
@@ -134,7 +118,9 @@ export class SuggestionsController {
 		const same = this.seen && this.seen.path === path;
 		const suggesting = this.deps.mode() === 'suggesting';
 		const places = takeEditedPlaces();
-		this.gestures = !same || !suggesting ? [] : this.carried(places, this.seen!.text, text);
+		// words that are already compared are other people's, taken in by the editor now
+		const known = this.states.get(this.deps.activeFile() ?? '')?.text === text;
+		this.gestures = !same || !suggesting || known ? [] : gesturesAfter(this.gestures, places, this.seen!.text, text);
 		this.sides = same ? { ...this.sides, ...takeTypedSides() } : takeTypedSides();
 		this.seen = { path, file: this.deps.activeFile(), text, rewraps: this.deps.rewraps() };
 		if (this.timer) clearTimeout(this.timer);
@@ -143,25 +129,17 @@ export class SuggestionsController {
 				this.timer = null;
 				void this.settle();
 			},
-			this.visual ? VISUAL_IDLE_MS : suggesting && this.onlySpaceSince(text) ? SPACE_WAIT_MS : 0
+			this.visual
+				? VISUAL_IDLE_MS
+				: suggesting && onlySpaceBetween(this.states.get(this.deps.activeFile() ?? '')?.text, text)
+					? SPACE_WAIT_MS
+					: 0
 		);
-	}
-
-	private carried(places: EditedPlaces | null, before: string, after: string): TextSpan[] {
-		if (places?.before === before && places.after === after) return carryGesturesThrough(this.gestures, places.changes);
-		return carryGestures(this.gestures, before, after);
-	}
-
-	private onlySpaceSince(text: string): boolean {
-		const state = this.states.get(this.deps.activeFile() ?? '');
-		if (!state) return false;
-		const { start, end } = commonEnds(state.text, text);
-		return state.text.length - end === start && /^\s+$/.test(text.slice(start, text.length - end));
 	}
 
 	settle(mode: EditMode = this.deps.mode()): Promise<void> {
 		const file = this.deps.activeFile();
-		return file ? this.run(file, this.deps.activeText(), mode) : this.chain;
+		return file ? this.run(file, fileTextNow(this.deps), mode) : this.chain;
 	}
 
 	async beforeSave(file: string, content: string): Promise<void> {
@@ -175,16 +153,25 @@ export class SuggestionsController {
 		if (!this.states.has(file)) this.states.set(file, { text: before, placed: this.fit(file, before, new Map()).kept });
 		const active = file === this.deps.activeFile();
 		void this.run(file, before, active ? this.deps.mode() : 'editing', active ? undefined : 'paragraphs');
-		const agent: AgentEdit = { by: edit.by, note: '', gestures: edit.gestures, opened: [] };
+		const agent: AgentEdit = { by: edit.by, note: '', gestures: edit.gestures, opened: [], recordedThere: edit.recordedThere };
 		return this.run(file, after, edit.mode, edit.mode === 'suggesting' ? 'exact' : 'paragraphs', agent);
 	}
 
 	/** before `content` goes to disk: what was recorded on the way goes to the log first */
 	async beforeWrite(file: string, content: string): Promise<void> {
 		await this.chain;
-		await this.recordAnchors(file, content);
+		// where each window records, the one whose edit moved the others says where they went
+		if (!this.deps.eachRecords?.() || this.editedHere.delete(file)) await this.recordAnchors(file, content);
 		if (this.deps.store.hasStaged) await this.deps.store.append();
 		this.deps.store.saved(file);
+	}
+
+	/** typing has stopped everywhere: anchors two people's edits left behind are recorded by whoever gets here first, and
+	 *  each window shows what the log says */
+	async rested(file: string, content: string): Promise<void> {
+		this.editedHere.add(file);
+		await this.beforeWrite(file, content);
+		if (this.states.get(file)?.text === content) this.refit(file);
 	}
 
 	/** someone else rejected `id`; the words it puts back arrive as their edit, which is that Reject and not a new change */
@@ -257,7 +244,8 @@ export class SuggestionsController {
 
 	async finish(): Promise<void> {
 		const seen = this.seen;
-		if (seen?.file && this.states.has(seen.file)) await this.run(seen.file, seen.text, this.deps.mode());
+		if (seen?.file && this.states.has(seen.file))
+			await this.run(seen.file, seen.file === this.deps.activeFile() ? fileTextNow(this.deps) : seen.text, this.deps.mode());
 		if (this.deps.store.hasStaged) await this.deps.store.append();
 		this.states.clear();
 		this.seen = null;
@@ -299,6 +287,7 @@ export class SuggestionsController {
 	async reject(t: CommentThread, by?: string): Promise<boolean> {
 		const file = this.deps.activeFile();
 		if (!isOpenSuggestion(t) || t.file !== file || this.deps.store.locked || viewing.current) return false;
+		await editorCaughtUp(this.deps);
 		await this.settle();
 		const text = this.deps.activeText();
 		const state = this.states.get(file);
@@ -332,6 +321,7 @@ export class SuggestionsController {
 	async suggestAs(by: string, edit: SourceEdit, note = ''): Promise<string | null> {
 		const file = this.deps.activeFile();
 		if (!file || !this.deps.compares()) return null;
+		await editorCaughtUp(this.deps);
 		await this.settle();
 		const before = this.deps.activeText();
 		if (this.states.get(file)?.text !== before) return null;
@@ -362,9 +352,10 @@ export class SuggestionsController {
 			this.timer = null;
 		}
 		const measured = this.seen?.file === file && this.seen.text === after;
-		const gestures = agent ? agent.gestures : measured ? this.gestures : [];
-		const sides = active && !agent ? this.sides : {};
 		const stepped = active && !agent && takeHistoryStep();
+		// one undo can reach places far apart, which are not one change
+		const gestures = agent ? agent.gestures : measured && !stepped ? this.gestures : [];
+		const sides = active && !agent ? this.sides : {};
 		const visual = measured && !agent ? (this.visual?.read() ?? null) : null;
 		if (measured) this.gestures = [];
 		if (active) this.sides = {};
@@ -379,12 +370,14 @@ export class SuggestionsController {
 		if (!state || state.text === after) return;
 		const rejectedElsewhere = this.returns.rejectedElsewhere(file, state, after);
 		if (rejectedElsewhere) return this.land(file, rejectedElsewhere, []);
+		const records = this.deps.compares() && !agent?.recordedThere;
 		// a guest suggesting reopens nothing: the recorder takes the returning words as a new suggestion of theirs
-		if ((this.deps.compares() || mode === 'editing') && (await this.revisitReject(file, state, after))) return;
-		if (this.deps.compares() && how.stepped && (await this.revisitEdit(file, state, after))) return;
+		if ((records || (mode === 'editing' && !agent?.recordedThere)) && (await this.revisitReject(file, state, after))) return;
+		if (records && how.stepped && (await this.revisitEdit(file, state, after))) return;
+		if (records) this.editedHere.add(file);
 		if (mode === 'editing' && state.placed.length === 0) {
 			this.states.set(file, { text: after, placed: [] });
-			if (!this.deps.compares()) this.refit(file);
+			if (!records) this.refit(file);
 			return;
 		}
 		const author = agent?.by ?? (await this.deps.author());
@@ -394,12 +387,13 @@ export class SuggestionsController {
 		const r = suggestionsAfter(file, current, after, mode, author, how);
 		this.states.set(file, { text: after, placed: r.placed });
 		// a reader who does not record draws suggested typing at once; the recorder's events replace it
-		if (!this.deps.compares()) {
+		if (!records) {
 			for (const c of r.changes) if (c.t === 'open') this.drawnHere.add(c.id);
-			if (mode === 'editing') return this.refit(file);
+			if (mode === 'editing' || this.changedElsewhere.size) return this.refit(file);
 			if (file === this.deps.activeFile()) this.show(after, r.placed);
 			return;
 		}
+		for (const c of r.changes) this.changedElsewhere.delete(c.id);
 		for (const c of r.changes)
 			if (agent && (c.t === 'open' || c.t === 'revise') && r.placed.some((s) => s.id === c.id && s.author === author))
 				agent.opened.push(c.id);

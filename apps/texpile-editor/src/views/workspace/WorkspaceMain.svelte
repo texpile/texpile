@@ -224,7 +224,7 @@
 		onShowComments={actions.showComments}
 		onShowAgent={termDock.available ? actions.showAgent : undefined}
 		editModeName={viewing.current ? 'viewing' : suggesting.current ? 'suggesting' : 'editing'}
-		onPickMode={canComment && (!session.isGuest || collabGuest.hostRecords || viewOnly.current || inDemo) ? pickMode : undefined}
+		onPickMode={canComment && (!session.isGuest || collabGuest.canSuggest || viewOnly.current || inDemo) ? pickMode : undefined}
 		onTogglePdf={layout.togglePdfPane}
 		onSyncToCursor={layout.pdfPopout && !mainUnset ? syncToCursor : null}
 		syncTargetsPreview={guest ? guestTypstOffered : typstPreviewWanted}
