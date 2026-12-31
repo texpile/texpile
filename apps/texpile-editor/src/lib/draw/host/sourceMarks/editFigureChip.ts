@@ -2,20 +2,16 @@
 import { syntaxTree } from '@codemirror/language';
 import { StateEffect, type EditorState, type Extension } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
-import { unavailableTip } from '$lib/components/tooltip.svelte';
 import { m } from '$lib/paraglide/messages';
 import { samePath } from '$lib/workspace/fileSystem';
 import { finderFor, isTypstFile } from '../anchor/pictureFinders';
 import { figuresOn, onFiguresChange } from '../anchor/openFigures.svelte';
-import { canEditFigures } from '../engine/figureAvailable';
 import { OPEN_FIGURE_AT, type OpenFigureAtDetail } from '../card/figureEvents';
 import { pictureStartAt } from './pictureAtCaret';
 
 const FIGURES_CHANGED = StateEffect.define<null>();
 
 class EditFigureChip extends WidgetType {
-	private stopTip: (() => void) | undefined;
-
 	constructor(
 		readonly path: string,
 		readonly from: number
@@ -29,24 +25,14 @@ class EditFigureChip extends WidgetType {
 	toDOM(view: EditorView): HTMLElement {
 		const chip = document.createElement('button');
 		chip.className = 'cm-figure-chip text-muted hover:text-primary-ink cursor-pointer text-xs transition-colors';
-		const language = isTypstFile(this.path) ? 'CeTZ' : 'TikZ';
-		chip.textContent = m.figure_edit({ language });
+		chip.textContent = m.figure_edit({ language: isTypstFile(this.path) ? 'CeTZ' : 'TikZ' });
 		chip.addEventListener('mousedown', (e) => e.preventDefault());
-		if (!canEditFigures(language)) {
-			chip.classList.add('opacity-50');
-			chip.setAttribute('aria-disabled', 'true');
-			this.stopTip = unavailableTip(chip, m.figure_needs_desktop())?.destroy;
-			return chip;
-		}
 		chip.addEventListener('click', () => {
 			view.focus();
 			const detail: OpenFigureAtDetail = { path: this.path, from: this.from };
 			window.dispatchEvent(new CustomEvent(OPEN_FIGURE_AT, { detail }));
 		});
 		return chip;
-	}
-	override destroy(): void {
-		this.stopTip?.();
 	}
 	override ignoreEvent(): boolean {
 		return true;

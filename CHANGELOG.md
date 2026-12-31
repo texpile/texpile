@@ -13,6 +13,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: comments on the compiled LaTeX PDF (by @louisqli)
 - feat: LaTeX and Typst compile in the browser for shared projects and for guests whose host is away (by @louisqli)
 - feat: demo in the browser with sample papers (by @louisqli)
+- feat: CeTZ figure editor and Typst packages in the browser (by @louisqli)
 - feat: browser version fits phone screens (by @louisqli)
 - feat: custom keys for moving through a snippet (by @louisqli)
 - feat: fewer buttons on the start screen (by @louisqli)

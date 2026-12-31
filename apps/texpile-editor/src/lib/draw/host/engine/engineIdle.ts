@@ -1,5 +1,6 @@
 import { nativeBridge } from '$lib/workspace/fileSystem';
-import { stopBrowserFigures } from './browserTikzEngine';
+import { stopBrowserCetz } from './browserCetzEngine';
+import { stopBrowserTikz } from './browserTikzEngine';
 import { onFiguresChange, openFigureCount } from '../anchor/openFigures.svelte';
 
 // long enough that closing one figure and opening the next keeps the preamble loaded
@@ -7,7 +8,8 @@ const IDLE_MS = 60_000;
 
 function stopEngines(): void {
 	void nativeBridge()?.drawStop?.();
-	stopBrowserFigures();
+	stopBrowserTikz();
+	stopBrowserCetz();
 }
 
 export function stopEngineWhenIdle(): () => void {

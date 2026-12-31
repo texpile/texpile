@@ -26,6 +26,12 @@ export function importsCetz(source: string) {
 	return /@preview\/cetz:/.test(source);
 }
 
+/** the canvas by the names the file's own import gives: a plain `#import "@preview/cetz:0.4.2"` brings in `cetz` alone */
+export function canvasFor(source: string, canvas = NEW_CANVAS) {
+	if (!/@preview\/cetz:[\d.]+"[ \t]*(?:$|[\n;/])/m.test(source)) return canvas;
+	return canvas.replace(/^(#?)canvas\(/, '$1cetz.canvas(').replace('import draw:', 'import cetz.draw:');
+}
+
 function withImport(source: string) {
 	return importsCetz(source) ? source : `${CETZ_IMPORT}\n\n${source}`;
 }
@@ -33,12 +39,12 @@ function withImport(source: string) {
 export function withPicture(source: string) {
 	if (listPictures(source).length) return source;
 	const body = source.trimEnd();
-	return withImport(`${body}${body ? '\n\n' : ''}${NEW_CANVAS}`);
+	return withImport(`${body}${body ? '\n\n' : ''}${canvasFor(source)}`);
 }
 
 export function replacePicture(source: string, kind: NewPictureKind, index = 0) {
 	const old = listPictures(source)[index];
-	const canvas = kind.text.replace(/^#/, '').trimEnd();
-	if (!old) return withPicture(source).replace(NEW_CANVAS.replace(/^#/, '').trimEnd(), canvas);
+	const canvas = canvasFor(source, kind.text).replace(/^#/, '').trimEnd();
+	if (!old) return withPicture(source).replace(canvasFor(source).replace(/^#/, '').trimEnd(), canvas);
 	return withImport(source.slice(0, old.from) + canvas + source.slice(old.to));
 }

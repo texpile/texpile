@@ -16,7 +16,9 @@ import { browserEngine } from '$lib/browserTex/browserEngine';
 import { learnedFiles, learnFiles } from '$lib/browserTex/learnedFiles';
 import { PROJECT_ROOT, type ProjectFiles } from '$lib/browserTex/warmTex';
 import type { TexCompileReply, TexCompileRequest } from '$lib/browserTex/tex.worker';
-import type { TypstCompileReply, TypstCompileRequest, TypstProblem } from '$lib/browserTypst/typst.worker';
+import type { TypstCompileReply, TypstCompileRequest } from '$lib/browserTypst/typst.worker';
+import type { TypstProblem } from '$lib/browserTypst/typstCompiler';
+import { typstProblemLine, typstProblemText } from '$lib/browserTypst/typstProblemText';
 
 // what pdfLaTeX or Typst can include; the host's other binaries stay out of the worker
 const INCLUDED = /\.(png|jpe?g|pdf|jbig2|eps|gif|webp|svg)$/i;
@@ -46,16 +48,13 @@ export function sharedDiagnosticsOf(entries: LogEntry[]): SharedDiagnostic[] {
 }
 
 function sharedTypstProblems(problems: TypstProblem[]): SharedDiagnostic[] {
-	return problems.map((p) => {
-		const line = /^\d+/.exec(p.range)?.[0];
-		return {
-			file: p.path.replace(/^\//, ''),
-			line: line === undefined ? undefined : Number(line) + 1,
-			level: p.severity === 'error' ? 'error' : 'warning',
-			// the reason Typst gives is the worker's refusal, with its stack
-			message: p.message.startsWith('failed to load package') ? m.session_browser_compile_packages() : p.message
-		};
-	});
+	return problems.map((p) => ({
+		// a package's own file is not one of the project's
+		file: p.package ? '' : p.path.replace(/^\//, ''),
+		line: p.package ? undefined : typstProblemLine(p),
+		level: p.severity === 'error' ? 'error' : 'warning',
+		message: typstProblemText(p)
+	}));
 }
 
 /** the shared folder as the compiler reads it: every text as it is now, and the images */

@@ -55,7 +55,8 @@
 			that provider's privacy terms.
 		</p>
 		<p>
-			<strong>Other services.</strong> Git, Overleaf, citation search and Typst templates connect your computer directly to the service you use.
+			<strong>Other services.</strong> Git, Overleaf, citation search, Typst templates and Typst packages connect your computer directly to
+			the service you use.
 		</p>
 		<p>
 			<a href={localizeHref('/docs/reference/privacy')}>Privacy in the docs</a> lists the app's connections and how to turn them off.
