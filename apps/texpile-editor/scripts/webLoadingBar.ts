@@ -32,6 +32,7 @@ const STYLE = `
 	background: var(--color-primary-500, oklch(0.6266 0.19 252.79)); transition: width var(--motion-normal, 200ms) }
 .dark #loading { color: oklch(0.9851 0 0 / 0.6); background: var(--color-surface-50-950, oklch(0.3863 0.01 243.95)) }
 .dark #loading div { background: var(--color-surface-200-800, oklch(0.4884 0.02 251.01)) }
+#loading button { padding: 0; border: 0; background: none; font: inherit; color: var(--color-primary-500, oklch(0.6266 0.19 252.79)); cursor: pointer }
 @keyframes loading-in { to { opacity: 1 } }
 `;
 

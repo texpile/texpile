@@ -12,12 +12,24 @@
 	let last = 0;
 	let shown = 0;
 
+	// one of the app's first files did not arrive, and nothing of the app runs to say so
+	function offerReload() {
+		clearInterval(clock);
+		const reload = document.createElement('button');
+		reload.textContent = 'Reload';
+		reload.onclick = () => location.reload();
+		loading.setAttribute('role', 'alert');
+		fill.parentElement.style.visibility = 'hidden';
+		label.replaceChildren('Texpile did not load. ', reload);
+	}
+
 	// the app's own tags wait in the page's template; its first module runs once the styles are there
 	function startApp() {
 		const tags = loading.querySelector('template').content.cloneNode(true);
 		const app = tags.querySelector('script');
 		const styles = tags.querySelector('[rel=stylesheet]');
 		app.remove();
+		app.onerror = offerReload;
 		styles.onload = styles.onerror = () => document.head.append(app);
 		document.head.append(tags);
 	}
