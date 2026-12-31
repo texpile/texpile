@@ -1,5 +1,5 @@
 import { MAX_HASHED_BYTES } from '../sharedFiles';
-import { isMirrored } from '$lib/mirror/mirrorFilter';
+import { isMirrored, signsOfBuiltPdf } from '$lib/mirror/mirrorFilter';
 import type { RemoteChange, RemoteEntry } from '$lib/mirror/mirrorRemote';
 
 /** the part of a manifest listing the mirror reads */
@@ -12,24 +12,6 @@ export function sessionEntryId(kind: EntryKind, name: string): string {
 	let binary = '';
 	for (const byte of new TextEncoder().encode(name)) binary += String.fromCharCode(byte);
 	return kind + btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-// a PDF named for a source in its folder or the folder above, or for the sidecars of a compile, is the host's compile output
-function isBuiltPdf(rel: string, paths: Set<string>): boolean {
-	if (!/\.pdf$/i.test(rel)) return false;
-	const folders = rel.slice(0, -4).split('/');
-	const name = folders.pop()!;
-	function stemIn(dirs: string[]): string {
-		return [...dirs, name].join('/');
-	}
-	const sources = ['tex', 'typ', 'md'];
-	if (
-		sources.some(
-			(ext) => paths.has(`${stemIn(folders)}.${ext}`) || (folders.length > 0 && paths.has(`${stemIn(folders.slice(0, -1))}.${ext}`))
-		)
-	)
-		return true;
-	return ['aux', 'log', 'synctex.gz'].some((ext) => paths.has(`${stemIn(folders)}.${ext}`));
 }
 
 function directoriesOf(rel: string): string[] {
@@ -67,7 +49,7 @@ export function entriesOfSession(
 	const entries: RemoteEntry[] = [];
 	const folders = new Set<string>();
 	for (const f of files) {
-		if (!isMirrored(f.rel, false) || isBuiltPdf(f.rel, paths)) continue;
+		if (!isMirrored(f.rel, false) || signsOfBuiltPdf(f.rel).some((sign) => paths.has(sign))) continue;
 		const hash = f.hash ?? known(f);
 		// a file shows once it is hashed, so what the mirror records can be compared later
 		if (hash === undefined && awaitsHash(f, hashesOffered)) continue;

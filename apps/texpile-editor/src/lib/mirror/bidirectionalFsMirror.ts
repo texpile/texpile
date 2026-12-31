@@ -5,7 +5,7 @@ import type { FileOperationEvent } from '$lib/files/changes/fileOperations';
 import { pathOfFileUri } from '$lib/files/identity/fileUris';
 import { fileService } from '$lib/files/service/fileService';
 import { keepBothMerge } from './keepBothMerge';
-import { isMirrored, texOfPdf } from './mirrorFilter';
+import { isMirrored, signsOfBuiltPdf } from './mirrorFilter';
 import { MirrorDisk, OWN_CHANGE_MS, type MirrorDiskDeps } from './mirrorDisk';
 import { pairMoves, type MovedIn, type MovedOut } from './mirrorMoves';
 import { planMirror, type MirrorAction, type RecordedEntry } from './mirrorPlan';
@@ -147,11 +147,10 @@ export class BidirectionalFsMirror {
 	private async compareSides(full: boolean): Promise<void> {
 		const remote = this.remote.entries();
 		const remotePaths = new Map(remote.map((entry) => [entry.path, entry]));
-		const local = await this.disk.scan((rel) => isMirrored(rel, remotePaths.has(rel), this.ws.buildOutput));
-		for (const path of [...local.keys()]) {
-			const tex = texOfPdf(path);
-			if (tex && !remotePaths.has(path) && local.get(tex) === 'file') local.delete(path);
-		}
+		const onDisk = new Set<string>();
+		const local = await this.disk.scan((rel) => onDisk.add(rel) && isMirrored(rel, remotePaths.has(rel), this.ws.buildOutput));
+		for (const path of [...local.keys()])
+			if (!remotePaths.has(path) && signsOfBuiltPdf(path).some((sign) => onDisk.has(sign))) local.delete(path);
 		const recorded = this.records.all();
 		const localHashes = new Map<string, string>();
 		for (const entry of remote) {
@@ -324,8 +323,7 @@ export class BidirectionalFsMirror {
 
 	private async upload(rel: string): Promise<void> {
 		if (!this.mirrored(rel)) return;
-		const tex = texOfPdf(rel);
-		if (tex && !this.entryAt(rel) && (await this.disk.exists(tex))) return;
+		if (!this.entryAt(rel)) for (const sign of signsOfBuiltPdf(rel)) if (await this.disk.exists(sign)) return;
 		const stat = await this.disk.stat(rel);
 		if (!stat.exists) return;
 		if (stat.isDirectory) {
