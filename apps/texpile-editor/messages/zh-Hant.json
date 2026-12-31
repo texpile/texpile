@@ -10,7 +10,6 @@
 	"start_open_from": "開啟自…",
 	"start_from_overleaf": "Overleaf 專案…",
 	"start_from_git": "Git 存放庫…",
-	"start_preferences_tip": "偏好設定（{combo}）",
 	"start_error_open_folder": "開啟資料夾失敗",
 	"folder_missing_title": "找不到資料夾",
 	"folder_missing_body": "找不到 {name}。它可能已被移動、重新命名或刪除。",

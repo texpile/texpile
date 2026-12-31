@@ -2,11 +2,7 @@
 	import { registerCommands } from '$lib/keybindings/commands/commandRegistry';
 	import { navigate } from '$lib/router.svelte';
 	import { Cloud, FolderGit2, FolderInput, FolderOpen, Settings, Users } from '@lucide/svelte';
-	import { whatsNewOpen, hasUnseenWhatsNew } from '$lib/whatsNew';
 	import AppFrame from '$lib/chrome/AppFrame.svelte';
-	// dark wordmark for light backgrounds, white one for dark mode
-	import logoOnLight from '$branding/Logo-dark.svg';
-	import logoOnDark from '$branding/Logo-light.svg';
 	import { pickFolder, isDesktop } from '$lib/workspace/fileSystem';
 	import { recentFolders } from '$lib/workspace/workspaceStore';
 	import { settings } from '$lib/settings';
@@ -14,8 +10,6 @@
 	import { mark } from '$lib/debug/startupDoctor';
 	import { openFolderInWindow } from '$lib/workspace/openWorkspace';
 	import { warnMissingFolder } from '$lib/workspace/missingFolder';
-	import { tip } from '$lib/components/tooltip.svelte';
-	import { withKeyLabel } from '$lib/keybindings/keybindings.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { takePreferencesReopen } from '$lib/stores/dialogStore';
 	import GitDialogsHost from '$lib/modals/workspace/GitDialogsHost.svelte';
@@ -25,6 +19,7 @@
 	import StartActionRow, { type StartAction } from './start/StartActionRow.svelte';
 	import RecentFoldersSection from './start/RecentFoldersSection.svelte';
 	import SharedProjectsSection from './start/SharedProjectsSection.svelte';
+	import StartBrand from './start/StartBrand.svelte';
 	import StartSectionHeader from './start/StartSectionHeader.svelte';
 	import { StartFit } from './start/startFit.svelte';
 	import { cloudProjects } from '$lib/cloud/projects/cloudProjects.svelte';
@@ -33,7 +28,6 @@
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 	let prefsOpen = $state(false); // the menu bar isn't on this screen, so settings need a way in from here
-	const appVersion = __APP_VERSION__; // injected by Vite from package.json
 
 	// prefs chains into the editor bundle (it reaches harper via spellcheck), so it loads on first open
 	// instead of riding in the boot chunk
@@ -93,8 +87,8 @@
 
 	const sharedProjects = $derived(isDesktop() && settings.current.cloudEnabled !== false);
 	const fit = new StartFit(() => ({
-		recents: recentFolders.current.length,
-		projects: sharedProjects && layout.current.sharedProjectsOpen ? cloudProjects.rows.length : 0
+		recents: { total: recentFolders.current.length, open: layout.current.recentFoldersOpen },
+		projects: { total: cloudProjects.rows.length, open: sharedProjects && layout.current.sharedProjectsOpen }
 	}));
 	const overleaf = $derived(canOpenOverleaf());
 	const git = $derived(canClone());
@@ -145,9 +139,8 @@
      push the top above the scroll origin, where it can't be reached -->
 <AppFrame>
 	<div class="flex min-h-full shrink-0 justify-center px-6 py-6 [@media(min-height:44rem)]:py-12">
-		<div class="my-auto w-full max-w-md" use:fit.attach>
-			<img src={logoOnLight} alt="Texpile" class="mx-auto mb-6 h-9 w-auto dark:hidden" />
-			<img src={logoOnDark} alt="Texpile" class="mx-auto mb-6 hidden h-9 w-auto dark:block" />
+		<div class="my-auto w-full max-w-md" use:fit.attach data-folding={fit.folding || undefined}>
+			<StartBrand />
 
 			<StartSectionHeader title={m.start_heading()} />
 			<StartActionRow
@@ -155,39 +148,16 @@
 			/>
 			{#if openFrom}<StartActionRow action={{ ...openFrom, disabled: busy }} />{/if}
 			<StartActionRow action={{ icon: Users, label: m.start_join_session(), run: () => navigate('/session') }} />
+			<StartActionRow action={{ icon: Settings, label: m.menubar_preferences(), keys: 'file.preferences', run: () => void showPrefs() }} />
 
 			{#if error}
 				<p class="text-error-ink mt-2 px-2 text-sm">{error}</p>
 			{/if}
 
 			{#if recentFolders.current.length}
-				<RecentFoldersSection
-					folders={recentFolders.current}
-					shown={fit.shown.recents}
-					disabled={busy}
-					onOpen={(folder) => void openFolder(folder)}
-				/>
+				<RecentFoldersSection folders={recentFolders.current} {fit} disabled={busy} onOpen={(folder) => void openFolder(folder)} />
 			{/if}
-			{#if sharedProjects}<SharedProjectsSection shown={fit.shown.projects} />{/if}
-
-			<!-- release notes belong next to the version, not competing with the actions above -->
-			<div class="border-surface-200-800 text-muted mt-6 flex items-center justify-between gap-2 border-t pt-2 pl-2 text-xs">
-				<span>{m.menubar_version_footer({ version: appVersion })}</span>
-				<div class="text-surface-950-50 flex items-center gap-1">
-					<button class="btn btn-sm hover:preset-tonal" onclick={() => (whatsNewOpen.current = true)}>
-						<span class="cap-center">{m.whatsnew_menu_label()}</span>
-						{#if hasUnseenWhatsNew.current}<span class="bg-primary-500 size-1.5 shrink-0 rounded-full"></span>{/if}
-					</button>
-					<button
-						class="btn-icon btn-icon-sm hover:preset-tonal"
-						onclick={() => void showPrefs()}
-						use:tip={withKeyLabel((combo) => m.start_preferences_tip({ combo }), 'file.preferences')}
-						aria-label={m.prefs_title()}
-					>
-						<Settings class="size-4" />
-					</button>
-				</div>
-			</div>
+			{#if sharedProjects}<SharedProjectsSection {fit} />{/if}
 		</div>
 	</div>
 </AppFrame>

@@ -10,7 +10,6 @@
 	"start_open_from": "Öffnen aus…",
 	"start_from_overleaf": "Overleaf-Projekt…",
 	"start_from_git": "Git-Repository…",
-	"start_preferences_tip": "Einstellungen ({combo})",
 	"start_error_open_folder": "Öffnen des Ordners fehlgeschlagen",
 	"folder_missing_title": "Ordner nicht gefunden",
 	"folder_missing_body": "{name} wurde nicht gefunden. Der Ordner wurde möglicherweise verschoben, umbenannt oder gelöscht.",

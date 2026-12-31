@@ -1,7 +1,7 @@
-type StartLists = { recents: number; projects: number };
+export type StartLists = { recents: number; projects: number };
 
 /** most rows a section lists before its More line */
-const MOST: StartLists = { recents: 5, projects: 5 };
+export const MOST: StartLists = { recents: 5, projects: 5 };
 
 /** how many rows each list shows in `room` px, taken in turns; a list that is cut short also pays for its More line */
 export function startRowsIn(room: number, row: number, more: number, total: StartLists): StartLists {

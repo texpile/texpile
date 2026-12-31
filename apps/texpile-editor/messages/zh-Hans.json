@@ -10,7 +10,6 @@
 	"start_open_from": "打开自…",
 	"start_from_overleaf": "Overleaf 项目…",
 	"start_from_git": "Git 存储库…",
-	"start_preferences_tip": "首选项（{combo}）",
 	"start_error_open_folder": "打开文件夹失败",
 	"folder_missing_title": "找不到文件夹",
 	"folder_missing_body": "找不到 {name}。它可能已被移动、重命名或删除。",
