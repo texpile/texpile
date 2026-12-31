@@ -10,6 +10,7 @@ import {
 } from '$lib/editor/visual/extensions/pmComments';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';
+import { removedMark } from '$lib/editor/visual/suggest/suggestSchema';
 import { parseLatexFile } from '$lib/workspace/latexRoundtrip';
 
 const p = (text: string) => schema.nodes.paragraph.create(null, schema.text(text));
@@ -138,6 +139,13 @@ describe('sourceAnchorFor', () => {
 		const point = sourceAnchorFor(d, map, src, at, at);
 		expect(point?.start).toBe(src.indexOf('world'));
 		expect(point?.quote).toBe('');
+	});
+
+	it('leaves deleted text at the ends out, and gives nothing for deleted text alone', () => {
+		const d = doc(schema.nodes.paragraph.create(null, [schema.text('old ', [removedMark(schema, 's')]), schema.text('new words')]));
+		const map = { leaves: [{ pmFrom: 5, pmTo: 14, srcFrom: 0, srcTo: 9, kind: 'text' as const }], blocks: [] };
+		expect(sourceAnchorFor(d, map, 'new words', 1, 8)?.quote).toBe('new');
+		expect(sourceAnchorFor(d, map, 'new words', 1, 4)).toBeNull();
 	});
 
 	it('gives nothing when an end has no bytes', () => {

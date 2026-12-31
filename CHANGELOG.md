@@ -16,6 +16,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: custom keys for moving through a snippet (by @louisqli)
 - fix: words mixed up when two people type at once in the visual editor (by @louisqli)
 - fix: comments losing their words while someone else types in the paragraph (by @louisqli)
+- fix: comment not added when the selection ends in deleted text (by @louisqli)
 - fix: Suggesting joining several people's edits into one suggestion (by @louisqli)
 - fix: list losing its indentation after editing an item with a suggestion (by @louisqli)
 - fix: buttons on the editor and preview bars at uneven heights (by @louisqli)

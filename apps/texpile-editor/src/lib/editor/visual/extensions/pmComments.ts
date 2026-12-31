@@ -20,6 +20,7 @@ import { indexStartingBy, pmToSource, type Segment, type SourceMap } from '../so
 
 import { threadAtPointer } from '$lib/comments/threadAtPointer';
 import { focusPmSuggestionMeta, pmSuggestionsKey, suggestionsView } from '../suggest/suggestView';
+import { trimRemoved } from '../suggest/suggestSchema';
 import { revealPosInCenter } from '../jumpReveal';
 import { pmSelectionToolbar } from './pmSelectionToolbar';
 
@@ -211,8 +212,11 @@ export function sourceAnchorFor(doc: PMNode, map: SourceMap, text: string, from:
 		const at = pmToSource(map.leaves, from, -1) ?? pmToSource(map.leaves, from, 1);
 		return at === null || at > text.length ? null : buildAnchor(text, at, at);
 	}
-	const a = drawnByte(doc, map.leaves, from, 1);
-	const b = drawnByte(doc, map.leaves, to, -1);
+	// deleted text is drawn but not in the file
+	const kept = trimRemoved(doc, from, to);
+	if (!kept) return null;
+	const a = drawnByte(doc, map.leaves, kept.from, 1);
+	const b = drawnByte(doc, map.leaves, kept.to, -1);
 	if (a === null || b === null || b <= a || b > text.length) return null;
 	return buildAnchor(text, a, b);
 }

@@ -8,6 +8,7 @@
 	import { blockSettingsUnder } from '$lib/editor/visual/extensions/blockHandle/blockSettings';
 	import { NodeSelection, TextSelection } from 'prosemirror-state';
 	import { setPmCommentPending, type SourceAnchorFn } from '$lib/editor/visual/extensions/pmComments';
+	import { trimRemoved } from '$lib/editor/visual/suggest/suggestSchema';
 	import type { CommentAnchor } from '$lib/comments/anchor';
 	import { viewing } from '$lib/comments/activeSuggestions.svelte';
 	import { buildMenuItems, buildTableMenuItems, type ContextMenuEntry } from './contextMenuItems';
@@ -139,7 +140,7 @@
 		const sel = editorViewStore.current!.state.selection;
 		const hasTextSelection = sel instanceof TextSelection && !sel.empty;
 		// a formula or figure selected whole takes a comment too
-		const commentable = hasTextSelection || sel instanceof NodeSelection;
+		const commentable = (hasTextSelection || sel instanceof NodeSelection) && !!trimRemoved(sel.$from.doc, sel.from, sel.to);
 
 		const items: ContextMenuItem[] = menuItems.map(entry);
 		const copyAs = formulaCopyAsItem(editorViewStore.current!);
