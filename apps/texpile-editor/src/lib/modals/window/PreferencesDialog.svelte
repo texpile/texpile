@@ -16,7 +16,7 @@
 	import PrefsKeybindingsPanel from './keybindings/PrefsKeybindingsPanel.svelte';
 	import PrefsSpellingPanel from './spelling/PrefsSpellingPanel.svelte';
 	import PrefsVersionControlPanel from './PrefsVersionControlPanel.svelte';
-	import PrefsCollaborationPanel from './PrefsCollaborationPanel.svelte';
+	import PrefsCollaborationPanel from './collaboration/PrefsCollaborationPanel.svelte';
 	import PrefsToolchainPanel from './PrefsToolchainPanel.svelte';
 	import PrefsIntegrationsPanel from './integrations/PrefsIntegrationsPanel.svelte';
 	import PrefsStartupPanel from './startup/PrefsStartupPanel.svelte';
@@ -27,7 +27,7 @@
 	import PrefsSearchResults from './search/PrefsSearchResults.svelte';
 	import PrefsSidebarTab from './search/PrefsSidebarTab.svelte';
 	import PrefsSidebarSubTab from './search/PrefsSidebarSubTab.svelte';
-	import { sectionLabel, sectionShown } from './search/prefsRows';
+	import { sectionShown, sectionSidebarLabel } from './search/prefsRows';
 	import { PREFS_TABS, tabLabel, tabUnavailable, type PrefsTab } from './search/prefsTabs';
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
@@ -94,7 +94,7 @@
 				{#if expanded}
 					{#each sections as section (section)}
 						<PrefsSidebarSubTab
-							label={sectionLabel(section)}
+							label={sectionSidebarLabel(section)}
 							active={current && navigation.section === section}
 							onclick={() => void navigation.showSection(tab.id, section)}
 						/>

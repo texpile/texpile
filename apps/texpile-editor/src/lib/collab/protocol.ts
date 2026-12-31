@@ -37,6 +37,9 @@ export type BlobChunkPayload = {
 	bytes: Uint8Array;
 };
 
+/** one version of a file in a shared project: a commit, by the links that edited or under the title of a push */
+export type FileVersion = { id: string; at: number; by: string | null; title: string | null };
+
 export type ControlPayload =
 	| { kind: 'compile-request' }
 	| { kind: 'compile-stop' }
@@ -78,7 +81,14 @@ export type ControlPayload =
 	// host -> guests, unsolicited: tinymist's live diagnostics. Measured to be published for files
 	// the host does not have open, so this is a straight relay rather than the host having to hold
 	// every guest's file open on their behalf.
-	| { kind: 'lsp-notify'; method: string; params?: unknown };
+	| { kind: 'lsp-notify'; method: string; params?: unknown }
+	// shared projects only: a file's versions on GitHub, null when they could not be read
+	| { kind: 'versions'; reqId: number; file: string }
+	| { kind: 'versions-result'; reqId: number; versions: FileVersion[] | null }
+	| { kind: 'version-text'; reqId: number; file: string; id: string }
+	| { kind: 'version-text-result'; reqId: number; text: string | null }
+	// shared projects only: the files where a push from outside met edits here and the edits stayed
+	| { kind: 'push-kept'; files: string[] };
 
 /**
  * One hop of the Typst preview relay.
@@ -221,6 +231,9 @@ export function decodeFrame(bytes: Uint8Array): Frame {
 // the relay caps a session at this many guests; the client only displays it, the relay enforces it
 export const MAX_GUESTS = 8;
 
+/** the largest frame on a shared project's socket, where a push can rewrite a whole project at once */
+export const MAX_CLOUD_FRAME_BYTES = 16 * 1024 * 1024;
+
 // 256 KB chunks: sealed frames must stay under the relay's 1 MiB message cap with room to spare
 export const BLOB_CHUNK_SIZE = 256 * 1024;
 // a reassembled blob (image or PDF) may not exceed this many chunks; caps the buffer a peer can
@@ -332,8 +345,10 @@ export class PreviewStream {
 // relay-level notices arrive as plaintext JSON text frames (the relay can't read sealed
 // binary frames, but it does know connection-level facts)
 export type RelayNotice = {
-	t: 'peers' | 'peer-left' | 'host-gone' | 'host-back' | 'session-end' | 'error';
+	t: 'peers' | 'peer-left' | 'host-gone' | 'host-back' | 'session-end' | 'error' | 'role';
 	count?: number;
+	/** a shared project's link's access, sent at a join when it is Can view and whenever the owner changes it */
+	role?: 'edit' | 'view';
 	message?: string;
 };
 

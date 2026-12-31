@@ -16,6 +16,9 @@ export const workspaceRoot = box<string | null>(null);
 
 export const texFiles = box<TexFile[]>([]);
 
+/** the folder whose documents are not known yet, so none of them is no sign of an empty one */
+export const scanningRoot = box<string | null>(null);
+
 export const fileTree = box<TreeEntry[]>([]);
 
 /**
@@ -240,7 +243,12 @@ export function effectiveCompileFormat(main: string | null): 'latex' | 'typst' {
  * all - which is why trust is the one compile-adjacent thing still stored per folder here.
  */
 export function isCommandTrusted(root: string, format: 'latex' | 'typst', command: string): boolean {
-	return getFolder(root).trusted?.[format] === command;
+	return trustedCommand(root, format) === command;
+}
+
+/** the command this machine last accepted for the folder */
+export function trustedCommand(root: string, format: 'latex' | 'typst'): string | undefined {
+	return getFolder(root).trusted?.[format];
 }
 
 /** record a command as accepted: the user typed it here, or pressed Use it on the project bar. */

@@ -1,5 +1,6 @@
 // The workspace's three callback surfaces: the editor-column actions WorkspaceMain hands
 // down, the chrome actions the menu bar and sidebar get, and the Ctrl+K palette commands.
+import { canShareFolder } from '$lib/collab/folderSharing';
 import { fileService } from '$lib/files/service/fileService';
 import { editorGroups } from '$lib/workspace/groups/editorGroups.svelte';
 import { moveToWindow } from '$lib/workspace/groups/tabMoves';
@@ -17,6 +18,9 @@ import { agentUnavailable } from '$lib/ai/agentPanel/agentAvailability';
 import { capsOf, fileMode } from '$lib/workspace/fileMode.svelte';
 import { tabs, tabKey, type Tab } from '$lib/workspace/tabs.svelte';
 import { collabGuest } from '$lib/collab/guestStore.svelte';
+import { browserCompile, guestCompilesHere } from '$lib/collab/compile/browserCompile.svelte';
+import { toggleDemoMainFile } from '$lib/demo/demoMainFile.svelte';
+import { inDemo } from '$lib/demo/inDemo';
 import { canKeepLocalHistory } from '$lib/workspace/localHistory/localHistory.svelte';
 import { openLocalHistory, openRestoreDeleted } from '$lib/workspace/localHistory/localHistoryDialog.svelte';
 import { normSyncPath } from '$lib/workspace/syncTexPlaces';
@@ -135,6 +139,11 @@ function agentTabOpen(d: ActionSurfaceDeps): boolean {
 	return agentInSide() ? agentSide.open : d.termDock().visible && d.getDockView() === 'agent';
 }
 
+function compileInBrowser(d: ActionSurfaceDeps): void {
+	d.layout().setPdfPaneOpen(true);
+	void browserCompile.run();
+}
+
 export function makeMainActions(d: ActionSurfaceDeps) {
 	return {
 		// a comment is signed: a name is asked for before one is begun, so nothing typed is lost to the question
@@ -186,11 +195,12 @@ export function makeMainActions(d: ActionSurfaceDeps) {
 		pauseTypstPreview: () => d.typstPreview.pause(),
 		resumeTypstPreview: () => d.typstPreview.resume(),
 		requestCompile: () => {
-			collabGuest.requestCompile();
+			if (guestCompilesHere()) return compileInBrowser(d);
 			d.layout().setPdfPaneOpen(true);
+			collabGuest.requestCompile();
 			toaster.info({ title: m.session_compile_requested(), duration: 2500 });
 		},
-		requestCompileStop: () => collabGuest.requestCompileStop(),
+		requestCompileStop: () => (guestCompilesHere() ? browserCompile.stop() : collabGuest.requestCompileStop()),
 		openCompileModal: () => d.fmt.openCompileModal(),
 		// the badges toggle: a second click on the panel already showing closes the dock
 		showProblems: () => toggleDockPanel(d, 'problems'),
@@ -297,6 +307,11 @@ function openSourceControl(d: ActionSurfaceDeps): void {
 	focusScmMessage();
 }
 
+// never a guest: a guest is IN someone's session, not in a position to open one
+function openShare(d: ActionSurfaceDeps): (() => void) | undefined {
+	return isDesktop() && !d.guest() && capsOf(d.provider).share && canShareFolder() ? () => d.setShareModalOpen(true) : undefined;
+}
+
 /** the callback surface WorkspaceChrome hands to the menu bar and sidebar */
 export function makeChromeActions(d: ActionSurfaceDeps) {
 	return {
@@ -321,7 +336,9 @@ export function makeChromeActions(d: ActionSurfaceDeps) {
 		},
 		closeWorkspace: () => void d.files().folder.close(),
 		save: () => d.wsdoc.save(),
-		openShare: () => d.setShareModalOpen(true),
+		get openShare() {
+			return openShare(d);
+		},
 		openCompileModal: () => d.fmt.openCompileModal(),
 		newTerminal: () => d.termDock().newTerminal(),
 		toggleTerminal: () => d.termDock().toggle(),
@@ -337,7 +354,7 @@ export function makeChromeActions(d: ActionSurfaceDeps) {
 		openFileAt: (file: string, line: number, selectText?: string) => d.nav.openFileAtLine(file, line, selectText),
 		openEntry: (entry: TreeEntry) => d.files().openEntry(entry),
 		// the main file is a property of the project, so it goes in .texpile/config.json with the rest
-		setMain: (entry: TreeEntry) => void d.files().toggleMainFile(entry.path),
+		setMain: (entry: TreeEntry) => (inDemo ? toggleDemoMainFile(entry.path) : void d.files().toggleMainFile(entry.path)),
 		revealEntry: (entry: TreeEntry) => void revealItem(entry.path),
 		refreshGit: () =>
 			void toastAfter(m.wsview_toast_git_refreshed(), async () => {
@@ -352,12 +369,12 @@ export function makePaletteActions(d: ActionSurfaceDeps) {
 	return {
 		openSourceControl: () => openSourceControl(d),
 		save: () => d.wsdoc.save(),
-		runCompile: () => d.compiler.runCompile(),
-		stopCompile: () => d.compiler.stopCompile(),
-		isCompiling: () => d.compiler.compiling,
+		runCompile: () => (guestCompilesHere() ? compileInBrowser(d) : d.compiler.runCompile()),
+		stopCompile: () => (guestCompilesHere() ? browserCompile.stop() : d.compiler.stopCompile()),
+		isCompiling: () => (guestCompilesHere() ? browserCompile.compiling : d.compiler.compiling),
 		// caps.compile, not !guest: being a guest is why the toolchain is absent today, not what
 		// is absent. The other gates below read the capability, so this one does too.
-		compileAvailable: () => d.termDock().available && d.provider.caps.compile,
+		compileAvailable: () => guestCompilesHere() || (d.termDock().available && d.provider.caps.compile),
 		setViewMode: (mode: 'visual' | 'source' | 'diff') => d.wsdoc.modes.set(mode),
 		getViewMode: () => d.wsdoc.modes.mode,
 		hasFile: () => !!d.wsdoc.doc.path,
@@ -394,7 +411,7 @@ export function makePaletteActions(d: ActionSurfaceDeps) {
 		// same condition the app-icon menu uses: desktop only, never for a guest, and never a lone file's folder.
 		// Getters: the palette asks when it opens, and a window can turn to a lone file before then
 		get openShareSession() {
-			return isDesktop() && !d.guest() && capsOf(d.provider).share ? () => d.setShareModalOpen(true) : undefined;
+			return openShare(d);
 		},
 		newFile: (ext?: string) => d.files().newFileOfType(ext),
 		// the host's own folder, in the desktop app, where the templates folder is

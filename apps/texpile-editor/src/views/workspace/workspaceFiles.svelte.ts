@@ -31,6 +31,7 @@ import type { PaneLayout } from '$lib/workspace/paneLayout.svelte';
 import type { DraftController } from '$lib/draft/draftController.svelte';
 import type { CompilePipeline } from '$lib/workspace/compilePipeline.svelte';
 import type { FileWriter } from '$lib/buffers/fileWriter';
+import { changeTextNow } from '$lib/buffers/textNow';
 import { fileService } from '$lib/files/service/fileService';
 
 type FilesDeps = {
@@ -270,7 +271,7 @@ export class WorkspaceFiles {
 			setSourceText: (t: string) => doc.onTexInput(t),
 			readSource: (p: string) => fileService.readSource(p),
 			scanFiles: async (exts: string[]) => (await fileService.scanFiles(workspaceRoot.current ?? '', exts)).map((f) => f.path),
-			writeText: (p: string, content: string) => fileService.writeText(p, content),
+			writeText: (p: string, content: string) => changeTextNow(p, () => content),
 			onActiveFileEdited: () => {
 				if (modes.mode === 'visual') this.d.rebuildVisual();
 				isDirty.current = true;

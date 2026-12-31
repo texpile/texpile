@@ -1,3 +1,4 @@
+import { collabHost } from '$lib/collab/hostStore.svelte';
 import { activeCm } from '$lib/chrome/menuBarCommands';
 import { editPreambleHere } from '$lib/stores/editorStore';
 import { addPackageInsertion } from '$lib/languages/latex/intellisense/packages/packageInsertion';
@@ -13,6 +14,7 @@ export const GRAPHICX: PackageNeed = { name: 'graphicx', command: 'includegraphi
 export const TIKZ: PackageNeed = { name: 'tikz', environment: 'tikzpicture' };
 
 export function ensurePackage(need: PackageNeed): void {
+	if (collabHost.readOnly) return;
 	const cm = activeCm();
 	if (!cm) return void editPreambleHere.current?.((preamble) => withPackageNeeded(preamble, need));
 	const text = cm.state.doc.toString();

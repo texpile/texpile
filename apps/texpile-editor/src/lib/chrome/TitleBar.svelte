@@ -24,6 +24,7 @@
 	import { measureTitleBarLabels, titleBarLayout } from './titleBarLayout.svelte';
 	import { betweenWidth, centeredWidth } from './commandCenterWidth';
 	import iconUrl from '$branding/Logo-icon.svg';
+	import { inDemo } from '$lib/demo/inDemo';
 	import { m } from '$lib/paraglide/messages';
 
 	let {
@@ -56,6 +57,7 @@
 	const BADGE_FROM = 320; // below this the Ctrl+K badge is dropped so the title keeps its room
 
 	let winWidth = $state(1280);
+	let leftEl = $state<HTMLElement | null>(null);
 	let leftW = $state(0); // app icon + menus, AS CURRENTLY RENDERED
 	let rightW = $state(0); // window controls
 
@@ -67,9 +69,13 @@
 	 * once is a ResizeObserver loop.
 	 */
 	$effect(() => {
-		const [w, l, r] = [winWidth, leftW, rightW];
+		const [w, r] = [winWidth, rightW];
+		void leftW;
 		void titleBarLayout.pdfIconOnly; // a step that changes no width still needs the next one
-		const frame = requestAnimationFrame(() => titleBarLayout.fit(w, l, r, measureTitleBarLabels(barEl)));
+		const frame = requestAnimationFrame(() => {
+			// measured in the frame: leftW can still be the width from before the last step
+			titleBarLayout.fit(w, leftEl?.clientWidth ?? 0, r, measureTitleBarLabels(barEl));
+		});
 		return () => cancelAnimationFrame(frame);
 	});
 
@@ -107,7 +113,7 @@
 	<div bind:this={barEl} class="border-surface-200-800 bg-surface-100-900 relative flex h-8 shrink-0 items-stretch border-b text-sm">
 		<!-- measured as one block: everything to the left of the centre. On macOS that is the gap the
 		     OS draws the traffic lights into; trafficLightPosition in main.ts matches the inset. -->
-		<div class="flex shrink-0 items-stretch" bind:clientWidth={leftW}>
+		<div bind:this={leftEl} class="flex shrink-0 items-stretch" bind:clientWidth={leftW}>
 			<!-- empty like .app-window-controls: room for window buttons a Linux desktop puts on the left -->
 			{#if !isMac && desktop}
 				<div class="app-window-controls-start shrink-0"></div>
@@ -148,11 +154,11 @@
 			<!-- where the window buttons sit on desktop, which the browser build leaves free -->
 			{#if __WEB__}
 				<a
-					class="app-no-drag text-muted hover:text-surface-950-50 hover:bg-surface-200-800 rounded-base mr-1 flex items-center gap-1.5 self-center px-2 py-1 text-xs whitespace-nowrap"
+					class="app-no-drag hover:bg-surface-200-800 rounded-base mr-1 flex items-center gap-1.5 self-center px-2 py-1 text-xs whitespace-nowrap"
 					href="https://texpile.com/download"
 					target="_blank"
 					rel="noopener noreferrer"
-					use:tip={m.web_get_desktop_note()}
+					use:tip={inDemo ? m.demo_note() : m.web_get_desktop_note()}
 				>
 					<Download class="size-3.5 shrink-0" />
 					<span class="cap-center">{m.web_get_desktop()}</span>

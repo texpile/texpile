@@ -4,6 +4,8 @@
 	// PreviewPane so the same component can render docked in the workspace grid or portalled into
 	// the popped-out preview window (PreviewPopout) - the pane chrome (splitter, divider chips)
 	// stays with the docked pane, which is the only place it means anything.
+	import { browserCompile, guestCompilesHere, mainOfProject } from '$lib/collab/compile/browserCompile.svelte';
+	import CompileWaiting from './waiting/CompileWaiting.svelte';
 	import PDFViewer from './PDFViewer.svelte';
 	import PreviewHeader from './PreviewHeader.svelte';
 	import { documentControls } from './documentControls.svelte';
@@ -14,6 +16,7 @@
 	import type TypstPreview from '$lib/languages/typst/preview/TypstPreview.svelte';
 	import type TypstPreviewRemote from '$lib/languages/typst/preview/TypstPreviewRemote.svelte';
 	import { latexLiveMode } from '$lib/workspace/projectConfigSync.svelte';
+	import { collabGuest } from '$lib/collab/guestStore.svelte';
 	import { m } from '$lib/paraglide/messages';
 
 	// DraftView drags in opentype.js; draft mode is opt-in, so it loads only when first shown
@@ -191,6 +194,7 @@
 				bind:this={pdfViewer}
 				src={guestPdf ?? undefined}
 				filename={m.wsview_pdf_preview_label()}
+				saveName={collabGuest.pdfName}
 				label={m.wsview_pdf_preview_label()}
 				{onPopout}
 				{onClose}
@@ -199,9 +203,15 @@
 				{controls}
 			/>
 		{:else if body === 'waiting'}
-			<div class="text-muted flex h-full items-center justify-center p-6 text-center text-sm">
-				{m.session_pdf_waiting()}
-			</div>
+			{#if browserCompile.progress.started.length}
+				<div class="flex h-full overflow-auto p-5">
+					<CompileWaiting progress={browserCompile.progress} mainFile={mainOfProject() ?? ''} />
+				</div>
+			{:else}
+				<div class="text-muted flex h-full items-center justify-center p-6 text-center text-sm">
+					{guestCompilesHere() ? m.session_pdf_waiting_here() : m.session_pdf_waiting()}
+				</div>
+			{/if}
 		{:else if body === 'no-main'}
 			<!-- No main file: EVERY body this pane could show is wrong - the Typst preview and the
 			     draft engine have no document (both are pinned to the main), and the PDF viewer

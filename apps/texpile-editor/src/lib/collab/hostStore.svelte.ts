@@ -6,12 +6,11 @@ import { viewing } from '$lib/comments/activeSuggestions.svelte';
 import type * as Y from 'yjs';
 import { generateShareCode } from './e2e/shareCode';
 import { deriveSessionKeys, sha256Hex } from './e2e/keys';
-import { CollabSession, manifestOf, locksOf, metaOf, textOf, type PeerInfo } from './session';
+import { CollabSession, commentLogOf, manifestOf, locksOf, metaOf, textOf, type PeerInfo } from './session';
 import type { ControlPayload, PreviewPayload } from './protocol';
 import type { CollabBinding, SharedCompileIntel } from './editSession';
 import { encodeParseContext, type SharedParseContext } from './parse/parseContext';
 import type { RemoteEdit } from '$lib/workspace/suggestions/suggestionStates';
-import { commentLogOf } from './sharedComments';
 import { TextBuffers, type WriteHooks } from '$lib/buffers/textBuffers';
 import { RelayTransport, createRelaySession } from './transport';
 import { basename, relativeInside, joinPath } from '$lib/workspace/fileSystem';
@@ -347,7 +346,7 @@ class HostCollabController {
 		function lf(s: string) {
 			return s.replace(/\r\n?/g, '\n');
 		}
-		if (rel && !this.remoteLock) this.buffers?.fold(rel, lf(content), before === undefined ? undefined : lf(before));
+		if (rel && !this.readOnly) this.buffers?.fold(rel, lf(content), before === undefined ? undefined : lf(before));
 	}
 
 	/** the file is about to open: its text comes into the buffers, or catches up with its disk */

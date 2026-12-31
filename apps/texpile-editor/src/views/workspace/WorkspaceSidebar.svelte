@@ -2,6 +2,7 @@
 	import { withKeyLabel } from '$lib/keybindings/keybindings.svelte';
 	// The left sidebar: folder header + explorer / source-control / find-in-files, with the file
 	// tree and (in explorer) a resizable table-of-contents. Presentational — logic stays in the view.
+	import { inDemo } from '$lib/demo/inDemo';
 	import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
 	import { parentRepoToConfirm } from '$lib/workspace/parentRepo.svelte';
 	import { untrack } from 'svelte';
@@ -15,7 +16,7 @@
 	import { scratchPadText } from '$lib/scratchPad/scratchPadText.svelte';
 	import { layout } from '$lib/storage/layout';
 	import { settings } from '$lib/settings';
-	import SidebarIconButton from './SidebarIconButton.svelte';
+	import SidebarIconButton, { type SidebarAction } from './SidebarIconButton.svelte';
 	import { isBuildArtifact } from '$lib/workspace/buildArtifacts';
 	import { collabHost } from '$lib/collab/hostStore.svelte';
 	import { workspaceRoot, fileTree, activeFilePath, mainFile } from '$lib/workspace/workspaceStore';
@@ -40,7 +41,8 @@
 		useParentRepoNow,
 		showMoreGitHistory
 	} from '$lib/workspace/scm/gitStore';
-	import { basename, type TreeEntry } from '$lib/workspace/fileSystem';
+	import { type TreeEntry } from '$lib/workspace/fileSystem';
+	import { shownFolderName } from '$lib/collab/shownFolderName';
 	import type { FileHistory } from '$lib/workspace/fileHistory.svelte';
 	import type { TocList } from '$lib/editor/visual/extensions/tableofcontents/tocStore';
 	import type { GitStatusEntry, GitLogEntry, GitFileChange } from '$lib/workspace/scm/git';
@@ -167,17 +169,6 @@
 	});
 
 	// One list, rendered either as a header icon or as a menu row, so the two can never drift apart.
-	// `active` is the view-toggle state the icon shows as a tint.
-	// count: drawn on the icon, as VS Code badges Source Control's with its changed files
-	type SidebarAction = {
-		key: string;
-		icon: typeof FilePlus;
-		label: string;
-		title?: string;
-		active?: boolean;
-		count?: number;
-		run: () => void;
-	};
 
 	/**
 	 * The plain actions, in the order they give way to the "..." menu (last one goes first).
@@ -204,9 +195,9 @@
 	);
 
 	// The view toggles hold their place at every width: each one carries state, and a tint inside a
-	// closed menu is a state you cannot see. A guest has neither.
+	// closed menu is a state you cannot see. A guest has neither; the demo shows both grayed.
 	const pinned = $derived<SidebarAction[]>(
-		guest
+		guest && !inDemo
 			? []
 			: [
 					{
@@ -282,7 +273,7 @@
 		<!-- min-w-0: the name is what gives up room as the sidebar narrows, truncating to a stub before
 		     any action is allowed to collapse into the menu -->
 		<span class="min-w-0 truncate text-sm font-semibold" use:tip={workspaceRoot.current ?? ''}>
-			{workspaceRoot.current ? basename(workspaceRoot.current) : m.wsview_no_folder()}
+			{workspaceRoot.current ? shownFolderName(workspaceRoot.current) : m.wsview_no_folder()}
 		</span>
 		<div class="flex shrink-0 items-center gap-1">
 			{#each inlineActions as action (action.key)}
@@ -335,14 +326,7 @@
 
 			<!-- after the menu, so the toggles keep the same two slots at the right edge whatever collapses -->
 			{#each pinned as action (action.key)}
-				<SidebarIconButton
-					icon={action.icon}
-					label={action.label}
-					title={action.title}
-					active={action.active}
-					count={action.count}
-					onclick={action.run}
-				/>
+				<SidebarIconButton {action} />
 			{/each}
 		</div>
 	</div>
@@ -417,7 +401,7 @@
 					{onMove}
 					{onImport}
 					{onCopyIn}
-					onSetMain={guest ? undefined : onSetMain}
+					onSetMain={guest && !inDemo ? undefined : onSetMain}
 					onReveal={guest ? undefined : onReveal}
 					localHistory={!guest && canKeepLocalHistory()}
 					history={guest ? null : fileHistory}

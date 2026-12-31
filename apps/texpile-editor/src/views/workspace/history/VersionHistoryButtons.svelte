@@ -27,7 +27,7 @@
 
 	async function restore() {
 		const actions = localHistoryActions.current;
-		const entry = (await listLocalHistory(path)).find((e) => e.id === id);
+		const entry = (await listLocalHistory(path))?.find((e) => e.id === id);
 		if (!actions || !entry) return;
 		if (await actions.restore(path, entry)) actions.leave(path, hash);
 	}

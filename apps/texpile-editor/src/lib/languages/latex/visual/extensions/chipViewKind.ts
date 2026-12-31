@@ -1,4 +1,5 @@
 import { isFigureBlock } from '$lib/draw/host/card/figureBlocks';
+import { tikzInputOf } from '$lib/draw/host/tikzFile/tikzInput';
 import { tikzLanguage } from '$lib/draw/tikz/tikzLanguage';
 import type { ChipShows } from '$lib/editor/visual/extensions/drawnChips/chipShows';
 import { isRawFigure } from '$lib/editor/visual/extensions/raw-latex/rawFigureGraphics';
@@ -8,7 +9,7 @@ import { placeholderCommand } from '$lib/editor/visual/extensions/raw-latex/plac
 export function blockChipShows(text: string): ChipShows {
 	const placeholder = placeholderCommand(text);
 	if (placeholder) return placeholder.command === 'printbibliography' ? 'bibliography' : 'placeholder';
-	if (isFigureBlock(tikzLanguage, text)) return 'figure-card';
+	if (isFigureBlock(tikzLanguage, text) || tikzInputOf(text)) return 'figure-card';
 	if (isRawFigure(text)) return 'raw-figure';
 	return 'face';
 }

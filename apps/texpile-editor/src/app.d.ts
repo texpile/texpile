@@ -278,6 +278,8 @@ declare global {
 		texpileMirror?: { sessionFolder(name: string): Promise<string>; disposeFolder(folder: string): Promise<void>; sweep(): Promise<void> };
 		/** Cite by DOI's lookup (Electron only; undefined in the browser dev server). */
 		texpileDoi?: TexpileDoiBridge;
+		/** shared projects' owner side (Electron only) */
+		texpileCloud?: import('$lib/cloud/cloudBridge').CloudBridge;
 	}
 }
 

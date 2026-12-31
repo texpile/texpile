@@ -34,6 +34,7 @@ import { NO_SCANS } from './documentScans';
 import { findConflicts, hasConflictMarkers, hasMarkerLines } from '$lib/workspace/scm/conflictMarkers';
 import { gitChanges, isConflicted } from '$lib/workspace/scm/gitStore';
 import type { Node as PMNode } from 'prosemirror-model';
+import { collabHost } from '$lib/collab/hostStore.svelte';
 import { liveText } from '$lib/buffers/liveText.svelte';
 import { standaloneText, type DocumentText } from '$lib/buffers/documentText';
 
@@ -492,7 +493,7 @@ export class DocumentBuffer {
 	}
 
 	editPreamble(edit: (preamble: string, table: ParsedLatexFile['table']) => string): void {
-		if (!this.docMeta || !this.lastDoc || this.kind !== 'tex') return; // \title/\author is LaTeX-only
+		if (!this.docMeta || !this.lastDoc || this.kind !== 'tex' || collabHost.readOnly) return; // \title/\author is LaTeX-only
 		const edited = edit(this.docMeta.preamble, this.docMeta.table);
 		if (edited === this.docMeta.preamble) return;
 		const meta = metaWithPreamble(this.docMeta, edited, this.lastDoc, this.docMeta.table ?? BASE_PACKAGE_TABLE);

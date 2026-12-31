@@ -1,5 +1,5 @@
 // Renderer end of the MCP suggest_edit tool: an agent's change put into the open file as a suggestion under the
-// agent's name, found with the same search the comment tools use. A guest's goes to the host, which records it
+// agent's name, found with the same search the comment tools use. A live session guest's goes to the host, which records it
 import { workspaceRoot } from './workspaceStore';
 import { relativeTo } from '$lib/comments/store.svelte';
 import { dialectOfPath } from '$lib/comments/anchor';
@@ -13,7 +13,7 @@ import { agentEditProblem, knownCiteKeys } from '$lib/ai/agentEditGuard';
 import { authorOf, fail, locate, NO_LOG, readTarget, relOf, str, type Args, type McpCommentDeps } from './mcpComments';
 
 function sessionRefusal(): string | null {
-	if (!collabGuest.hostRecords) return "the session's host runs a Texpile that records no suggestions for guests";
+	if (!collabGuest.canSuggest) return "the session's host runs a Texpile that records no suggestions for guests";
 	if (!suggesting.current) return 'this window is in Editing mode, so the edit would apply directly. Ask the user to switch to Suggesting';
 	return null;
 }
@@ -22,7 +22,7 @@ export async function suggestEditPayload(deps: McpCommentDeps, a: Args) {
 	const ctl = deps.comments;
 	const root = workspaceRoot.current;
 	if (!root) return fail('no folder is open');
-	const guest = collabGuest.joined || mirrorStatus.kind === 'session';
+	const guest = (collabGuest.joined || mirrorStatus.kind === 'session') && !collabGuest.cloud;
 	const refusal = guest ? sessionRefusal() : ctl.store.writable ? null : NO_LOG;
 	if (refusal) return fail(refusal);
 	if (mirrorStatus.noReview) return fail('this Overleaf server keeps no tracked changes, so it takes no suggestions');

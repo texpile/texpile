@@ -69,12 +69,13 @@ function opensAsText(im: TreeImport, env: TreeEnvironment): boolean {
 
 export function figureBlocks(im: TreeImport, env: TreeEnvironment, ctx: ConversionContext): PmNode[] | null {
 	const graphics = callsNamed(im, env.node, 'includegraphics');
+	const picture = graphics.length ? null : pictureFloatBlocks(im, env, ctx);
+	if (picture) return picture;
 	if (!graphics.length && env.name !== 'wrapfigure' && opensAsText(im, env)) return null;
 	const captions = callsNamed(im, env.node, 'caption');
 	const labels = callsNamed(im, env.node, 'label');
 	// the image holds one caption; a float with more (subfigures) is a group of panels. A second label stays where it is written
 	if (graphics.length > 1) return figureGroupBlocks(im, env, ctx, graphics) ?? [im.core.raw(env)];
-	if (!graphics.length) return pictureFloatBlocks(im, env, ctx) ?? [im.core.raw(env)];
 	if (graphics.length !== 1 || captions.length > 1) return [im.core.raw(env)];
 	const image = imageOf(im, graphics[0]);
 	if (!image?.length) return [im.core.raw(env)];

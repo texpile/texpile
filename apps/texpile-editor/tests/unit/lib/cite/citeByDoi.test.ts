@@ -15,7 +15,8 @@ fileService.use({
 	},
 	scanFiles: async (_root: string, exts: string[]) =>
 		[...disk.keys()].filter((p) => exts.some((e) => p.endsWith(`.${e}`))).map((path) => ({ path })),
-	writeText: async (p: string, text: string) => void disk.set(p, text)
+	writeText: async (p: string, text: string) => void disk.set(p, text),
+	create: async (p: string, _type: string, text: string) => void disk.set(p, text)
 } as unknown as WorkspaceProvider);
 
 const inserted: string[][] = [];

@@ -45,8 +45,10 @@
 		disabled?: boolean;
 		/** the title bar's: the icon alone, at the bar's height */
 		compact?: boolean;
+		/** no options menu beside it */
+		alone?: boolean;
 	};
-	let { tone, label, title, onclick, icon = null, dot = false, disabled = false, compact = false }: Props = $props();
+	let { tone, label, title, onclick, icon = null, dot = false, disabled = false, compact = false, alone = false }: Props = $props();
 </script>
 
 <!-- one fixed width for every state: Compile, Preview, Live, Paused and Stop occupy the same
@@ -54,7 +56,8 @@
 <button
 	class="btn btn-xs {COMPILE_TONE[tone]} {compact
 		? 'h-[22px] px-1.5'
-		: 'h-7 w-24 @max-[22rem]:w-auto'} justify-center gap-1.5 rounded-r-none whitespace-nowrap disabled:pointer-events-none disabled:opacity-50"
+		: 'h-7 w-24 @max-[22rem]:w-auto'} justify-center gap-1.5 whitespace-nowrap disabled:pointer-events-none disabled:opacity-50"
+	class:rounded-r-none={!alone}
 	{onclick}
 	use:tip={title}
 	aria-label={label}

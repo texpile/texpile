@@ -12,6 +12,7 @@
 	import logoOnDark from '$branding/Logo-light.svg';
 	import { pickFolder, isDesktop, openNewWindow, basename } from '$lib/workspace/fileSystem';
 	import { recentFolders } from '$lib/workspace/workspaceStore';
+	import { settings } from '$lib/settings';
 	import { onMount } from 'svelte';
 	import { mark } from '$lib/debug/startupDoctor';
 	import { openFolderInWindow } from '$lib/workspace/openWorkspace';
@@ -23,6 +24,7 @@
 	import { startClone } from '$lib/workspace/scm/remote/cloneFlow';
 	import { canOpenOverleaf } from '$lib/overleaf/ui/canOpenOverleaf';
 	import { canClone } from '$lib/workspace/scm/remote/gitClone';
+	import CloudProjectsSection from '$lib/cloud/ui/CloudProjectsSection.svelte';
 
 	let busy = $state(false);
 	let error = $state<string | null>(null);
@@ -170,6 +172,10 @@
 
 			{#if error}
 				<p class="text-error-ink mt-2 px-2 text-sm">{error}</p>
+			{/if}
+
+			{#if isDesktop() && settings.current.cloudEnabled !== false}
+				<CloudProjectsSection {rowClass} />
 			{/if}
 
 			{#if recentFolders.current.length > 0 && fit.count > 0}

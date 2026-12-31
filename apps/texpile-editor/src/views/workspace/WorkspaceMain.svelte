@@ -15,8 +15,11 @@
 	import { m } from '$lib/paraglide/messages';
 	import { activeCompare, setSuggesting, setViewing, workspaceRoot } from '$lib/workspace/workspaceStore';
 	import { ensureName } from '$lib/identity/ownName.svelte';
-	import { activeSuggestions, suggesting, viewing } from '$lib/comments/activeSuggestions.svelte';
+	import { activeSuggestions, suggesting, viewing, viewOnly } from '$lib/comments/activeSuggestions.svelte';
 	import { collabGuest } from '$lib/collab/guestStore.svelte';
+	import { inDemo } from '$lib/demo/inDemo';
+	import { followBrowserPreview, typstLiveHere } from '$lib/collab/compile/browserPreview.svelte';
+	import { browserCompile, guestCompilesHere } from '$lib/collab/compile/browserCompile.svelte';
 	import { mirrorShowsHostPdf, mirrorShowsHostTypst } from '$lib/collab/mirror/hostPreview.svelte';
 	import { typstPreviewPaused } from '$lib/languages/typst/preview/previewPause';
 	import type { WorkspaceMainProps } from './workspaceMainProps';
@@ -59,6 +62,8 @@
 		pdfPaneRef = $bindable()
 	}: WorkspaceMainProps = $props();
 
+	followBrowserPreview(() => layout.pdfPaneOpen);
+	const compilesHere = $derived(session.isGuest && guestCompilesHere());
 	const hostTypst = $derived(!guest && mirrorShowsHostTypst(typstPreviewWanted));
 	const hostPreview = $derived(hostTypst || (!guest && mirrorShowsHostPdf()));
 	const paneGuest = $derived(guest || hostPreview);
@@ -75,14 +80,14 @@
 	// One gate for every forward-sync entry point: the docked chip, the popped-out button, and
 	// the context menu's "Show in preview/PDF". Guest: the open file must match what the host's
 	// pane shows - a streamed Typst preview syncs .typ files, a pushed PDF syncs .tex ones (via
-	// the host's SyncTeX data). Host: same rule against the main file's engine; Typst syncs only
+	// the host's SyncTeX data, which a shared project's server lacks). Host: same rule against the main file's engine; Typst syncs only
 	// through the live preview (no SyncTeX in its PDFs), so a shell-compiled .typ gets no entry
 	// points at all, and diff has no caret to sync.
 	const canSync = $derived(
 		guest
 			? guestTypstOffered
 				? kind === 'typ'
-				: kind === 'tex'
+				: kind === 'tex' && (!collabGuest.cloud || !!collabGuest.pdfCopy.compiledHere)
 			: (mainIsTypst ? kind === 'typ' && typstPreviewWanted : kind === 'tex') && !activeCompare.current
 	);
 	// Version History's panel takes room in the editor column (EditorPane draws it beside a comparison with a
@@ -100,6 +105,7 @@
 	// a lone file has no project to hold the log, so the menus drop their Add comment entry
 	const canComment = $derived(!fileMode.current);
 	async function pickMode(mode: 'editing' | 'suggesting' | 'viewing') {
+		if (viewOnly.current) return;
 		const next = mode === 'suggesting';
 		// a suggestion carries its author's name: git's, or one asked for now
 		if (next && !session.isGuest && !(await ensureName(workspaceRoot.current))) return;
@@ -155,9 +161,9 @@
 		get canSync() {
 			return canSync;
 		},
-		// Viewing changes nothing, comments included
+		// an editor reads this once as it opens, so its comment button and menus ask Viewing themselves
 		get canComment() {
-			return canComment && !viewing.current && !mirrorStatus.noReview;
+			return canComment && !mirrorStatus.noReview;
 		},
 		get pickMain() {
 			return onPickMain;
@@ -190,26 +196,27 @@
 		loadedPath={doc.path}
 		{guest}
 		terminalAvailable={termDock.available}
-		compiling={compiler.compiling}
-		{typstPreviewWanted}
+		compiling={compilesHere ? browserCompile.compiling : compiler.compiling}
+		typstPreviewWanted={typstPreviewWanted || typstLiveHere()}
 		{guestTypstOffered}
 		pdfPaneOpen={layout.pdfPaneOpen}
 		draftPaused={draft.paused}
 		typstPaused={typstPreviewPaused.current}
 		onPauseTypst={actions.pauseTypstPreview}
 		onResumeTypst={actions.resumeTypstPreview}
-		onStopCompile={compiler.stopCompile}
+		onStopCompile={compilesHere ? actions.requestCompileStop : compiler.stopCompile}
 		onPauseDraft={actions.pauseDraft}
 		onResumeDraft={actions.resumeDraft}
-		onCompile={compiler.runCompile}
+		onCompile={compilesHere ? actions.requestCompile : compiler.runCompile}
 		commandPending={panes.commandPending}
-		onRequestCompile={actions.requestCompile}
+		onRequestCompile={collabGuest.cloud || inDemo ? undefined : actions.requestCompile}
 		hostCompiling={session.isGuest && collabGuest.hostCompiling && collabGuest.hostOnline}
+		guestCompilesHere={compilesHere}
 		onRequestCompileStop={actions.requestCompileStop}
 		onConfigureCompile={actions.openCompileModal}
 		onCompileFromScratch={compiler.runCompileFromScratch}
 		onCleanAux={compiler.runCleanAux}
-		latexmkActionsAvailable={compiler.latexmkActionsAvailable}
+		latexmkActionsAvailable={inDemo || compiler.latexmkActionsAvailable}
 		onShowOutput={() => void compiler.revealOutput()}
 		outputAvailable={compiler.hasOutput}
 		onShowProblems={actions.showProblems}
@@ -217,7 +224,7 @@
 		onShowComments={actions.showComments}
 		onShowAgent={termDock.available ? actions.showAgent : undefined}
 		editModeName={viewing.current ? 'viewing' : suggesting.current ? 'suggesting' : 'editing'}
-		onPickMode={canComment && (!session.isGuest || collabGuest.hostRecords) ? pickMode : undefined}
+		onPickMode={canComment && (!session.isGuest || collabGuest.canSuggest || viewOnly.current || inDemo) ? pickMode : undefined}
 		onTogglePdf={layout.togglePdfPane}
 		onSyncToCursor={layout.pdfPopout && !mainUnset ? syncToCursor : null}
 		syncTargetsPreview={guest ? guestTypstOffered : typstPreviewWanted}

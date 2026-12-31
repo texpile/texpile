@@ -12,7 +12,7 @@ import { setToolDirs } from './shell/toolDirs';
 import { upgradeAgentSettings } from './ai/agentSettingsUpgrade';
 import { DEFAULT_AGENT_MODELS } from './ai/agentChoice';
 
-const DEFAULT_SETTINGS = {
+export const DEFAULT_SETTINGS = {
 	v: 1,
 	reopenLastFolder: true,
 	spellcheck: false,
@@ -61,6 +61,7 @@ const DEFAULT_SETTINGS = {
 	uiLocale: 'en', // UI display language, not the LaTeX document language. Overridden per-read by
 	// the detected system language until the user picks one; see systemUiLocale + readSettings.
 	collabRelayUrl: 'wss://collab.texpile.com', // shared-session relay endpoint
+	cloudServerUrl: 'wss://projects.texpile.com', // the shared projects server a cloud link joins
 	// Let an MCP client (Claude Code, Claude Desktop) see what the editor is showing. Off by
 	// default: connecting also requires pasting a config snippet into the client, so defaulting this
 	// on would open a loopback port for everyone while buying nothing until they act anyway.

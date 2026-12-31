@@ -2,6 +2,7 @@
 // Endpoint-agnostic on purpose — the session layer never knows whether the far side is the
 // local Node relay, the Cloudflare DO, or (in tests) an in-process fake.
 
+import { PONG, type ConnectionWatch } from './connectionWatch';
 import { parseRelayNotice, type RelayNotice } from './protocol';
 
 export type TransportStatus = 'connecting' | 'connected' | 'disconnected' | 'closed';
@@ -51,9 +52,11 @@ export class RelayTransport implements Transport {
 
 	constructor(
 		private readonly url: string,
-		private readonly roomId: string,
-		private readonly joinProof: string,
-		private readonly hostKey?: string
+		private roomId: string,
+		private joinProof: string,
+		private readonly hostKey?: string,
+		/** set where the server answers pings, as the shared projects server does */
+		private readonly watch?: ConnectionWatch
 	) {}
 
 	connect(): void {
@@ -72,12 +75,17 @@ export class RelayTransport implements Transport {
 		}
 		ws.binaryType = 'arraybuffer';
 		this.ws = ws;
+		this.watch?.open(() => this.lost(ws));
 		ws.onopen = () => {
+			if (this.ws !== ws) return;
 			this.attempt = 0;
 			this.onStatus?.('connected');
+			this.watch?.start(ws, () => this.lost(ws));
 		};
 		ws.onmessage = (ev) => {
-			if (typeof ev.data === 'string') {
+			if (this.ws !== ws) return;
+			if (ev.data === PONG) this.watch?.answered();
+			else if (typeof ev.data === 'string') {
 				const n = parseRelayNotice(ev.data);
 				if (n) this.onNotice?.(n);
 			} else {
@@ -88,18 +96,40 @@ export class RelayTransport implements Transport {
 		};
 		ws.onclose = (ev) => {
 			if (this.ws !== ws) return;
-			this.ws = null;
-			if (this.closed) return;
-			if (fatalClose(ev.code)) {
+			if (!this.closed && fatalClose(ev.code)) {
+				this.ws = null;
+				this.watch?.stop();
 				this.closed = true;
 				this.onStatus?.('closed', String(ev.code));
 				return;
 			}
-			this.onStatus?.('disconnected');
-			this.scheduleRetry();
+			this.lost(ws);
 		};
 		// onclose fires after onerror; retry handling lives there
 		ws.onerror = () => {};
+	}
+
+	private lost(ws: WebSocket): void {
+		if (this.ws !== ws) return;
+		this.ws = null;
+		this.watch?.stop();
+		ws.close();
+		if (this.closed) return;
+		this.onStatus?.('disconnected');
+		this.scheduleRetry();
+	}
+
+	/** leave this room's socket for another room's */
+	move(roomId: string, joinProof: string): void {
+		this.roomId = roomId;
+		this.joinProof = joinProof;
+		const old = this.ws;
+		this.ws = null;
+		this.watch?.stop();
+		old?.close();
+		if (this.retryTimer) clearTimeout(this.retryTimer);
+		this.retryTimer = null;
+		this.connect();
 	}
 
 	private scheduleRetry(): void {
@@ -120,6 +150,7 @@ export class RelayTransport implements Transport {
 		this.closed = true;
 		if (this.retryTimer) clearTimeout(this.retryTimer);
 		this.retryTimer = null;
+		this.watch?.stop();
 		this.ws?.close();
 		this.ws = null;
 	}

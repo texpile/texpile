@@ -9,6 +9,7 @@ import { openSpelling } from '$lib/editor/spellcheck/languages/folderLanguageMen
 import { LATEX_CHECK_IDS, type LatexCheckId } from '$lib/languages/latex/intellisense/checks/checkSwitches';
 import { checkName, checkNote } from '$lib/languages/latex/intellisense/checks/checkTexts';
 import { agentOffered } from '$lib/ai/agent/aiAgent.svelte';
+import { COLLABORATION_ROWS } from './prefsCollaborationRows';
 import type { PrefsTab } from './prefsTabs';
 
 const SECTIONS = {
@@ -24,6 +25,8 @@ const SECTIONS = {
 	spellAll: () => m.prefs_spell_all_folders(),
 	git: () => m.prefs_group_git(),
 	localHistory: () => m.prefs_group_local_history(),
+	sharedSessions: () => m.prefs_group_shared_sessions(),
+	sharedProjects: () => m.prefs_cloud(),
 	aiModels: () => m.prefs_group_ai_models()
 } satisfies Record<string, () => string>;
 
@@ -31,6 +34,11 @@ export type PrefsSectionId = keyof typeof SECTIONS;
 
 export function sectionLabel(id: PrefsSectionId): string {
 	return SECTIONS[id]();
+}
+
+/** the sidebar has no room for "(Experimental)" */
+export function sectionSidebarLabel(id: PrefsSectionId): string {
+	return id === 'sharedProjects' ? m.prefs_cloud_sidebar() : sectionLabel(id);
 }
 
 /** a section is on screen while one of its rows is */
@@ -287,6 +295,14 @@ const STATIC_ROWS = [
 		shown: isDesktop
 	},
 	{
+		id: 'github-account',
+		tab: 'vcs',
+		section: 'git',
+		label: () => m.prefs_github_account(),
+		note: () => m.prefs_github_account_note(),
+		shown: isDesktop
+	},
+	{
 		id: 'check-new-versions',
 		tab: 'vcs',
 		section: 'git',
@@ -318,7 +334,7 @@ const STATIC_ROWS = [
 		shown: canKeepLocalHistory
 	},
 
-	{ id: 'collab-name', tab: 'collaboration', label: () => m.prefs_collab_name(), note: () => m.prefs_collab_name_note() },
+	...COLLABORATION_ROWS,
 
 	{ id: 'compiler-latex', tab: 'toolchain', label: () => m.prefs_group_latex() },
 	{ id: 'compiler-typst', tab: 'toolchain', label: () => m.prefs_group_typst() },

@@ -341,6 +341,13 @@ export async function revealItem(path: string): Promise<void> {
  * cancelled dialog and a non-desktop shell, so callers treat them the same: say nothing.
  */
 export async function savePdfBytes(bytes: Uint8Array, defaultName: string): Promise<{ saved: boolean; path?: string }> {
+	if (__WEB__) {
+		const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
+		Object.assign(document.createElement('a'), { href: url, download: defaultName }).click();
+		// Safari reads the file after the click returns
+		setTimeout(() => URL.revokeObjectURL(url), 60_000);
+		return { saved: true };
+	}
 	return (await nativeBridge()?.savePdfBytes?.({ bytes, defaultName })) ?? { saved: false };
 }
 

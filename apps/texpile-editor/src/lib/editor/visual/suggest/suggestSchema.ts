@@ -59,6 +59,24 @@ export function isRemoved(marks: readonly Mark[]): boolean {
 	return marks.some((m) => m.type.name === REMOVED);
 }
 
+/** a range without the deleted text at its ends, or null when all its text is deleted */
+export function trimRemoved(doc: PMNode, from: number, to: number): { from: number; to: number } | null {
+	let first = -1;
+	let last = -1;
+	let struck = false;
+	doc.nodesBetween(from, to, (node, pos) => {
+		if (!node.isInline) return true;
+		if (isRemoved(node.marks)) struck = true;
+		else {
+			if (first < 0) first = Math.max(from, pos);
+			last = Math.min(to, pos + node.nodeSize);
+		}
+		return false;
+	});
+	if (!struck) return { from, to };
+	return first < 0 ? null : { from: first, to: last };
+}
+
 export function isAdded(marks: readonly Mark[]): boolean {
 	return marks.some((m) => m.type.name === ADDED);
 }

@@ -89,7 +89,7 @@ You can either install those on your own or you can install them in Texpile with
 
 ## Privacy
 
-Texpile works fully offline. Its only connections to Texpile are the update check and real time collaboration, which is end to end encrypted. Texpile physically cannot see your documents, even if we wanted to.
+Texpile works fully offline. Its only connections to Texpile are the update check, the theme gallery, shared projects and real time collaboration, which is end to end encrypted. Texpile cannot see your documents unless you put them in a shared project.
 
 You can also self host your own real time collaboration relay.
 

@@ -11,6 +11,7 @@
 //
 //   in - a selection, as the same `menu:value` string the in-app menu would have produced, routed
 //   into the very same handlers. One implementation, two front ends.
+import { shareLabel } from '$lib/collab/folderSharing';
 import { acceleratorFor } from '$lib/keybindings/keybindings.svelte';
 import { browser } from '$lib/runtime';
 import { isMac } from '$lib/platform';
@@ -74,6 +75,7 @@ export type MenuStateInput = {
 	canSaveTemplate: boolean;
 	canClone?: boolean;
 	canLocalHistory?: boolean;
+	canRestoreDeleted?: boolean;
 	fileOpen?: boolean;
 	recentFolders: string[];
 };
@@ -106,7 +108,7 @@ function labels(tool: 'latexindent' | 'typstyle'): Record<string, string> {
 		newWindow: m.menubar_new_window(),
 		openFolderNewWindow: m.menubar_open_folder_new_window(),
 		closeWindow: m.menubar_close_window(),
-		share: m.menubar_share_session(),
+		share: shareLabel(),
 		save: m.menubar_save(),
 		saveAsTemplate: m.menubar_save_as_template(),
 		exportTypst: m.typst_export_menu(),

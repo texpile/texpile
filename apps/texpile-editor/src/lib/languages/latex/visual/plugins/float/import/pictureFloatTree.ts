@@ -20,6 +20,8 @@ import { captionArgOf, isCaptionCall, isLabelCall } from './captionParts';
 export const PICTURE_SLOT = '\\TexpileFigPictureSlot';
 
 function isPicture(im: TreeImport, u: Unit): boolean {
+	// \input{drawing.tikz}: the picture in a file of its own
+	if (u.call?.name === 'input') return /\.tikz$/i.test(argTextContent(im, mandatoryArgs(u.call)[0]).trim());
 	return (
 		u.piece.kind === 'node' && u.piece.node.name === 'Environment' && PICTURE_ENVIRONMENTS.includes(environmentNameOf(im, u.piece.node))
 	);

@@ -3,15 +3,26 @@
 
 import { browser } from '$lib/runtime';
 import { box } from '$lib/runes/box.svelte';
-import { formatShareCode, isValidShareCode, normalizeShareCode } from './e2e/shareCode';
+import { serverAddressOf } from '$lib/cloud/servers/serverAddress';
+import { formatShareCode, isCloudCode, isValidShareCode, normalizeShareCode } from './e2e/shareCode';
 
 export const JOIN_APP_URL = 'https://join.texpile.com';
 
-/** the link a host hands out for a share code. */
+/** a share code, and whether it joins a shared project instead of a hosted session. `server`: the self-hosted server the
+ *  project is on, or '' for Texpile's */
+export type JoinTarget = { code: string; cloud: boolean; server: string };
+
+const PROJECT = 'project';
+
+/** `<code>`, `project/<code>`, or `<server>/<code>` */
+function linkPath({ code, cloud, server }: JoinTarget): string {
+	return (cloud ? `${server || PROJECT}/` : '') + normalizeShareCode(code);
+}
+
 /** the desktop hand-off; carries the name so it is not typed twice. Never leaves the machine. */
-export function appLinkFor(code: string, name: string): string {
+export function appLinkFor(target: JoinTarget, name: string): string {
 	const trimmed = name.trim();
-	const base = 'texpile://join/' + normalizeShareCode(code);
+	const base = 'texpile://join/' + linkPath(target);
 	return trimmed ? base + '?n=' + encodeURIComponent(trimmed) : base;
 }
 
@@ -26,15 +37,26 @@ export function nameFromJoinLink(text: string): string {
 	}
 }
 
+/** the link a host hands out for a session's code */
 export function joinLinkFor(code: string): string {
 	return `${JOIN_APP_URL}/#${formatShareCode(code)}`;
 }
 
+/** a shared project's link; one on a self-hosted server opens in the app only */
+export function projectLinkFor(code: string, server: string): string {
+	const target = { code, cloud: true, server };
+	return server ? appLinkFor(target, '') : `${JOIN_APP_URL}/#${linkPath(target)}`;
+}
+
 /** the code in a join link. Fragment on the web (never hits a server), path for texpile://:
  *  some OS handoffs drop a fragment, and a bare paste would otherwise yield a wrong code. */
-export function codeFromJoinLink(text: string): string {
-	const m = /(?:#|\/join\/)([A-Za-z0-9-]+)\s*$/.exec(text.trim().split('?')[0]);
-	return m && isValidShareCode(m[1]) ? normalizeShareCode(m[1]) : '';
+export function targetFromJoinLink(text: string): JoinTarget | null {
+	if (/^[A-Za-z0-9]+$/.test(text.trim()) && isCloudCode(text)) return { code: normalizeShareCode(text), cloud: true, server: '' };
+	const m = /(?:#|\/join\/)(?:([^/\s]+)\/)?([A-Za-z0-9-]+)\s*$/.exec(text.trim().split('?')[0]);
+	if (!m || !isValidShareCode(m[2])) return null;
+	const [, place, code] = m;
+	if (place && place !== PROJECT && (serverAddressOf(place) !== place || !isCloudCode(code))) return null;
+	return { code: normalizeShareCode(code), cloud: !!place, server: place && place !== PROJECT ? place : '' };
 }
 
 // the browser guest keeps the code in this tab while joined, so a reload after a deploy can come back
@@ -49,9 +71,9 @@ function tabStorage(): Storage | null {
 	}
 }
 
-export function rememberJoinCode(code: string): void {
+export function rememberJoinCode(target: JoinTarget): void {
 	try {
-		tabStorage()?.setItem(REMEMBERED_CODE, normalizeShareCode(code));
+		tabStorage()?.setItem(REMEMBERED_CODE, linkPath(target));
 	} catch {
 		// storage off: a reload just asks for the code again
 	}
@@ -87,19 +109,18 @@ export function takeRejoin(): boolean {
 	}
 }
 
-function rememberedCode(): string {
+function rememberedTarget(): JoinTarget | null {
 	try {
-		const code = tabStorage()?.getItem(REMEMBERED_CODE) ?? '';
-		return isValidShareCode(code) ? code : '';
+		return targetFromJoinLink('#' + (tabStorage()?.getItem(REMEMBERED_CODE) ?? ''));
 	} catch {
-		return '';
+		return null;
 	}
 }
 
 /** seeded from this tab's URL at load, hence main.ts importing before the router reads the hash */
-export const pendingJoinCode = box(takeFromHash() || rememberedCode());
+export const pendingJoin = box<JoinTarget | null>(takeFromHash() ?? rememberedTarget());
 
-/** paired with pendingJoinCode: a desktop hand-off can carry the name the web form took. */
+/** paired with pendingJoin: a desktop hand-off can carry the name the web form took. */
 export const pendingJoinName = box('');
 
 if (browser) {
@@ -108,16 +129,16 @@ if (browser) {
 	// rewrites the hash, which fires this again - harmless, the second pass finds no code.
 	window.addEventListener('hashchange', () => {
 		const next = takeFromHash();
-		if (next) pendingJoinCode.current = next;
+		if (next) pendingJoin.current = next;
 	});
 }
 
-function takeFromHash(): string {
-	if (!browser) return '';
-	const raw = window.location.hash.replace(/^#/, '');
-	if (!raw || !isValidShareCode(raw)) return '';
+function takeFromHash(): JoinTarget | null {
+	if (!browser) return null;
+	const target = targetFromJoinLink(window.location.hash);
+	if (!target) return null;
 	// leave the route behind, not the key: a bookmarked or shoulder-surfed URL would otherwise
 	// carry it for as long as the tab lives
 	window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/session`);
-	return normalizeShareCode(raw);
+	return target;
 }

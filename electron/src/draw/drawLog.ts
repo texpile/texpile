@@ -28,7 +28,7 @@ function walkerError(lines: string[], k: number): string | null {
 
 /** the log arrives byte for byte, since TeX breaks its lines by bytes */
 function textOf(bytes: string): string {
-	return Buffer.from(bytes, 'latin1').toString('utf8');
+	return new TextDecoder().decode(Uint8Array.from(bytes, (c) => c.charCodeAt(0)));
 }
 
 export function logErrors(log: string): { message: string; line: number | null }[] {
@@ -41,4 +41,11 @@ export function logErrors(log: string): { message: string; line: number | null }
 		for (let next = k; lines[next].length === LOG_LINE && next + 1 < lines.length; next++) message += lines[next + 1];
 		return [{ message: textOf(message), line: inPicture(lines, k) ? errorLine(lines, k) : null }];
 	});
+}
+
+export function lastWords(out: string): string {
+	const errors = logErrors(out).map((e) => e.message);
+	if (errors.length) return errors.join('\n');
+	const tail = out.trim().split('\n').slice(-3).join(' ').trim();
+	return tail ? `TeX stopped: ${tail.slice(-300)}` : 'TeX stopped without output.';
 }

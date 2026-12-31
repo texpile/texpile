@@ -2,7 +2,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { untrack } from 'svelte';
 	import { SquareDashed } from '@lucide/svelte';
-	import { collabHost } from '$lib/collab/hostStore.svelte';
+	import { currentSession } from '$lib/collab/currentSession';
 	import { liveText } from '$lib/buffers/liveText.svelte';
 	import { changeTextNow } from '$lib/buffers/textNow';
 	import { NEW_PICTURE } from '$lib/draw/tikz/source/inserts/newPictures';
@@ -16,8 +16,8 @@
 	let figure = $state<string | null>(null);
 	let loaded = $state(false);
 	$effect(() => {
-		void collabHost.manifestRev;
-		const ytext = collabHost.collabFor(props.path)?.ytext;
+		void currentSession().manifestRev;
+		const ytext = currentSession().collabFor(props.path)?.ytext;
 		if (!ytext) return;
 		const text = liveText(ytext);
 		untrack(() => {

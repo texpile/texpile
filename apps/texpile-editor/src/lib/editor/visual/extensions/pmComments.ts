@@ -20,6 +20,7 @@ import { indexStartingBy, pmToSource, type Segment, type SourceMap } from '../so
 
 import { threadAtPointer } from '$lib/comments/threadAtPointer';
 import { focusPmSuggestionMeta, pmSuggestionsKey, suggestionsView } from '../suggest/suggestView';
+import { trimRemoved } from '../suggest/suggestSchema';
 import { revealPosInCenter } from '../jumpReveal';
 import { pmSelectionToolbar } from './pmSelectionToolbar';
 
@@ -45,7 +46,11 @@ type PmCommentsState = {
 type PmCommentsMeta =
 	| { type: 'set'; ranges: PmCommentRange[] }
 	| { type: 'focus'; id: string | null }
-	| { type: 'pending'; range: { from: number; to: number } | null };
+	| { type: 'pending'; range: { from: number; to: number } | null }
+	/** where a change that redraws whole blocks leaves the ranges in them, by thread; PENDING_ID is the composer's */
+	| { type: 'carried'; ranges: Map<string, { from: number; to: number }> };
+
+export const PENDING_ID = '';
 
 export const pmCommentsKey = new PluginKey<PmCommentsState>('texpile-comments');
 
@@ -207,8 +212,11 @@ export function sourceAnchorFor(doc: PMNode, map: SourceMap, text: string, from:
 		const at = pmToSource(map.leaves, from, -1) ?? pmToSource(map.leaves, from, 1);
 		return at === null || at > text.length ? null : buildAnchor(text, at, at);
 	}
-	const a = drawnByte(doc, map.leaves, from, 1);
-	const b = drawnByte(doc, map.leaves, to, -1);
+	// deleted text is drawn but not in the file
+	const kept = trimRemoved(doc, from, to);
+	if (!kept) return null;
+	const a = drawnByte(doc, map.leaves, kept.from, 1);
+	const b = drawnByte(doc, map.leaves, kept.to, -1);
 	if (a === null || b === null || b <= a || b > text.length) return null;
 	return buildAnchor(text, a, b);
 }
@@ -240,8 +248,14 @@ export function pmComments({ onSelect, onAdd, sourceAnchor, addLabel = 'Comment'
 				// text inserted at a boundary lands outside it. Same rule as the source editor's
 				// field (extensions/comments.ts) - the two views must agree about where a thread
 				// ends. An edit strictly inside still extends it.
+				const carried = meta?.type === 'carried' ? meta.ranges : null;
 				const mapped: PmCommentRange[] = [];
 				for (const r of value.ranges) {
+					const at = carried?.get(r.id);
+					if (at) {
+						mapped.push({ ...r, ...at });
+						continue;
+					}
 					const exact = r.to > r.from ? replacedExactly(tr, r.from, r.to) : null;
 					if (exact) {
 						mapped.push({ ...r, ...exact });
@@ -262,7 +276,7 @@ export function pmComments({ onSelect, onAdd, sourceAnchor, addLabel = 'Comment'
 				if (pending) {
 					const from = tr.mapping.map(pending.from, 1);
 					const to = tr.mapping.map(pending.to, -1);
-					pending = to > from ? { from, to } : null;
+					pending = carried?.get(PENDING_ID) ?? (to > from ? { from, to } : null);
 				}
 				return { ...value, ranges: mapped, pending, deco: build(tr.doc, mapped, value.focused, pending) };
 			}

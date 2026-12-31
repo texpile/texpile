@@ -2,6 +2,7 @@
 import type { CanvasNodeViewConstructor } from '$lib/editor/canvas';
 import type { FigureLanguage } from '$lib/draw/editor';
 import { drawnChipView } from '$lib/editor/visual/extensions/drawnChips/drawnChipView';
+import { openFile } from '$lib/workspace/workspaceStore';
 import { insideTakenOut } from '$lib/editor/visual/suggest/record/suggestCaret';
 import { pictureKey } from '../drawingCache';
 import { pictureIndex, pictureOf } from './figureBlocks';
@@ -9,9 +10,15 @@ import { figureCardFace } from './figureCardFace';
 import { OPEN_FIGURE, type OpenFigureDetail } from './figureEvents';
 
 /** fromPdf: the compiled PDF can draw the picture (TikZ; CeTZ has no SyncTeX) */
-export function figureCardChipView(language: FigureLanguage, title: () => string, fromPdf: boolean): CanvasNodeViewConstructor {
+export function figureCardChipView(
+	language: FigureLanguage,
+	title: () => string,
+	fromPdf: boolean,
+	fileOf?: (text: string) => string | null
+): CanvasNodeViewConstructor {
 	return (node, view, getPos, decorations) => {
 		const picture = pictureOf(language, node.textContent) ?? '';
+		const file = picture ? null : (fileOf?.(node.textContent) ?? null);
 		function index(): number {
 			const pos = getPos();
 			return pos === undefined ? 0 : pictureIndex(language, view, pos);
@@ -25,11 +32,13 @@ export function figureCardChipView(language: FigureLanguage, title: () => string
 			key: pictureKey(picture),
 			picture,
 			index,
+			file,
 			title: title(),
 			fromPdf,
 			deleted,
 			open() {
 				if (deleted()) return;
+				if (file) return openFile(file);
 				const detail: OpenFigureDetail = { index: index(), source: picture };
 				window.dispatchEvent(new CustomEvent(OPEN_FIGURE, { detail }));
 			}

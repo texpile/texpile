@@ -1,10 +1,11 @@
 import type * as Y from 'yjs';
 import type { Awareness } from 'y-protocols/awareness';
 import { MAX_BINARY_BYTES, contentHash } from '../sharedFiles';
+import { gitBlobHash } from '$lib/overleaf/mirror/gitBlobHash';
 import type { MirrorBuffers, MirrorRemote, MirrorRemoteEvents, RemoteConnectionState, RemoteEntry } from '$lib/mirror/mirrorRemote';
 import { awaitsHash, changesBetween, entriesOfSession, entryOfFile, sessionEntryId, type SessionFile } from './sessionEntries';
 import { CommentLogBridge } from './commentLogBridge';
-import { commentLogOf } from '../sharedComments';
+import { commentLogOf } from '../session';
 import { SessionPresence } from './sessionPresence';
 import { TextBridge } from './textBridge';
 
@@ -16,6 +17,9 @@ export type SessionGuest = {
 	readonly joinError: string;
 	readonly endedReason: string;
 	readonly hashesOffered: boolean;
+	/** a shared project, which lists binaries by git blob sha */
+	readonly cloud: boolean;
+	readonly link: { readonly viewOnly: boolean };
 	readonly files: readonly SessionFile[];
 	readonly sessionDoc: Y.Doc | null;
 	readonly awareness: Awareness | null;
@@ -40,7 +44,11 @@ function under(path: string, dir: string): boolean {
 /** a shared session as the remote side of a mirror folder */
 export class SessionRemote implements MirrorRemote {
 	readonly maxFileBytes = MAX_BINARY_BYTES;
-	readonly readOnly = false;
+
+	/** a Can view link: the server drops what this side sends, so the folder only follows */
+	get readOnly(): boolean {
+		return this.guest.link.viewOnly;
+	}
 
 	/** the relay gives no receipt: an edit from just before the connection dropped may not have reached the host */
 	hasUnsentReview(): boolean {
@@ -87,7 +95,7 @@ export class SessionRemote implements MirrorRemote {
 	}
 
 	hashOf(bytes: Uint8Array): Promise<string> {
-		return contentHash(bytes);
+		return this.guest.cloud ? gitBlobHash(bytes) : contentHash(bytes);
 	}
 
 	async start(events: MirrorRemoteEvents, buffers: MirrorBuffers): Promise<void> {
@@ -193,10 +201,15 @@ export class SessionRemote implements MirrorRemote {
 		this.unbindText(entry.id);
 		const remote = this.guest.ytextFor(entry.path);
 		if (!remote || !this.available) return;
-		const bridge = new TextBridge(text, remote, (synced) => {
-			this.lastEditAt = Date.now();
-			this.events?.onSynced(entry.id, synced);
-		});
+		const bridge = new TextBridge(
+			text,
+			remote,
+			(synced) => {
+				this.lastEditAt = Date.now();
+				this.events?.onSynced(entry.id, synced);
+			},
+			() => this.readOnly
+		);
 		this.bridges.set(entry.id, bridge);
 		const merge = bridge.join(base);
 		if (merge.conflict) this.events?.onConflict(entry.id, merge.localText);
@@ -231,7 +244,7 @@ export class SessionRemote implements MirrorRemote {
 	async write(path: string, bytes: Uint8Array): Promise<RemoteEntry | null> {
 		await this.untilOnline();
 		const before = this.guest.files.find((f) => f.rel === path);
-		const hash = await contentHash(bytes);
+		const hash = await this.hashOf(bytes);
 		this.guest.uploadFile(path, bytes);
 		await this.until(() => {
 			const now = this.guest.files.find((f) => f.rel === path);

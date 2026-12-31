@@ -79,6 +79,14 @@ const steps: Array<[DeferredStep, () => Promise<void>]> = [
 	],
 	['overleaf', async () => (await import('./overleafIpc.js')).registerOverleafIpc()],
 	['mirror', async () => (await import('./mirrorIpc.js')).registerMirrorIpc()],
+	[
+		'cloud',
+		async () => {
+			// it signs in with the GitHub session the git step sets up
+			await run(steps.findIndex(([name]) => name === 'git'));
+			(await import('./cloudIpc.js')).registerCloudIpc();
+		}
+	],
 	['updates', async () => (await import('./updatesIpc.js')).registerUpdatesIpc()],
 	[
 		'mcp',

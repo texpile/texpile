@@ -11,6 +11,7 @@ import { selectionToolbarRow } from '$lib/editor/selectionToolbarRow';
 import type { CommentAnchor } from '$lib/comments/anchor';
 import { viewing } from '$lib/comments/activeSuggestions.svelte';
 import { visibleBox } from '../visibleBox';
+import { trimRemoved } from '../suggest/suggestSchema';
 import { setPmCommentPending, type SourceAnchorFn } from './pmComments';
 
 function icon(body: string): string {
@@ -110,7 +111,7 @@ export function pmSelectionToolbar(onAdd: (anchor: CommentAnchor | null) => void
 				// the floating format bar carries the formatting in every layout now
 				const formatting = false;
 				// turned off in Preferences: only the comment half goes
-				const commenting = settings.current.commentPill !== false && !viewing.current;
+				const commenting = settings.current.commentPill !== false && !viewing.current && !!trimRemoved(view.state.doc, sel.from, sel.to);
 				if ((!formatting && !commenting) || !(sel instanceof TextSelection) || sel.empty) {
 					hide();
 					return;

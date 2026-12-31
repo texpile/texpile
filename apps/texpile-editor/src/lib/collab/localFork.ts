@@ -3,6 +3,7 @@
 // still on the way; its change is made here instead and Yjs merges it with theirs
 import * as Y from 'yjs';
 import { resolveMergeOnto } from '$lib/diff/comparison/mergeResolve';
+import { applyEditsToText, editsBetween, type MergeEdit } from '$lib/mirror/textEdits';
 import { spliceDiff } from './spliceDiff';
 
 // updates held for a copy that is not asked for; past this the older half is taken in
@@ -19,8 +20,14 @@ export class LocalFork {
 		if (this.held.length > HELD) this.takeIn(this.held.length / 2);
 	};
 
-	constructor(private readonly shared: Y.Doc) {
+	/** `alone`: no other window makes a fork of this doc, so its letters can go right after the ones typed before them
+	 *  where somebody else types at the same spot. Yjs puts the lower client id first */
+	constructor(
+		private readonly shared: Y.Doc,
+		alone = false
+	) {
 		Y.applyUpdate(this.copy, Y.encodeStateAsUpdate(shared));
+		if (alone) this.copy.clientID = 1;
 		shared.on('update', this.onUpdate);
 	}
 
@@ -37,14 +44,14 @@ export class LocalFork {
 		if (caughtUp) this.takeIn(this.held.length);
 		const mine = before === undefined || caughtUp ? null : this.reading(text, before);
 		if (!mine) return foldOnto(text, content, before, origin);
-		const change = spliceDiff(before!, content);
-		if (!change) return;
+		const edits = editsOf(before!, content);
+		if (!edits.length) return;
 		let update: Uint8Array | null = null;
 		function keep(u: Uint8Array) {
 			update = u;
 		}
 		this.copy.on('update', keep);
-		this.copy.transact(() => splice(mine, change));
+		this.copy.transact(() => applyEditsToText(mine, edits));
 		this.copy.off('update', keep);
 		if (update) Y.applyUpdate(this.shared, update, origin);
 	}
@@ -77,14 +84,41 @@ export function foldOnto(text: Y.Text, content: string, before: string | undefin
 		if (content === before) return;
 		const edits = resolveMergeOnto(content, before, now);
 		if (edits) {
-			text.doc!.transact(() => {
-				for (const e of [...edits].reverse()) splice(text, { index: e.from, remove: e.to - e.from, insert: e.insert });
-			}, origin);
+			text.doc!.transact(() => applyEditsToText(text, edits), origin);
 			return;
 		}
 	}
-	const change = spliceDiff(now, content);
-	if (change) text.doc!.transact(() => splice(text, change), origin);
+	const edits = editsOf(now, content);
+	if (edits.length) text.doc!.transact(() => applyEditsToText(text, edits), origin);
+}
+
+// a keystroke can rewrite spaces elsewhere in its paragraph too, and one splice over both would take out and put back
+// the words between, tearing apart what somebody else is typing there
+function editsOf(before: string, content: string): MergeEdit[] {
+	const whole = spliceDiff(before, content);
+	if (!whole) return [];
+	const { index, remove, insert } = whole;
+	if (!remove || !insert) {
+		const back = toWordStart(before, index, insert || before.slice(index, index + remove));
+		const at = index - back;
+		return [{ from: at, to: at + remove, insert: insert.slice(insert.length - back) + insert.slice(0, insert.length - back) }];
+	}
+	return editsBetween(before.slice(index, index + remove), insert).map((e) => ({
+		from: index + e.from,
+		to: index + e.to,
+		insert: e.insert
+	}));
+}
+
+/** how far back a word put in or taken out starts, where the splice reads "Eve " before "Ed" as "ve E" */
+function toWordStart(text: string, index: number, words: string): number {
+	// a letter doubled at the end of a word was typed there
+	if (index === text.length || /\s/.test(text[index])) return 0;
+	for (let back = 0; ; back++) {
+		const at = index - back;
+		if (at === 0 || /\s/.test(text[at - 1])) return back;
+		if (back === words.length || text[at - 1] !== words[words.length - 1 - back]) return 0;
+	}
 }
 
 export function splice(t: Y.Text, change: { index: number; remove: number; insert: string }): void {

@@ -32,7 +32,8 @@ export function suggestionsAfter(
 	author: string,
 	how: ComparedChange
 ): ComparedSuggestions & { drawnIn?: PMNode } {
-	const recorded = how.visual && recordedSuggestions(before, after, how.visual, author, mode);
+	const read = how.visual && recordedSuggestions(before, after, how.visual, author, mode);
+	const recorded = read && withoutEmpty(before.placed, read);
 	// the visual editor holds these as drawn; a text compare's ids are its own, and the editor builds them
 	if (recorded) return { ...recorded, drawnIn: how.visual?.doc };
 	return compareSuggestions({
@@ -46,6 +47,14 @@ export function suggestionsAfter(
 		whitespace: dialectWhitespace(file, how.whitespace),
 		newId: () => crypto.randomUUID()
 	});
+}
+
+/** a space deleted beside another space is in the editor's document and not in the file, which writes the two as one */
+export function withoutEmpty(before: PlacedSuggestion[], r: ComparedSuggestions): ComparedSuggestions {
+	const empty = new Set(r.placed.filter((s) => s.from === s.to && !s.restore).map((s) => s.id));
+	if (!empty.size) return r;
+	const gone = before.filter((s) => empty.has(s.id)).map((s) => ({ t: 'withdraw' as const, id: s.id }));
+	return { placed: r.placed.filter((s) => !empty.has(s.id)), changes: [...r.changes.filter((c) => !empty.has(c.id)), ...gone] };
 }
 
 /**

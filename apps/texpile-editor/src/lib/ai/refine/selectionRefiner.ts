@@ -6,7 +6,7 @@ import { m } from '$lib/paraglide/messages';
 import { buildAnchor, dialectOfPath } from '$lib/comments/anchor';
 import { resolveExactly } from '$lib/comments/anchorSearch';
 import { projectIntelStore } from '$lib/stores/projectIntel';
-import type { SourceEdit } from '$lib/workspace/suggestions/suggestionsController';
+import type { SourceEdit } from '$lib/workspace/suggestions/suggestionsDeps';
 import { agentEditProblem, knownCiteKeys } from '../agentEditGuard';
 import { contextAround, isHandoff, refinedText, refinePrompt } from './refinePrompt';
 import { writePrompt, writtenText } from './writePrompt';

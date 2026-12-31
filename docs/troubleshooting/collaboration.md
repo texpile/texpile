@@ -9,7 +9,7 @@ order: 4
 | You see                                                                 | Fix                                                                                                         |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | "That code does not look right."                                        | Paste the whole join link instead.                                                                          |
-| "No session found for this code."                                       | The session ended or the code is wrong. Check with the host, and use the same **Relay Server** as the host. |
+| "No session found for this code."                                       | The session ended or the code is wrong. Check with the host, and use the same **Relay server** as the host. |
 | "…cannot share a session with this version", "needs Texpile … or newer" | Whoever is on the older version updates Texpile. The browser version is always current.                     |
 | "If Texpile did not open"                                               | Click **Continue in Browser**. In the portable version, enter the code on its start screen instead.         |
 | **Shared Session** is grayed out                                        | Open the folder as a project. Only Texpile Desktop can host.                                                |

@@ -6,7 +6,7 @@ export function compileCommands(a: PaletteActions): CommandImpl[] {
 	return [
 		{ id: 'compile.run', enabled: () => a.compileAvailable() && !a.isCompiling(), run: () => a.runCompile() },
 		{ id: 'compile.stop', enabled: () => a.compileAvailable() && a.isCompiling(), run: () => a.stopCompile() },
-		{ id: 'compile.configure', enabled: () => a.compileAvailable(), run: () => a.openCompileModal() },
+		{ id: 'compile.configure', enabled: () => a.compileAvailable() && a.isHostWorkspace(), run: () => a.openCompileModal() },
 		{
 			id: 'terminal.toggle',
 			enabled: () => a.terminalAvailable(),

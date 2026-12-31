@@ -31,6 +31,9 @@ const INSTALLER = /\.(exe|dmg|appimage|deb|zip)$/i;
 // so never counted as a download of it, and never overwritten, so cached for good
 const VENDOR = /^vendor\/[^/]+\/[^/]+\//;
 
+// the browser's TeX Live and Typst, read by join.texpile.com
+const COMPILER_WEB = /^vendor\/(texlive|typst)-web\//;
+
 function isInstaller(key: string): boolean {
 	return INSTALLER.test(key) && !VENDOR.test(key);
 }
@@ -199,7 +202,11 @@ export default {
 		if (request.method === 'OPTIONS') {
 			return new Response(null, {
 				status: 204,
-				headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, HEAD' }
+				headers: {
+					'access-control-allow-origin': '*',
+					'access-control-allow-methods': 'GET, HEAD',
+					'access-control-allow-headers': 'range'
+				}
 			});
 		}
 		if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -244,6 +251,7 @@ export default {
 		} else if (/^v\d/.test(key) || VENDOR.test(key)) {
 			headers.set('cache-control', 'public, max-age=31536000, immutable'); // versioned copies never change
 		}
+		if (COMPILER_WEB.test(key)) headers.set('access-control-allow-origin', '*');
 		if (isInstaller(key)) headers.set('content-disposition', `attachment; filename="${attachmentName(key)}"`);
 
 		// Precondition (If-None-Match) matched: no body comes back.
@@ -273,6 +281,8 @@ export default {
 			});
 		}
 
-		return new Response(object.body, { status, headers });
+		// stored compressed: without manual, the runtime would compress it a second time
+		const encodeBody = headers.has('content-encoding') ? 'manual' : 'automatic';
+		return new Response(object.body, { status, headers, encodeBody } as ResponseInit);
 	}
 };

@@ -20,6 +20,8 @@ export type CommentRange = {
 	from: number;
 	to: number;
 	resolved: boolean;
+	/** counts the times a record put it where it is, which may be where an older one had it */
+	placed?: number;
 };
 
 /** the thread whose mark sits on this line: the one that begins there */

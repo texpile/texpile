@@ -4,9 +4,6 @@ import { beforeEach, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({ reply: null as unknown, calls: [] as string[], kept: new Map<string, string>() }));
 
 vi.mock('electron', () => ({
-	BrowserWindow: {},
-	ipcMain: { handle: () => {} },
-	shell: {},
 	net: {
 		fetch: async (_url: string, init: { body?: string }) => {
 			h.calls.push(init.body ?? '');
@@ -15,17 +12,16 @@ vi.mock('electron', () => ({
 		}
 	}
 }));
-vi.mock('../../../../../../../electron/src/windows/windowRegistry', () => ({ focusWindow: () => {} }));
 
 import {
 	forgetGithubSession,
 	githubAccount,
 	githubSession,
-	registerGithubAuthIpc
+	keepGithubSessionIn
 } from '../../../../../../../electron/src/git/auth/githubSession';
 
 const KEY = 'texpile:github-session';
-registerGithubAuthIpc(
+keepGithubSessionIn(
 	() =>
 		({
 			available: true,

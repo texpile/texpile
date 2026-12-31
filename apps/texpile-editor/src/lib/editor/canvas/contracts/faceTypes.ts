@@ -129,7 +129,7 @@ export type FaceUiState = {
 	visible: boolean;
 };
 
-/** one of a block's own actions, in the bar over the block while it is selected whole (Crop, Edit figure) */
+/** one of a block's own actions, in the bar over the block while it is selected whole (Crop, Open in TikZ editor) */
 export type BlockAction = {
 	readonly key: string;
 	readonly label: string;

@@ -3,7 +3,7 @@ import { CONVERT_TARGETS } from '$lib/convert/convertTargets';
 import { isDirty, activeFilePath, workspaceRoot } from '$lib/workspace/workspaceStore';
 import { nativeBridge } from '$lib/workspace/fileSystem';
 import { githubStatus, signInToGithub, signOutOfGithub } from '$lib/workspace/scm/remote/githubSignIn.svelte';
-import { canKeepLocalHistory } from '$lib/workspace/localHistory/localHistory.svelte';
+import { canKeepLocalHistory, canRestoreDeleted } from '$lib/workspace/localHistory/localHistory.svelte';
 import { openLocalHistory, openRestoreDeleted } from '$lib/workspace/localHistory/localHistoryDialog.svelte';
 import { confirmAsk } from '$lib/modals/confirm.svelte';
 import { collabHost } from '$lib/collab/hostStore.svelte';
@@ -65,7 +65,7 @@ export function fileCommands(a: PaletteActions): CommandImpl[] {
 		// a lone file's folder is not this window's to search for lost files
 		{
 			id: 'file.restoreDeleted',
-			enabled: () => host() && a.isProject() && canKeepLocalHistory() && !!workspaceRoot.current,
+			enabled: () => host() && a.isProject() && canRestoreDeleted() && !!workspaceRoot.current,
 			run: () => workspaceRoot.current && openRestoreDeleted(workspaceRoot.current)
 		},
 		{ id: 'file.forgetSignIns', enabled: () => host() && !!a.forgetSignIns, run: () => a.forgetSignIns?.() },

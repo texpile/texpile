@@ -56,6 +56,8 @@ export type MenuState = {
 	canClone?: boolean;
 	/** Local History in the File menu: the host's own workspace, not a guest's */
 	canLocalHistory?: boolean;
+	/** false in a cloud project, whose versions are not kept on this computer */
+	canRestoreDeleted?: boolean;
 	/** a file is open, for Local History… */
 	fileOpen?: boolean;
 	recentFolders: string[];
@@ -254,7 +256,9 @@ function template(win: BrowserWindow, s: MenuState): MenuItemConstructorOptions[
 					? [
 							{ type: 'separator' as const },
 							{ label: label(s, 'localHistory', 'Version History…'), enabled: !!s.fileOpen, click: () => fire(win, 'file:local-history') },
-							{ label: label(s, 'restoreDeleted', 'Restore Deleted File…'), click: () => fire(win, 'file:restore-deleted') }
+							...(s.canRestoreDeleted
+								? [{ label: label(s, 'restoreDeleted', 'Restore Deleted File…'), click: () => fire(win, 'file:restore-deleted') }]
+								: [])
 						]
 					: []),
 				...(s.canCloseWorkspace

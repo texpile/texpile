@@ -27,6 +27,7 @@ import { figureCardChipView } from '$lib/draw/host/card/figureCardChip';
 import { bibliographyChipView } from '$lib/editor/visual/extensions/bibliography/bibliographyCard.svelte';
 import { latexBibliography } from '$lib/editor/visual/extensions/bibliography/bibliographyNodeView.svelte';
 import { tikzLanguage } from '$lib/draw/tikz/tikzLanguage';
+import { tikzInputPath } from '$lib/draw/host/tikzFile/tikzInput';
 import { m } from '$lib/paraglide/messages';
 
 function latexColor(mark: Mark, fallback: string): string | null {
@@ -47,7 +48,12 @@ export function latexNodeViews(setup: LatexViewSetup): CanvasViewProps {
 			...coreNodeViews(),
 			...mathNodeViews('latex'),
 			...rawChipViews(islandNodeViews(), (view, block) => latexChipKind(view, block, setup.onJumpToLabel, setup.onJumpToDefinition), {
-				'figure-card': figureCardChipView(tikzLanguage, () => m.figure_card_tikz(), true),
+				'figure-card': figureCardChipView(
+					tikzLanguage,
+					() => m.figure_card_tikz(),
+					true,
+					(text) => tikzInputPath(setup.imageDir(), text)
+				),
 				bibliography: bibliographyChipView(latexBibliography),
 				'raw-figure': rawFigureChipView(islandNodeViews().raw_latex, setup.imageDir)
 			}),

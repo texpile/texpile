@@ -11,6 +11,7 @@
 	import { fileMode } from '$lib/workspace/fileMode.svelte';
 	import { basename, isDesktop } from '$lib/workspace/fileSystem';
 	import { m } from '$lib/paraglide/messages';
+	import { shareLabel } from '$lib/collab/folderSharing';
 
 	type Props = {
 		index: number;
@@ -27,6 +28,7 @@
 		canClone?: boolean;
 		/** the File menu's Local History items: the host's own workspace */
 		canLocalHistory?: boolean;
+		canRestoreDeleted?: boolean;
 		/** a file is open, for Local History… */
 		fileOpen?: boolean;
 		canCloseWorkspace: boolean;
@@ -46,6 +48,7 @@
 		canSaveAsTemplate,
 		canClone = false,
 		canLocalHistory = false,
+		canRestoreDeleted = false,
 		fileOpen = false,
 		canCloseWorkspace,
 		canShareSession
@@ -161,9 +164,11 @@
 					<Menu.Item value="local-history" class={menuBarItemClass} disabled={!fileOpen}
 						><Menu.ItemText>{m.history_menu_open()}</Menu.ItemText></Menu.Item
 					>
-					<Menu.Item value="restore-deleted" class={menuBarItemClass}
-						><Menu.ItemText>{m.history_menu_restore_deleted()}</Menu.ItemText></Menu.Item
-					>
+					{#if canRestoreDeleted}
+						<Menu.Item value="restore-deleted" class={menuBarItemClass}
+							><Menu.ItemText>{m.history_menu_restore_deleted()}</Menu.ItemText></Menu.Item
+						>
+					{/if}
 				{/if}
 				{#if canCloseWorkspace}
 					<Menu.Separator class={separatorClass} />
@@ -180,7 +185,7 @@
 				     Last in the menu, after a rule, the way Word and VS Code order it. -->
 				<Menu.Separator class={separatorClass} />
 				{#if canShareSession}
-					<Menu.Item value="share-session" class={menuBarItemClass}><Menu.ItemText>{m.menubar_share_session()}</Menu.ItemText></Menu.Item>
+					<Menu.Item value="share-session" class={menuBarItemClass}><Menu.ItemText>{shareLabel()}</Menu.ItemText></Menu.Item>
 				{:else if fileMode.current}
 					<Menu.Item value="share-session" disabled class={menuBarItemClass}
 						><Menu.ItemText><span use:tip={m.single_file_unavailable()}>{m.menubar_share_session()}</span></Menu.ItemText></Menu.Item

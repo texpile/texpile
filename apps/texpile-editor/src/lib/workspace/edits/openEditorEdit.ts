@@ -2,7 +2,7 @@
 import { editorViewStore, sourceCmView } from '$lib/stores/editorStore';
 import { hasVisualMode, type DocumentBuffer, type FileKind } from '$lib/workspace/documentBuffer.svelte';
 import type { ParsedLatexFile } from '$lib/workspace/latexRoundtrip';
-import type { SourceEdit } from '$lib/workspace/suggestions/suggestionsController';
+import type { SourceEdit } from '$lib/workspace/suggestions/suggestionsDeps';
 import { patchVisualFromSource } from '$lib/workspace/edits/visualSourcePatch';
 
 export type OpenEditorDeps = {

@@ -24,7 +24,7 @@
 	import { visualCollabBridge } from '$lib/collab/workspaceSession';
 	import { collabGuest } from '$lib/collab/guestStore.svelte';
 	import type { EditSession } from '$lib/collab/editSession';
-	import SessionShareModal from '$lib/collab/SessionShareModal.svelte';
+	import ShareModal from '$lib/collab/ShareModal.svelte';
 	import VisualCollab from '$lib/collab/VisualCollab.svelte';
 	import {
 		openGlobalSearch as openSearchPanel,
@@ -46,16 +46,17 @@
 	import { startWorkspace } from './workspaceStartup';
 	import { projectConfigSync as projectConfig, compileConfig, latexLiveMode } from '$lib/workspace/projectConfigSync.svelte';
 	import { PaneLayout } from '$lib/workspace/paneLayout.svelte';
-	import { TerminalDockState } from '$lib/workspace/terminalDockState.svelte';
+	import { TerminalDockState, terminalOffered } from '$lib/workspace/terminalDockState.svelte';
 	import { mark } from '$lib/debug/startupDoctor';
 	import { bindPaletteCommands, bindWorkspaceShortcuts } from './workspaceShortcuts.svelte';
 	import { editSelect } from '$lib/chrome/menuBarCommands';
-	import { workspaceRoot, texFiles, focusedKey, documentMainFile } from '$lib/workspace/workspaceStore';
+	import { workspaceRoot, texFiles, scanningRoot, focusedKey, documentMainFile } from '$lib/workspace/workspaceStore';
 	import { onShowLine } from '$lib/workspace/showLine';
 	import { followFigureTabs } from '$lib/draw/host/figureTabs.svelte';
 	import ZoteroCitationDialog from '$lib/zotero/ZoteroCitationDialog.svelte';
 	import CiteByDoiDialog from '$lib/cite/CiteByDoiDialog.svelte';
-	import { basename, dirname, isDesktop } from '$lib/workspace/fileSystem';
+	import { basename, dirname } from '$lib/workspace/fileSystem';
+	import { shownFolderName } from '$lib/collab/shownFolderName';
 	import { fileService } from '$lib/files/service/fileService';
 	import { diskProvider } from '$lib/workspace/diskProvider';
 	import type { WorkspaceProvider } from '$lib/workspace/workspaceProvider';
@@ -118,7 +119,7 @@
 	);
 	modes.beforeSwitch = () => commentsCtl.carryLive();
 
-	const folderEmpty = $derived(texFiles.current.length === 0);
+	const folderEmpty = $derived(texFiles.current.length === 0 && scanningRoot.current !== workspaceRoot.current);
 
 	const kind = $derived(doc.kind);
 	// its own value, so the menus hear of it when the choice changes and stay out of every key
@@ -173,7 +174,7 @@
 	// dock visibility/height/shrink live in lib/workspace/terminalDockState.svelte.ts
 	let termDock = $state(new TerminalDockState(() => guest));
 	$effect(() => {
-		termDock.available = isDesktop() && provider.caps.terminal;
+		termDock.available = terminalOffered(provider.caps);
 	});
 	/**
 	 * The bottom dock is confined to the editor column rather than spanning every column.
@@ -204,7 +205,7 @@
 	const mirrorDeps = { guest: () => guest, files: () => files, comments: () => commentsCtl, pdf: () => compiler.expectedPdfPath() };
 	attachWorkspaceMirror(mirrorDeps);
 	attachSessionMirror(mirrorDeps);
-	attachSessionSettings(mirrorDeps);
+	attachSessionSettings(mirrorDeps, () => cc.resolveNow());
 
 	// compile-command dialog + Format-document modal live in ./workspaceFormatting.svelte.ts
 	const fmt = new WorkspaceFormatting({
@@ -345,7 +346,7 @@
 <svelte:head
 	><title
 		>{workspaceRoot.current
-			? `${doc.path ? `${basename(doc.path)} - ` : ''}${basename(workspaceRoot.current)} - Texpile`
+			? `${doc.path ? `${basename(doc.path)} - ` : ''}${shownFolderName(workspaceRoot.current)} - Texpile`
 			: 'Texpile'}</title
 	></svelte:head
 >
@@ -367,8 +368,6 @@
 			// an image is written next to the document, so a workspace that takes no tree writes has
 			// nowhere to put one however good the path looks
 			imageDir: provider.caps.manageTree && doc.path && hasVisualMode(kind) ? dirname(doc.path) : undefined,
-			// never a guest: a guest is IN someone's session, not in a position to open one
-			shareable: isDesktop() && !guest && provider.caps.share,
 			hostMode,
 			canManageTree: provider.caps.manageTree,
 			canFormat: fmt.canFormatDoc(),
@@ -473,6 +472,6 @@
 </div>
 
 {#if !guest}
-	<SessionShareModal bind:open={shareModalOpen} root={workspaceRoot.current} onBeforeStart={() => saver.flushAndWait()} />
+	<ShareModal bind:open={shareModalOpen} root={workspaceRoot.current} onBeforeStart={() => saver.flushAndWait()} />
 {/if}
 <VisualCollab bind:this={visualCollab} {session} path={doc.path} {kind} viewMode={modes.mode} api={visualCollabApi} />

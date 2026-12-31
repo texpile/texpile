@@ -28,6 +28,17 @@ export function resolveMergeOnto(left: string, base: string, right: string): Mer
 	return piecesToEdits(resolution.pieces, right);
 }
 
+/** edits against right that take left's changes, keeping right's words where both changed; null past the diff limit */
+export function mergeOntoKeepingRight(left: string, base: string, right: string): MergeEdit[] | null {
+	try {
+		const resolution = new SimpleHelper(left, base, right, true).execute(ComparisonPolicy.DEFAULT);
+		return resolution && piecesToEdits(resolution.pieces, right);
+	} catch (error) {
+		if (error instanceof DiffTooBigError) return null;
+		throw error;
+	}
+}
+
 function resolveSimple(left: string, base: string, right: string): SimpleResolution | null {
 	try {
 		const resolved = new SimpleHelper(left, base, right).execute(ComparisonPolicy.DEFAULT);
@@ -106,7 +117,8 @@ class SimpleHelper {
 	constructor(
 		private readonly leftText: string,
 		private readonly baseText: string,
-		private readonly rightText: string
+		private readonly rightText: string,
+		private readonly conflictKeepsRight = false
 	) {
 		this.texts = [leftText, baseText, rightText];
 	}
@@ -162,7 +174,11 @@ class SimpleHelper {
 
 	private appendConflict(range: MergeRange, policy: ComparisonPolicy): boolean {
 		const type = this.getConflictType(range, policy);
-		if (type.kind === MergeConflictKind.CONFLICT) return false;
+		if (type.kind === MergeConflictKind.CONFLICT) {
+			if (!this.conflictKeepsRight) return false;
+			this.append(range, ThreeSide.RIGHT);
+			return true;
+		}
 
 		if (type.isChange(ThreeSide.LEFT)) this.append(range, ThreeSide.LEFT);
 		else this.append(range, ThreeSide.RIGHT);

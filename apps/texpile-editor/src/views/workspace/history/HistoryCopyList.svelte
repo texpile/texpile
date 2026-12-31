@@ -6,7 +6,7 @@
 	import { Popover, Portal } from '@skeletonlabs/skeleton-svelte';
 	import { tip } from '$lib/components/tooltip.svelte';
 	import { MENU_CARD, MENU_ITEM, MENU_ICON, MENU_DANGER, MENU_TRIGGER, hoverAction } from '$lib/workspace/scm/ui/changes/rowMenu';
-	import { sourceLabel, type LocalHistoryEntry } from '$lib/workspace/localHistory/localHistory.svelte';
+	import { entryLabel, sourceLabel, type LocalHistoryEntry } from '$lib/workspace/localHistory/localHistory.svelte';
 	import { localHistoryActions } from '$lib/workspace/localHistory/localHistoryActions.svelte';
 	import type { CopyStats } from '$lib/workspace/localHistory/localHistoryStats';
 	import { m } from '$lib/paraglide/messages';
@@ -124,52 +124,54 @@
 										<Bookmark class="text-muted size-3 shrink-0" /><span class="truncate">{e.source}</span>
 									</span>
 								{:else}
-									<span class="min-w-0 truncate">{sourceLabel(e.source)}</span>
+									<span class="min-w-0 truncate">{entryLabel(e)}</span>
 								{/if}
 								{#if changed(e)}<span class="shrink-0">- {changed(e)}</span>{/if}
 							</span>
 						</button>
-						<Popover
-							open={openMenu === e.id}
-							onOpenChange={(d) => (openMenu = d.open ? e.id : null)}
-							positioning={{ placement: 'bottom-end', offset: { mainAxis: 2 } }}
-							autoFocus={false}
-						>
-							<Popover.Trigger class="{MENU_TRIGGER} {hoverAction(openMenu === e.id)} mr-1" aria-label={m.vcs_row_actions()}>
-								{#snippet element(attrs)}
-									<button {...attrs} use:tip={m.vcs_row_actions()}><MoreHorizontal class="size-3.5" /></button>
-								{/snippet}
-							</Popover.Trigger>
-							<Portal>
-								<Popover.Positioner class="z-1250">
-									<Popover.Content class={MENU_CARD}>
-										<button
-											type="button"
-											class={MENU_ITEM}
-											onclick={() => {
-												openMenu = null;
-												name = isNamed(e) ? e.source! : '';
-												renaming = e.id;
-											}}
-										>
-											<PencilLine class={MENU_ICON} />
-											{m.history_rename()}…
-										</button>
-										<button
-											type="button"
-											class="{MENU_ITEM} {MENU_DANGER}"
-											onclick={() => {
-												openMenu = null;
-												void localHistoryActions.current?.remove(path, e);
-											}}
-										>
-											<Trash2 class="size-4 shrink-0" />
-											<span class="cap-center">{m.history_delete()}</span>
-										</button>
-									</Popover.Content>
-								</Popover.Positioner>
-							</Portal>
-						</Popover>
+						{#if !e.cloud}
+							<Popover
+								open={openMenu === e.id}
+								onOpenChange={(d) => (openMenu = d.open ? e.id : null)}
+								positioning={{ placement: 'bottom-end', offset: { mainAxis: 2 } }}
+								autoFocus={false}
+							>
+								<Popover.Trigger class="{MENU_TRIGGER} {hoverAction(openMenu === e.id)} mr-1" aria-label={m.vcs_row_actions()}>
+									{#snippet element(attrs)}
+										<button {...attrs} use:tip={m.vcs_row_actions()}><MoreHorizontal class="size-3.5" /></button>
+									{/snippet}
+								</Popover.Trigger>
+								<Portal>
+									<Popover.Positioner class="z-1250">
+										<Popover.Content class={MENU_CARD}>
+											<button
+												type="button"
+												class={MENU_ITEM}
+												onclick={() => {
+													openMenu = null;
+													name = isNamed(e) ? e.source! : '';
+													renaming = e.id;
+												}}
+											>
+												<PencilLine class={MENU_ICON} />
+												{m.history_rename()}…
+											</button>
+											<button
+												type="button"
+												class="{MENU_ITEM} {MENU_DANGER}"
+												onclick={() => {
+													openMenu = null;
+													void localHistoryActions.current?.remove(path, e);
+												}}
+											>
+												<Trash2 class="size-4 shrink-0" />
+												<span class="cap-center">{m.history_delete()}</span>
+											</button>
+										</Popover.Content>
+									</Popover.Positioner>
+								</Portal>
+							</Popover>
+						{/if}
 					{/if}
 				</li>
 			{/each}

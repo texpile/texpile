@@ -16,7 +16,7 @@ const success = vi.fn((_t: { title: string; action?: { label: string; onClick: (
 vi.mock('$lib/modals/toaster-svelte', () => ({ toaster: { error: vi.fn(), success, info: vi.fn() } }));
 vi.mock('$lib/workspace/localHistory/localHistory.svelte', () => ({
 	...history,
-	sourceLabel: (s?: string) => s ?? 'File Saved'
+	entryLabel: (e: { source?: string }) => e.source ?? 'File Saved'
 }));
 const openFile = vi.fn();
 vi.mock('$lib/workspace/workspaceStore', () => ({ openFile }));

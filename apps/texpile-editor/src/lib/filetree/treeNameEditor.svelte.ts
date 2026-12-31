@@ -89,6 +89,8 @@ export class TreeNameEditor {
 		if (e.key === 'Enter') this.commitCreate();
 		else if (e.key === 'Escape') this.cancelCreate();
 		else return;
+		// the editor can take focus while the key is still down, and would type it
+		e.preventDefault();
 		if (this.creatingIn === null) this.hooks.refocusTree();
 	}
 
@@ -96,6 +98,7 @@ export class TreeNameEditor {
 		if (e.key === 'Enter') this.commitRename(entry);
 		else if (e.key === 'Escape') this.renaming = null;
 		else return;
+		e.preventDefault();
 		if (this.renaming === null) this.hooks.refocusTree();
 	}
 

@@ -43,11 +43,15 @@ export class BidirectionalFsMirror {
 	private treeTimer: ReturnType<typeof setTimeout> | null = null;
 	private ownTimer: ReturnType<typeof setTimeout> | null = null;
 	private stopped = false;
+	private stopping: Promise<void> | null = null;
 	private busy = 0;
 	private readonly downloading = new Set<string>();
 	private readonly waiting: (() => Promise<void>)[] = [];
 	private downloadsRunning = 0;
 	private idleWaiters: (() => void)[] = [];
+	private markFilled = () => {};
+	/** the remote's texts are in the folder for the first time, or it stopped before that */
+	readonly filled = new Promise<void>((resolve) => (this.markFilled = resolve));
 
 	constructor(
 		private readonly ws: MirrorWorkspace,
@@ -76,9 +80,14 @@ export class BidirectionalFsMirror {
 		this.ws.onDownloading(this.downloading);
 	}
 
-	async stop(): Promise<void> {
-		if (this.stopped) return;
+	/** every caller waits for the last write: the folder is deleted next */
+	stop(): Promise<void> {
+		return (this.stopping ??= this.stopAndFlush());
+	}
+
+	private async stopAndFlush(): Promise<void> {
 		this.stopped = true;
+		this.markFilled();
 		for (const off of this.offs) off();
 		if (this.treeTimer) clearTimeout(this.treeTimer);
 		if (this.ownTimer) clearTimeout(this.ownTimer);
@@ -128,6 +137,14 @@ export class BidirectionalFsMirror {
 
 	// the folder and the remote side by side: at the start, after a reconnect, and after the folder changed outside the app
 	private async reconcile(full: boolean): Promise<void> {
+		try {
+			await this.compareSides(full);
+		} finally {
+			this.markFilled();
+		}
+	}
+
+	private async compareSides(full: boolean): Promise<void> {
 		const remote = this.remote.entries();
 		const remotePaths = new Map(remote.map((entry) => [entry.path, entry]));
 		const local = await this.disk.scan((rel) => isMirrored(rel, remotePaths.has(rel), this.ws.buildOutput));

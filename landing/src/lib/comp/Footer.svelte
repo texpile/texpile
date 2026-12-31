@@ -29,6 +29,9 @@
 							>{m.footer_source_code()}</a
 						>
 					</li>
+					<li>
+						<a href={localizeHref('/privacy')} class="text-surface-300 hover:text-white">{m.footer_privacy()}</a>
+					</li>
 				</ul>
 			</div>
 

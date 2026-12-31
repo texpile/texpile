@@ -28,6 +28,7 @@ function kindOf(text: string, st: Statement) {
 	if (st.kind === 'cell') return 'cell';
 	if (st.kind === 'arrow') return 'arrow';
 	if (st.kind === 'branch') return 'branch';
+	if (st.kind === 'path' && text.startsWith('\\pic')) return 'group';
 	if (st.kind !== 'path') return st.command || 'statement';
 	if (st.command === '\\coordinate') return 'coordinate';
 	if (/^\\draw\s*\[\s*dimension\b/.test(text)) return 'dimension';

@@ -17,6 +17,7 @@ import {
 import { caretAtOffset, offsetAtPm } from '$lib/editor/visual/sourceMap';
 import { computeBlockPatches, protectCaretBlock, syncParseAttrs } from '$lib/editor/visual/blockPatch';
 import { carriedOffset, patchAroundCaret } from './caretPatch';
+import { carryComments } from './carryComments';
 import { bodyIndexOf } from '$lib/workspace/preambleTitles';
 
 // same walk as EditorView's doc-swap helper: the pane that actually scrolls the editor
@@ -89,6 +90,7 @@ export function applyRemotePatch(
 		return;
 	}
 	tr.setMeta('addToHistory', false).setMeta('collabRemotePatch', true);
+	carryComments(v.state, tr, parsedDoc, { oldMap, newMap, oldSource, newSource });
 	if (srcOffset != null) {
 		const pos = caretAtOffset(newMap, newSource, srcOffset);
 		if (pos != null) tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(pos, tr.doc.content.size))));

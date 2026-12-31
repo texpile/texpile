@@ -6,10 +6,6 @@ import { isSafeCommentEvent } from './protocol';
 import { EXTERNAL_LOG_ORIGIN } from '$lib/comments/logOrigins';
 import { isShared } from './sharedFiles';
 
-export function commentLogOf(doc: Y.Doc): Y.Array<string> {
-	return doc.getArray<string>('comments');
-}
-
 /** a guest's line the host keeps: an event it can read, about a file the session shares */
 function hostKeeps(line: unknown): boolean {
 	if (typeof line !== 'string') return false;

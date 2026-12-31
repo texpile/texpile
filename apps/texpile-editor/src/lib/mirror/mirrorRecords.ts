@@ -108,8 +108,8 @@ export class MirrorRecords {
 
 	/** nothing is written after this: the folder may be deleted */
 	async close(): Promise<void> {
-		await this.flush();
 		this.closed = true;
+		await this.flush();
 	}
 
 	private basePath(id: string): string {

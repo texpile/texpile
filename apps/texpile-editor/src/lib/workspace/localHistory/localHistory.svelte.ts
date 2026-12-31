@@ -6,6 +6,8 @@
 import { dirname, nativeBridge, toLf } from '../fileSystem';
 import { settings } from '$lib/settings';
 import { m } from '$lib/paraglide/messages';
+import { viewOnly } from '$lib/comments/activeSuggestions.svelte';
+import { forgetCloudVersions, inCloudProject, listCloudVersions, readCloudVersion } from './cloudVersions';
 
 export type LocalHistoryEntry = {
 	id: string;
@@ -17,6 +19,8 @@ export type LocalHistoryEntry = {
 	 *  name the author gave it; absent for an ordinary save */
 	source?: string;
 	sourceDescription?: string;
+	/** a shared project's version: who edited, or a push's title and author */
+	cloud?: { by: string | null; title: string | null };
 };
 
 /** Optional: an older preload predates it, and there is simply no local history. */
@@ -44,7 +48,12 @@ export const localHistoryRevision = {
 };
 
 export function canKeepLocalHistory(): boolean {
-	return !!nativeBridge()?.localHistoryAdd;
+	return !!nativeBridge()?.localHistoryAdd && !(inCloudProject() && viewOnly.current);
+}
+
+/** Restore Deleted File looks through this computer's copies, and a cloud project has none */
+export function canRestoreDeleted(): boolean {
+	return canKeepLocalHistory() && !inCloudProject();
 }
 
 async function attempt<T>(run: () => Promise<T> | undefined, fallback: T): Promise<T> {
@@ -57,18 +66,24 @@ async function attempt<T>(run: () => Promise<T> | undefined, fallback: T): Promi
 
 /** Keep local history, in Preferences: off records nothing, and what was kept stays until cleared */
 export async function addLocalHistory(path: string, content: string, source?: string): Promise<LocalHistoryEntry | null> {
+	if (inCloudProject()) {
+		forgetCloudVersions();
+		return null;
+	}
 	if (settings.current.localHistory === false) return null;
 	const entry = await attempt(() => nativeBridge()?.localHistoryAdd?.(path, content, source), null);
 	if (entry) revision++;
 	return entry;
 }
 
-/** newest first, the order the dialog shows */
-export async function listLocalHistory(path: string): Promise<LocalHistoryEntry[]> {
+/** newest first, the order the dialog shows; null when a cloud project's could not be read */
+export async function listLocalHistory(path: string): Promise<LocalHistoryEntry[] | null> {
+	if (inCloudProject()) return listCloudVersions(path);
 	return (await attempt(() => nativeBridge()?.localHistoryList?.(path), [] as LocalHistoryEntry[])).slice().reverse();
 }
 
 export function readLocalHistory(path: string, id: string): Promise<string | null> {
+	if (inCloudProject()) return readCloudVersion(path, id);
 	return attempt(() => nativeBridge()?.localHistoryRead?.(path, id), null);
 }
 
@@ -104,6 +119,7 @@ export async function listAllLocalHistory(root: string): Promise<LocalHistoryFil
  *  it as a copy of the newest entry, which is stale when the file changed outside the app since
  *  (a pull), and what is read here replaces it. */
 export async function moveLocalHistory(from: string, to: string, readText?: (path: string) => Promise<string>): Promise<void> {
+	if (inCloudProject()) return;
 	const moved = await attempt(() => nativeBridge()?.localHistoryMove?.(from, to), [] as string[]);
 	// turned off, the entries still go along, and nothing is read to add one
 	if (readText && settings.current.localHistory !== false) {
@@ -130,4 +146,10 @@ export function sourceLabel(source?: string): string {
 	if (source === 'deleted') return m.history_source_deleted();
 	if (source === 'shared') return m.history_source_shared();
 	return source;
+}
+
+/** a row's words for an entry: how a copy was made or its name, or a cloud version's title and people */
+export function entryLabel(e: LocalHistoryEntry): string {
+	if (!e.cloud) return sourceLabel(e.source);
+	return [e.cloud.title, e.cloud.by].filter(Boolean).join(' - ');
 }

@@ -1,4 +1,5 @@
 import { collabGuest } from '../guestStore.svelte';
+import { activeSessionMirror } from './activeSessionMirror.svelte';
 import { mirrorDownloads } from '$lib/mirror/mirrorDownloads.svelte';
 import { openFolderInWindow } from '$lib/workspace/openWorkspace';
 import { removeRecentFolder } from '$lib/workspace/workspaceStore';
@@ -21,7 +22,7 @@ export async function openSessionMirror(): Promise<boolean> {
 	await untilNamed();
 	const folder = await native.sessionFolder(collabGuest.folderName || FALLBACK_NAME);
 	mirrorDownloads.pending = new Set(collabGuest.files.filter((f) => f.kind === 'binary').map((f) => f.rel));
-	const opened = (await openFolderInWindow(folder)) === 'opened';
+	const opened = (await openFolderInWindow(folder, undefined, activeSessionMirror.nextFill())) === 'opened';
 	removeRecentFolder(folder);
 	return opened;
 }

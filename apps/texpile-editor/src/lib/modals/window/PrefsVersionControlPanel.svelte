@@ -9,6 +9,7 @@
 	import { workspaceRoot } from '$lib/workspace/workspaceStore';
 	import { canKeepLocalHistory, localHistoryUsage, removeAllLocalHistory } from '$lib/workspace/localHistory/localHistory.svelte';
 	import { promptAsk } from '$lib/modals/confirm.svelte';
+	import PrefsGitHubAccountRow from './PrefsGitHubAccountRow.svelte';
 	import PrefsHeading from './rows/PrefsHeading.svelte';
 	import PrefsRow from './rows/PrefsRow.svelte';
 	import PrefsSwitchRow from './rows/PrefsSwitchRow.svelte';
@@ -63,6 +64,7 @@
 			installUrl="https://texpile.com/docs/installation/git"
 			installLabel={m.vcs_git_install()}
 		/>
+		<PrefsGitHubAccountRow />
 	{/if}
 	<PrefsSwitchRow
 		id="check-new-versions"

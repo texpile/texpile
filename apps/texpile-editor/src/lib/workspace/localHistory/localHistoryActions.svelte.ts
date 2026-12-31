@@ -9,10 +9,11 @@ import {
 	removeLocalHistory,
 	renameLocalHistory,
 	removeAllLocalHistory,
-	sourceLabel,
+	entryLabel,
 	type LocalHistoryEntry
 } from './localHistory.svelte';
 import { LOCAL_REF } from '$lib/files/identity/versionUris';
+import { cloudHistoryPlace, inCloudProject } from './cloudVersions';
 import { basename, detectEol, fromLf, samePath, toLf } from '../fileSystem';
 import { openFile } from '../workspaceStore';
 import { promptAsk } from '$lib/modals/confirm.svelte';
@@ -61,7 +62,15 @@ export class LocalHistoryActions {
 	/** Version History on a file: the editor shows what has changed since its newest copy that differs from
 	 *  the file, the one that matches showing nothing to bring back */
 	async open(path: string): Promise<void> {
+		const waiting = inCloudProject()
+			? setTimeout(() => toaster.info({ title: m.history_cloud_loading({ place: cloudHistoryPlace() }), duration: 2500 }), 400)
+			: undefined;
 		const list = await listLocalHistory(path);
+		clearTimeout(waiting);
+		if (!list) {
+			toaster.error({ title: m.history_cloud_failed({ place: cloudHistoryPlace() }) });
+			return;
+		}
 		if (!list.length) {
 			toaster.info({ title: m.history_none() });
 			return;
@@ -75,7 +84,7 @@ export class LocalHistoryActions {
 
 	/** the editor's comparison turned to `entry`; `replacing`, the copy it shows now */
 	show(path: string, entry: LocalHistoryEntry, replacing?: string): void {
-		const compare = { hash: `${LOCAL_REF}${entry.id}`, subject: `${sourceLabel(entry.source)} - ${entryDate(entry.timestamp)}` };
+		const compare = { hash: `${LOCAL_REF}${entry.id}`, subject: `${entryLabel(entry)} - ${entryDate(entry.timestamp)}` };
 		this.deps.openCompareTab(path, compare, replacing);
 	}
 
@@ -98,7 +107,7 @@ export class LocalHistoryActions {
 		const answer = await promptAsk({
 			title: m.history_restore_title(),
 			message: m.history_restore_message({ name: basename(path) }),
-			detail: [m.history_restore_detail(), dropped ? restoreRejects(dropped) : ''].filter(Boolean).join(' '),
+			detail: [inCloudProject() ? '' : m.history_restore_detail(), dropped ? restoreRejects(dropped) : ''].filter(Boolean).join(' '),
 			buttons: [
 				{ id: 'restore', label: m.history_restore(), primary: true },
 				{ id: 'cancel', label: m.vcs_cancel() }

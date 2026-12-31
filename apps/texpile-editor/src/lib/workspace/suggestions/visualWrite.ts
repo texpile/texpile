@@ -17,7 +17,7 @@ import {
 } from '$lib/comments/activeSuggestions.svelte';
 import { knownDocWriting, noteDocReader, noteKnownDoc, rebuildFromLog } from '$lib/editor/visual/suggest/suggestRebuild';
 import { editorViewStore } from '$lib/stores/editorStore';
-import { recordedSuggestions } from './comparedChange';
+import { recordedSuggestions, withoutEmpty } from './comparedChange';
 import { writtenPreambleLength } from '../preambleTitles';
 
 type FileMeta = Pick<ParsedLatexFile, 'preamble' | 'postamble' | 'hadDocumentEnv' | 'table' | 'titleGaps'>;
@@ -93,8 +93,9 @@ export function marksAfterEdit(before: string, text: string, recorded: VisualSug
 	if (!recorded) return log?.text === text ? log.marks : null;
 	if (log?.text !== before) return null;
 	const placed = log.marks.map((m) => ({ ...m, author: '' }));
-	const compared = recordedSuggestions({ text: before, placed }, text, recorded, '', editMode.current);
-	if (!compared) return null;
+	const read = recordedSuggestions({ text: before, placed }, text, recorded, '', editMode.current);
+	if (!read) return null;
+	const compared = withoutEmpty(placed, read);
 	const was = new Map(log.marks.map((m) => [m.id, m]));
 	const marks = compared.placed.map(({ id, from, to, restore }) => {
 		const kept = was.get(id);

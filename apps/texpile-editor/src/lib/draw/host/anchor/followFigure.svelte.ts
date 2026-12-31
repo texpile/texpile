@@ -1,5 +1,5 @@
 import { untrack } from 'svelte';
-import { collabHost } from '$lib/collab/hostStore.svelte';
+import { currentSession } from '$lib/collab/currentSession';
 import { liveText } from '$lib/buffers/liveText.svelte';
 import { placeOf, type FigurePlace } from './figureAnchors';
 
@@ -7,9 +7,9 @@ export function followFigure(figure: () => { id: string; path: string }): { read
 	let text = $state('');
 	let place = $state.raw<FigurePlace | null>(null);
 	$effect(() => {
-		void collabHost.manifestRev;
+		void currentSession().manifestRev;
 		const { id, path } = figure();
-		const binding = collabHost.collabFor(path);
+		const binding = currentSession().collabFor(path);
 		if (!binding) return;
 		const now = liveText(binding.ytext);
 		untrack(() => {

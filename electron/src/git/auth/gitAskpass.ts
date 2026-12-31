@@ -16,7 +16,8 @@ import { tmpdir } from 'node:os';
 import { describePrompt, isGithubHttpsPrompt, writeAskpassScripts, askpassEnv } from './gitAskpassClient';
 import type { GitAuthEnv } from '../remote/gitRemote';
 import { SignIns, keepable, keychainVault, memoryVault, refusedPassword, settle } from './gitSignIns';
-import { forgetGithubSession, githubSession, registerGithubAuthIpc } from './githubSession';
+import { registerGithubAuthIpc } from './githubAuthIpc';
+import { forgetGithubSession, githubSession } from './githubSession';
 import { githubSignInAvailable } from './githubAuth';
 
 /** One operation's worth of questions. `answers` is why a sign-in is typed once: publishing to

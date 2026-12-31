@@ -1,6 +1,9 @@
 <script lang="ts">
 	// the Compile button's chevron menu: actions on the compile's output, then the command itself
 	import { BrushCleaning, FolderOpen, RotateCcw, Settings2 } from '@lucide/svelte';
+	import type { Component } from 'svelte';
+	import { unavailableTip } from '$lib/components/tooltip.svelte';
+	import { inDemo } from '$lib/demo/inDemo';
 	import { menuItemClass, menuPanelClass, separatorClass } from '$lib/menus/menuStyles';
 	import { m } from '$lib/paraglide/messages';
 	import type { AnchoredMenu } from '$lib/pdf-view/anchoredMenu.svelte';
@@ -25,29 +28,31 @@
 	}
 </script>
 
+{#snippet row(Icon: Component<{ class?: string }>, label: string, action: () => void, enabled = true, inTheDemo = false)}
+	{#if inDemo && !inTheDemo}
+		<button class="{ROW} data-[disabled]:cursor-default" aria-disabled="true" data-disabled use:unavailableTip={m.demo_needs_desktop()}>
+			<Icon class="size-4 shrink-0" />
+			<span class="cap-center">{label}</span>
+		</button>
+	{:else}
+		<button class={ROW} onclick={() => pick(action)} disabled={!enabled}>
+			<Icon class="size-4 shrink-0" />
+			<span class="cap-center">{label}</span>
+		</button>
+	{/if}
+{/snippet}
+
 {#if menu.open}
 	<div bind:this={menu.el} class="{menuPanelClass} fixed z-1300 flex min-w-48 flex-col" style={menu.style} role="menu">
 		{#if latexmkActions}
-			<button class={ROW} onclick={() => pick(onFromScratch)}>
-				<RotateCcw class="size-4 shrink-0" />
-				<span class="cap-center">{m.wsview_recompile_from_scratch()}</span>
-			</button>
-			<button class={ROW} onclick={() => pick(onCleanAux)}>
-				<BrushCleaning class="size-4 shrink-0" />
-				<span class="cap-center">{m.wsview_clean_aux_files()}</span>
-			</button>
+			{@render row(RotateCcw, m.wsview_recompile_from_scratch(), onFromScratch)}
+			{@render row(BrushCleaning, m.wsview_clean_aux_files(), onCleanAux)}
 		{/if}
-		<button class={ROW} onclick={() => pick(onShowOutput)} disabled={!outputAvailable}>
-			<FolderOpen class="size-4 shrink-0" />
-			<span class="cap-center">{m.wsview_show_output_in_folder()}</span>
-		</button>
+		{@render row(FolderOpen, m.wsview_show_output_in_folder(), onShowOutput, outputAvailable)}
 		<!-- a lone row over a divider reads as a menu missing half; the divider needs a group above it -->
 		{#if latexmkActions}
 			<div class={separatorClass}></div>
 		{/if}
-		<button class={ROW} onclick={() => pick(onConfigure)}>
-			<Settings2 class="size-4 shrink-0" />
-			<span class="cap-center">{m.wsview_configure_compile_command()}</span>
-		</button>
+		{@render row(Settings2, m.wsview_configure_compile_command(), onConfigure, true, true)}
 	</div>
 {/if}

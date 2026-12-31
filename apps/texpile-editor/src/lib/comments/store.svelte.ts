@@ -10,7 +10,7 @@
 // are the opposite: they exist to be read by someone else, so they belong in the project and in the
 // commit.
 import { ensureTexpileIgnore, texpilePath } from '$lib/workspace/texpileDir';
-import { foldLog, parseLog, type CommentEvent, type CommentThread } from './log';
+import { foldLog, parseLog, threadOf, type CommentEvent, type CommentThread } from './log';
 import { DISK_LOG_ORIGIN } from './logOrigins';
 import { collapseStaged, thrownBack } from './stagedEvents';
 import { fileService } from '$lib/files/service/fileService';
@@ -28,10 +28,6 @@ function keptLines(text: string): string[] {
 				return false;
 			}
 		});
-}
-
-function threadOf(e: CommentEvent): string {
-	return e.t === 'open' ? e.id : 'thread' in e ? e.thread : '';
 }
 
 /** a session's copy of the log, which every side reads in the same order */
@@ -366,9 +362,25 @@ export class CommentStore {
 		this.follow();
 	}
 
+	/** threads another window moved after this one opened them: a later anchor folded into the open line would lose to theirs */
+	private movedByOthers(): Set<string> {
+		const unsaved = new Set(this.unsaved);
+		const opened = new Set<string>();
+		const moved = new Set<string>();
+		for (const line of this.lines) {
+			const e = this.parse(line);
+			if (e?.t === 'open' && unsaved.has(line)) opened.add(e.id);
+			else if (e?.t === 'anchor' && !unsaved.has(line) && opened.has(e.thread)) moved.add(e.thread);
+		}
+		return moved;
+	}
+
 	// the unsaved lines collapsed where they stand, as a solo save collapses the staged ones, then `events`
 	private save(events: CommentEvent[]): void {
-		const kept = new Set(collapseStaged(this.pending()).map((e) => JSON.stringify(e)));
+		const moved = this.movedByOthers();
+		const pending = this.pending();
+		const own = pending.filter((e) => !moved.has(threadOf(e)));
+		const kept = new Set([...collapseStaged(own), ...pending.filter((e) => moved.has(threadOf(e)))].map((e) => JSON.stringify(e)));
 		const merged = new Map<string, string>();
 		for (const line of kept) {
 			const e = this.parse(line);

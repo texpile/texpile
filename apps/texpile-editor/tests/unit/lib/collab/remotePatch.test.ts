@@ -7,6 +7,7 @@ import { applyRemotePatch } from '$lib/collab/remotePatch';
 import { parseCarryPlugin } from '$lib/editor/visual/parseCarry';
 import { writeVisualFile } from '$lib/workspace/suggestions/visualWrite';
 import { suggestionSpans } from '$lib/editor/visual/suggest/suggestView';
+import { placePmComments, pmComments, pmCommentsKey, setPmComments } from '$lib/editor/visual/extensions/pmComments';
 
 const SOURCE =
 	'\\documentclass{article}\n\\begin{document}\nAn opening line.\n\nA line between.\n\nWe prove the estimator is sharp.\n\nAway from a shock the grid resolves the flow.\n\\end{document}\n';
@@ -155,4 +156,18 @@ it.each([
 	expect(writeVisualFile('tex', parseLatexFile(next), view.state.doc).text).toBe(next);
 	expect(suggestionSpans(view.state.doc)).toEqual(drawn);
 	expect(view.state.doc.child(3).textContent).toContain(to === 'x' ? 'the grid' : to);
+});
+
+it('keeps a comment on its words when a collaborator types above it in the paragraph', () => {
+	const parsed = parseLatexFile(SOURCE);
+	const v = new EditorView(document.body.appendChild(document.createElement('div')), {
+		state: EditorState.create({ doc: parsed.doc, plugins: pmComments() })
+	});
+	view = v;
+	const local = serializeLatexFileDetailed(parsed, v.state.doc);
+	const at = SOURCE.indexOf('resolves');
+	setPmComments(v, placePmComments(v.state.doc, [{ id: 'a', from: at, to: at + 8, resolved: false }], local.map).ranges);
+	landRemote(v, local, local.text.replace('the grid', 'only the finest coarse grid'));
+	const [held] = pmCommentsKey.getState(v.state)!.ranges;
+	expect(v.state.doc.textBetween(held.from, held.to)).toBe('resolves');
 });

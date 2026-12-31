@@ -1,59 +1,58 @@
 <script lang="ts">
 	// The join screen for a shared session: enter the code, or the goodbye screen after it ends.
 	// Once joined, App swaps to WorkspaceView (guest mode) — this only covers the not-yet-editing states.
-	import { tip } from '$lib/components/tooltip.svelte';
 	import { navigate } from '$lib/router.svelte';
 	import { collabGuest } from '$lib/collab/guestStore.svelte';
 	import { formatShareCode, isValidShareCode, normalizeShareCode } from '$lib/collab/e2e/shareCode';
-	import { pendingJoinCode, pendingJoinName, codeFromJoinLink, appLinkFor, takeRejoin } from '$lib/collab/joinLink.svelte';
+	import { pendingJoin, pendingJoinName, targetFromJoinLink, appLinkFor, takeRejoin, type JoinTarget } from '$lib/collab/joinLink.svelte';
 	import { onMount } from 'svelte';
 	import AppFrame from '$lib/chrome/AppFrame.svelte';
-	import { settings, updateSettings, DEFAULT_COLLAB_RELAY_URL } from '$lib/settings';
 	import { userData, updateUserData } from '$lib/storage/userData';
 	import { m } from '$lib/paraglide/messages';
-	import { RotateCcw, ShieldCheck, ChevronDown, ExternalLink } from '@lucide/svelte';
+	import { ShieldCheck, ExternalLink } from '@lucide/svelte';
 	import Modal from '$lib/modals/Modal.svelte';
 	import ModalActions from '$lib/modals/ModalActions.svelte';
+	import { joinErrorText } from './joinErrorText';
+	import CloudPrivacyNote from '$lib/cloud/ui/CloudPrivacyNote.svelte';
+	import CustomRelayNote from './CustomRelayNote.svelte';
+	import JoinServer from './JoinServer.svelte';
 	import JoinPreferencesButton from './JoinPreferencesButton.svelte';
 
 	let codeInput = $state('');
+	// the shared project a link gave; typing another code joins a hosted session again
+	let project = $state<JoinTarget | null>(null);
+	const target: JoinTarget = $derived(
+		project && normalizeShareCode(codeInput) === project.code ? project : { code: codeInput, cloud: false, server: '' }
+	);
+	function takeTarget(handed: JoinTarget): void {
+		codeInput = handed.cloud ? handed.code : formatShareCode(handed.code);
+		project = handed.cloud ? handed : null;
+	}
 	// a join link carries the code, whether this tab opened with one or the OS handed the running
 	// app a texpile:// link. Either way the name is all that is left to fill in.
 	$effect(() => {
-		const handed = pendingJoinCode.current;
-		if (handed) codeInput = formatShareCode(handed);
+		const handed = pendingJoin.current;
+		if (handed) takeTarget(handed);
 		const handedName = pendingJoinName.current;
 		if (handedName) nameInput = handedName;
 	});
 	let nameInput = $state(loadName());
-	let relayDraft = $state(settings.current.collabRelayUrl);
-	let relayTouched = $state(false);
-	let advancedOpen = $state(false);
-	$effect(() => {
-		const url = settings.current.collabRelayUrl;
-		// reveal the relay field unprompted only when it isn't the default one
-		if (!relayTouched) {
-			relayDraft = url;
-			advancedOpen = url.trim().replace(/\/+$/, '') !== DEFAULT_COLLAB_RELAY_URL;
-		}
-	});
 
 	function loadName(): string {
 		return userData.current.collabName;
 	}
 
 	onMount(() => {
-		if (takeRejoin() && isValidShareCode(pendingJoinCode.current) && nameInput.trim()) {
-			codeInput = formatShareCode(pendingJoinCode.current);
+		const handed = pendingJoin.current;
+		if (takeRejoin() && handed && nameInput.trim()) {
+			takeTarget(handed);
 			void join();
 		}
 	});
 
 	async function join() {
-		const trimmedRelay = relayDraft.trim();
-		if (trimmedRelay && trimmedRelay !== settings.current.collabRelayUrl) updateSettings({ collabRelayUrl: trimmedRelay });
 		updateUserData({ collabName: nameInput.trim() });
-		await collabGuest.join(codeInput, nameInput);
+		await collabGuest.join(target, nameInput);
 	}
 
 	/**
@@ -69,10 +68,10 @@
 	function onCodeInput(e: Event) {
 		const el = e.currentTarget as HTMLInputElement;
 		// a pasted join link resolves to the code it carries; caret handling below is for typing
-		const linked = codeFromJoinLink(el.value);
+		const linked = targetFromJoinLink(el.value);
 		if (linked) {
-			el.value = formatShareCode(linked);
-			codeInput = el.value;
+			takeTarget(linked);
+			el.value = codeInput;
 			el.setSelectionRange(el.value.length, el.value.length);
 			return;
 		}
@@ -112,7 +111,7 @@
 	 */
 	function openInApp() {
 		if (!isValidShareCode(codeInput)) return;
-		window.location.href = appLinkFor(codeInput, nameInput);
+		window.location.href = appLinkFor(target, nameInput);
 		// 300ms, not longer: nothing is being detected, so the only job is to let the browser's own
 		// "Open Texpile?" dialog land first rather than stacking two prompts. Below the threshold
 		// where a stall reads as one, so it needs no spinner.
@@ -126,25 +125,12 @@
 
 	// joined, and the desktop app is still opening the folder that keeps the session
 	const joining = $derived(collabGuest.status === 'joining' || collabGuest.joined);
-	const joinDisabled = $derived(joining || !isValidShareCode(codeInput) || !nameInput.trim());
-	// trailing slashes are stripped by the transport, so treat them as the same address here too
-	const relayIsDefault = $derived(relayDraft.trim().replace(/\/+$/, '') === DEFAULT_COLLAB_RELAY_URL);
-
-	function resetRelay() {
-		relayDraft = DEFAULT_COLLAB_RELAY_URL;
-		relayTouched = true;
-	}
-
-	function errorText(err: string): string {
-		if (err === 'invalid-code') return m.session_error_invalid_code();
-		if (err === 'no-session') return m.session_error_no_session();
-		if (err === 'session-full') return m.session_error_full();
-		if (err === 'host-outdated') return m.session_error_host_outdated({ version: collabGuest.joinErrorVersion });
-		if (err === 'guest-outdated') return m.session_error_guest_outdated({ version: collabGuest.joinErrorVersion });
-		if (err === 'app-outdated') return m.session_error_app_outdated({ version: collabGuest.joinErrorVersion });
-		return m.session_error_generic({ message: err });
-	}
+	// a page can ask only Texpile's server
+	const appOnly = $derived(__WEB__ && !!target.server);
+	const joinDisabled = $derived(joining || appOnly || !isValidShareCode(codeInput) || !nameInput.trim());
 </script>
+
+<svelte:head><title>Texpile</title></svelte:head>
 
 <AppFrame>
 	{#if collabGuest.status === 'ended'}
@@ -160,10 +146,11 @@
 	{:else}
 		<div class="bg-surface-50-950 flex min-h-full flex-1 items-center justify-center p-6">
 			<div class="card bg-surface-50-950 border-surface-300-700 w-full max-w-md border p-6 shadow-2xl">
-				<h1 class="mb-1 text-xl font-semibold">{m.session_join_title()}</h1>
-				<p class="text-muted mb-5 text-sm">{m.session_join_desc()}</p>
+				<h1 class="mb-1 text-xl font-semibold">{target.cloud ? m.session_join_cloud_title() : m.session_join_title()}</h1>
+				<p class="text-muted mb-5 text-sm">{target.cloud ? m.session_join_cloud_desc() : m.session_join_desc()}</p>
+				{#if target.server}<JoinServer server={target.server} />{/if}
 				<label class="mb-3 block">
-					<span class="mb-1 block text-sm font-medium">{m.session_code_label()}</span>
+					<span class="mb-1 block text-sm font-medium">{target.cloud ? m.session_link_code_label() : m.session_code_label()}</span>
 					<input
 						class="input w-full font-mono tracking-wide uppercase"
 						placeholder="ABCDE-FGHJK-MNPQR-STVWX-YZ234-5"
@@ -186,43 +173,24 @@
 					/>
 				</label>
 				{#if collabGuest.joinError}
-					<p class="text-error-ink mb-3 text-sm">{errorText(collabGuest.joinError)}</p>
+					<p class="text-error-ink mb-3 text-sm">{joinErrorText(collabGuest.joinError, collabGuest.joinErrorVersion, target.cloud)}</p>
 				{/if}
 
 				<!-- the browser build pins the relay: its CSP only allows the official one, so a custom
 				     address here would fail silently -->
 				{#if __WEB__}
-					<JoinPreferencesButton code={codeInput} bind:name={nameInput} />
-				{:else}
-					<!-- plumbing almost nobody changes: collapsed unless they're already on a custom relay -->
-					<button
-						type="button"
-						class="text-muted hover:text-surface-950-50 inline-flex items-center gap-1 text-xs"
-						onclick={() => (advancedOpen = !advancedOpen)}
-					>
-						<ChevronDown class="size-3.5 transition-transform {advancedOpen ? '' : '-rotate-90'}" />
-						<span class="cap-center">{m.session_relay_label()}</span>
-					</button>
-					{#if advancedOpen}
-						<div class="mt-2 flex items-stretch gap-2">
-							<input class="input flex-1 text-sm" bind:value={relayDraft} oninput={() => (relayTouched = true)} />
-							<button
-								type="button"
-								class="btn preset-tonal shrink-0 px-3"
-								onclick={resetRelay}
-								disabled={relayIsDefault}
-								use:tip={m.collab_relay_reset_title()}
-								aria-label={m.collab_relay_reset()}
-							>
-								<RotateCcw class="size-4" />
-							</button>
-						</div>
-					{/if}
+					<JoinPreferencesButton {target} bind:name={nameInput} />
+				{:else if !target.cloud}
+					<CustomRelayNote />
 				{/if}
 
 				<p class="text-muted border-surface-200-800 mt-4 flex items-start gap-1.5 border-t pt-3 text-xs">
-					<span class="flex h-[1lh] shrink-0 items-center"><ShieldCheck class="text-success-ink size-3.5" /></span>
-					<span>{m.collab_e2ee_note()}</span>
+					{#if target.cloud}
+						<span><CloudPrivacyNote server={target.server} /></span>
+					{:else}
+						<span class="flex h-[1lh] shrink-0 items-center"><ShieldCheck class="text-success-ink size-3.5" /></span>
+						<span>{m.collab_e2ee_note()}</span>
+					{/if}
 				</p>
 
 				<div class="mt-4 flex justify-end gap-2">
@@ -238,9 +206,11 @@
 								<ExternalLink class="size-4" />
 								<span class="cap-center">{m.session_open_in_app()}</span>
 							</button>
-							<button class="btn preset-tonal w-full" disabled={joinDisabled} onclick={join}>
-								{joining ? m.session_joining() : m.session_join_here()}
-							</button>
+							{#if !appOnly}
+								<button class="btn preset-tonal w-full" disabled={joinDisabled} onclick={join}>
+									{joining ? m.session_joining() : m.session_join_here()}
+								</button>
+							{/if}
 						</div>
 					{:else}
 						<button class="btn preset-filled-primary-500" disabled={joinDisabled} onclick={join}>
@@ -258,7 +228,7 @@
 		<p class="text-muted mb-4 text-sm">{m.session_app_missing_body()}</p>
 		<ModalActions
 			buttons={[
-				{ label: m.session_continue_browser(), onclick: continueInBrowser, class: 'preset-tonal' },
+				...(appOnly ? [] : [{ label: m.session_continue_browser(), onclick: continueInBrowser, class: 'preset-tonal' }]),
 				{ label: m.session_download(), role: 'primary', href: 'https://texpile.com/download' }
 			]}
 		/>

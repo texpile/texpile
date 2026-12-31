@@ -58,7 +58,7 @@ describe('re-pinning a thread after an outside rewrite', () => {
 		const at = REWRITTEN.indexOf('worth defending');
 		await ctl.moveAnchor(ctl.threads[0], buildAnchor(REWRITTEN, at, at + 15), 'main.tex', 'Claude Code');
 		expect(ctl.orphaned.has('a')).toBe(false);
-		expect(ctl.ranges).toEqual([{ id: 'a', from: at, to: at + 15, resolved: false }]);
+		expect(ctl.ranges).toMatchObject([{ id: 'a', from: at, to: at + 15, resolved: false }]);
 
 		const events = parseLog(disk['.texpile/comments.jsonl']);
 		const last = events[events.length - 1];

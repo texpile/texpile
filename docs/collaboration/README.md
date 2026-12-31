@@ -19,8 +19,8 @@ Open a folder in the desktop app, choose `File › Shared Session`, click **Star
 ![The Shared Session dialog before a session starts](../../landing/src/lib/assets/showcase/docs/review/share-dialog.png)
 
 - Click the guest avatars in the title bar to reopen the dialog. **End Session** stops the code for everyone. Closing the folder or window, or reloading, also ends it.
-- Change the **Relay Server** address only when someone gives you another one. Guests then enter the same address and join with the code instead of the link.
-- Only you compile, with the programs on your computer. Guests see the PDF and the problems.
+- Change **Relay server** in `Preferences › Collaboration` only when someone gives you another address. Guests then enter the same address there and join with the code instead of the link.
+- You compile with the programs on your computer. Guests see the PDF and the problems.
 - During a session, shell escape and LaTeX live preview are off. Guests see the Typst preview, which needs Typst on your computer only.
 - Guest edits, new files, renames and deletes are written into your folder. Deleted files go to your trash.
 
@@ -42,7 +42,7 @@ Guests see the compiled PDF, the compile problems, the comments, and every file 
 
 ## What guests cannot do
 
-Only the host compiles and saves. A guest asks for a compile with **Request Compile** at the top of the PDF. Source Control, Format Document, search in files, the terminal, the Agent tab, Refine, Zotero, Cite by title or DOI, Version History, Edit figure and Edit image are for the host only.
+The host compiles and saves. A guest asks for a compile with **Request Compile** at the top of the PDF. While the host is away, **Compile** takes its place for a guest in the browser and runs the engine of the host's compile command, pdfLaTeX or LuaLaTeX. A bibliography that needs biber compiles in the desktop app. Source Control, Format Document, search in files, the terminal, the Agent tab, Refine, Zotero, Cite by title or DOI, Version History and Edit image are for the host only, and so is the figure editor in the desktop app. A guest in the browser can edit TikZ figures.
 
 ## Anyone with the code can edit
 
@@ -51,4 +51,4 @@ Only the host compiles and saves. A guest asks for a compile with **Request Comp
 - Guests name themselves, and comments carry whatever name a guest typed.
 - Sessions are end to end encrypted. Texpile's server sees that a session exists, how many guests are in it, when messages are sent and how big they are, and network addresses. It cannot read files, names, cursors or comments.
 
-Overleaf projects open in Texpile too. See [Texpile for Overleaf](../integrations/overleaf.md).
+A [shared project](shared-projects.md) stays online after you close Texpile. Overleaf projects open in Texpile too. See [Texpile for Overleaf](../integrations/overleaf.md).

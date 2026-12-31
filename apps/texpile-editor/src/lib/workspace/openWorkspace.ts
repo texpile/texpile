@@ -6,7 +6,17 @@ import { navigate } from '$lib/router.svelte';
 import { claimWorkspace, dirname, joinPath, nativeBridge, releaseWorkspace, samePath } from './fileSystem';
 import { latexParserWorker } from './latexParserWorker';
 import { landingFile } from './landingFile';
-import { openFile, activeCompare, addRecentFolder, savedLastFile, savedLastCompare, texFiles, workspaceRoot } from './workspaceStore';
+import {
+	activeFilePath,
+	openFile,
+	activeCompare,
+	addRecentFolder,
+	savedLastFile,
+	savedLastCompare,
+	scanningRoot,
+	texFiles,
+	workspaceRoot
+} from './workspaceStore';
 import type { CompareRef } from './tabs.svelte';
 
 export type BootOpen = { kind: 'file' | 'folder'; path: string };
@@ -22,19 +32,28 @@ export function bootOpen(): BootOpen | null {
 function show(root: string): void {
 	workspaceRoot.current = root;
 	texFiles.current = [];
+	scanningRoot.current = root;
 	openFile(null);
 	if (!fileMode.current) addRecentFolder(root);
 	navigate('/workspace');
 }
 
+function scanned(root: string): void {
+	if (scanningRoot.current === root) scanningRoot.current = null;
+}
+
 // together, not serially: which file to reopen comes from storage, so only its stat has to wait.
 // `compare` is the version that file was left compared against, when reopening a folder as it was
-async function fill(root: string, want: string | null, compare: CompareRef | null = null): Promise<void> {
+async function fill(root: string, want: string | null, compare: CompareRef | null = null, ready?: Promise<void>): Promise<void> {
+	await ready;
+	if (workspaceRoot.current !== root) return;
 	const [files, wantExists] = await Promise.all([fileService.scanTexFiles(root), want ? fileService.exists(want) : Promise.resolve(false)]);
 	if (workspaceRoot.current !== root) return; // moved on while we scanned
 	// the scan's casing wins where it has the file: the tree matches paths as strings
 	const landing = want && wantExists ? (files.find((f) => samePath(f.path, want))?.path ?? want) : null;
 	texFiles.current = files;
+	// opened by hand while the folder was still filling
+	if (ready && activeFilePath.current) return;
 	if (landing) {
 		openFile(landing);
 		if (compare) activeCompare.current = compare;
@@ -56,7 +75,9 @@ export function adoptBootOpen(open: BootOpen): void {
 	latexParserWorker();
 	show(root);
 	const restoring = open.kind === 'folder';
-	void fill(root, restoring ? savedLastFile(root) : open.path, restoring ? savedLastCompare(root) : null).catch(() => {});
+	void fill(root, restoring ? savedLastFile(root) : open.path, restoring ? savedLastCompare(root) : null)
+		.catch(() => {})
+		.finally(() => scanned(root));
 }
 
 // Resolves once the workspace is on screen; the scan lands after it, as at launch. Waiting for the
@@ -66,7 +87,8 @@ async function open(
 	root: string,
 	want: string | null,
 	compare: CompareRef | null = null,
-	lone: string | null = null
+	lone: string | null = null,
+	ready?: Promise<void>
 ): Promise<OpenOutcome> {
 	mark('folder-open');
 	// together, and both before navigating: claiming does not check the folder is still there, so a
@@ -81,19 +103,22 @@ async function open(
 	}
 	latexParserWorker();
 	show(root);
-	void fill(root, want, compare).catch(() => {});
+	void fill(root, want, compare, ready)
+		.catch(() => {})
+		.finally(() => scanned(root));
 	return 'opened';
 }
 
 /** a folder picked on the start screen, or pushed at a window that is already running. `want` is
- *  the file to land on; omit it for whichever tab was focused there last. */
-export async function openFolderInWindow(root: string, want?: string | null): Promise<OpenOutcome> {
+ *  the file to land on; omit it for whichever tab was focused there last. `ready`: the folder's files
+ *  are there once it resolves */
+export async function openFolderInWindow(root: string, want?: string | null, ready?: Promise<void>): Promise<OpenOutcome> {
 	if (switchFolder) {
 		await switchFolder(root, want ?? undefined);
 		return 'opened';
 	}
 	fileMode.current = false;
-	return want === undefined ? open(root, savedLastFile(root), savedLastCompare(root)) : open(root, want);
+	return want === undefined ? open(root, savedLastFile(root), savedLastCompare(root), null, ready) : open(root, want);
 }
 
 const ROOT_SEARCH_DEPTH = 5;

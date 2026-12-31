@@ -27,7 +27,8 @@ vi.mock('$lib/workspace/texpileDir', () => ({
 vi.mock('$lib/comments/author', () => ({ resolveAuthor: async () => 'guest', forgetAuthor: () => {} }));
 
 const { CommentsController } = await import('$lib/workspace/commentsController.svelte');
-const { commentLogOf, shareComments } = await import('$lib/collab/sharedComments');
+const { shareComments } = await import('$lib/collab/sharedComments');
+const { commentLogOf } = await import('$lib/collab/session');
 
 const ROOT = 'session';
 const FILE = `${ROOT}/main.tex`;

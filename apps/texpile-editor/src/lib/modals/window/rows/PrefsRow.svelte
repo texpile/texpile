@@ -15,7 +15,8 @@
 		layout?: 'split' | 'block';
 		/** none leaves out the row's rule and padding, for a part of a larger block */
 		frame?: 'row' | 'none';
-		children: Snippet<[PrefsRowDef]>;
+		/** the control; a row of its own block under the note has none */
+		children?: Snippet<[PrefsRowDef]>;
 		/** a link at the end of the note */
 		noteEnd?: Snippet;
 		below?: Snippet;
@@ -38,11 +39,11 @@
 	use:unavailableTip={props.why}
 >
 	{#if props.layout === 'block'}
-		{@render props.children(def)}
+		{@render props.children?.(def)}
 	{:else}
 		<div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-			<div class="flex min-w-0 flex-1 basis-48 items-center gap-2">
-				{#if Icon}<Icon class="text-muted size-4 shrink-0" />{/if}
+			<div class="flex min-w-0 flex-1 basis-48 gap-2">
+				{#if Icon}<span class="flex h-[1lh] shrink-0 items-center text-sm"><Icon class="text-muted size-4 shrink-0" /></span>{/if}
 				<div class="min-w-0">
 					<div class="text-sm font-medium {props.why ? 'text-faint' : ''}">{def.label()}</div>
 					{#if note}<p class="text-muted mt-1 text-xs leading-relaxed">
@@ -54,7 +55,7 @@
 					{@render props.below?.()}
 				</div>
 			</div>
-			<span class="flex max-w-full shrink-0" data-tip-anchor>{@render props.children(def)}</span>
+			{#if props.children}<span class="flex max-w-full shrink-0" data-tip-anchor>{@render props.children(def)}</span>{/if}
 		</div>
 		{@render props.after?.()}
 	{/if}
