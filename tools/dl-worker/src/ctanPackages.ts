@@ -8,12 +8,33 @@ const ARCHIVE = /^vendor\/ctan\/(\d{4})\/(archive\/[\w.+-]+\.r\d+\.tar\.xz)$/;
 
 const UTAH = 'https://ftp.math.utah.edu/pub';
 const LIST_SECONDS = 3600;
+const ANSWER_MS = 10_000;
+
+/** null for a mirror that lacks the file, has a bad certificate or does not answer */
+async function fromMirror(url: string): Promise<Response | null> {
+	const slow = new AbortController();
+	const timer = setTimeout(() => slow.abort(), ANSWER_MS);
+	try {
+		const response = await fetch(url, { signal: slow.signal, cf: { cacheEverything: true, cacheTtl: LIST_SECONDS } } as RequestInit);
+		return response.ok ? response : null;
+	} catch {
+		return null;
+	} finally {
+		clearTimeout(timer);
+	}
+}
 
 async function fromCtan(year: string, file: string): Promise<Response | null> {
-	// the year's last state is there once the next TeX Live is out, and tlnet is that next one from then on
-	for (const root of [`${UTAH}/tex/historic/systems/texlive/${year}/tlnet-final`, `${UTAH}/ctan/tex-archive/systems/texlive/tlnet`]) {
-		const response = await fetch(`${root}/${file}`, { cf: { cacheEverything: true, cacheTtl: LIST_SECONDS } } as RequestInit);
-		if (response.ok) return response;
+	const repositories = [
+		// the year's last state is there once the next TeX Live is out, and tlnet is that next one from then on
+		`${UTAH}/tex/historic/systems/texlive/${year}/tlnet-final`,
+		// sends each request to a mirror near it, which can be a day behind the one the list came from
+		'https://mirror.ctan.org/systems/texlive/tlnet',
+		`${UTAH}/ctan/tex-archive/systems/texlive/tlnet`
+	];
+	for (const repository of repositories) {
+		const response = await fromMirror(`${repository}/${file}`);
+		if (response) return response;
 	}
 	return null;
 }
