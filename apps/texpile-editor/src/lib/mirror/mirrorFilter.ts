@@ -11,7 +11,16 @@ export function isMirrored(rel: string, known: boolean, buildOutput: (rel: strin
 	return !isGeneratedArtifact(rel) && !BUILD_OUTPUT.test(rel) && !buildOutput(rel);
 }
 
-/** the .tex whose compile output a PDF would be, by name; one beside it makes the PDF output, unless the remote already has it */
-export function texOfPdf(rel: string): string | null {
-	return /\.pdf$/i.test(rel) ? rel.replace(/\.pdf$/i, '.tex') : null;
+/** the files that make a PDF compile output when one is there: a source of its name in its folder or the folder above, or a
+ *  compile's sidecar beside it */
+export function signsOfBuiltPdf(rel: string): string[] {
+	if (!/\.pdf$/i.test(rel)) return [];
+	const folders = rel.slice(0, -4).split('/');
+	const name = folders.pop()!;
+	const beside = [...folders, name].join('/');
+	const above = folders.length ? [...folders.slice(0, -1), name].join('/') : beside;
+	return [
+		...['tex', 'typ', 'md'].flatMap((ext) => [`${beside}.${ext}`, `${above}.${ext}`]),
+		...['aux', 'log', 'synctex.gz'].map((ext) => `${beside}.${ext}`)
+	];
 }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { isMirrored, texOfPdf } from '$lib/mirror/mirrorFilter';
+import { isMirrored, signsOfBuiltPdf } from '$lib/mirror/mirrorFilter';
 
 it('keeps the folder state, dotfiles and build output off the remote unless the remote has them already', () => {
 	for (const rel of ['.texpile/mirror/state.json', '.git/config', 'figures/.DS_Store', '_draft/draft.pdf', 'node_modules/x.js'])
@@ -12,7 +12,8 @@ it('keeps the folder state, dotfiles and build output off the remote unless the 
 	expect(isMirrored('chapters/intro.tex', false)).toBe(true);
 });
 
-it('names the .tex a PDF would be compiled from', () => {
-	expect(texOfPdf('chapters/intro.PDF')).toBe('chapters/intro.tex');
-	expect(texOfPdf('main.tex')).toBeNull();
+it('knows a compiled PDF by the source or the sidecars it was made with', () => {
+	expect(signsOfBuiltPdf('main.PDF')).toContain('main.tex');
+	expect(signsOfBuiltPdf('output/main.pdf')).toEqual(expect.arrayContaining(['main.tex', 'output/main.log']));
+	expect(signsOfBuiltPdf('main.tex')).toEqual([]);
 });
