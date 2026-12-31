@@ -1,11 +1,12 @@
 // TeX Live in the engine's memory file system: every file starts as an empty placeholder of its real size and is
 // filled from its bundle, ahead of the run where the sources say so, else synchronously on its first open
 import type { EngineDownload } from './engineDownload';
-import { TEXLIVE_FILE_TIME } from './texEngines';
+import { TEXLIVE_FILE_TIME } from './engine/texEngines';
 import { bundlesLoaded, bundleSize, bundleUrl, type TexManifest } from './texManifest';
 
 export const TEXLIVE_ROOT = '/texlive/';
 const FILE_LIST = 'texmf-dist/ls-R';
+const FONT_FOLDER = /^\/texlive\/texmf-dist\/fonts\/(opentype|truetype)(\/|$)/;
 const FONT_MAP = 'texmf-var/fonts/map/pdftex/updmap/pdftex.map';
 
 /** the part of Emscripten's FS the tree uses */
@@ -68,6 +69,8 @@ export class TexTree {
 			fs.utime(full, TEXLIVE_FILE_TIME, TEXLIVE_FILE_TIME);
 			this.waiting.set(full, holder);
 		}
+		// XeTeX's list of font names holds for folders as old as when it was made
+		for (const dir of this.made) if (FONT_FOLDER.test(dir)) fs.utime(dir, TEXLIVE_FILE_TIME, TEXLIVE_FILE_TIME);
 		const open = fs.open;
 		this.fs.open = (path: unknown, ...rest: unknown[]) => {
 			if (typeof path === 'string') this.fillNow(path.startsWith('/') ? path : `${fs.cwd()}/${path}`);

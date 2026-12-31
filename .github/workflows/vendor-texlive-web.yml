@@ -1,7 +1,8 @@
-# Builds the browser's TeX Live from a published vendor-texlive version: the pdfLaTeX and LuaLaTeX engines from that
-# year's source and the bundles from its Linux tree, so join.texpile.com compiles with the packages the desktop app
-# installs. Puts them on dl.texpile.com/vendor/texlive-web/<version>/, where the browser looks for the version the
-# desktop app pins (`TEXLIVE_VERSION` in texliveRelease.ts): run it before moving that pin. Started by hand only.
+# Builds the browser's TeX Live from a published vendor-texlive version: the pdfLaTeX, LuaLaTeX and XeLaTeX engines from
+# that year's source and the bundles from its Linux tree, so join.texpile.com compiles with the packages the desktop app
+# installs. Puts them on dl.texpile.com/vendor/texlive-web/<version>-<build>/, where the browser looks for the version the
+# desktop app pins (`TEXLIVE_VERSION` in texliveRelease.ts) and the build in texliveWebRelease.ts: run it before moving
+# either. Started by hand only.
 name: vendor-texlive-web
 
 on:
@@ -9,6 +10,10 @@ on:
     inputs:
       version:
         description: 'A published vendor-texlive version, such as 2026-r81008-eec2f0'
+        type: string
+        required: true
+      build:
+        description: 'The number after the version in TEXLIVE_WEB_URL'
         type: string
         required: true
       publish:
@@ -39,10 +44,15 @@ jobs:
         run: scripts/texlive/web/download.sh "$VERSION" dl
 
       - name: Build the engines
-        run: scripts/texlive/web/engine.sh dl/source.tar.xz engine
+        run: |
+          sudo apt-get install -y gperf
+          scripts/texlive/web/engine.sh dl/source.tar.xz engine
 
       - name: Make LuaLaTeX's format and font caches
         run: node scripts/texlive/web/lualatex.mjs dl/texlive engine
+
+      - name: Make XeLaTeX's list of font names
+        run: node scripts/texlive/web/xelatex.mjs dl/texlive engine
 
       - name: Pack the bundles
         run: node scripts/texlive/web/pack.mjs dl/texlive engine "$OUT"
@@ -60,7 +70,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: CICD
     env:
-      VERSION: ${{ inputs.version }}
+      FOLDER: ${{ inputs.version }}-${{ inputs.build }}
       OUT: texlive-web-${{ inputs.version }}
     steps:
       - uses: actions/checkout@v7
@@ -74,4 +84,4 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: scripts/texlive/web/upload.sh "$OUT" "$VERSION"
+        run: scripts/texlive/web/upload.sh "$OUT" "$FOLDER"

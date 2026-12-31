@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The browser's engines: busytex's pdfTeX in <out>/pdftex.{mjs,wasm} and LuaHBTeX in <out>/luahbtex.{mjs,wasm}, each with
-# bibtex8, makeindex and the kpathsea applets, built with Emscripten from TeX Live's source.
+# The browser's engines: busytex's pdfTeX in <out>/pdftex.{mjs,wasm}, LuaHBTeX in <out>/luahbtex.{mjs,wasm} and XeTeX with
+# xdvipdfmx in <out>/xetex.{mjs,wasm}, each with bibtex8, makeindex and the kpathsea applets, built with Emscripten from TeX
+# Live's source. Needs gperf.
 #   scripts/texlive/web/engine.sh <texlive-source.tar.xz> <out>
 # WORK keeps the checkouts and the build between runs; a fresh temporary folder otherwise.
 set -euo pipefail
@@ -30,7 +31,10 @@ if [ ! -d "$work/busytex" ]; then
 	sed -i 's/PKGDATA_OPTS="$(PKGDATAFLAGS_IC)"/PKGDATA_OPTS="$(PKGDATAFLAGS_ICU_wasm)"/; s/PKGDATA_OPTS="$(PKGDATAFLAGS_ICU)"/PKGDATA_OPTS="$(PKGDATAFLAGS_ICU_native)"/' "$work/busytex/Makefile"
 	mkdir -p "$work/busytex/source/texlive"
 	tar -xJf "$source_tar" -C "$work/busytex/source/texlive" --strip-components=1
+	# XeTeX's last resort for a font it has no name for is to read every font, which in the browser downloads them all
+	sed -i 's|^        cachedAll = true;$|        break;|' "$work/busytex/source/texlive/texk/web2c/xetexdir/XeTeXFontMgr_FC.cpp"
 	find "$work/busytex/source/texlive" > "$work/busytex/source/texlive.txt"
+	"$here/xetex/fontconfigSource.sh" "$work/busytex/source"
 fi
 cd "$work/busytex"
 export MAKEFLAGS="-j$(nproc)"
@@ -44,15 +48,22 @@ for target in native wasm; do
 	# one at a time: busytex names every library in one pattern rule, which make runs once for all of them
 	for lib in zlib/libz.a libpng/libpng.a xpdf/libxpdf.a; do make "$b/texlive/libs/$lib"; done
 	make "$b/texlive/texk/kpathsea/.libs/libkpathsea.a" "$b/texlive/texk/web2c/lib/lib.a"
+	# before pdfTeX's names go into lib.a, which the program that tangles XeTeX links
+	if [ $target = native ]; then make -C "$b/texlive/texk/web2c" otangle; fi
 	make "$b/texlive/texk/web2c/busytex_libpdftex.a"
-	# the tool that writes LuaTeX's MetaPost library as C
-	if [ $target = native ]; then make -C "$b/texlive/texk/web2c" ctangle tie; fi
+	# XeTeX's C, which the wasm side copies, and the tool that writes LuaTeX's MetaPost library as C
+	if [ $target = native ]; then make -C "$b/texlive/texk/web2c" xetex-pool.c xetex0.c xetexd.h xetexcoerce.h ctangle tie; fi
 done
 b=build/wasm
-for lib in harfbuzz/libharfbuzz.a graphite2/libgraphite2.a pplib/libpplib.a freetype2/libfreetype.a zziplib/libzzip.a lua53/.libs/libtexlua53.a; do
+for lib in harfbuzz/libharfbuzz.a graphite2/libgraphite2.a pplib/libpplib.a freetype2/libfreetype.a zziplib/libzzip.a lua53/.libs/libtexlua53.a teckit/libTECkit.a libpaper/libpaper.a; do
 	make "$b/texlive/libs/$lib"
 done
 make $b/texlive/texk/web2c/busytex_libluahbtex.a
+"$here/xetex/fontconfig.sh" $b
+make $b/texlive/texk/dvipdfm-x/busytex_xdvipdfmx.a $b/texlive/texk/web2c/busytex_libxetex.a
+icu_data="$(echo source/texlive/libs/icu/icu-src/source/data/in/icudt*l.dat)"
+"$here/xetex/icuData.sh" build/native/texlive/libs/icu/icu-build "$icu_data" $b/icudata
+emcc -Oz -I$b/texlive/libs/icu/include -c $b/icudata.c -o $b/icudata.o
 make $b/texlive/texk/kpathsea/busytex_kpsewhich.o $b/texlive/texk/kpathsea/busytex_kpsestat.o \
 	$b/texlive/texk/kpathsea/busytex_kpseaccess.o $b/texlive/texk/kpathsea/busytex_kpsereadlink.o \
 	$b/texlive/texk/makeindexk/busytex_makeindex.a $b/texlive/texk/bibtex-x/busytex_bibtex8.a
@@ -86,4 +97,11 @@ link luahbtex -sALLOW_MEMORY_GROWTH=1 $b/busytex-lua.o \
 	$w/libmplibcore.a $w/libmputil.a $w/libunilib.a $b/texlive/libs/harfbuzz/libharfbuzz.a \
 	$b/texlive/libs/graphite2/libgraphite2.a $b/texlive/libs/freetype2/libfreetype.a $b/texlive/libs/pplib/libpplib.a \
 	$b/texlive/libs/zziplib/libzzip.a $b/texlive/libs/lua53/.libs/libtexlua53.a
+emcc -Oz -DBUSYTEX_XETEX -DBUSYTEX_XDVIPDFMX $applets -c busytex.c -o $b/busytex-xe.o
+link xetex $b/busytex-xe.o \
+	$w/synctexdir/xetex-synctex.o $w/xetex-xetexini.o $w/xetex-xetex0.o $w/xetex-xetex-pool.o \
+	$w/xetexdir/xetex-xetexextra.o $w/busytex_libxetex.a $b/texlive/texk/dvipdfm-x/busytex_xdvipdfmx.a \
+	$b/texlive/libs/harfbuzz/libharfbuzz.a $b/texlive/libs/graphite2/libgraphite2.a $b/texlive/libs/teckit/libTECkit.a \
+	$b/fontconfig/src/.libs/libfontconfig.a $b/expat/libexpat.a $b/texlive/libs/freetype2/libfreetype.a \
+	$b/texlive/libs/pplib/libpplib.a $b/texlive/libs/libpaper/libpaper.a $b/texlive/libs/icu/icu-build/lib/libicuuc.a $b/icudata.o
 ls -l "$out"

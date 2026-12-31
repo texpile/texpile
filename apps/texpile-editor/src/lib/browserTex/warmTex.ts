@@ -1,11 +1,12 @@
 // TeX compiled to WebAssembly, started once and run any number of times over the same files
 import { EngineDownload } from './engineDownload';
-import { TEX_PROGRAMS_URL, TEXLIVE_WEB_URL } from './texliveWebRelease';
-import { HEAP_START, TEX_ENGINES, TEX_ENV, type BrowserTexEngine } from './texEngines';
+import { TEXLIVE_WEB_URL } from './texliveWebRelease';
+import { HEAP_START, TEX_ENGINES, TEX_ENV } from './engine/texEngines';
 import { TexTree, type EngineFs } from './texTree';
 import { bundlesLoaded, bundleSize, bundleUrl, filesLoaded, type TexManifest } from './texManifest';
 import { FontCaches } from './packages/fontCaches';
 import { PackageInstaller } from './packages/packageInstaller';
+import type { Engine } from '$lib/workspace/compileCommand';
 import type { CompileNews } from '$lib/preview/waiting/compileProgress.svelte';
 
 export type TexEngine = {
@@ -22,7 +23,7 @@ export const PROJECT_ROOT = '/project';
 export type ProjectFiles = Record<string, Uint8Array | string>;
 
 type StartOptions = {
-	name?: BrowserTexEngine;
+	name?: Engine;
 	env?: Record<string, string>;
 	/** each line the engine prints to its terminal */
 	said?: (line: string) => void;
@@ -37,7 +38,7 @@ export class WarmTex {
 	private written = new Set<string>();
 
 	private constructor(
-		readonly name: BrowserTexEngine,
+		readonly name: Engine,
 		private readonly engine: TexEngine,
 		readonly tree: TexTree,
 		readonly packages: PackageInstaller
@@ -49,10 +50,10 @@ export class WarmTex {
 	static async start({ name = 'pdflatex', env = {}, said = () => {}, tell = () => {}, sources = [] }: StartOptions = {}): Promise<WarmTex> {
 		const { bundle, bytes } = TEX_ENGINES[name];
 		const download = new EngineDownload((received) => tell({ received }));
-		const engineModule = import(/* @vite-ignore */ `${TEX_PROGRAMS_URL}${bundle}.mjs`) as Promise<{ default: EngineFactory }>;
+		const engineModule = import(/* @vite-ignore */ `${TEXLIVE_WEB_URL}${bundle}.mjs`) as Promise<{ default: EngineFactory }>;
 		const manifest = (await (await fetch(`${TEXLIVE_WEB_URL}manifest.json`)).json()) as TexManifest;
 		// all of the first run is expected before a byte of it is counted
-		const program = `${TEX_PROGRAMS_URL}${bundle}.wasm`;
+		const program = `${TEXLIVE_WEB_URL}${bundle}.wasm`;
 		download.begin(program, bytes);
 		for (const early of bundlesLoaded(sources, manifest, bundle))
 			download.begin(bundleUrl(early, TEXLIVE_WEB_URL), bundleSize(early, manifest));

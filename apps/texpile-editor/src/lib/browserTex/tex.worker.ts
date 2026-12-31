@@ -1,13 +1,13 @@
 // worker entry: LaTeX in the browser, one engine kept warm for every compile of the session
+import type { Engine } from '$lib/workspace/compileCommand';
 import { terminalNotes } from '../../../../../electron/src/draft/terminalNotes';
 import type { CompileNews } from '$lib/preview/waiting/compileProgress.svelte';
-import type { BrowserTexEngine } from './texEngines';
 import type { InstallFailure } from './packages/packageInstaller';
 import { TexRunner, type TexRunResult } from './texRunner';
 import { texSources, WarmTex, type ProjectFiles } from './warmTex';
 
 export type TexCompileRequest = {
-	engine: BrowserTexEngine;
+	engine: Engine;
 	main: string;
 	files: ProjectFiles;
 	/** TeX Live files earlier compiles of this project missed */
@@ -17,7 +17,7 @@ export type TexCompileRequest = {
 export type TexCompileReply = (TexRunResult & { missed: string[]; installFailure: InstallFailure | null }) | { failure: string };
 
 type Warm = { tex: WarmTex; runner: TexRunner };
-let warm: { engine: BrowserTexEngine; started: Promise<Warm> } | null = null;
+let warm: { engine: Engine; started: Promise<Warm> } | null = null;
 
 function tell(news: CompileNews): void {
 	self.postMessage({ news });
@@ -28,7 +28,7 @@ function said(line: string): void {
 	if (notes.length) tell({ notes });
 }
 
-async function start(name: BrowserTexEngine, sources: string[]): Promise<Warm> {
+async function start(name: Engine, sources: string[]): Promise<Warm> {
 	const tex = await WarmTex.start({ name, said, tell, sources });
 	return { tex, runner: new TexRunner(tex, tell) };
 }

@@ -1944,7 +1944,7 @@
 	"session_request_compile": "Request Compile",
 	"session_compile_requested": "Asked the host to compile.",
 	"session_browser_compile_biber": "This bibliography needs biber. Compile it in the desktop app.",
-	"session_browser_compile_engine": "This paper needs XeLaTeX. Compile it in the desktop app.",
+	"session_browser_compile_engine": "This paper needs {engine}. Choose it in the menu beside Compile.",
 	"session_browser_compile_packages": "Could not download this Typst package.",
 	"session_status_online": "Connected",
 	"session_status_reconnecting": "Reconnecting...",

@@ -7,17 +7,10 @@ texmf-dist/tex/generic/unicode-data/SpecialCasing.txt
 texmf-dist/tex/generic/unicode-data/UnicodeData.txt
 texmf-dist/tex/generic/unicode-data/WordBreakProperty.txt
 texmf-dist/tex/latex/base/ltluatex.lua
-texmf-dist/tex/latex/fontspec/fontspec-luatex.sty
-texmf-dist/tex/latex/fontspec/fontspec.cfg
-texmf-dist/tex/latex/fontspec/fontspec.lua
-texmf-dist/tex/latex/fontspec/fontspec.sty
 texmf-dist/tex/latex/l3kernel/expl3.lua
 texmf-dist/tex/latex/l3kernel/l3backend-luatex.def
 texmf-dist/tex/latex/l3kernel/l3backend-luatex.lua
 texmf-dist/tex/latex/tex-ini-files/lualatexquotejobname.lua
-texmf-dist/tex/latex/unicode-math/unicode-math-luatex.sty
-texmf-dist/tex/latex/unicode-math/unicode-math-table.tex
-texmf-dist/tex/latex/unicode-math/unicode-math.sty
 texmf-dist/tex/lualatex/lualatex-math/lualatex-math.lua
 texmf-dist/tex/lualatex/lualatex-math/lualatex-math.sty
 texmf-dist/tex/luatex/lua-uni-algos/lua-uni-case.lua

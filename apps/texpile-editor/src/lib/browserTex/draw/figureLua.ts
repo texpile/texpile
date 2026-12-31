@@ -3,7 +3,7 @@ import { drawJob } from '../../../../../../electron/src/draw/drawJob';
 import { lastWords, logErrors } from '../../../../../../electron/src/draw/drawLog';
 import walker from '../../../../../../electron/lua/tikzcap.lua?raw';
 import type { EngineResult } from '$lib/draw/tikz/tikzResult';
-import { TEX_ENGINES } from '../texEngines';
+import { TEX_ENGINES } from '../engine/texEngines';
 import { texSources, type ProjectFiles, type WarmTex } from '../warmTex';
 import type { FigureDrawing, FigureJob } from './figureDrawing';
 

@@ -2,6 +2,8 @@
 	// the Compile button's chevron menu: actions on the compile's output, then the command itself
 	import { BrushCleaning, FolderOpen, RotateCcw, Settings2 } from '@lucide/svelte';
 	import type { Component } from 'svelte';
+	import BrowserEngineRows from '$lib/browserTex/engine/BrowserEngineRows.svelte';
+	import { isTypst, mainOfProject } from '$lib/collab/compile/browserCompile.svelte';
 	import { unavailableTip } from '$lib/components/tooltip.svelte';
 	import { inDemo } from '$lib/demo/inDemo';
 	import { menuItemClass, menuPanelClass, separatorClass } from '$lib/menus/menuStyles';
@@ -44,6 +46,10 @@
 
 {#if menu.open}
 	<div bind:this={menu.el} class="{menuPanelClass} fixed z-1300 flex min-w-48 flex-col" style={menu.style} role="menu">
+		{#if inDemo && !isTypst(mainOfProject())}
+			<BrowserEngineRows close={menu.close} />
+			<div class={separatorClass}></div>
+		{/if}
 		{#if latexmkActions}
 			{@render row(RotateCcw, m.wsview_recompile_from_scratch(), onFromScratch)}
 			{@render row(BrushCleaning, m.wsview_clean_aux_files(), onCleanAux)}

@@ -1,6 +1,6 @@
 // the engine, bibtex8 and makeindex in the order latexmk would run them, rerunning while the .aux moves
 import type { CompileNews } from '$lib/preview/waiting/compileProgress.svelte';
-import { TEX_ENGINES } from './texEngines';
+import { TEX_ENGINES } from './engine/texEngines';
 import { PROJECT_ROOT, type WarmTex } from './warmTex';
 
 export type TexRunResult = {
@@ -69,7 +69,8 @@ export class TexRunner {
 		const { command, format } = TEX_ENGINES[this.tex.name];
 		const args = [...command, '--interaction=nonstopmode', '--synctex=-1', '--fmt', format, main];
 		const pdfPath = `${PROJECT_ROOT}/${job}.pdf`;
-		if (fs.analyzePath(pdfPath).exists) fs.unlink(pdfPath);
+		const xdvPath = `${PROJECT_ROOT}/${job}.xdv`;
+		for (const made of [pdfPath, xdvPath]) if (fs.analyzePath(made).exists) fs.unlink(made);
 		let aux = this.auxText();
 		let needsBiber = false;
 		for (let pass = 1; pass <= MAX_PASSES; pass++) {
@@ -98,6 +99,7 @@ export class TexRunner {
 			}
 			if (!again) break;
 		}
+		if (fs.analyzePath(xdvPath).exists) this.tex.run(['xdvipdfmx', '-q', `${job}.xdv`]);
 		return {
 			pdf: fs.analyzePath(pdfPath).exists ? (fs.readFile(pdfPath) as Uint8Array) : null,
 			log: this.read(`${PROJECT_ROOT}/${job}.log`) ?? '',

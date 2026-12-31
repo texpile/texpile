@@ -2,7 +2,7 @@
 import { lastWords, logErrors } from '../../../../../../electron/src/draw/drawLog';
 import { preambleHead } from '../../../../../../electron/src/draw/preambleHead';
 import type { EngineResult } from '$lib/draw/tikz/tikzResult';
-import { TEX_ENGINES } from '../texEngines';
+import { TEX_ENGINES } from '../engine/texEngines';
 import { texSources, type ProjectFiles, type WarmTex } from '../warmTex';
 import { formatJob, IMAGES_FILE, imagesFile, PICTURE_JOB, RESULT_FILE } from './captureMacros';
 import { drawnPicture } from './drawResult';

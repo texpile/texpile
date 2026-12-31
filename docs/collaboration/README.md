@@ -42,7 +42,7 @@ Guests see the compiled PDF, the compile problems, the comments, and every file 
 
 ## What guests cannot do
 
-The host compiles and saves. A guest asks for a compile with **Request Compile** at the top of the PDF. While the host is away, **Compile** takes its place for a guest in the browser and runs the engine of the host's compile command, pdfLaTeX or LuaLaTeX. A bibliography that needs biber compiles in the desktop app. Source Control, Format Document, search in files, the terminal, the Agent tab, Refine, Zotero, Cite by title or DOI, Version History and Edit image are for the host only, and so is the figure editor in the desktop app. A guest in the browser can edit TikZ figures.
+The host compiles and saves. A guest asks for a compile with **Request Compile** at the top of the PDF. While the host is away, **Compile** takes its place for a guest in the browser and runs the engine of the host's compile command. The arrow beside **Compile** changes it to LuaLaTeX, pdfLaTeX or XeLaTeX in this browser. A bibliography that needs biber compiles in the desktop app. Source Control, Format Document, search in files, the terminal, the Agent tab, Refine, Zotero, Cite by title or DOI, Version History and Edit image are for the host only, and so is the figure editor in the desktop app. A guest in the browser can edit TikZ figures.
 
 ## Anyone with the code can edit
 

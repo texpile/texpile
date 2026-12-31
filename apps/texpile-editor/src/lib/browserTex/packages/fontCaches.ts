@@ -1,7 +1,7 @@
 // luaotfload turns a font into its own tables on first use, 2 to 3 s for each file of a large family: the browser keeps
 // them for the project's next visit
 import { TEXLIVE_VERSION } from '../../../../../../electron/src/texlive/texliveRelease';
-import { TEXLIVE_FILE_TIME } from '../texEngines';
+import { TEXLIVE_FILE_TIME } from '../engine/texEngines';
 import { TEXLIVE_ROOT, type EngineFs } from '../texTree';
 
 const FOLDER = 'texmf-var/luatex-cache/generic/fonts/otl';
