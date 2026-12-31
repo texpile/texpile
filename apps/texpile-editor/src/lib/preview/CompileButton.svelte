@@ -35,6 +35,8 @@
 	type Props = {
 		tone: CompileTone;
 		label: string;
+		/** what is going on, shown in the label's place; the label stays the button's name */
+		status?: string;
 		title: string;
 		onclick: () => void;
 		/** lucide icon for the leading slot; omit when `dot` marks a running state instead */
@@ -48,7 +50,7 @@
 		/** no options menu beside it */
 		alone?: boolean;
 	};
-	let { tone, label, title, onclick, icon = null, dot = false, disabled = false, compact = false, alone = false }: Props = $props();
+	let { tone, label, status, title, onclick, icon = null, dot = false, disabled = false, compact = false, alone = false }: Props = $props();
 </script>
 
 <!-- one fixed width for every state: Compile, Preview, Live, Paused and Stop occupy the same
@@ -56,7 +58,7 @@
 <button
 	class="btn btn-xs {COMPILE_TONE[tone]} {compact
 		? 'h-[22px] px-1.5'
-		: 'h-7 w-24 @max-[22rem]:w-auto'} justify-center gap-1.5 whitespace-nowrap disabled:pointer-events-none disabled:opacity-50"
+		: 'h-7 w-24 px-1 @max-[22rem]:w-auto @max-[22rem]:px-2'} justify-center gap-1.5 whitespace-nowrap disabled:pointer-events-none disabled:opacity-50"
 	class:rounded-r-none={!alone}
 	{onclick}
 	use:tip={title}
@@ -72,10 +74,10 @@
 		</span>
 	{:else if icon}
 		{@const Icon = icon}
-		<Icon class={compact ? 'size-3.5' : 'size-4'} />
+		<Icon class="shrink-0 {compact ? 'size-3.5' : 'size-4'}" />
 	{/if}
 	{#if !compact}
 		<!-- only at the narrowest row; the fixed width above is kept until then -->
-		<span class="cap-center @max-[22rem]:hidden">{label}</span>
+		<span class="cap-center tabular-nums @max-[22rem]:hidden">{status ?? label}</span>
 	{/if}
 </button>

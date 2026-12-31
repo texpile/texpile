@@ -1457,8 +1457,6 @@
 	"draft_status_compiling": "Compiling project…",
 	"draft_status_compiling_export": "Compiling document for export…",
 	"compile_wait_download": "Downloading the engine",
-	"compile_status_downloading": "Downloading",
-	"compile_status_downloading_share": "Downloading {percent}",
 	"compile_status_compiling": "Compiling",
 	"draft_wait_engine": "Starting the engine",
 	"draft_wait_typeset": "Typesetting the paper",

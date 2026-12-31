@@ -15,14 +15,18 @@
 	import EditModePicker from './EditModePicker.svelte';
 	import { titleBarLayout } from '$lib/chrome/titleBarLayout.svelte';
 	import OpenAgentButton from '$lib/ai/agentPanel/ui/OpenAgentButton.svelte';
+	import type { CompileProgress } from '$lib/preview/waiting/compileProgress.svelte';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import type { DocumentControlsPart } from '$lib/preview/documentControls.svelte';
-	import { ArrowRight, Square, Play, ChevronDown, ShieldQuestion, MessageSquare, FolderOpen, PanelRight } from '@lucide/svelte';
+	import { ArrowRight, Download, Square, Play, ChevronDown, ShieldQuestion, MessageSquare, FolderOpen, PanelRight } from '@lucide/svelte';
 
 	type Props = {
 		loadedPath: string | null;
 		guest: boolean;
 		terminalAvailable: boolean;
 		compiling: boolean;
+		/** a compile in the browser, whose button says how far it is */
+		browserProgress?: CompileProgress;
 		/** the preview pane is (or is about to be) a Typst live preview; see WorkspaceView */
 		typstPreviewWanted: boolean;
 		/** guest only: the host streams its live Typst preview, so there is no compile to request */
@@ -78,6 +82,7 @@
 		guest,
 		terminalAvailable,
 		compiling,
+		browserProgress,
 		typstPreviewWanted,
 		guestTypstOffered = false,
 		pdfPaneOpen,
@@ -131,6 +136,14 @@
 	// Live button does not flip back to Compile when a .bib or an image has focus.
 	const typstLive = $derived(typstPreviewWanted);
 
+	// the button keeps one width, so the download is its icon and the percentage alone
+	const downloading = $derived(browserProgress?.started.at(-1)?.step === 'download');
+	const compileStatus = $derived.by(() => {
+		if (!browserProgress?.started.length) return undefined;
+		if (!downloading) return m.compile_status_compiling();
+		return new Intl.NumberFormat(getLocale(), { style: 'percent' }).format(browserProgress.received);
+	});
+
 	/**
 	 * What the compile slot is right now: colour, icon, label and click, in one place.
 	 *
@@ -154,7 +167,8 @@
 		if (compiling)
 			return {
 				tone: 'error',
-				icon: Square,
+				icon: downloading ? Download : Square,
+				status: compileStatus,
 				label: m.wsview_stop_label(),
 				title: withKeyLabel((combo) => m.wsview_stop_compile_title({ combo }), 'compile.stop'),
 				onclick: onStopCompile

@@ -1457,8 +1457,6 @@
 	"draft_status_compiling": "正在编译项目……",
 	"draft_status_compiling_export": "正在编译文档以导出……",
 	"compile_wait_download": "正在下载引擎",
-	"compile_status_downloading": "正在下载",
-	"compile_status_downloading_share": "正在下载 {percent}",
 	"compile_status_compiling": "正在编译",
 	"draft_wait_engine": "正在启动引擎",
 	"draft_wait_typeset": "正在排版文档",

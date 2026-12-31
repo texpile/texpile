@@ -46,21 +46,8 @@
 		placement?: 'pane' | 'file' | 'window';
 		/** the project's controls (Compile and the rest), at the start of the top view's bar */
 		controls?: Snippet;
-		/** the controls show a running compile's status, in the page number's place */
-		pagesHidden?: boolean;
 	};
-	let {
-		filename,
-		saveName,
-		src,
-		onPageClick,
-		label,
-		onPopout,
-		onClose,
-		placement = 'window',
-		controls,
-		pagesHidden = false
-	}: Props = $props();
+	let { filename, saveName, src, onPageClick, label, onPopout, onClose, placement = 'window', controls }: Props = $props();
 	const asTabStrip = $derived(placement === 'pane');
 	const inEditor = $derived(placement === 'file');
 	// the preview splits; a .pdf opened as a tab is a file like any other
@@ -205,7 +192,6 @@
 			{inEditor}
 			inPopout={placement === 'window'}
 			documentMenu={place === 0}
-			pagesHidden={place === 0 && pagesHidden}
 			findOpen={finds[place]}
 			onToggleFind={() => (finds[place] = !finds[place])}
 			invertable

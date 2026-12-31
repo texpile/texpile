@@ -1457,8 +1457,6 @@
 	"draft_status_compiling": "Projekt wird kompiliert…",
 	"draft_status_compiling_export": "Dokument wird für den Export kompiliert…",
 	"compile_wait_download": "Engine wird heruntergeladen",
-	"compile_status_downloading": "Lädt",
-	"compile_status_downloading_share": "Lädt {percent}",
 	"compile_status_compiling": "Kompiliert",
 	"draft_wait_engine": "Engine wird gestartet",
 	"draft_wait_typeset": "Dokument wird gesetzt",

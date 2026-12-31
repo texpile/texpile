@@ -24,8 +24,7 @@
 		findOpen = false,
 		onToggleFind,
 		invertable = false,
-		documentMenu = true,
-		pagesHidden = false
+		documentMenu = true
 	}: {
 		leading?: Snippet;
 		leadIsControls?: boolean;
@@ -39,8 +38,6 @@
 		invertable?: boolean;
 		/** the "..." with what applies to the whole document; a split's lower bar leaves it to the top one */
 		documentMenu?: boolean;
-		/** a running compile's status stands where the page number does */
-		pagesHidden?: boolean;
 	} = $props();
 
 	// read per use: inside a PdfViewScope these are one view's
@@ -136,7 +133,7 @@
 	{asTabStrip}
 	{inEditor}
 	groups={[
-		...(pagesHidden ? [] : [{ id: 'page', render: page }]),
+		{ id: 'page', render: page },
 		{ id: 'zoom', render: zoom },
 		{ id: 'search', pinned: true, alignEnd: true, render: search },
 		// rarely reached for, so they sit in the ... at every width and the bar stays short. Rotation is each view's own:
