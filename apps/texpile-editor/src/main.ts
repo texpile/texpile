@@ -62,5 +62,7 @@ loadSettings().then(() => {
 	watchFonts();
 	watchReduceMotion();
 	mount(App, { target: document.getElementById('app')! });
-	if (!bootOpen()) warmEditor(); // a restored folder opens a file at once; EditorPane warms after it
+	// a restored folder opens a file at once; EditorPane warms after it. The browser version always does, and in Safari
+	// two imports waiting on the Typst parser's wasm at once run one of them before the parser is there: a blank page
+	if (!__WEB__ && !bootOpen()) warmEditor();
 });

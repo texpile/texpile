@@ -3,7 +3,7 @@ import { m } from '$lib/paraglide/messages';
 import type { PaintFrame } from '../contracts/engineTypes';
 import type { DocPoint, DocRect } from '../contracts/layoutTypes';
 import type { LayoutStyle } from '../contracts/styleTypes';
-import { CanvasTiles, deviceSnapOf, placeOnDeviceGrid } from './tiles/canvasTiles';
+import { CanvasTiles, deviceSnapOf, placeOnDeviceGrid, wholeCssPx } from './tiles/canvasTiles';
 import { NO_ROOT_BOX, rootBoxOf, rootOuterHeight, type RootBox } from './rootBox';
 
 /** placed by a transform, so a caret move restyles one element and lays nothing out */
@@ -95,8 +95,8 @@ export class CanvasSurface {
 		const oy = root.top * scale - this.tiles.snap.y;
 		const left = Math.floor(bounds.x * scale + ox) - CARET_MARGIN_PX;
 		const top = Math.floor(bounds.y * scale + oy) - CARET_MARGIN_PX;
-		const width = Math.ceil((bounds.x + bounds.width) * scale + ox) + CARET_MARGIN_PX - left;
-		const height = Math.ceil((bounds.y + bounds.height) * scale + oy) + CARET_MARGIN_PX - top;
+		const width = wholeCssPx(Math.ceil((bounds.x + bounds.width) * scale + ox) + CARET_MARGIN_PX - left, frame.dpr);
+		const height = wholeCssPx(Math.ceil((bounds.y + bounds.height) * scale + oy) + CARET_MARGIN_PX - top, frame.dpr);
 		if (caret.width !== width) caret.width = width;
 		if (caret.height !== height) caret.height = height;
 		Object.assign(caret.style, {

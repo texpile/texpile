@@ -202,6 +202,7 @@
 		{guest}
 		terminalAvailable={termDock.available}
 		compiling={compilesHere ? browserCompile.compiling : compiler.compiling}
+		browserProgress={compilesHere ? browserCompile.progress : undefined}
 		typstPreviewWanted={typstPreviewWanted || typstLiveHere()}
 		{guestTypstOffered}
 		pdfPaneOpen={layout.pdfPaneOpen || onePane.on}

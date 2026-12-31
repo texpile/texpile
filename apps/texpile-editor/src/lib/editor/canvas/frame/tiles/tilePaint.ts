@@ -4,7 +4,7 @@ import type { Node as PMNode } from 'prosemirror-model';
 import type { CanvasPainter, PaintedBlock, PaintFrame, PlacedBlock } from '../../contracts/engineTypes';
 import type { DocRect } from '../../contracts/layoutTypes';
 import type { IdleScheduler, IdleSlice } from '../idleScheduler';
-import { TILE_DEVICE_PX, type CanvasTile } from './canvasTiles';
+import type { CanvasTile } from './canvasTiles';
 import type { CanvasSurface } from '../surface';
 import { blockPaintsOf, blocksOver, changedBands, INK_OVERFLOW, reaches, sceneOf, type DocBand, type TileContent } from './tileContent';
 
@@ -114,11 +114,11 @@ export class TilePaint {
 		const { painter } = this.parts;
 		const { rect } = plan;
 		const scale = frame.dpr * frame.zoom;
-		const width = tile.canvas.width;
+		const { width, height } = tile.canvas;
 		const rows = bands
 			.map((band) => ({
 				top: Math.max(0, Math.floor((band.from - rect.y) * scale)),
-				bottom: Math.min(TILE_DEVICE_PX, Math.ceil((band.to - rect.y) * scale))
+				bottom: Math.min(height, Math.ceil((band.to - rect.y) * scale))
 			}))
 			.filter((row) => row.bottom > row.top);
 		if (!rows.length) return;

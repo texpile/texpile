@@ -21,6 +21,7 @@
 	import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
 	import WindowDialogs from '$lib/modals/window/WindowDialogs.svelte';
 	import { onePane } from '$lib/workspace/onePane.svelte';
+	import { phoneKeyboard } from '$lib/workspace/phoneKeyboard.svelte';
 	import PaneSwitchBar from './PaneSwitchBar.svelte';
 	import PaneSplitter from '$lib/components/pane/PaneSplitter.svelte';
 	import { ChevronLeft, ChevronRight, ShieldQuestion } from '@lucide/svelte';
@@ -252,4 +253,4 @@
 
 	{@render children()}
 </div>
-{#if onePane.on}<PaneSwitchBar />{/if}
+{#if onePane.on && !phoneKeyboard.up}<PaneSwitchBar />{/if}

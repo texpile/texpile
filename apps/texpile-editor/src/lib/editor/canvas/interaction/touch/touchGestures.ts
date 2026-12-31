@@ -53,8 +53,9 @@ export class TouchGestures {
 		if (this.start?.id !== event.pointerId) return;
 		const wasLong = this.longPressed;
 		this.cancel();
-		// a tap, or a double tap whose word the pointer machine selected from the emulated clicks
-		if (!wasLong) queueMicrotask(() => this.parts.showHandles(!this.parts.view.state.selection.empty && event.type === 'pointerup'));
+		// the press's own focus() came from a timer, which opens no keyboard on iOS; otherwise a tap, or a double tap whose word the pointer machine selected from the emulated clicks
+		if (wasLong) this.parts.view.focus();
+		else queueMicrotask(() => this.parts.showHandles(!this.parts.view.state.selection.empty && event.type === 'pointerup'));
 	}
 
 	private cancel(): void {

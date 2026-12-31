@@ -8,6 +8,7 @@ import type { Transport } from '$lib/collab/transport';
 import { SyncTexData } from '$lib/browserTex/syncTexData';
 import { PROJECT_ROOT } from '$lib/browserTex/warmTex';
 import { updateLayout } from '$lib/storage/layout';
+import { onePane } from '$lib/workspace/onePane.svelte';
 import { cropPictures, warmFigureEngine } from './readyPictures';
 import { demoMain } from './demoMainFile.svelte';
 import { guideComments } from './guideComments';
@@ -112,5 +113,6 @@ export async function openSampleFolder(): Promise<void> {
 	collabGuest.joinInPage(guestEnd, key);
 	hostEnd.onStatus?.('connected');
 	guestEnd.onStatus?.('connected');
-	setTimeout(() => void warmFigureEngine(DRAWING, ducks), SETTLED_MS);
+	// a phone may be on mobile data, so TeX's 14 MB wait there for a compile or the TikZ editor
+	if (!onePane.on) setTimeout(() => void warmFigureEngine(DRAWING, ducks), SETTLED_MS);
 }

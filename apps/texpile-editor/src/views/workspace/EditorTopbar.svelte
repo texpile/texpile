@@ -15,14 +15,23 @@
 	import EditModePicker from './EditModePicker.svelte';
 	import { titleBarLayout } from '$lib/chrome/titleBarLayout.svelte';
 	import OpenAgentButton from '$lib/ai/agentPanel/ui/OpenAgentButton.svelte';
+	import type { CompileProgress } from '$lib/preview/waiting/compileProgress.svelte';
+	import { texLiveInstaller } from '$lib/modals/window/toolchain/install/texLiveInstall.svelte';
+	import { texLiveStepText } from '$lib/modals/window/toolchain/install/texLiveInstallText';
+	import { askForProgram } from '$lib/modals/window/missingProgram/missingProgram.svelte';
+	import { engineRows } from '$lib/modals/window/missingProgram/typesetterStatus.svelte';
+	import { effectiveCompileFormat, mainFile } from '$lib/workspace/workspaceStore';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import type { DocumentControlsPart } from '$lib/preview/documentControls.svelte';
-	import { ArrowRight, Square, Play, ChevronDown, ShieldQuestion, MessageSquare, FolderOpen, PanelRight } from '@lucide/svelte';
+	import { ArrowRight, Download, Square, Play, ChevronDown, ShieldQuestion, MessageSquare, FolderOpen, PanelRight } from '@lucide/svelte';
 
 	type Props = {
 		loadedPath: string | null;
 		guest: boolean;
 		terminalAvailable: boolean;
 		compiling: boolean;
+		/** a compile in the browser, whose button says how far it is */
+		browserProgress?: CompileProgress;
 		/** the preview pane is (or is about to be) a Typst live preview; see WorkspaceView */
 		typstPreviewWanted: boolean;
 		/** guest only: the host streams its live Typst preview, so there is no compile to request */
@@ -78,6 +87,7 @@
 		guest,
 		terminalAvailable,
 		compiling,
+		browserProgress,
 		typstPreviewWanted,
 		guestTypstOffered = false,
 		pdfPaneOpen,
@@ -131,6 +141,34 @@
 	// Live button does not flip back to Compile when a .bib or an image has focus.
 	const typstLive = $derived(typstPreviewWanted);
 
+	function percent(share: number): string {
+		return new Intl.NumberFormat(getLocale(), { style: 'percent' }).format(share);
+	}
+	// the words would widen the button in every state, so a download is its icon and the percentage alone
+	const downloading = $derived(browserProgress?.started.at(-1)?.step === 'download');
+	const compileStatus = $derived.by(() => {
+		if (!browserProgress?.started.length) return undefined;
+		return downloading ? percent(browserProgress.received) : m.compile_status_compiling();
+	});
+	// Texpile's TeX Live on its way in, where there is no other TeX to compile with meanwhile
+	const texLiveStep = $derived(
+		terminalAvailable && effectiveCompileFormat(mainFile.current) === 'latex' && !engineRows({ latex: true, typst: false })[0].found
+			? texLiveInstaller.step
+			: null
+	);
+	const faces = $derived([
+		...new Set([
+			m.wsview_compile_label(),
+			m.wsview_stop_label(),
+			m.wsview_preview_label(),
+			m.wsview_live_label(),
+			m.wsview_paused_label(),
+			m.compile_status_compiling(),
+			m.compile_status_installing(),
+			percent(1)
+		])
+	]);
+
 	/**
 	 * What the compile slot is right now: colour, icon, label and click, in one place.
 	 *
@@ -151,10 +189,23 @@
 				disabled: true,
 				onclick: () => {}
 			};
+		if (texLiveStep)
+			return {
+				tone: 'primary',
+				icon: Download,
+				status:
+					texLiveStep.phase === 'download'
+						? percent(texLiveStep.total ? texLiveStep.received / texLiveStep.total : 0)
+						: m.compile_status_installing(),
+				label: m.texlive_install(),
+				title: texLiveStepText(texLiveStep, texLiveInstaller.status?.year ?? 0),
+				onclick: () => askForProgram('latexmk')
+			};
 		if (compiling)
 			return {
 				tone: 'error',
-				icon: Square,
+				icon: downloading ? Download : Square,
+				status: compileStatus,
 				label: m.wsview_stop_label(),
 				title: withKeyLabel((combo) => m.wsview_stop_compile_title({ combo }), 'compile.stop'),
 				onclick: onStopCompile
@@ -204,10 +255,10 @@
 			</button>
 		{:else if guestCompilesHere && !terminalAvailable && !showPdf}
 			<!-- the browser compiles with its own settings, so there are no options -->
-			<CompileButton {...compile} {compact} alone />
+			<CompileButton {...compile} {faces} {compact} alone />
 		{:else if terminalAvailable && !showPdf}
 			<div class="relative flex items-center">
-				<CompileButton {...compile} {compact} />
+				<CompileButton {...compile} {faces} {compact} />
 				<!-- border-l-0: the button's right edge already draws the seam, and two hairlines
 				     meeting there would read as a heavier line than the outline itself -->
 				<button

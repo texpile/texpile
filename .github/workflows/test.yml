@@ -84,9 +84,9 @@ jobs:
       - run: xvfb-run -a -s '-screen 0 1400x900x24' pnpm --filter texpile-editor exec playwright test ${{ matrix.args }}
         env:
           CI: true
-      # the canvas specs of the harness page, in Chromium without EditContext, Firefox and WebKit
+      # the canvas specs of the harness page, in Chromium without EditContext, Firefox and WebKit, and the built web version
       - if: matrix.browsers && !cancelled()
-        run: xvfb-run -a -s '-screen 0 1400x900x24' pnpm --filter texpile-editor exec playwright test --project=canvas-web-firefox --project=canvas-web-webkit --project=canvas-textarea --project=canvas-firefox --project=canvas-webkit
+        run: xvfb-run -a -s '-screen 0 1400x900x24' pnpm --filter texpile-editor exec playwright test --project=canvas-web-firefox --project=canvas-web-webkit --project=canvas-textarea --project=canvas-firefox --project=canvas-webkit --project=guest-firefox --project=guest-webkit
         env:
           CI: true
       - uses: actions/upload-artifact@v7
