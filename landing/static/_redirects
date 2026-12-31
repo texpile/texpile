@@ -236,3 +236,6 @@
 /zh-Hans/docs/collaboration/overleaf /zh-Hans/docs/integrations/overleaf 301
 /zh-Hant/docs/collaboration/overleaf /zh-Hant/docs/integrations/overleaf 301
 /de/docs/collaboration/overleaf /de/docs/integrations/overleaf 301
+
+# The demo is a page of the browser version, which deploys apart from this site.
+/demo https://join.texpile.com/demo 302
