@@ -76,3 +76,8 @@ export function luaDir(): string {
 export function agentsDir(): string {
 	return isDev ? path.join(__dirname, '..', 'agents') : path.join(process.resourcesPath, 'agents');
 }
+
+// the Windows file dialog helper, compiled by scripts/build-electron.mjs; outside the asar so it can run
+export function fileDialogExe(): string {
+	return path.join(isDev ? path.join(__dirname, '..', 'dialog-bin') : path.join(process.resourcesPath, 'dialog'), 'FileDialog.exe');
+}

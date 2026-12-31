@@ -20,6 +20,7 @@ service-account.json
 /release
 electron/dist/
 electron/agents/
+electron/dialog-bin/
 electron/server-dist/
 
 # logs
