@@ -81,6 +81,7 @@ class BlockHandleView {
 	// the last pointer y over the editor, so a scroll can re-anchor without a new mouse event
 	private lastPointerY: number | null = null;
 	private pointerInside = false;
+	private touching = false;
 	// a handle left showing stayed over the cover of the pane, kept by the pointer beside its block
 	private readonly unwatchGrab = onDividerGrab(() => (this.state.visible = false));
 	private laneWidth = -1;
@@ -113,6 +114,9 @@ class BlockHandleView {
 
 		this.lane = view.dom.closest<HTMLElement>('[data-handle-lane]') ?? view.dom;
 		this.laneSize.observe(this.lane);
+		this.lane.addEventListener('pointerdown', this.onPointer, true);
+		this.lane.addEventListener('pointermove', this.onPointer, true);
+		this.lane.addEventListener('click', this.onClick, true);
 		this.lane.addEventListener('mousemove', this.onMouseMove);
 		this.lane.addEventListener('mouseleave', this.onMouseLeave);
 		this.host.addEventListener('mouseenter', this.cancelHide);
@@ -127,7 +131,19 @@ class BlockHandleView {
 		return this.state.popoverOpen;
 	}
 
+	private onPointer = (event: PointerEvent) => {
+		this.touching = event.pointerType === 'touch';
+	};
+
+	// iOS drops the click of a tap whose mousemove brought up a button, so a tap brings the gutter up after its click
+	private onClick = (event: MouseEvent) => {
+		if (!this.touching) return;
+		this.touching = false;
+		this.onMouseMove(event);
+	};
+
 	private onMouseMove = (event: MouseEvent) => {
+		if (this.touching) return;
 		this.pointerInside = true;
 		this.lastPointerY = event.clientY;
 		if (this.menuShown || this.drag) return; // frozen while a menu is open or a block is dragged
@@ -306,6 +322,9 @@ class BlockHandleView {
 	destroy() {
 		this.unwatchGrab();
 		this.laneSize.disconnect();
+		this.lane.removeEventListener('pointerdown', this.onPointer, true);
+		this.lane.removeEventListener('pointermove', this.onPointer, true);
+		this.lane.removeEventListener('click', this.onClick, true);
 		this.lane.removeEventListener('mousemove', this.onMouseMove);
 		this.lane.removeEventListener('mouseleave', this.onMouseLeave);
 		this.host.removeEventListener('mouseenter', this.cancelHide);

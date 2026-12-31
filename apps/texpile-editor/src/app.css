@@ -856,6 +856,12 @@ html[data-app-font] body {
 	);
 }
 
+/* the whole window, or what a phone's keyboard leaves of it (phoneKeyboard.svelte.ts) */
+@utility above-phone-keyboard {
+	height: var(--above-keyboard-height, 100dvh);
+	margin-top: var(--above-keyboard-top, 0);
+}
+
 /* Skeleton's btn, chip and badge lines and icons on even pixels, so an icon sits level with its word */
 @utility btn {
 	--btn-line: round(up, var(--btn-size), 2px);
