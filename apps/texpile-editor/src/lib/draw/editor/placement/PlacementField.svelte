@@ -87,7 +87,7 @@
 				<span class="{NUMBER_AFFIX} w-16 pr-0">{m.figure_placed_of()}</span>
 				<span class="relative flex min-w-0 flex-1 items-center">
 					<select
-						class="{NUMBER_INPUT} h-full bg-transparent! pr-6 font-mono [&::picker-icon]:hidden"
+						class="{NUMBER_INPUT} h-full bg-transparent! pr-6 font-mono not-supports-[appearance:base-select]:appearance-none [&::picker-icon]:hidden"
 						value={props.placement.of}
 						onchange={(e) => place({ of: e.currentTarget.value })}
 					>

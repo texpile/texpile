@@ -223,6 +223,13 @@ select.select::picker-icon,
 select.input::picker-icon {
 	display: none;
 }
+/* Firefox and Safari know no base-select and would keep their own arrow beside this one */
+@supports not (appearance: base-select) {
+	select.select,
+	select.input {
+		appearance: none;
+	}
+}
 select.select,
 select.input {
 	line-height: var(--field-size);
