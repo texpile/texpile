@@ -46,6 +46,7 @@
 	"home_jsonld_feature_6": "Multi-file project support",
 	"hero_heading": "The LaTeX and Typst editor your writing deserves.",
 	"hero_body": "See your document as you write it. Nothing leaves your machine.",
+	"hero_cta_demo": "Try in Browser",
 	"hero_cta_github": "GitHub",
 	"hero_tagline": "Windows · macOS · Linux · Offline · AGPL-3.0",
 	"hero_scenes_label": "Texpile in use",

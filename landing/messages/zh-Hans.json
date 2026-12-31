@@ -46,6 +46,7 @@
 	"home_jsonld_feature_6": "支持多文件项目",
 	"hero_heading": "配得上你写作的 LaTeX 与 Typst 编辑器",
 	"hero_body": "边写边看到排版后的文档。任何内容都不会离开你的电脑。",
+	"hero_cta_demo": "在浏览器中试用",
 	"hero_cta_github": "GitHub",
 	"hero_tagline": "Windows · macOS · Linux · 离线 · AGPL-3.0",
 	"hero_scenes_label": "Texpile 使用演示",
