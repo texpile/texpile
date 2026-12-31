@@ -49,6 +49,8 @@ A [shared session](README.md) is end-to-end encrypted. Use one when only the peo
 
 A shared project can also be kept on a server that you, your group or your university runs. Whoever runs the server chooses where the files are stored and can read them. These projects open in the desktop app only.
 
+The server and its setup guide are in [texpile/texpile-selfhost](https://github.com/texpile/texpile-selfhost) on GitHub.
+
 Add a server under **Servers** in `Preferences › Collaboration` with the address and key from the person who runs it. You can use several servers at once.
 
 ## Turn it on or off
