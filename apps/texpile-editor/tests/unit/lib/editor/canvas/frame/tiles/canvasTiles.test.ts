@@ -31,4 +31,13 @@ describe('the content rows', () => {
 		expect(tiles.rowsOver(0, rowEnd - 0.01)).toEqual({ first: 0, last: 0 });
 		expect(tiles.rowsOver(rowEnd + 0.01, rowEnd + 1)).toEqual({ first: 1, last: 1 });
 	});
+
+	it('are whole css px tall at 3x, where WebKit would cut a fraction off each and leave a gap', () => {
+		const tiles = new CanvasTiles(document);
+		tiles.setGrid({ left: 0, width: 390, dpr: 3, snap: { x: 0, y: 0 } });
+		const { canvas } = tiles.tile(1);
+		expect(tiles.rowHeight).toBe(86);
+		expect([canvas.height, canvas.style.height]).toEqual([258, '86px']);
+		expect(tiles.rowBox(1).y).toBe(86);
+	});
 });

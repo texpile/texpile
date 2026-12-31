@@ -3,6 +3,11 @@
 /** device pixels per row, so a row's top is a whole device pixel at any DPR; a key repaints and uploads one or two */
 export const TILE_DEVICE_PX = 256;
 
+/** WebKit snaps a canvas's box to whole css px: at 3x a row of 85.3 px stopped a device pixel short of the next one */
+export function wholeCssPx(devicePx: number, dpr: number): number {
+	return Number.isInteger(dpr) ? Math.ceil(devicePx / dpr) * dpr : devicePx;
+}
+
 /** device px from view.dom's origin back to a whole device pixel, in (-1, 0] */
 export type DeviceSnap = { readonly x: number; readonly y: number };
 
@@ -46,9 +51,14 @@ export class CanvasTiles {
 		this.host.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0';
 	}
 
+	/** device px of one row */
+	private get rowPx(): number {
+		return wholeCssPx(TILE_DEVICE_PX, this.grid.dpr);
+	}
+
 	/** css px of one row */
 	get rowHeight(): number {
-		return TILE_DEVICE_PX / this.grid.dpr;
+		return this.rowPx / this.grid.dpr;
 	}
 
 	get dpr(): number {
@@ -62,15 +72,15 @@ export class CanvasTiles {
 	/** the rows that cover view.dom's css band [from, to) */
 	rowsOver(from: number, to: number): { first: number; last: number } {
 		const { dpr, snap } = this.grid;
-		const first = Math.floor((from * dpr - snap.y) / TILE_DEVICE_PX);
-		return { first: Math.max(0, first), last: Math.max(-1, Math.ceil((to * dpr - snap.y) / TILE_DEVICE_PX) - 1) };
+		const first = Math.floor((from * dpr - snap.y) / this.rowPx);
+		return { first: Math.max(0, first), last: Math.max(-1, Math.ceil((to * dpr - snap.y) / this.rowPx) - 1) };
 	}
 
 	/** what a row's backing store covers; its pixels are the screen's */
 	rowBox(row: number): TileBox {
 		const { dpr, snap } = this.grid;
 		const { x, width } = this.columns();
-		return { x: (x + snap.x) / dpr, y: (row * TILE_DEVICE_PX + snap.y) / dpr, width: width / dpr, height: TILE_DEVICE_PX / dpr };
+		return { x: (x + snap.x) / dpr, y: (row * this.rowPx + snap.y) / dpr, width: width / dpr, height: this.rowHeight };
 	}
 
 	/** a new pane box, DPR or snap resizes and clears every row; whether it did */
@@ -156,11 +166,11 @@ export class CanvasTiles {
 		const { dpr } = this.grid;
 		const { x, width } = this.columns();
 		if (canvas.width !== width) canvas.width = width;
-		if (canvas.height !== TILE_DEVICE_PX) canvas.height = TILE_DEVICE_PX;
+		if (canvas.height !== this.rowPx) canvas.height = this.rowPx;
 		Object.assign(canvas.style, {
 			width: `${width / dpr}px`,
-			height: `${TILE_DEVICE_PX / dpr}px`,
-			transform: `translate(${x / dpr}px, ${(tile.row * TILE_DEVICE_PX) / dpr}px)`
+			height: `${this.rowHeight}px`,
+			transform: `translate(${x / dpr}px, ${tile.row * this.rowHeight}px)`
 		});
 		this.contents.delete(tile);
 	}
