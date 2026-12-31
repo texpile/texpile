@@ -37,6 +37,8 @@
 		label: string;
 		/** what is going on, shown in the label's place; the label stays the button's name */
 		status?: string;
+		/** the words of every state, which set the width */
+		faces?: string[];
 		title: string;
 		onclick: () => void;
 		/** lucide icon for the leading slot; omit when `dot` marks a running state instead */
@@ -50,34 +52,58 @@
 		/** no options menu beside it */
 		alone?: boolean;
 	};
-	let { tone, label, status, title, onclick, icon = null, dot = false, disabled = false, compact = false, alone = false }: Props = $props();
+	let {
+		tone,
+		label,
+		status,
+		faces = [],
+		title,
+		onclick,
+		icon = null,
+		dot = false,
+		disabled = false,
+		compact = false,
+		alone = false
+	}: Props = $props();
 </script>
 
-<!-- one fixed width for every state: Compile, Preview, Live, Paused and Stop occupy the same
-     slot, and a button that resized as the state changed made the whole group jump -->
+{#snippet face(text: string)}
+	<span class="cap-center tabular-nums @max-[22rem]:hidden">{text}</span>
+{/snippet}
+
+<!-- every state's words lie in one cell, so the button is as wide as the longest in any language and font: one that
+     resized as the state changed made the whole group jump -->
 <button
 	class="btn btn-xs {COMPILE_TONE[tone]} {compact
 		? 'h-[22px] px-1.5'
-		: 'h-7 w-24 px-1 @max-[22rem]:w-auto @max-[22rem]:px-2'} justify-center gap-1.5 whitespace-nowrap disabled:pointer-events-none disabled:opacity-50"
+		: 'h-7 min-w-24 px-1.5 @max-[22rem]:min-w-0 @max-[22rem]:px-2'} whitespace-nowrap disabled:pointer-events-none disabled:opacity-50"
 	class:rounded-r-none={!alone}
 	{onclick}
 	use:tip={title}
 	aria-label={label}
 	{disabled}
 >
-	{#if dot}
-		<!-- the dot rides inside a size-4 box, the exact slot the icons occupy: the button's height
-		     is content-driven, and a bare 8px dot let the Live state come out ~3px shorter than the
-		     icon states - and ~1px shorter than its own chevron half, which pokes past the seam -->
-		<span class="flex size-4 items-center justify-center">
-			<span class="bg-success-500 size-2 rounded-full"></span>
+	<span class="grid">
+		{#if !compact}
+			{#each faces as text (text)}
+				<span class="invisible col-start-1 row-start-1 flex items-center gap-1.5"
+					><span class="size-4 shrink-0"></span>{@render face(text)}</span
+				>
+			{/each}
+		{/if}
+		<span class="col-start-1 row-start-1 flex items-center justify-center gap-1.5">
+			{#if dot}
+				<!-- the dot rides inside a size-4 box, the exact slot the icons occupy: the button's height
+				     is content-driven, and a bare 8px dot let the Live state come out ~3px shorter than the
+				     icon states - and ~1px shorter than its own chevron half, which pokes past the seam -->
+				<span class="flex size-4 items-center justify-center">
+					<span class="bg-success-500 size-2 rounded-full"></span>
+				</span>
+			{:else if icon}
+				{@const Icon = icon}
+				<Icon class={compact ? 'size-3.5' : 'size-4'} />
+			{/if}
+			{#if !compact}{@render face(status ?? label)}{/if}
 		</span>
-	{:else if icon}
-		{@const Icon = icon}
-		<Icon class="shrink-0 {compact ? 'size-3.5' : 'size-4'}" />
-	{/if}
-	{#if !compact}
-		<!-- only at the narrowest row; the fixed width above is kept until then -->
-		<span class="cap-center tabular-nums @max-[22rem]:hidden">{status ?? label}</span>
-	{/if}
+	</span>
 </button>
