@@ -108,6 +108,7 @@
 		"prosemirror-view": "^1.42.9",
 		"texpile-typst-syntax-wasm": "workspace:*",
 		"vscode-uri": "^3.2.0",
+		"xz-decompress": "0.2.3",
 		"y-codemirror.next": "^0.3.6",
 		"y-protocols": "^1.0.7",
 		"yjs": "^13.6.33",

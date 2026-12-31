@@ -44,7 +44,7 @@
 					<span class="text-muted cap-center text-xs tabular-nums">
 						{m.draft_wait_seconds({ secs: ((next.at - at.at) / 1000).toFixed(1) })}
 					</span>
-				{:else if received && at.step === 'download'}
+				{:else if received && (at.step === 'download' || at.step === 'install')}
 					<span class="text-muted cap-center text-xs font-normal tabular-nums">{receivedPercent}</span>
 				{:else if page && at.step === 'typeset'}
 					<span class="text-muted cap-center text-xs font-normal tabular-nums">{m.draft_wait_page({ page })}</span>

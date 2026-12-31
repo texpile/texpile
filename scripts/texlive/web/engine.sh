@@ -79,7 +79,8 @@ emcc -Oz -c "$here/pdftexAlone.c" -o $b/pdftexAlone.o
 link pdftex $b/busytex-pdf.o $b/pdftexAlone.o \
 	$w/synctexdir/pdftex-synctex.o $w/pdftex-pdftexini.o $w/pdftex-pdftex0.o $w/pdftex-pdftex-pool.o \
 	$w/pdftexdir/pdftex-pdftexextra.o $w/busytex_libpdftex.a $b/texlive/libs/xpdf/libxpdf.a
-link luahbtex $b/busytex-lua.o \
+# Lua holds a font's tables while it makes the cache for it, and a large family needs more than the 512 MB a run starts with
+link luahbtex -sALLOW_MEMORY_GROWTH=1 $b/busytex-lua.o \
 	$w/luatexdir/luahbtex-luatex.o $w/mplibdir/luahbtex-lmplib.o $w/libluahbtexspecific.a $w/libluaharfbuzz.a \
 	$w/libluaharfbuzzsubset.a $w/busytex_libluahbtex.a $w/libff.a $w/libluamisc.a $w/libluasocket.a $w/libluaffi.a \
 	$w/libmplibcore.a $w/libmputil.a $w/libunilib.a $b/texlive/libs/harfbuzz/libharfbuzz.a \

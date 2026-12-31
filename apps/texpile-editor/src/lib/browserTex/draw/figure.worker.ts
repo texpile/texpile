@@ -1,4 +1,5 @@
 // worker entry: the figure editor's own TeX, apart from the compile's so that a drawing never waits for a paper
+import type { EngineResult } from '$lib/draw/tikz/tikzResult';
 import type { BrowserTexEngine } from '../texEngines';
 import { PROJECT_ROOT, WarmTex } from '../warmTex';
 import type { FigureDrawing, FigureJob } from './figureDrawing';
@@ -17,6 +18,17 @@ async function start(name: BrowserTexEngine, learned: string[]): Promise<Warm> {
 	return { tex, figure: name === 'lualatex' ? new FigureLua(tex) : await FigureTex.start(tex, learned) };
 }
 
+/** draws again for as long as TeX Live has a package the picture lacks */
+async function drawn(tex: WarmTex, figure: FigureDrawing, job: FigureJob): Promise<EngineResult> {
+	for (;;) {
+		const result = await figure.draw(job).catch((err: unknown) => (err instanceof Error ? err : new Error(String(err))));
+		const said = result instanceof Error ? result.message : result.errors.join('\n');
+		if (await tex.packages.installFor(said)) continue;
+		if (result instanceof Error) throw result;
+		return result;
+	}
+}
+
 async function answer(request: FigureRequest): Promise<FigureReply> {
 	const { id, engine } = request;
 	let started = warm.get(engine);
@@ -28,7 +40,7 @@ async function answer(request: FigureRequest): Promise<FigureReply> {
 	}
 	const { tex, figure } = await started;
 	if ('font' in request) return { id, answer: figure.font(request.font) };
-	return { id, answer: await figure.draw(request.job), missed: tex.tree.missed };
+	return { id, answer: await drawn(tex, figure, request.job), missed: tex.missed() };
 }
 
 self.onmessage = (e: MessageEvent<FigureRequest>) => {

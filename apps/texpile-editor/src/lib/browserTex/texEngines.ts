@@ -4,16 +4,18 @@ import type { Engine } from '$lib/workspace/compileCommand';
 /** the engines compiled for the browser; a paper for XeLaTeX compiles with LuaLaTeX */
 export type BrowserTexEngine = Exclude<Engine, 'xelatex'>;
 
-/** `bundle` names the engine's program and the bundle of its format */
-export const TEX_ENGINES: Record<BrowserTexEngine, { bundle: string; format: string; command: string[] }> = {
+/** `bundle` names the engine's program and the bundle of its format, `bytes` the program unpacked, for the download's share */
+export const TEX_ENGINES: Record<BrowserTexEngine, { bundle: string; bytes: number; format: string; command: string[] }> = {
 	pdflatex: {
 		bundle: 'pdftex',
+		bytes: 1_342_957,
 		format: '/texlive/texmf-var/web2c/pdftex/pdflatex.fmt',
 		// there is no shell to run; off outright, every paper with a picture gets a warning from epstopdf
 		command: ['pdflatex', '--progname=pdflatex', '--shell-restricted']
 	},
 	lualatex: {
 		bundle: 'luahbtex',
+		bytes: 4_924_684,
 		format: '/texlive/texmf-var/web2c/luahbtex/lualatex.fmt',
 		command: ['luahblatex', '--progname=lualatex', '--shell-restricted', '--nosocket']
 	}

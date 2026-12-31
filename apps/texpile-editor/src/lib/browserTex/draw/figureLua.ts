@@ -29,12 +29,12 @@ export class FigureLua implements FigureDrawing {
 
 	async draw({ preamble, picture, files, learned }: FigureJob): Promise<EngineResult> {
 		const started = performance.now();
-		const { fs, tree } = this.tex;
+		const { fs } = this.tex;
 		if (files) {
 			this.files = files;
 			this.tex.writeProject(files);
 		}
-		await tree.prefetch([preamble, ...texSources(this.files)], learned);
+		await this.tex.prepare([preamble, ...texSources(this.files)], learned);
 		fs.writeFile(`${DRAW_ROOT}/draw.tex`, drawJob(preamble, 'lua'));
 		fs.writeFile(`${DRAW_ROOT}/work/picture.tex`, picture);
 		if (fs.analyzePath(RESULT).exists) fs.unlink(RESULT);

@@ -3,6 +3,7 @@ export class EngineDownload {
 	private received = 0;
 	private expected = 0;
 	private told = 0;
+	private readonly early = new Map<string, Promise<Uint8Array>>();
 
 	/** `tell` gets the share that has arrived, 0 to 1 */
 	constructor(private readonly tell: (share: number) => void = () => {}) {}
@@ -24,7 +25,22 @@ export class EngineDownload {
 	}
 
 	async bytes(url: string, range?: string): Promise<Uint8Array> {
+		const begun = this.early.get(url);
+		if (begun && !range) {
+			this.early.delete(url);
+			return begun;
+		}
 		return new Uint8Array(await (await this.fetch(url, range)).arrayBuffer());
+	}
+
+	/** `bytes` hands over what this began */
+	begin(url: string, size: number): void {
+		if (this.early.has(url)) return;
+		this.expect(size);
+		const arriving = this.bytes(url);
+		// whoever asks for it hears of the failure
+		arriving.catch(() => {});
+		this.early.set(url, arriving);
 	}
 
 	private count(bytes: number): void {

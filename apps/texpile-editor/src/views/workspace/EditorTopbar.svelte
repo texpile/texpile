@@ -145,7 +145,8 @@
 		return new Intl.NumberFormat(getLocale(), { style: 'percent' }).format(share);
 	}
 	// the words would widen the button in every state, so a download is its icon and the percentage alone
-	const downloading = $derived(browserProgress?.started.at(-1)?.step === 'download');
+	const browserStep = $derived(browserProgress?.started.at(-1)?.step);
+	const downloading = $derived(browserStep === 'download' || browserStep === 'install');
 	const compileStatus = $derived.by(() => {
 		if (!browserProgress?.started.length) return undefined;
 		return downloading ? percent(browserProgress.received) : m.compile_status_compiling();

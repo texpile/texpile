@@ -247,7 +247,8 @@ class BrowserCompile {
 		if (reply.pdf) this.show(main, reply.pdf, compiledFrom(files, reply.synctex ?? ''));
 		const parsed = await parseCompileDiagnosticsInWorker(reply.log, reply.blg, null, engine);
 		shareProblems(sharedDiagnosticsOf(parsed.entries));
-		if (!reply.pdf && WANTS_XETEX.test(reply.log)) toaster.warning({ title: m.session_browser_compile_engine() });
+		if (reply.installFailure) toaster.error({ title: m.draft_file_install_failed(reply.installFailure) });
+		else if (!reply.pdf && WANTS_XETEX.test(reply.log)) toaster.warning({ title: m.session_browser_compile_engine() });
 		else if (reply.needsBiber) toaster.warning({ title: m.session_browser_compile_biber() });
 		else if (!reply.pdf) toaster.error({ title: m.compile_no_output_title() });
 	}

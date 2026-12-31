@@ -51,7 +51,7 @@ export class FigureTex implements FigureDrawing {
 
 	private async loadPreamble({ preamble, learned }: FigureJob): Promise<void> {
 		const head = preambleHead(preamble);
-		await this.tex.tree.prefetch([head, ...texSources(this.files)], learned);
+		await this.tex.prepare([head, ...texSources(this.files)], learned);
 		this.write('preamble.tex', formatJob(head));
 		if (this.read(`${JOB}.fmt`)) this.tex.fs.unlink(`${DRAW_ROOT}/${JOB}.fmt`);
 		this.preamble = null;

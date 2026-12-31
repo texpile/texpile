@@ -5,8 +5,9 @@ export type CompileStep = 'download' | 'engine' | 'typeset' | 'bibliography' | '
 /** `file` is the package file an install step fetches, `at` when the step started (performance.now) */
 export type StartedStep = { step: CompileStep; pass: number; at: number; file?: string };
 
-/** what a compile tells as it goes; `received` is the share of the download that has arrived, 0 to 1 */
-export type CompileNews = { step?: CompileStep; pass?: number; notes?: string[]; received?: number };
+/** what a compile tells as it goes; `received` is the share of the download that has arrived, 0 to 1, `installing` the
+ *  package on its way in */
+export type CompileNews = { step?: CompileStep; pass?: number; notes?: string[]; received?: number; installing?: string };
 
 const NOTES_SHOWN = 5;
 
@@ -38,10 +39,11 @@ export class CompileProgress {
 		this.unlisten ??= this.listen?.((news) => this.tell(news));
 	}
 
-	tell({ step, pass = 1, notes, received }: CompileNews): void {
+	tell({ step, pass = 1, notes, received, installing }: CompileNews): void {
 		if (!this.started.length) return;
 		// a later pass starts its own engine, which is part of typesetting again
 		if (step) this.start(step === 'engine' && pass > 1 ? 'typeset' : step, pass);
+		if (installing) this.installing(installing);
 		if (notes) {
 			this.notes = addCompileNotes(this.notes, notes, NOTES_SHOWN);
 			this.page = lastPageShipped(notes) ?? this.page;
