@@ -1,4 +1,5 @@
 import type * as Y from 'yjs';
+import { isSafeRel } from './protocol';
 import { locksOf, manifestOf, textName, type ManifestEntry } from './session';
 
 export type GuestFile = {
@@ -13,7 +14,7 @@ export type GuestFile = {
 };
 
 export function liveManifestEntries(doc: Y.Doc): [string, ManifestEntry][] {
-	return [...manifestOf(doc).entries()].filter(([, e]) => !(e as ManifestEntry).gone) as [string, ManifestEntry][];
+	return [...manifestOf(doc).entries()].filter(([rel, e]) => !(e as ManifestEntry).gone && isSafeRel(rel)) as [string, ManifestEntry][];
 }
 
 const collator = new Intl.Collator();
