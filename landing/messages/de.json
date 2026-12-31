@@ -46,6 +46,7 @@
 	"home_jsonld_feature_6": "Unterstützung für Projekte aus mehreren Dateien",
 	"hero_heading": "Der LaTeX- und Typst-Editor, den dein Schreiben verdient.",
 	"hero_body": "Sieh dein Dokument, während du es schreibst. Nichts verlässt deinen Rechner.",
+	"hero_cta_demo": "Im Browser testen",
 	"hero_cta_github": "GitHub",
 	"hero_tagline": "Windows · macOS · Linux · Offline · AGPL-3.0",
 	"hero_scenes_label": "Texpile im Einsatz",

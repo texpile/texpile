@@ -2,6 +2,7 @@
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { onMount } from 'svelte';
 	import Download from '@lucide/svelte/icons/download';
+	import Globe from '@lucide/svelte/icons/globe';
 	import GithubMark from './GithubMark.svelte';
 	import HeroScreencast from './hero/HeroScreencast.svelte';
 	import type { HeroFormat } from './hero/heroScenes';
@@ -48,6 +49,13 @@
 				>
 					<Download class="h-5 w-5" />
 					{downloadLabel}
+				</a>
+				<a
+					href="https://texpile.com/demo"
+					class="rounded-base inline-flex items-center gap-2 border border-white/15 px-7 py-3 font-semibold text-white transition-colors hover:bg-white/10"
+				>
+					<Globe class="h-5 w-5" />
+					{m.hero_cta_demo()}
 				</a>
 				<a
 					href="https://github.com/texpile/texpile"
