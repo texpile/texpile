@@ -24,10 +24,10 @@ test.describe('the Open Folder entry', () => {
 test.describe('opening a second window', () => {
 	const texpile = useTexpile({ startScreen: true });
 
-	test('New Window opens another start screen', async () => {
+	test('its shortcut opens another start screen', async () => {
 		const { app, page } = texpile();
 		const opened = app.waitForEvent('window');
-		await row(page, 'New Window').click();
+		await page.keyboard.press('ControlOrMeta+Shift+N');
 		const second = await opened;
 		await second.waitForLoadState('domcontentloaded');
 		await expect(second.getByText('Start', { exact: true })).toBeVisible({ timeout: 30_000 });

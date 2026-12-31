@@ -20,7 +20,7 @@ Everyone compiles their own PDF. The desktop app compiles with the programs on y
 
 ## GitHub access
 
-Shared projects use the same GitHub sign-in as Source Control. **New Shared Project** lists every repository you can write to. The first time you open one, GitHub asks you to allow Texpile to use it. Texpile's server saves with this permission while your computer is off.
+Shared projects use the same GitHub sign-in as Source Control. **New Shared Project**, under **Shared projects** on the start screen, lists every repository you can write to. The first time you open one, GitHub asks you to allow Texpile to use it. Texpile's server saves with this permission while your computer is off.
 
 **Manage Repos** in `Preferences › Collaboration` opens the GitHub page where you add or remove repositories. Removing a repository there pauses its shared project.
 
@@ -53,4 +53,4 @@ Add a server under **Servers** in `Preferences › Collaboration` with the addre
 
 ## Turn it on or off
 
-**Show shared projects** in `Preferences › Collaboration` shows or hides shared projects on the start screen. It is on by default.
+**Show shared projects** in `Preferences › Collaboration` shows or hides **Shared projects** on the start screen. It is on by default.

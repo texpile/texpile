@@ -15,6 +15,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: demo in the browser with sample papers (by @louisqli)
 - feat: browser version fits phone screens (by @louisqli)
 - feat: custom keys for moving through a snippet (by @louisqli)
+- feat: fewer buttons on the start screen (by @louisqli)
 - fix: words mixed up when two people type at once in the visual editor (by @louisqli)
 - fix: comments losing their words while someone else types in the paragraph (by @louisqli)
 - fix: comment not added when the selection ends in deleted text (by @louisqli)

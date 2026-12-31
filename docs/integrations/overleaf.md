@@ -14,4 +14,4 @@ Texpile can be an unofficial third-party client so you can work with other colla
 
 ## Turn it on or off
 
-**Overleaf projects** in `Preferences › Integrations` shows or hides **Open Overleaf Project** on the start screen. It is on by default.
+**Overleaf projects** in `Preferences › Integrations` shows or hides **Overleaf Project** under **Open From** on the start screen. It is on by default.

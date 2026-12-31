@@ -31,6 +31,8 @@ export type LayoutState = {
 	/** the explorer's Contents and Scratch pad sections, open or folded to their headers */
 	contentsOpen: boolean;
 	scratchPadOpen: boolean;
+	/** the start screen's shared projects, open or folded to their header */
+	sharedProjectsOpen: boolean;
 	/** the scratch pad's text box in px */
 	scratchPadHeight: number;
 	pdfPaneOpen: boolean;
@@ -76,6 +78,7 @@ const DEFAULTS: LayoutState = {
 	historyFraction: 0.5,
 	contentsOpen: true,
 	scratchPadOpen: true,
+	sharedProjectsOpen: false,
 	scratchPadHeight: 112,
 	pdfPaneOpen: false,
 	pdfPaneFraction: 0.4,
