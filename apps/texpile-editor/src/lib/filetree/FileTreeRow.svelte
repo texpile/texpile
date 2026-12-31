@@ -25,6 +25,7 @@
 		/** the tree owns keyboard focus, so the accent promises Ctrl+Z acts on files */
 		focused: boolean;
 		gitStatus: Record<string, GitBadge>;
+		unshared: ReadonlySet<string>;
 		isActive: (e: TreeEntry) => boolean;
 		isMain: (e: TreeEntry) => boolean;
 		onOpen: (entry: TreeEntry) => void;
@@ -32,8 +33,10 @@
 		createInput: Snippet<[number]>;
 	};
 
-	let { entry, depth, sel, dnd, editor, focused, gitStatus, isActive, isMain, onOpen, openCtx, createInput }: Props = $props();
+	let { entry, depth, sel, dnd, editor, focused, gitStatus, unshared, isActive, isMain, onOpen, openCtx, createInput }: Props = $props();
 	let row = $state<HTMLDivElement>();
+	const localOnly = $derived(unshared.has(entry.path));
+	const iconClass = $derived(`size-4 shrink-0 ${localOnly ? 'opacity-50' : ''}`);
 	// only as the row becomes the open file: a refreshed tree hands every row a new entry, and the
 	// tree stays where it was scrolled
 	let wasActive = false;
@@ -74,7 +77,7 @@
 		>
 			{#if entry.type === 'dir'}
 				<FoldChevron open={!!sel.expanded[entry.path]} class="text-faint size-3.5 shrink-0" />
-				<FileIcon name={entry.name} folder={sel.expanded[entry.path] ? 'open' : 'closed'} class="size-4 shrink-0" />
+				<FileIcon name={entry.name} folder={sel.expanded[entry.path] ? 'open' : 'closed'} class={iconClass} />
 			{:else}
 				<!-- the slot a directory puts its chevron in; for a file it holds the main-file star, so
 				     the mark sits in one column instead of trailing a name of whatever length -->
@@ -83,7 +86,7 @@
 						<Star class="fill-primary-500 text-primary-500 size-3" aria-label={m.filetree_main_file_label()} />
 					{/if}
 				</span>
-				<FileIcon name={entry.name} class="size-4 shrink-0" />
+				<FileIcon name={entry.name} class={iconClass} />
 			{/if}
 			{#if editor.renaming === entry.path}
 				<!-- size=1 for the same reason as the create input in FileTree: the default width would widen the tree -->
@@ -111,8 +114,11 @@
 				     git status is the name's own colour, so it needs no column of its own; a folder takes
 				     the colour of the weightiest change inside it, so a changed chapter can be found -->
 				<span
-					class="whitespace-nowrap {status ? STATUS_COLOR[status] : ''} {status && !folder ? (STATUS_DECOR[status] ?? '') : ''}"
-					use:tip={status ? (folder ? folderTitle(status) : STATUS_TITLE[status]) : undefined}>{entry.name}</span
+					class="whitespace-nowrap {status ? STATUS_COLOR[status] : localOnly ? 'text-muted' : ''} {status && !folder
+						? (STATUS_DECOR[status] ?? '')
+						: ''}"
+					use:tip={status ? (folder ? folderTitle(status) : STATUS_TITLE[status]) : localOnly ? m.filetree_not_shared() : undefined}
+					>{entry.name}</span
 				>
 				<!-- and a mark that is not a colour, for a state the tooltip should not be the only way to know -->
 				{#if status === 'C' && !folder}
@@ -168,6 +174,7 @@
 					{editor}
 					{focused}
 					{gitStatus}
+					{unshared}
 					{isActive}
 					{isMain}
 					{onOpen}

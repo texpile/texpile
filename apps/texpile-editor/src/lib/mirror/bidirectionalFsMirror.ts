@@ -9,9 +9,10 @@ import { isMirrored, signsOfBuiltPdf } from './mirrorFilter';
 import { MirrorDisk, OWN_CHANGE_MS, type MirrorDiskDeps } from './mirrorDisk';
 import { pairMoves, type MovedIn, type MovedOut } from './mirrorMoves';
 import { planMirror, type MirrorAction, type RecordedEntry } from './mirrorPlan';
-import { MirrorRecords } from './mirrorRecords';
+import { MirrorRecords, under } from './mirrorRecords';
 import type { MirrorRemote, RemoteChange, RemoteConnectionState, RemoteEntry } from './mirrorRemote';
 import { offlineCopyPath } from './offlineCopyPath';
+import { SharedPathsReport, type SharedPaths } from './sharedPathsReport';
 
 export type MirrorWorkspace = MirrorDiskDeps & {
 	buffers: TextBuffers;
@@ -22,6 +23,8 @@ export type MirrorWorkspace = MirrorDiskDeps & {
 	onConnection(state: RemoteConnectionState, error?: string): void;
 	/** the paths still downloading, each time they change */
 	onDownloading(paths: ReadonlySet<string>): void;
+	/** what the remote has, each time it changes; null once the folder follows it no more */
+	onSharedPaths(shared: SharedPaths | null): void;
 	/** local text lost to the remote's; it was saved at `copy` */
 	onConflictCopy(path: string, copy: string): void;
 	onError(code: string): void;
@@ -29,10 +32,6 @@ export type MirrorWorkspace = MirrorDiskDeps & {
 
 const TREE_SETTLE_MS = 300;
 const DOWNLOADS_AT_ONCE = 3;
-
-function under(path: string, dir: string): boolean {
-	return path === dir || path.startsWith(dir + '/');
-}
 
 /** keeps a folder on disk and a remote project equal both ways: texts through the folder's buffers, the tree through the file layer */
 export class BidirectionalFsMirror {
@@ -49,6 +48,7 @@ export class BidirectionalFsMirror {
 	private readonly waiting: (() => Promise<void>)[] = [];
 	private downloadsRunning = 0;
 	private idleWaiters: (() => void)[] = [];
+	private readonly shared: SharedPathsReport;
 	private markFilled = () => {};
 	/** the remote's texts are in the folder for the first time, or it stopped before that */
 	readonly filled = new Promise<void>((resolve) => (this.markFilled = resolve));
@@ -58,6 +58,7 @@ export class BidirectionalFsMirror {
 		readonly remote: MirrorRemote
 	) {
 		this.disk = new MirrorDisk(ws);
+		this.shared = new SharedPathsReport(remote, ws.onSharedPaths);
 		this.records = new MirrorRecords(this.disk.abs('.texpile/mirror').replace(/\\/g, '/'));
 	}
 
@@ -95,6 +96,7 @@ export class BidirectionalFsMirror {
 		this.downloading.clear();
 		this.ws.onDownloading(this.downloading);
 		for (const resolve of this.idleWaiters.splice(0)) resolve();
+		this.shared.close();
 		this.ws.buffers.overlapMerge = null;
 		this.remote.stop();
 		await this.records.close();
@@ -112,6 +114,7 @@ export class BidirectionalFsMirror {
 				if (this.remote.online) this.ws.onError(error instanceof Error ? error.message : String(error));
 			} finally {
 				this.busy--;
+				this.shared.update();
 			}
 		});
 		return this.chain;
@@ -333,7 +336,7 @@ export class BidirectionalFsMirror {
 		}
 		const existing = this.entryAt(rel);
 		if (existing?.kind === 'doc' || existing?.kind === 'folder') return;
-		if (stat.size > this.remote.maxFileBytes) return this.ws.onError('too-large');
+		if (this.shared.tooLarge(rel, stat.size)) return this.ws.onError('too-large');
 		const bytes = await this.disk.readBytes(rel);
 		if (existing?.hash && existing.hash === (await this.remote.hashOf(bytes))) return this.records.record(existing);
 		const made = await this.remote.write(rel, bytes);
@@ -357,6 +360,7 @@ export class BidirectionalFsMirror {
 
 	private async applyRemote(change: RemoteChange): Promise<void> {
 		const { entry } = change;
+		this.shared.update();
 		if (change.type === 'added') {
 			if (entry.kind === 'file' && (await this.disk.exists(entry.path))) {
 				const hash = await this.remote.hashOf(await this.disk.readBytes(entry.path));

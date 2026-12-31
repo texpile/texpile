@@ -4,6 +4,7 @@
 	// tree and (in explorer) a resizable table-of-contents. Presentational — logic stays in the view.
 	import { inDemo } from '$lib/demo/inDemo';
 	import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
+	import { unsharedFiles } from '$lib/mirror/unsharedFiles';
 	import { parentRepoToConfirm } from '$lib/workspace/parentRepo.svelte';
 	import { untrack } from 'svelte';
 	import { tip } from '$lib/components/tooltip.svelte';
@@ -183,6 +184,7 @@
 	 */
 	// a folder mirroring a project this account may only read
 	const treeReadOnly = $derived(collabHost.readOnly);
+	const unshared = $derived(mirrorStatus.sharing ? unsharedFiles(fileTree.current, mirrorStatus.sharing) : undefined);
 	const collapsible = $derived<SidebarAction[]>(
 		view !== 'explorer'
 			? []
@@ -412,6 +414,7 @@
 					localHistory={!guest && canKeepLocalHistory()}
 					history={guest ? null : fileHistory}
 					readOnly={treeReadOnly}
+					{unshared}
 				/>
 			</div>
 			{#if layout.current.contentsOpen}
