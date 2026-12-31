@@ -2,12 +2,11 @@
 	import FigureTab from './FigureTab.svelte';
 	import TikzFileFigure from '../tikzFile/TikzFileFigure.svelte';
 	import { isTikzFile } from '../tikzFile/tikzFile';
-	import { canEditFigures } from '../engine/figureAvailable';
 
 	type Props = { path: string; figure: string | null; viewMode: string };
 	const props: Props = $props();
 
-	const tikzFile = $derived(props.figure === null && props.viewMode === 'visual' && isTikzFile(props.path) && canEditFigures('TikZ'));
+	const tikzFile = $derived(props.figure === null && props.viewMode === 'visual' && isTikzFile(props.path));
 </script>
 
 {#if props.figure !== null || tikzFile}

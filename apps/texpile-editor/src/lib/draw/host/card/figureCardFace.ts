@@ -8,7 +8,6 @@ import { textNow } from '$lib/buffers/textNow';
 import { m } from '$lib/paraglide/messages';
 import { picturesIn } from '../anchor/pictureTree';
 import { cachedDrawing, loadSavedDrawing, onDrawingsChange, pictureKey } from '../drawingCache';
-import { canEditFigures } from '../engine/figureAvailable';
 import { onCompiledChange, resolveCardPicture } from './compiled/compiledPictures.svelte';
 import { figurePlaceholderFace } from './figurePlaceholderFace';
 import { onDocumentTextPtChange, pictureScale } from './pictureTextSize.svelte';
@@ -55,7 +54,11 @@ async function firstPictureIn(file: string): Promise<string | null> {
 }
 
 async function cardUrl(parts: FigureCardParts, key: string): Promise<string> {
-	if (!parts.fromPdf) return svgUrl(cachedDrawing(parts.key));
+	if (!parts.fromPdf) {
+		if (!__WEB__) return svgUrl(cachedDrawing(parts.key));
+		const { browserCetzPicture } = await import('./browserCetzPicture');
+		return svgUrl(await browserCetzPicture(parts.key, { index: parts.index(), source: parts.picture }));
+	}
 	const picture = parts.file ? await firstPictureIn(parts.file) : parts.picture;
 	if (!picture) return '';
 	if (parts.file) await loadSavedDrawing(pictureKey(picture));
@@ -88,7 +91,7 @@ function languageOf(parts: FigureCardParts): 'TikZ' | 'CeTZ' {
 
 /** the card's action in the bar over it while it is selected */
 function cardActions(parts: FigureCardParts): readonly BlockAction[] {
-	if (!canEditFigures(languageOf(parts)) || parts.deleted?.()) return [];
+	if (parts.deleted?.()) return [];
 	return [{ key: 'edit-figure', label: m.figure_edit({ language: languageOf(parts) }), icon: Pencil, run: parts.open }];
 }
 
@@ -101,13 +104,10 @@ export function figureCardFace(parts: FigureCardParts): ChipFace {
 	const drawn = picture.state === 'ready';
 	const dom = faceElement('div', 'figure-card');
 	setLook(dom, { display: 'flex', justifyContent: 'center', margin: 'calc(var(--spacing) * 2) 0', padding: 'calc(var(--spacing) * 2)' });
-	const editable = canEditFigures(languageOf(parts));
-	if (editable) {
-		dom.on.dblclick = () => {
-			parts.open();
-			return true;
-		};
-	}
+	dom.on.dblclick = () => {
+		parts.open();
+		return true;
+	};
 	const frame = dom.appendChild(faceElement('div', 'figure-card-frame'));
 	// the block bar's action shows on hover, as an image's Crop does
 	frame.anchor = 'picture';
@@ -127,6 +127,6 @@ export function figureCardFace(parts: FigureCardParts): ChipFace {
 		image.replaced = pictureContent(picture, key);
 		setLook(image, { maxWidth: '100%', height: 'auto', fontSize: 'var(--text-base)' });
 	} else if (loading) setLook(frame.appendChild(faceElement('div', 'figure-card-loading')), { height: 'calc(var(--spacing) * 36)' });
-	else frame.appendChild(figurePlaceholderFace(parts.title, editable ? m.figure_card_open() : m.figure_needs_desktop()));
+	else frame.appendChild(figurePlaceholderFace(parts.title, m.figure_card_open()));
 	return { dom, line: true, reads: [{ kind: 'bitmap', source: key }], actions: () => cardActions(parts) };
 }
