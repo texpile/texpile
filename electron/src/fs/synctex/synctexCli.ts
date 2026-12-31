@@ -1,16 +1,17 @@
 // shell out to the synctex CLI rather than parse .synctex.gz ourselves; the fiddly coordinate
 // math is its job, and it finds the .synctex(.gz) next to the PDF on its own
 import { execFile } from 'node:child_process';
-import { dirname, isAbsolute, normalize, resolve } from 'node:path';
-import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { shellEnvReady } from '../../shell/shellEnv';
+import { ansiEncoding } from './ansiCodePage';
+import { sourcePath } from './sourcePath';
 import { dropShippedPages, parseRecords, pickForwardTarget, type SyncTarget } from './forwardRecords';
 
+// read as latin1, a character per byte: one answer can hold paths in two encodings
 async function runSynctex(args: string[]): Promise<string> {
 	await shellEnvReady();
 	return new Promise((res, rej) => {
-		execFile('synctex', args, { timeout: 10000, maxBuffer: 1 << 20 }, (err, stdout) => {
+		execFile('synctex', args, { timeout: 10000, maxBuffer: 1 << 20, encoding: 'latin1', windowsHide: true }, (err, stdout) => {
 			// synctex exits non-zero on "no match" but still prints useful output; only reject on empty
 			if (err && !stdout) rej(err);
 			else res(stdout || '');
@@ -25,7 +26,7 @@ function firstFields(out: string): Record<string, string> {
 		const i = line.indexOf(':');
 		if (i <= 0) continue;
 		const k = line.slice(0, i).trim();
-		if (!(k in map)) map[k] = line.slice(i + 1).trim();
+		if (!(k in map)) map[k] = line.slice(i + 1).replace(/^[ \t]+|[ \t]+$/g, '');
 	}
 	return map;
 }
@@ -72,16 +73,8 @@ export async function synctex(body: SynctexBody): Promise<Record<string, unknown
 			const y = Number(body.y ?? 0);
 			const f = firstFields(await runSynctex(['edit', '-o', `${page}:${x}:${y}:${pdf}`]));
 			if (!f.Input) return { ok: false, error: 'No SyncTeX match.' };
-			// synctex's Input path often has a literal `/./` segment; unnormalized, the client treats it
-			// as a different file and spuriously reloads. Relative inputs resolve against the PDF's dir,
-			// then its parent for -output-directory layouts.
-			let input = f.Input;
-			if (isAbsolute(input)) {
-				input = normalize(input);
-			} else {
-				const byPdf = resolve(dirname(pdf), input);
-				input = existsSync(byPdf) ? byPdf : resolve(dirname(pdf), '..', input);
-			}
+			const ansi = /[\u0080-\u00ff]/.test(f.Input) ? await ansiEncoding() : null;
+			const input = sourcePath(Buffer.from(f.Input, 'latin1'), pdf, ansi);
 			return { ok: true, input, line: Number(f.Line), column: Number(f.Column) };
 		}
 		return { ok: false, error: 'Unknown action' };

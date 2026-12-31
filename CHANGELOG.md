@@ -55,6 +55,9 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: Comment grayed out when right-clicking a TikZ drawing in the visual editor (by @louisqli)
 - fix: snippet losing its places when another one is typed inside it (by @louisqli)
 - fix: relay server setting moved to Preferences › Collaboration (by @louisqli)
+- fix: siunitx units showing as code in formulas and in \mbox (by @louisqli)
+- fix: Typst code marked as misspelled in languages other than English (by @louisqli)
+- fix: PDF to source jump failing with Chinese characters in the path (by @louisqli)
 
 ## [2.3.0] - 2026-12-20
 
