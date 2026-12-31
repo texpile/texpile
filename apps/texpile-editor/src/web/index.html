@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-theme="theme" data-mode="light">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+		<link rel="icon" href="/favicon.svg" />
+		<title>Texpile</title>
+		<script src="/theme-init.js"></script>
+		<!-- the colors are the default theme's, until app.css brings the reader's own -->
+		<style>
+			#loading {
+				position: fixed;
+				inset: 0;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				font:
+					14px/20px system-ui,
+					Geneva;
+				font-variant-numeric: tabular-nums;
+				color: oklch(0.3863 0.01 243.95 / 0.6);
+				background: var(--color-surface-50-950, oklch(0.9851 0 none));
+				opacity: 0;
+				animation: loading-in 0.2s 0.3s forwards;
+			}
+			#loading div {
+				width: 240px;
+				height: 4px;
+				margin: 28px 0 12px;
+				border-radius: 9px;
+				overflow: hidden;
+				background: var(--color-surface-200-800, oklch(0.8485 0.01 247.93));
+			}
+			#loading i {
+				display: block;
+				width: 0;
+				height: 100%;
+				border-radius: 9px;
+				background: var(--color-primary-500, oklch(0.6266 0.19 252.79));
+				transition: width var(--motion-normal, 200ms);
+			}
+			#loading button {
+				padding: 0;
+				border: 0;
+				background: none;
+				font: inherit;
+				color: var(--color-primary-500, oklch(0.6266 0.19 252.79));
+				cursor: pointer;
+			}
+			.dark #loading {
+				color: oklch(0.9851 0 0 / 0.6);
+				background: var(--color-surface-50-950, oklch(0.3863 0.01 243.95));
+			}
+			.dark #loading div {
+				background: var(--color-surface-200-800, oklch(0.4884 0.02 251.01));
+			}
+			@keyframes loading-in {
+				to {
+					opacity: 1;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div id="loading" role="progressbar" aria-label="Texpile">
+			<img src="/favicon.svg" width="44" height="42" alt="" />
+			<div><i></i></div>
+			<span>0%</span>
+		</div>
+		<div id="app" style="display: contents"></div>
+		<script type="module" src="/src/web/start.ts"></script>
+	</body>
+</html>

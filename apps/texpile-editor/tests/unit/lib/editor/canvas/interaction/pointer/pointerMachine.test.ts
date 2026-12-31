@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TextSelection, type Transaction } from 'prosemirror-state';
 import { POINTER_DRAG_META } from '$lib/editor/canvas/interaction/pointer/autoscroll';
 import { schema } from '$lib/languages/latex/schema/latexPMSchema';
@@ -41,6 +41,14 @@ describe('PointerMachine', () => {
 		expect(pointer.click(pointAt(pointer.geometry, 2, 1), { button: 2 }).toJSON()).toEqual({ type: 'text', anchor: 1, head: 4 });
 		const end = labelPos + 3;
 		expect(pointer.click(pointAt(pointer.geometry, end, 1), { button: 2 }).toJSON()).toEqual({ type: 'text', anchor: end, head: end });
+	});
+
+	it('a press on an editor that has focus focuses it again, which is what opens the keyboard on iOS', () => {
+		const pointer = pointerOn(schema.nodes.doc.create(null, [words]), caretAt(1));
+		const focus = vi.spyOn(pointer.view, 'focus');
+		expect(pointer.view.hasFocus()).toBe(true);
+		pointer.click(pointAt(pointer.geometry, 3));
+		expect(focus).toHaveBeenCalled();
 	});
 
 	it('a middle press moves no caret and leaves its default to the browser', () => {

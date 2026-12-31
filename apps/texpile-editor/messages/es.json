@@ -825,6 +825,8 @@
 	"draft_status_compiling": "Compilando proyecto…",
 	"draft_status_compiling_export": "Compilando documento para exportación…",
 	"draft_wait_engine": "Iniciando el motor",
+	"compile_status_compiling": "Compilando",
+	"compile_status_installing": "Instalando",
 	"draft_wait_typeset": "Componiendo el artículo.",
 	"draft_wait_typeset_again": "Revisando las referencias",
 	"draft_wait_bibliography": "Creando la bibliografía",

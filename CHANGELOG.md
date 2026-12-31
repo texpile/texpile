@@ -12,6 +12,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: shared themes gallery with one-click install (by @louisqli)
 - feat: font configurator for the app and the editors (by @louisqli)
 - feat: convert files to Word and other formats with Pandoc (by @louisqli)
+- feat: Compile button shows the TeX Live download (by @louisqli)
 - feat: removed the transparent window (by @louisqli)
 - fix: words mixed up when two people type at once in the visual editor (by @louisqli)
 - fix: GitHub sign-in ending after eight hours (by @louisqli)

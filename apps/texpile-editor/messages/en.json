@@ -1456,6 +1456,8 @@
 	"draft_status_updated": "Updated in {ms} ms",
 	"draft_status_compiling": "Compiling project…",
 	"draft_status_compiling_export": "Compiling document for export…",
+	"compile_status_compiling": "Compiling",
+	"compile_status_installing": "Installing",
 	"compile_wait_download": "Downloading the engine",
 	"draft_wait_engine": "Starting the engine",
 	"draft_wait_typeset": "Typesetting the paper",

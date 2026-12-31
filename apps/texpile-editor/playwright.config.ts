@@ -56,7 +56,7 @@ export default defineConfig({
 		...(runsGuestSpecs(process.argv.slice(2))
 			? [
 					{
-						command: `vite build --mode web --outDir dist-web --emptyOutDir && vite preview --outDir dist-web --host 127.0.0.1 --port ${GUEST_PORT} --strictPort`,
+						command: `pnpm build:web && vite preview --outDir dist-web --host 127.0.0.1 --port ${GUEST_PORT} --strictPort`,
 						url: `http://127.0.0.1:${GUEST_PORT}`,
 						reuseExistingServer: !process.env.CI,
 						timeout: 300_000

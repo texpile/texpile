@@ -98,7 +98,8 @@ export function pressFormula(event: CanvasPointerEvent, ctx: FaceEventContext): 
 	// beside a display the press is the text's: the caret goes after it
 	if (!insideField(view, pos, event)) return false;
 	let session = sessionOf(view);
-	if (!view.hasFocus()) view.focus();
+	// on a focused editor too, for the iOS keyboard (pointerMachine.ts)
+	view.focus();
 	if (session?.pos !== pos) {
 		forgetPickedSelection(view);
 		view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)).setMeta('pointer', true));

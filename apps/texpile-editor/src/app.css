@@ -223,6 +223,13 @@ select.select::picker-icon,
 select.input::picker-icon {
 	display: none;
 }
+/* Firefox and Safari know no base-select and would keep their own arrow beside this one */
+@supports not (appearance: base-select) {
+	select.select,
+	select.input {
+		appearance: none;
+	}
+}
 select.select,
 select.input {
 	line-height: var(--field-size);
@@ -854,6 +861,12 @@ html[data-app-font] body {
 	--text-9xl--line-height: calc(
 		(round(128 * var(--text-scaling) * var(--text-scaling), 2) + 0.001) / round(128 * var(--text-scaling), 1 / 64)
 	);
+}
+
+/* the whole window, or what a phone's keyboard leaves of it (phoneKeyboard.svelte.ts) */
+@utility above-phone-keyboard {
+	height: var(--above-keyboard-height, 100dvh);
+	margin-top: var(--above-keyboard-top, 0);
 }
 
 /* Skeleton's btn, chip and badge lines and icons on even pixels, so an icon sits level with its word */

@@ -159,7 +159,8 @@ export class PointerMachine {
 			if (click === 'double' && event.button === 0) runFaceHandlers(view, 'dblclick', retargeted, hit, () => {});
 			return true;
 		}
-		if (!view.hasFocus()) view.focus();
+		// also on a focused editor: iOS opens its keyboard only for a focus() inside the tap
+		view.focus();
 		if (click === 'single') this.pressOnce(event, hit);
 		else if (click === 'double') this.pressTwice(event, hit, retargeted);
 		else this.pressThrice(event, hit, retargeted);

@@ -1456,6 +1456,8 @@
 	"draft_status_updated": "In {ms} ms aktualisiert",
 	"draft_status_compiling": "Projekt wird kompiliert…",
 	"draft_status_compiling_export": "Dokument wird für den Export kompiliert…",
+	"compile_status_compiling": "Kompilieren…",
+	"compile_status_installing": "Installieren…",
 	"compile_wait_download": "Engine wird heruntergeladen",
 	"draft_wait_engine": "Engine wird gestartet",
 	"draft_wait_typeset": "Dokument wird gesetzt",
