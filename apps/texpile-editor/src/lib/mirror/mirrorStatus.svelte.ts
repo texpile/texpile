@@ -1,5 +1,6 @@
 import type { MirrorConfig } from './mirrorConfig';
 import type { RemoteConnectionState } from './mirrorRemote';
+import type { FolderSharing } from './unsharedFiles';
 
 export type MirrorPeer = { name: string; color?: string | null };
 
@@ -19,6 +20,8 @@ class MirrorStatus {
 	peers = $state<MirrorPeer[]>([]);
 	/** the reader's name on the remote, which its suggestions and comments carry there */
 	selfName = $state('');
+	/** what the file tree marks as not shared, null until the remote's files are known */
+	sharing = $state.raw<FolderSharing | null>(null);
 	/** signs in to the remote again, when it asks for that */
 	signIn: (() => Promise<unknown>) | null = null;
 
@@ -31,6 +34,7 @@ class MirrorStatus {
 		this.peers = [];
 		this.projectUrl = '';
 		this.selfName = '';
+		this.sharing = null;
 	}
 
 	end(): void {
@@ -40,6 +44,7 @@ class MirrorStatus {
 		this.noReview = false;
 		this.peers = [];
 		this.selfName = '';
+		this.sharing = null;
 	}
 }
 

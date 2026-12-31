@@ -556,6 +556,7 @@
 	"filetree_badge_untracked": "Sin seguimiento",
 	"filetree_badge_renamed": "Renombrado",
 	"filetree_badge_conflict": "Cambiado en ambos lados",
+	"filetree_not_shared": "No compartido",
 	"filetree_main_file_label": "Archivo principal",
 	"filetree_placeholder_folder_name": "nombre de carpeta",
 	"filetree_placeholder_include_name": "incluir nombre de archivo",
