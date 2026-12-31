@@ -186,6 +186,12 @@ win:
   # names its own artifact below; this names the zip
   artifactName: ${productName}-${version}-portable.${ext}
   icon: electron/icon.png
+  # the file dialog helper (scripts/build-electron.mjs), run by path
+  extraResources:
+    - from: electron/dialog-bin
+      to: dialog
+      filter:
+        - FileDialog.exe
   # nsis WRITES the default handler for these, so the list stays at the two formats someone
   # installing a LaTeX/Typst editor is asking for. Companion files (.bib, .sty, .cls) belong to
   # other tools and are left alone here; a user can still point them at Texpile by hand.

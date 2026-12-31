@@ -3,7 +3,7 @@
 import { app, BrowserWindow } from 'electron';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { applyAppIdentity, portable } from './appIdentity';
+import { applyAppIdentity, isDev, portable } from './appIdentity';
 import { shellEnvReady } from './shell/shellEnv';
 import { setPathFallback, setToolDirs } from './shell/toolDirs';
 import { managedTexLiveBin } from './texlive/managedTexLive';
@@ -224,7 +224,7 @@ app.whenReady().then(() => {
 	registerProtocolHandlers();
 	// installed builds only; a dev run registers the electron binary instead, and a portable copy
 	// would register a folder that may move or be deleted
-	if (!portable) app.setAsDefaultProtocolClient('texpile');
+	if (!portable && !isDev) app.setAsDefaultProtocolClient('texpile');
 	if (!initialOpenPath) initialOpenPath = fileFromArgv(process.argv);
 	if (!initialLink) initialLink = linkFromArgv(process.argv);
 	const argvFolder = folderFromArgv(process.argv) ?? initialOpenFolder;

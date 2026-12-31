@@ -8,7 +8,8 @@
 // about module resolution. Same bundler for both, same behaviour.
 //
 // --dev keeps the output readable and mapped, so a main-process stack trace points at real source.
-import { rmSync, mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildSync } from 'esbuild';
 
@@ -16,6 +17,8 @@ const dev = process.argv.includes('--dev');
 const ROOT = join(import.meta.dirname, '..');
 const DIST = join(ROOT, 'electron', 'dist');
 const AGENTS = join(ROOT, 'electron', 'agents');
+const DIALOG = join(ROOT, 'electron', 'dialog');
+const DIALOG_BIN = join(ROOT, 'electron', 'dialog-bin');
 
 // stale output (including per-file tsc emits from an older checkout) must not linger next to the bundle
 rmSync(DIST, { recursive: true, force: true });
@@ -88,6 +91,25 @@ try {
 require('./app.js');
 `
 );
+// The Windows file dialog helper (windows/windowsFileDialog.ts), compiled with the C# compiler every Windows has
+if (process.platform === 'win32') {
+	const csc = join(process.env.WINDIR ?? 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe');
+	if (!existsSync(csc)) throw new Error(`build-electron: no C# compiler at ${csc}`);
+	rmSync(DIALOG_BIN, { recursive: true, force: true });
+	mkdirSync(DIALOG_BIN, { recursive: true });
+	execFileSync(
+		csc,
+		[
+			'/nologo',
+			'/optimize+',
+			'/target:winexe',
+			`/win32manifest:${join(DIALOG, 'FileDialog.manifest')}`,
+			`/out:${join(DIALOG_BIN, 'FileDialog.exe')}`,
+			join(DIALOG, 'FileDialog.cs')
+		],
+		{ stdio: 'inherit' }
+	);
+}
 console.log(
 	`build-electron: bundled ${dev ? 'app.js, preload.js and helperWorker.js (dev: unminified, inline sourcemaps)' : '+ minified app.js, preload.js and helperWorker.js'} + main.js shim + ACP adapters`
 );
