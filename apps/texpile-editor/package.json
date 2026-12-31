@@ -39,6 +39,7 @@
 		"@lezer/highlight": "^1.2.5",
 		"@lezer/lr": "^1.4.12",
 		"@lezer/markdown": "^1.8.1",
+		"@plausible-analytics/tracker": "^0.4.7",
 		"@playwright/test": "^1.65.0",
 		"@skeletonlabs/skeleton": "^5.0.4",
 		"@skeletonlabs/skeleton-svelte": "^5.0.4",

@@ -28,6 +28,8 @@ Texpile works offline and has no account. Your files, compiling, previews, spell
 
 These requests follow your system's proxy settings.
 
+The browser version at join.texpile.com counts visits with [Plausible](https://plausible.io/data-policy), which sets no cookies. Plausible never receives the code in a shared link.
+
 ## AI features
 
 Agents run on your computer, and what they send online depends on the agent.

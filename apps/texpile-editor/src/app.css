@@ -598,6 +598,18 @@ html[data-app-font] body {
 	scrollbar-gutter: stable;
 }
 
+/* the comment cards stand past the right edge until a tap slides them in, so nothing scrolls sideways by hand */
+.one-pane :is(.group\/pane, .source-editor .cm-scroller) {
+	overflow-x: hidden !important;
+}
+
+/* a phone has no use for bars that never fade */
+@media (pointer: coarse) {
+	.one-pane ::-webkit-scrollbar {
+		display: none;
+	}
+}
+
 /* what a fold leaves on its line. The dots take the accent and the caret the text color, with nothing drawn behind the
    dots, so a caret beside them still shows */
 .cm-editor .cm-content .cm-foldPlaceholder {

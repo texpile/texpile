@@ -7,6 +7,7 @@
 // resize: a width saved on a wide screen must not squeeze the editor out in a small window.
 import { browser } from '$lib/runtime';
 import { layout as layoutStore, updateLayout } from '$lib/storage/layout';
+import { onePane } from '$lib/workspace/onePane.svelte';
 import { startDrag, nudgeOnKey, clampTo, SNAP_SLACK } from '$lib/workspace/paneResize';
 // the launch skeleton lays the same panes out from these, so they live where both can reach them
 import {
@@ -33,7 +34,7 @@ const clampHistory = clampTo(HISTORY_MIN, HISTORY_MAX);
 
 export class PaneLayout {
 	sidebarWidth = $state(256);
-	sidebarOpen = $state(true);
+	private sidebarBeside = $state(true);
 	/** one sidebar view at a time (VS Code activity-bar style) */
 	sidebarView = $state<'explorer' | 'search' | 'scm'>('explorer');
 	/** TOC share of the sidebar's lower region (0..1) */
@@ -43,7 +44,7 @@ export class PaneLayout {
 	historyFraction = $state(0.5);
 	scmSplitEl = $state<HTMLDivElement>();
 
-	pdfPaneOpen = $state(false);
+	private pdfBeside = $state(false);
 	pdfPaneWidth = $state(480);
 	/**
 	 * The preview lives in its own OS window (PreviewPopout) instead of the docked pane. Implies
@@ -65,15 +66,31 @@ export class PaneLayout {
 	/** a splitter is being dragged right now; panes that reflow expensively can freeze while it is true */
 	paneDragging = $state(false);
 
+	get sidebarOpen(): boolean {
+		return onePane.on ? onePane.shown === 'files' : this.sidebarBeside;
+	}
+	set sidebarOpen(open: boolean) {
+		if (onePane.on) onePane.setOpen('files', open);
+		else this.sidebarBeside = open;
+	}
+
+	get pdfPaneOpen(): boolean {
+		return onePane.on ? onePane.shown === 'pdf' : this.pdfBeside;
+	}
+	set pdfPaneOpen(open: boolean) {
+		if (onePane.on) onePane.setOpen('pdf', open);
+		else this.pdfBeside = open;
+	}
+
 	/** restore persisted geometry (texpile:layout); call once at mount */
 	restore() {
 		const s = layoutStore.current;
 		if (s.sidebarWidth >= SIDEBAR_MIN && s.sidebarWidth <= SIDEBAR_MAX) this.sidebarWidth = s.sidebarWidth;
-		this.sidebarOpen = s.sidebarOpen;
+		this.sidebarBeside = s.sidebarOpen;
 		if (s.tocFraction >= TOC_MIN && s.tocFraction <= TOC_MAX) this.tocFraction = s.tocFraction;
 		if (s.historyFraction >= HISTORY_MIN && s.historyFraction <= HISTORY_MAX) this.historyFraction = s.historyFraction;
 		if (browser && typeof window !== 'undefined') this.pdfPaneWidth = pdfWidthOf(s, window.innerWidth);
-		this.pdfPaneOpen = s.pdfPaneOpen;
+		this.pdfBeside = s.pdfPaneOpen;
 		// a session reopened on Version History: the panel took its room before the saved preview came back
 		this.makeRoomForAside();
 	}
@@ -82,6 +99,7 @@ export class PaneLayout {
 
 	setSidebarOpen = (open: boolean) => {
 		this.sidebarOpen = open;
+		if (onePane.on) return;
 		updateLayout({ sidebarOpen: open });
 		this.makeRoomForAside();
 	};
@@ -201,6 +219,7 @@ export class PaneLayout {
 	 * be seen. Not persisted, so the next launch opens it as the reader left it.
 	 */
 	private makeRoomForAside(): void {
+		if (onePane.on) return;
 		const room = this.windowWidth() - (this.sidebarOpen ? this.sidebarWidth : 0) - this.editorAside - HISTORY_EDITOR_MIN;
 		const fits = !this.editorAside || room >= PDF_MIN;
 		if (!fits && this.pdfPaneOpen && !this.pdfPopout) {
@@ -218,6 +237,7 @@ export class PaneLayout {
 
 	setPdfPaneOpen = (open: boolean) => {
 		this.pdfPaneOpen = open;
+		if (onePane.on) return;
 		// the reader's own choice: it no longer waits to come back, and it jumps as anything clicked does
 		this.pdfMadeRoom = false;
 		this.pdfSlides = false;

@@ -1,6 +1,7 @@
 // The workspace's file-management wiring: tree rescans, create/rename/delete/move ops,
 // starter templates, the folder lifecycle, the main-file choice, and the repoint-references
 // offer after a rename.
+import { onePane } from '$lib/workspace/onePane.svelte';
 import { untrack } from 'svelte';
 import { capsOf } from '$lib/workspace/fileMode.svelte';
 import { addLocalHistory, moveLocalHistory } from '$lib/workspace/localHistory/localHistory.svelte';
@@ -224,6 +225,7 @@ export class WorkspaceFiles {
 
 	openEntry(entry: TreeEntry): void {
 		if (entry.type !== 'file') return;
+		onePane.show('editor');
 		openFile(entry.path);
 	}
 

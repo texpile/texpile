@@ -82,7 +82,7 @@ class TitleBarLayout {
 			return;
 		}
 		const budget = menuBudget(winW, rightW);
-		if (budget <= 0 || this.units === 0) return;
+		if (this.units === 0) return;
 		this.widthAt[this.shown] = leftW;
 
 		if (leftW > budget) {

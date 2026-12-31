@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onePane } from '$lib/workspace/onePane.svelte';
 	import { motionMs, motionReduced } from '$lib/motion';
 	import { tip } from '$lib/components/tooltip.svelte';
 	import {
@@ -93,6 +94,7 @@
 	}
 
 	function goTo(item: TocItem) {
+		onePane.show('editor');
 		if (item.file && onOpenFile) {
 			onOpenFile(item.file, item.line ?? 1);
 			return;

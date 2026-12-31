@@ -70,7 +70,7 @@
 		/** parses a stretch of texSource as the file was parsed, for drawing suggestions */
 		regionParser: RegionParser | null;
 		selectedComment: string | null;
-		onSelectComment?: (id: string) => void;
+		onSelectComment?: (id: string | null) => void;
 		onAddCommentAnchored?: (anchor: CommentAnchor | null) => void;
 		onInsertCitation?: () => void;
 		onCiteByDoi?: () => void;

@@ -10,6 +10,7 @@ import { startClone } from '$lib/workspace/scm/remote/cloneFlow';
 import { canClone } from '$lib/workspace/scm/remote/gitClone';
 import { forgetSignIns } from '$lib/workspace/forgetSignIns';
 import { focusScmMessage } from '$lib/workspace/scm/actions/scmHandlers.svelte';
+import { onePane } from '$lib/workspace/onePane.svelte';
 import { focusEditor } from '$lib/workspace/editorCommands';
 import { askForAgentBoxCaret } from '$lib/ai/agentPanel/ui/box/agentBoxCaret.svelte';
 import { agentInSide, agentSide } from '$lib/ai/agentPanel/side/agentSide.svelte';
@@ -178,11 +179,14 @@ export function makeMainActions(d: ActionSurfaceDeps) {
 			const file = d.commentsCtl.activeFile;
 			if (file) void d.commentsCtl.recordHidden(file, new Set(lost));
 		},
-		selectComment: (id: string) => {
+		selectComment: (id: string | null) => {
 			// eslint-disable-next-line no-param-reassign -- the deps hand over the live controllers this surface drives
 			d.commentsCtl.selected = id;
 		},
-		openComment: (t: CommentThread) => d.commentsCtl.open(t),
+		openComment: (t: CommentThread) => {
+			onePane.show('editor');
+			void d.commentsCtl.open(t);
+		},
 		replyToComment: (t: CommentThread, body: string) => d.commentsCtl.reply(t, body),
 		resolveComment: (t: CommentThread, resolved: boolean) => void d.commentsCtl.setResolved(t, resolved),
 		editCommentMessage: (msg: CommentMessage, body: string) => void d.commentsCtl.editMessage(msg, body),

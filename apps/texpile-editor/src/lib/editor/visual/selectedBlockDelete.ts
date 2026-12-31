@@ -19,13 +19,21 @@ export function deleteSelectedTable(state: EditorState, dispatch?: (tr: Transact
 	return true;
 }
 
+// a figure goes with its only picture, as a figure of one picture does
+function figureAround({ $from }: NodeSelection): { from: number; to: number } | null {
+	const { parent } = $from;
+	if (parent.type.name !== 'figure_group' || parent.canReplace($from.index(), $from.index() + 1)) return null;
+	return { from: $from.before(), to: $from.after() };
+}
+
 // a top-level block or a list item, as the block handle selects it
 export function deleteSelectedBlock(state: EditorState, dispatch?: (tr: Transaction) => void): boolean {
 	const sel = state.selection;
 	if (!(sel instanceof NodeSelection) || !sel.node.isBlock) return false;
-	if (sel.$from.depth > 0 && sel.node.type.name !== 'list') return false;
-	const tr = state.tr.deleteSelection();
+	const figure = figureAround(sel);
+	if (!figure && sel.$from.depth > 0 && sel.node.type.name !== 'list') return false;
+	const tr = figure ? state.tr.delete(figure.from, figure.to) : state.tr.deleteSelection();
 	if (!tr.docChanged) return false;
-	dispatch?.(tr.setSelection(caretAfterDelete(tr.doc, sel.from)).scrollIntoView());
+	dispatch?.(tr.setSelection(caretAfterDelete(tr.doc, figure?.from ?? sel.from)).scrollIntoView());
 	return true;
 }

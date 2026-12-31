@@ -57,7 +57,7 @@
 		/** the selection as a range of the file; see pmComments */
 		sourceAnchor?: SourceAnchorFn;
 		selectedComment?: string | null;
-		onSelectComment?: (id: string) => void;
+		onSelectComment?: (id: string | null) => void;
 		onAddComment?: (anchor: CommentAnchor | null) => void;
 		/** pick citations from Zotero, offered in the context menu when present */
 		onInsertCitation?: () => void;

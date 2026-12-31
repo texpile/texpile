@@ -52,6 +52,8 @@ if (boot) {
 	adoptBootOpen(boot);
 }
 
+if (__WEB__) void import('$lib/pageViews').then((views) => views.countPageView()).catch(() => {});
+
 // wait for the persisted uiLocale before the first render, so a non-English user never sees a
 // flash of English UI (settings.ts applies the locale as soon as this resolves). top-level await
 // isn't available at this app's build target, hence the .then() instead of an await here.

@@ -142,7 +142,7 @@ export type TypstEditorSetup = {
 	docDir: () => string;
 	placeholder: string;
 	onOpenLink?: (href: string) => boolean;
-	onSelectComment?: (id: string) => void;
+	onSelectComment?: (id: string | null) => void;
 	onAddComment?: (anchor: CommentAnchor | null) => void;
 	/** the selection as a range of the file; see pmComments */
 	sourceAnchor?: SourceAnchorFn;

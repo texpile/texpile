@@ -7,8 +7,6 @@ import { commentLogOf, CollabSession, metaOf } from '$lib/collab/session';
 import type { Transport } from '$lib/collab/transport';
 import { SyncTexData } from '$lib/browserTex/syncTexData';
 import { PROJECT_ROOT } from '$lib/browserTex/warmTex';
-import { toaster } from '$lib/modals/toaster-svelte';
-import { m } from '$lib/paraglide/messages';
 import { updateLayout } from '$lib/storage/layout';
 import { cropPictures, warmFigureEngine } from './readyPictures';
 import { demoMain } from './demoMainFile.svelte';
@@ -64,15 +62,6 @@ function memoryStore(): BlobStore {
 	return { writeBlob: async (bytes) => String(blobs.push(bytes) - 1), readBlob: async (hash) => blobs[Number(hash)] };
 }
 
-function tellNothingIsSaved(): void {
-	toaster.info({
-		title: m.demo_not_saved(),
-		description: m.demo_full_experience(),
-		duration: Infinity,
-		action: { label: m.web_get_desktop(), onClick: () => window.open('https://texpile.com/download', '_blank', 'noopener') }
-	});
-}
-
 export async function openSampleFolder(): Promise<void> {
 	// room for the comments beside the text on a laptop screen
 	updateLayout({ pdfPaneOpen: true, pdfPaneFraction: 0.325, sidebarWidth: 236 });
@@ -124,5 +113,4 @@ export async function openSampleFolder(): Promise<void> {
 	hostEnd.onStatus?.('connected');
 	guestEnd.onStatus?.('connected');
 	setTimeout(() => void warmFigureEngine(DRAWING, ducks), SETTLED_MS);
-	tellNothingIsSaved();
 }

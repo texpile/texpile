@@ -30,7 +30,7 @@
 			keeps a working copy of the text. Texpile shows no ads and sells no data.
 		</p>
 		<p>Questions? Write to <a href="mailto:support@texpile.com">support@texpile.com</a>.</p>
-		<p><em>Last updated: December 28, 2026</em></p>
+		<p><em>Last updated: December 31, 2026</em></p>
 		<p>
 			All Texpile websites and servers, including texpile.com, dl.texpile.com and updates.texpile.com, are hosted on Cloudflare. Cloudflare
 			processes your IP address to deliver requests and protect against attacks. See
@@ -39,6 +39,8 @@
 		<p>
 			texpile.com counts visits and downloads with <a href="https://plausible.io/data-policy">Plausible</a>, which sets no cookies.
 			Cloudflare also measures page speed. The site sets two cookies: one keeps your language and one is Cloudflare's bot check.
+			The browser version of Texpile at join.texpile.com also counts visits with Plausible. Plausible never receives the code in a shared
+			link.
 		</p>
 
 		<h2>Texpile Desktop App</h2>

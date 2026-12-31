@@ -222,8 +222,8 @@ export function sourceAnchorFor(doc: PMNode, map: SourceMap, text: string, from:
 }
 
 type PmCommentsConfig = {
-	/** commented text was clicked. Selection only - the panel decides whether it is even open. */
-	onSelect?: (id: string) => void;
+	/** the thread a click landed on, null for text no thread holds */
+	onSelect?: (id: string | null) => void;
 	/** the reader asked to comment on the current selection; null when it spans no real text */
 	onAdd?: (anchor: CommentAnchor | null) => void;
 	sourceAnchor?: SourceAnchorFn;
@@ -286,12 +286,11 @@ export function pmComments({ onSelect, onAdd, sourceAnchor, addLabel = 'Comment'
 				return pmCommentsKey.getState(state)?.deco ?? DecorationSet.empty;
 			},
 			// what is drawn under the pointer, not the caret's place: a click just beside a thread is not on it
-			handleClick(_view, _pos, event) {
-				const id = threadAtPointer(event.target);
-				if (!onSelect || !id) return false;
-				onSelect(id);
-				// not handled: the click should still place the caret where it landed
-				return false;
+			handleDOMEvents: {
+				click(_view, event) {
+					onSelect?.(threadAtPointer(event.target));
+					return false;
+				}
 			}
 		}
 	});

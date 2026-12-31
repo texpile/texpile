@@ -85,7 +85,7 @@
 		onInsertCitation?: () => void;
 		/** look a work up by DOI or arXiv ID and cite it at the caret (host + desktop only) */
 		onCiteByDoi?: () => void;
-		onSelectComment?: (id: string) => void;
+		onSelectComment?: (id: string | null) => void;
 		/** this file's threads, read by the hover card over commented text and its line number */
 		readOnly?: boolean;
 		/** the file as it was in the last saved version, for the change bars in the margin; null for none */

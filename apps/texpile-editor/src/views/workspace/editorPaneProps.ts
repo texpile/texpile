@@ -139,7 +139,7 @@ export type EditorPaneProps = {
 	onCommentsPlaced?: (lost: string[]) => void;
 	/** a comment composer is open; keeps the commented selection tinted in the visual editor */
 	commentPendingActive?: boolean;
-	onSelectComment?: (id: string) => void;
+	onSelectComment?: (id: string | null) => void;
 	commentsCtl?: CommentsController;
 
 	onToggleDiffLayout: () => void;

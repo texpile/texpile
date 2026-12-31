@@ -95,7 +95,7 @@ export type MarkdownEditorSetup = {
 	placeholder: string;
 	/** the link tooltip's Open action: true when handled in-app (a workspace-relative Markdown link), false for the browser */
 	onOpenLink?: (href: string) => boolean;
-	onSelectComment?: (id: string) => void;
+	onSelectComment?: (id: string | null) => void;
 	onAddComment?: (anchor: CommentAnchor | null) => void;
 	/** the selection as a range of the file; see pmComments */
 	sourceAnchor?: SourceAnchorFn;

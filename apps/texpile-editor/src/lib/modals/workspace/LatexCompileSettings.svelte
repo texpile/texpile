@@ -91,7 +91,7 @@
 {#if !superseded}
 	<!-- quick setup: chips reflect the command when recognizable, and regenerate it on click -->
 	<div class={row}>
-		<div class="flex items-center justify-between gap-3">
+		<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
 			<span class="flex min-w-0 items-baseline gap-2 text-sm font-medium">
 				{m.wsview_engine_label()}
 				<!-- no segment is raised when the engine is unrecognized, so say why -->
