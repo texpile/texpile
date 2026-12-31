@@ -10,10 +10,11 @@
 	import { livePaneProps } from './livePaneProps';
 	import PreviewPane from '$lib/preview/PreviewPane.svelte';
 	import PreviewPopout from '$lib/preview/PreviewPopout.svelte';
+	import { onePane } from '$lib/workspace/onePane.svelte';
 	import PaneSplitter from '$lib/components/pane/PaneSplitter.svelte';
 	import TerminalDock from '$lib/terminal/TerminalDock.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { activeCompare, setSuggesting, setViewing, workspaceRoot } from '$lib/workspace/workspaceStore';
+	import { activeCompare, activeFilePath, setSuggesting, setViewing, workspaceRoot } from '$lib/workspace/workspaceStore';
 	import { ensureName } from '$lib/identity/ownName.svelte';
 	import { activeSuggestions, suggesting, viewing, viewOnly } from '$lib/comments/activeSuggestions.svelte';
 	import { collabGuest } from '$lib/collab/guestStore.svelte';
@@ -97,6 +98,10 @@
 		const width = compare && versionSchemeOf(compare) === 'history' ? HISTORY_PANEL_WIDTH : 0;
 		untrack(() => layout.setEditorAside(width));
 	});
+	$effect(() => {
+		if (activeFilePath.current) untrack(() => onePane.show('editor'));
+	});
+	const poppedOut = $derived(layout.pdfPopout && !onePane.on);
 	function showPreview() {
 		if (layout.pdfPopout) layout.setPdfPopout(false);
 		else layout.setPdfPaneOpen(true);
@@ -199,7 +204,7 @@
 		compiling={compilesHere ? browserCompile.compiling : compiler.compiling}
 		typstPreviewWanted={typstPreviewWanted || typstLiveHere()}
 		{guestTypstOffered}
-		pdfPaneOpen={layout.pdfPaneOpen}
+		pdfPaneOpen={layout.pdfPaneOpen || onePane.on}
 		draftPaused={draft.paused}
 		typstPaused={typstPreviewPaused.current}
 		onPauseTypst={actions.pauseTypstPreview}
@@ -235,14 +240,18 @@
 
 <main
 	class="grid min-h-0 min-w-0 flex-1"
+	inert={onePane.shown === 'files'}
 	style="grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto minmax(0, 1fr) auto auto"
 >
 	<!-- editor column (toolbar + content) with the PDF pane beside it, so the PDF skips the
 	     toolbar while the header (Compile) stays above it. the wrapper is display:contents so
 	     editor/splitter/preview place themselves on main's grid -->
 	<div class="contents">
-		<EditorGroups live={livePane} host={actions.groupHost} />
-		{#if !fileMode.current && layout.pdfPaneOpen && !layout.pdfPopout}
+		<!-- stays laid out under the pane that covers it, so its place is kept -->
+		<div class="contents" inert={onePane.shown === 'pdf'}>
+			<EditorGroups live={livePane} host={actions.groupHost} />
+		</div>
+		{#if !fileMode.current && layout.pdfPaneOpen && !poppedOut}
 			<PreviewPane
 				width={layout.pdfPaneWidth}
 				{dockShrunk}
@@ -256,8 +265,9 @@
 				{mainUnset}
 				{onPickMain}
 				onSyncToCursor={syncToCursor}
-				onPopout={() => layout.setPdfPopout(true)}
-				onClose={() => layout.setPdfPaneOpen(false)}
+				covering={onePane.on}
+				onPopout={onePane.on ? null : () => layout.setPdfPopout(true)}
+				onClose={onePane.on ? null : () => layout.setPdfPaneOpen(false)}
 				paneDragging={layout.paneDragging}
 				bind:pdfPaneRef
 				onStartResize={layout.startPdfResize}
@@ -268,7 +278,7 @@
 				onDiagnostics={actions.onPreviewDiagnostics}
 				slides={layout.pdfSlides}
 			/>
-		{:else if !fileMode.current && (termDock.available || guest || layout.pdfPopout)}
+		{:else if !fileMode.current && !onePane.on && (termDock.available || guest || layout.pdfPopout)}
 			<!-- the pane is gone but its divider stays, on the editor's right edge.
 
 			     It spans every row so the rule reaches the bottom of the window: with the preview shut
@@ -288,7 +298,7 @@
 				style="grid-column: 3; grid-row: 2 / -1"
 			/>
 		{/if}
-		{#if layout.pdfPaneOpen && layout.pdfPopout}
+		{#if layout.pdfPaneOpen && poppedOut}
 			<PreviewPopout
 				guest={paneGuest}
 				guestPdf={panePdf}

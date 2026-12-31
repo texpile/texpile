@@ -12,6 +12,7 @@
 	import { threadAtPointer } from '$lib/comments/threadAtPointer';
 	import { toaster } from '$lib/modals/toaster-svelte';
 	import { revealPmComment } from '$lib/editor/visual/extensions/pmComments';
+	import { onePane } from '$lib/workspace/onePane.svelte';
 	import {
 		COMMENT_RAIL_PEEK,
 		COMMENT_RAIL_WIDTH,
@@ -228,7 +229,8 @@
 	const inflow = $derived.by(() => {
 		if (!room) return COMMENT_RAIL_WIDTH;
 		const beside = mode === 'visual' ? (stacked ? EDITOR_TEXT_PAD_STACKED : EDITOR_TEXT_PAD) : room.gutters;
-		return Math.max(COMMENT_RAIL_PEEK, Math.min(COMMENT_RAIL_WIDTH, room.box - EDITOR_TEXT_MIN - beside));
+		// with one pane on screen the text takes the whole of it, and a tap on the words slides their card in
+		return Math.max(onePane.on ? 0 : COMMENT_RAIL_PEEK, Math.min(COMMENT_RAIL_WIDTH, room.box - EDITOR_TEXT_MIN - beside));
 	});
 	const shift = $derived(
 		mode === 'source' && inflow < COMMENT_RAIL_WIDTH ? Math.max(0, Math.min(COMMENT_RAIL_WIDTH - inflow, extent.box - extent.text - 12)) : 0
@@ -267,7 +269,7 @@
 		const edge = clipEdge(box);
 		let right = -Infinity;
 		for (const card of el.querySelectorAll<HTMLElement>('.comment-card')) right = Math.max(right, card.getBoundingClientRect().right);
-		if (right <= edge + 0.5) return void (cut = null);
+		if (right <= edge + 0.5 || inflow === 0) return void (cut = null);
 		const x = edge - el.getBoundingClientRect().left - el.clientLeft;
 		if (cut?.x !== x) cut = { x, bg: backdrop(box) };
 	}
@@ -340,9 +342,13 @@
 		}
 		function click(e: Event) {
 			// text no thread holds: the reader has moved on, and the card they had open goes back in line
-			if (!threadAtPointer(e.target)) ctl.selected = null;
+			// the visual editor's text is a canvas, so its comments plugin says which thread was clicked
+			if (mode === 'source' && !threadAtPointer(e.target)) ctl.selected = null;
 			const collapsed = mode === 'visual' ? pmView?.state.selection.empty : cmView?.state.selection.main.empty;
-			if (collapsed) glide.retreat();
+			if (!collapsed) return;
+			// one pane at a time shows no part of the cards, so a tap on the words brings theirs in
+			if (onePane.on && ctl.selected) glide.reveal();
+			else glide.retreat();
 		}
 		root.addEventListener('mouseover', over);
 		root.addEventListener('mouseleave', leave);
@@ -361,7 +367,7 @@
 	inflow < COMMENT_RAIL_WIDTH
 		? 'comment-rail-narrow'
 		: ''}"
-	style="width: {showing ? inflow : 0}px; --comment-rail-tail: {tail}px; --comment-card-shift: {shift}px"
+	style="width: {showing ? inflow : 0}px; --comment-rail-tail: {tail}px; --comment-card-shift: {inflow === 0 ? -tail : shift}px"
 	aria-label={m.wsview_comments_label()}
 	onclick={(e) => {
 		if (!(e.target as HTMLElement).closest('button')) glide.reveal();

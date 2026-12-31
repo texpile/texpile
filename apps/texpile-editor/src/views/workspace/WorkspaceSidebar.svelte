@@ -53,6 +53,8 @@
 
 	type Props = {
 		width: number;
+		/** the only pane on screen, drawn over the editor */
+		covering?: boolean;
 		guest: boolean;
 		view: 'explorer' | 'scm' | 'search';
 		scmBusy: boolean;
@@ -105,6 +107,7 @@
 	};
 	let {
 		width,
+		covering = false,
 		guest,
 		view = $bindable(),
 		scmBusy,
@@ -264,7 +267,10 @@
 />
 
 <!-- no border-r: the splitter beside it draws its own 1px, and a border as well read as two -->
-<aside class="bg-surface-50-950 flex shrink-0 flex-col" style="width: {width}px">
+<aside
+	class="bg-surface-50-950 flex shrink-0 flex-col {covering ? 'one-pane-files absolute inset-y-0 left-0 z-40' : ''}"
+	style="width: {width}px"
+>
 	<!-- h-9, the tab strip's height, so the two rows read as one. shrink-0: h-9 sets a height, it does not defend one. A flex child shrinks below its height
 	     whenever the column overflows, so any view below that asks for more room than is left takes
 	     it out of this row - and a title bar that changes height as you switch views reads as the
@@ -426,3 +432,10 @@
 		{#if scratchPadText.available && settings.current.scratchPad !== false}<ScratchPadSection />{/if}
 	{/if}
 </aside>
+
+<style>
+	/* rows a finger can hit */
+	.one-pane-files :global(:is([data-path], nav .rounded-base) > button) {
+		min-height: 2.5rem;
+	}
+</style>

@@ -87,7 +87,7 @@
 	></div>
 {/if}
 <section
-	class="border-surface-200-800 flex shrink-0 flex-col border-t"
+	class="border-surface-200-800 relative z-20 flex shrink-0 flex-col border-t"
 	style={`${visible ? `height: ${height}px` : 'display: none'}; grid-row: 4; grid-column: ${dockShrunk ? '1' : '1 / -1'}`}
 >
 	<BottomDock

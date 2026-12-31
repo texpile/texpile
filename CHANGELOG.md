@@ -13,10 +13,14 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - feat: comments on the compiled LaTeX PDF (by @louisqli)
 - feat: LaTeX and Typst compile in the browser for shared projects and for guests whose host is away (by @louisqli)
 - feat: demo in the browser with sample papers (by @louisqli)
+- feat: browser version fits phone screens (by @louisqli)
 - feat: custom keys for moving through a snippet (by @louisqli)
+- feat: fewer buttons on the start screen (by @louisqli)
 - fix: words mixed up when two people type at once in the visual editor (by @louisqli)
 - fix: comments losing their words while someone else types in the paragraph (by @louisqli)
 - fix: comment not added when the selection ends in deleted text (by @louisqli)
+- fix: clicking commented words not selecting their comment in the visual editor (by @louisqli)
+- fix: typing over the picture of a figure leaving "null - not found" (by @louisqli)
 - fix: Suggesting joining several people's edits into one suggestion (by @louisqli)
 - fix: list losing its indentation after editing an item with a suggestion (by @louisqli)
 - fix: buttons on the editor and preview bars at uneven heights (by @louisqli)
@@ -51,6 +55,9 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: Comment grayed out when right-clicking a TikZ drawing in the visual editor (by @louisqli)
 - fix: snippet losing its places when another one is typed inside it (by @louisqli)
 - fix: relay server setting moved to Preferences › Collaboration (by @louisqli)
+- fix: siunitx units showing as code in formulas and in \mbox (by @louisqli)
+- fix: Typst code marked as misspelled in languages other than English (by @louisqli)
+- fix: PDF to source jump failing with Chinese characters in the path (by @louisqli)
 
 ## [2.3.0] - 2026-12-20
 

@@ -1,5 +1,6 @@
 // The workspace's mount sequence: folder claim, per-folder state binds, layout restores, the
 // window listeners and the before-close guard. Returns the teardown for onMount.
+import { onePane } from '$lib/workspace/onePane.svelte';
 import { fileMode } from '$lib/workspace/fileMode.svelte';
 import { navigate } from '$lib/router.svelte';
 import { tabs } from '$lib/workspace/tabs.svelte';
@@ -73,7 +74,7 @@ export function startWorkspace(d: StartupDeps): (() => void) | undefined {
 	}
 	tabs.bind(root, projectMode); // restore this folder's open tabs (guests and single files start fresh)
 	docPositions.bind(root, projectMode); // and where the caret was in each of them
-	if (guest) layout.pdfPaneOpen = true; // guests land with the host's PDF visible
+	if (guest && !onePane.on) layout.pdfPaneOpen = true; // guests land with the host's PDF visible
 	files.loadRefs(root);
 	void files.refreshTree();
 	initSpellcheckConfig(); // seed editorConfigStore so the spell-check toggle works

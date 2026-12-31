@@ -76,7 +76,7 @@ export type SourceSetupDeps = {
 	/** the language the file's text is checked in; read at each check, as the text can change it */
 	spellLanguage: (source: string) => SpellLanguage | null;
 	onAddComment?: (from: number, to: number) => void;
-	onSelectComment?: (id: string) => void;
+	onSelectComment?: (id: string | null) => void;
 	/** the thread behind a comment id, for the hover card over its text and line number */
 	onJumpToFile?: (names: string[]) => void;
 	onOpenFileAt?: (file: string, line: number) => void;

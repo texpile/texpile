@@ -10,6 +10,7 @@ import { docPositions, offsetToRowCol } from '$lib/workspace/docPositions';
 import { resolveGotoTarget } from '$lib/editor/source/sourceGotoTarget';
 import { fileMode } from '$lib/workspace/fileMode.svelte';
 import { projectIntelStore } from '$lib/stores/projectIntel';
+import { onePane } from '$lib/workspace/onePane.svelte';
 import { updateLayout } from '$lib/storage/layout';
 import { SyncTexNav, sessionRelativeTarget, needsActivate } from '$lib/workspace/syncTexNav';
 import { offsetAtPm } from '$lib/editor/visual/sourceMap';
@@ -91,6 +92,7 @@ export class WorkspaceNav {
 	 */
 	syncJumpToFileLine(file: string, line: number, selectText?: string, column?: number): void {
 		const { doc, modes } = this.d;
+		onePane.show('editor');
 		if (modes.mode === 'visual' && hasVisualMode(this.d.kind())) {
 			const target = sessionRelativeTarget(file, this.d.guest());
 			// the Typst preview names a file by its URI: forward slashes, the drive letter in either case
@@ -164,6 +166,7 @@ export class WorkspaceNav {
 
 	/** open a file in source mode and jump to a 1-based line (SyncTeX inverse + Find-in-Files) */
 	openFileAtLine(file: string, line: number, selectText?: string, column?: number): void {
+		onePane.show('editor');
 		const target = sessionRelativeTarget(file, this.d.guest());
 		this.d.modes.mode = 'source';
 		updateLayout({ viewMode: 'source' });
@@ -177,6 +180,7 @@ export class WorkspaceNav {
 	 *  open on the file is left for the file's own tab: compared, the marked places are two
 	 *  "changes" to revert rather than places to choose in. */
 	showSourceLine(file: string, line: number): void {
+		onePane.show('editor');
 		const target = sessionRelativeTarget(file, this.d.guest());
 		this.sourceGotoLine = { line, token: ++this.gotoToken, path: target };
 		if (needsActivate(target) || activeCompare.current) openFile(target);

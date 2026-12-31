@@ -17,6 +17,7 @@
 	import CustomRelayNote from './CustomRelayNote.svelte';
 	import JoinServer from './JoinServer.svelte';
 	import JoinPreferencesButton from './JoinPreferencesButton.svelte';
+	import { onePane } from '$lib/workspace/onePane.svelte';
 
 	let codeInput = $state('');
 	// the shared project a link gave; typing another code joins a hosted session again
@@ -127,6 +128,7 @@
 	const joining = $derived(collabGuest.status === 'joining' || collabGuest.joined);
 	// a page can ask only Texpile's server
 	const appOnly = $derived(__WEB__ && !!target.server);
+	const joinHereFirst = $derived(onePane.on && !appOnly);
 	const joinDisabled = $derived(joining || appOnly || !isValidShareCode(codeInput) || !nameInput.trim());
 </script>
 
@@ -184,6 +186,8 @@
 					<CustomRelayNote />
 				{/if}
 
+				{#if onePane.on}<p class="text-muted mt-4 text-xs">{m.web_best_on_computer()}</p>{/if}
+
 				<p class="text-muted border-surface-200-800 mt-4 flex items-start gap-1.5 border-t pt-3 text-xs">
 					{#if target.cloud}
 						<span><CloudPrivacyNote server={target.server} /></span>
@@ -201,13 +205,18 @@
 					{#if __WEB__ && isValidShareCode(codeInput)}
 						<!-- stacked, not side by side: two labels of different lengths made a lopsided row, and
 						     stacking also lets the app option keep the full width it deserves as the lead. -->
-						<div class="flex w-full flex-col gap-2">
-							<button class="btn preset-filled-primary-500 w-full" onclick={openInApp}>
+						<!-- a phone has no desktop app to open, so joining here leads there -->
+						<div class="flex w-full gap-2 {joinHereFirst ? 'flex-col-reverse' : 'flex-col'}">
+							<button class="btn {joinHereFirst ? 'preset-tonal' : 'preset-filled-primary-500'} w-full" onclick={openInApp}>
 								<ExternalLink class="size-4" />
 								<span class="cap-center">{m.session_open_in_app()}</span>
 							</button>
 							{#if !appOnly}
-								<button class="btn preset-tonal w-full" disabled={joinDisabled} onclick={join}>
+								<button
+									class="btn {joinHereFirst ? 'preset-filled-primary-500' : 'preset-tonal'} w-full"
+									disabled={joinDisabled}
+									onclick={join}
+								>
 									{joining ? m.session_joining() : m.session_join_here()}
 								</button>
 							{/if}

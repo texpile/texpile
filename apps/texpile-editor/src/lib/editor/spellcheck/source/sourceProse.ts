@@ -2,17 +2,17 @@
 import type { Tree } from '@lezer/common';
 import type { SpellLanguage } from '../languages/spellLanguages';
 import { maskMarkdown } from '../languages/markdownMask';
+import { maskTypst } from '../languages/typstMask';
 import { maskTex, type TexMask } from '../texMask';
-import { typstProse } from '$lib/workspace/wordCount/proseWords';
 
 /** 'plaintext' for LaTeX, which Harper has no parser for: texMask strips the markup first */
 export type SpellMarkup = 'plaintext' | 'markdown' | 'typst';
 
 export type Paragraph = { from: number; text: string };
 
-// Harper parses Typst itself; a dictionary reads no markup, so it gets the word count's prose
+// Harper parses Typst itself; a dictionary reads no markup, so it gets the prose alone, and nothing until the tree is there
 export function sourceProse(src: string, markup: SpellMarkup, spelling: SpellLanguage | null, tree?: Tree): TexMask {
-	if (markup === 'typst') return { text: spelling === 'en' ? src : typstProse(src), spans: [] };
+	if (markup === 'typst') return { text: spelling === 'en' ? src : tree ? maskTypst(src, tree) : '', spans: [] };
 	const tex = maskTex(src, markup === 'plaintext' ? tree : undefined);
 	return markup === 'markdown' && spelling !== 'en' ? { text: maskMarkdown(tex.text), spans: tex.spans } : tex;
 }

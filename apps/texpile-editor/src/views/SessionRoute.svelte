@@ -9,6 +9,7 @@
 	import SessionJoin from '$lib/collab/SessionJoin.svelte';
 	import WindowDialogs from '$lib/modals/window/WindowDialogs.svelte';
 	import { inDemo } from '$lib/demo/inDemo';
+	import DemoWelcomeModal from '$lib/demo/DemoWelcomeModal.svelte';
 	import WorkspaceSkeleton from '$lib/chrome/WorkspaceSkeleton.svelte';
 	import ErrorView from './ErrorView.svelte';
 	import WorkspaceView from './workspace/WorkspaceView.svelte';
@@ -89,3 +90,4 @@
 	<SessionJoin />
 	{#if !__WEB__}<WindowDialogs />{/if}
 {/if}
+{#if __WEB__ && inDemo && !sampleFailed}<DemoWelcomeModal />{/if}

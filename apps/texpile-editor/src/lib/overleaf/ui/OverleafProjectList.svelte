@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { Loader2, LogOut, Search } from '@lucide/svelte';
+	import { Loader2, LogOut } from '@lucide/svelte';
 	import InitialAvatar from '$lib/components/InitialAvatar.svelte';
+	import SearchField from '$lib/components/SearchField.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { overleafErrorText } from './overleafErrorText';
 	import { listOverleafProjects } from './overleafProjectList';
@@ -33,19 +34,7 @@
 	<div class="mb-3 h-[62px]"></div>
 {/if}
 
-<label class="relative mb-2 block">
-	<Search class="text-muted pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-	<input
-		class="input w-full pl-8 text-sm"
-		placeholder={m.overleaf_projects_search()}
-		aria-label={m.overleaf_projects_search()}
-		autocomplete="off"
-		spellcheck="false"
-		bind:value={picker.query}
-		{@attach (input) => input.focus()}
-		onkeydown={(e) => e.key === 'Enter' && shown[0] && onOpen(shown[0])}
-	/>
-</label>
+<SearchField bind:query={picker.query} label={m.overleaf_projects_search()} onEnter={() => shown[0] && onOpen(shown[0])} />
 
 {#if picker.error}
 	<p class="text-error-ink mb-2 px-2 text-sm">{overleafErrorText(picker.error)}</p>

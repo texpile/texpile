@@ -16,6 +16,8 @@
 	type Props = {
 		width: number;
 		dockShrunk: boolean;
+		/** the only pane on screen, drawn over the editor */
+		covering?: boolean;
 		guest: boolean;
 		guestPdf: ArrayBuffer | null;
 		/** the host streams its live Typst preview; show that instead of the pushed PDF */
@@ -57,6 +59,7 @@
 	let {
 		width,
 		dockShrunk,
+		covering = false,
 		guest,
 		guestPdf,
 		guestTypstOffered,
@@ -82,22 +85,22 @@
 	}: Props = $props();
 </script>
 
-<PaneSplitter
-	resizable
-	resizeLabel={m.wsview_resize_pdf_preview_aria()}
-	{onStartResize}
-	{onResizeByKey}
-	toggle={onClose ? { icon: ChevronRight, onclick: onClose, label: m.wsview_close_preview() } : undefined}
-	class="z-30"
-	style="grid-column: 2; grid-row: {dockShrunk ? '2 / -1' : '2'}"
-/>
+{#if !covering}<PaneSplitter
+		resizable
+		resizeLabel={m.wsview_resize_pdf_preview_aria()}
+		{onStartResize}
+		{onResizeByKey}
+		toggle={onClose ? { icon: ChevronRight, onclick: onClose, label: m.wsview_close_preview() } : undefined}
+		class="z-30"
+		style="grid-column: 2; grid-row: {dockShrunk ? '2 / -1' : '2'}"
+	/>{/if}
 <!-- no border-l: the splitter's own 1px IS the rule now, and a border beside it read as two -->
 <aside
-	class="relative flex shrink-0 flex-col"
-	style="width: {width}px; grid-column: 3; grid-row: {dockShrunk ? '2 / -1' : '2'}"
+	class="relative flex shrink-0 flex-col {covering ? 'bg-surface-100-900 z-40' : ''}"
+	style={covering ? 'grid-column: 1 / -1; grid-row: 2' : `width: ${width}px; grid-column: 3; grid-row: ${dockShrunk ? '2 / -1' : '2'}`}
 	transition:slide|global={{ axis: 'x', duration: slides ? motionMs() : 0 }}
 >
-	{#if onSyncToCursor && !mainUnset}
+	{#if onSyncToCursor && !mainUnset && !covering}
 		<!-- forward sync rides the divider. -12.5px centres a 24px chip on the rule. This one is wider than
 		     the 3px the panes hold clear, so it does cross the scrollbar - it is also the one you
 		     press once and forget, rather than something parked on the line.

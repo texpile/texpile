@@ -10,7 +10,10 @@ export function typedTextTr(state: EditorState, text: string, from: number, to: 
 	if (selection instanceof GapCursor || (selection instanceof NodeSelection && selection.node.isBlock)) {
 		const at = selection.from;
 		const $at = state.doc.resolve(at);
-		const type = $at.parent.contentMatchAt($at.index()).defaultType ?? schema.nodes.paragraph;
+		const paragraph = schema.nodes.paragraph;
+		// a picture in a figure group: only pictures fit there, so the words have no place
+		if (selection instanceof NodeSelection && !$at.parent.canReplaceWith($at.index(), $at.index() + 1, paragraph)) return tr;
+		const type = $at.parent.contentMatchAt($at.index()).defaultType ?? paragraph;
 		if (selection instanceof NodeSelection) tr.deleteSelection();
 		tr.insert(at, type.create(null, text ? schema.text(text) : null));
 		return tr.setSelection(TextSelection.create(tr.doc, at + 1 + text.length));

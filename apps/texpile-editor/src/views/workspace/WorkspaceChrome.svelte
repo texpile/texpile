@@ -20,6 +20,8 @@
 	import SessionMirrorPresence from '$lib/collab/mirror/SessionMirrorPresence.svelte';
 	import { mirrorStatus } from '$lib/mirror/mirrorStatus.svelte';
 	import WindowDialogs from '$lib/modals/window/WindowDialogs.svelte';
+	import { onePane } from '$lib/workspace/onePane.svelte';
+	import PaneSwitchBar from './PaneSwitchBar.svelte';
 	import PaneSplitter from '$lib/components/pane/PaneSplitter.svelte';
 	import { ChevronLeft, ChevronRight, ShieldQuestion } from '@lucide/svelte';
 	import type GlobalSearch from '$lib/search/GlobalSearch.svelte';
@@ -83,6 +85,7 @@
 		globalSearchRef: GlobalSearch | null;
 	} = $props();
 
+	let rowWidth = $state(0);
 	$effect(() => {
 		openSpelling.current = { choice: menu.spelling, fixed: !menu.hostMode };
 		return () => (openSpelling.current = null);
@@ -114,7 +117,7 @@
 				{@render documentControls.current(true, documentControls.previewBars ? 'rest' : 'all')}
 			</div>
 		{/if}
-		<LayoutControls panes={layout} {termDock} project={!fileMode.current} splittable={previewSplittable} />
+		<LayoutControls panes={layout} {termDock} project={!fileMode.current && !onePane.on} splittable={previewSplittable} />
 	{/snippet}
 	{#snippet menus()}
 		<WorkspaceMenuBar
@@ -177,10 +180,11 @@
 	<SnippetPatternsBar root={guest ? null : workspaceRoot.current} />
 {/if}
 
-<div class="flex min-h-0 flex-1 overflow-clip">
+<div class="relative flex min-h-0 flex-1 overflow-clip {onePane.on ? 'one-pane' : ''}" bind:clientWidth={rowWidth}>
 	{#if layout.sidebarOpen && !fileMode.current}
 		<WorkspaceSidebar
-			width={layout.sidebarWidth}
+			width={onePane.on ? rowWidth : layout.sidebarWidth}
+			covering={onePane.on}
 			{guest}
 			bind:view={layout.sidebarView}
 			scmBusy={scm.busy}
@@ -230,7 +234,7 @@
 	{/if}
 
 	<!-- outside the branch: with the sidebar shut this edge reopens it when dragged in -->
-	{#if !fileMode.current}
+	{#if !fileMode.current && !onePane.on}
 		<PaneSplitter
 			resizable
 			resizeLabel={m.wsview_resize_sidebar_aria()}
@@ -248,3 +252,4 @@
 
 	{@render children()}
 </div>
+{#if onePane.on}<PaneSwitchBar />{/if}

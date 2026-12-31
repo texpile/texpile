@@ -283,6 +283,9 @@ importers:
       '@lezer/markdown':
         specifier: ^1.8.1
         version: 1.8.1
+      '@plausible-analytics/tracker':
+        specifier: ^0.4.7
+        version: 0.4.7
       '@playwright/test':
         specifier: ^1.65.0
         version: 1.65.0

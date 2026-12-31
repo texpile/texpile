@@ -16,7 +16,7 @@
 	$effect(publishHomeMenuState);
 </script>
 
-<div class="flex h-screen flex-col overflow-hidden">
+<div class="flex h-dvh flex-col overflow-hidden">
 	<TitleBar />
 	<!-- the body scrolls, not the window: with a frameless window a scrolled document would take the
 	     title bar with it and there would be nothing left to drag or close by -->

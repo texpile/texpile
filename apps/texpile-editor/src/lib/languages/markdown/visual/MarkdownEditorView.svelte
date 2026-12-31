@@ -54,7 +54,7 @@
 		/** the selection as a range of the file; see pmComments */
 		sourceAnchor?: SourceAnchorFn;
 		selectedComment?: string | null;
-		onSelectComment?: (id: string) => void;
+		onSelectComment?: (id: string | null) => void;
 		onAddComment?: (anchor: CommentAnchor | null) => void;
 		onCommentsPlaced?: (lost: string[]) => void;
 		addCommentLabel?: string;

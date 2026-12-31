@@ -11,6 +11,7 @@ import { ErrorAtom } from '../atoms/error';
 import { GroupAtom } from '../atoms/group';
 import { LeftRightAtom } from '../atoms/leftright';
 import { MacroAtom } from '../atoms/macro';
+import { SIUNITX_COMMANDS, siunitxLatex } from '../latex-commands/siunitx';
 import { PromptAtom } from '../atoms/prompt';
 import { PlaceholderAtom } from '../atoms/placeholder';
 import { SubsupAtom } from '../atoms/subsup';
@@ -1647,7 +1648,7 @@ export class Parser {
     }
 
     // Is this a macro?
-    let result = this.scanMacro(command);
+    let result = this.scanMacro(command) ?? this.scanSiunitx(command);
     if (result) return [result];
 
     // This wasn't a macro, so let's see if it's a regular command
@@ -1897,6 +1898,41 @@ export class Parser {
         style: this.parsingContext.style,
       }),
     });
+  }
+
+  /** A quantity, number or unit of siunitx, drawn as it prints and kept as typed, or null when it cannot be read. */
+  scanSiunitx(command: string): Atom | null {
+    const takes = SIUNITX_COMMANDS[command];
+    if (!takes) return null;
+    const initialIndex = this.index;
+    this.scanOptionalLiteral();
+    const args: string[] = [];
+    while (args.length < takes.length) {
+      this.skipFiller();
+      if (this.peek() !== '<{>') break;
+      args.push(this.scanLiteralGroup());
+    }
+    const latex =
+      args.length === takes.length ? siunitxLatex(takes, args) : null;
+    if (latex === null) {
+      this.index = initialIndex;
+      return null;
+    }
+    const atom = new MacroAtom(command, {
+      expand: false,
+      captureSelection: true,
+      args: tokensToString(this.tokens.slice(initialIndex, this.index)),
+      style: this.parsingContext.style,
+      body: parseLatex(latex, {
+        context: this.context,
+        parseMode: 'math',
+        mathstyle: this.parsingContext.mathstyle,
+        style: this.parsingContext.style,
+      }),
+    });
+    // inside \text it stays there when written back
+    atom.mode = this.parseMode;
+    return atom;
   }
 
   /**

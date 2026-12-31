@@ -25,6 +25,7 @@
 	import { betweenWidth, centeredWidth } from './commandCenterWidth';
 	import iconUrl from '$branding/Logo-icon.svg';
 	import { inDemo } from '$lib/demo/inDemo';
+	import { onePane } from '$lib/workspace/onePane.svelte';
 	import { m } from '$lib/paraglide/messages';
 
 	let {
@@ -161,7 +162,7 @@
 					use:tip={inDemo ? m.demo_note() : m.web_get_desktop_note()}
 				>
 					<Download class="size-3.5 shrink-0" />
-					<span class="cap-center">{m.web_get_desktop()}</span>
+					{#if !onePane.on}<span class="cap-center">{m.web_get_desktop()}</span>{/if}
 				</a>
 			{/if}
 			<!--
