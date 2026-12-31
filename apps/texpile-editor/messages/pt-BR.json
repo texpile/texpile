@@ -718,6 +718,7 @@
 	"filetree_badge_untracked": "Não rastreado",
 	"filetree_badge_renamed": "Renomeado",
 	"filetree_badge_conflict": "Alterado nos dois lados",
+	"filetree_not_shared": "Não compartilhado",
 	"filetree_main_file_label": "Arquivo principal",
 	"filetree_placeholder_folder_name": "nome da pasta",
 	"filetree_placeholder_include_name": "nome do arquivo incluído",

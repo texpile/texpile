@@ -61,6 +61,8 @@
 		allowImport?: boolean;
 		/** the files can be opened and copied, nothing more */
 		readOnly?: boolean;
+		/** paths that stay on this computer while the rest of the folder is shared */
+		unshared?: ReadonlySet<string>;
 	};
 	let {
 		tree,
@@ -81,7 +83,8 @@
 		localHistory = false,
 		history = null,
 		allowImport = true,
-		readOnly = false
+		readOnly = false,
+		unshared = new Set()
 	}: Props = $props();
 
 	// samePath, not ===: a restored activePath can arrive mixed-separator on Windows and match no row
@@ -372,6 +375,20 @@
 >
 	{#if editor.creatingIn === rootPath}{@render createInput(0)}{/if}
 	{#each tree as entry (entry.path)}
-		<FileTreeRow {entry} depth={0} {sel} {dnd} {editor} {focused} {gitStatus} {isActive} {isMain} {onOpen} {openCtx} {createInput} />
+		<FileTreeRow
+			{entry}
+			depth={0}
+			{sel}
+			{dnd}
+			{editor}
+			{focused}
+			{gitStatus}
+			{unshared}
+			{isActive}
+			{isMain}
+			{onOpen}
+			{openCtx}
+			{createInput}
+		/>
 	{/each}
 </div>

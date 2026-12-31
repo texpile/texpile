@@ -837,6 +837,7 @@
 	"filetree_badge_untracked": "未跟踪",
 	"filetree_badge_renamed": "已重命名",
 	"filetree_badge_conflict": "双方都修改了",
+	"filetree_not_shared": "未共享",
 	"filetree_main_file_label": "主文件",
 	"filetree_placeholder_folder_name": "文件夹名称",
 	"filetree_placeholder_include_name": "包含文件名称",

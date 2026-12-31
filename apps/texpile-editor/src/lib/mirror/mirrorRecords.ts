@@ -8,7 +8,7 @@ const BASE_DELAY_MS = 3000;
 
 type StateFile = { entries?: Record<string, RecordedEntry> };
 
-function under(path: string, dir: string): boolean {
+export function under(path: string, dir: string): boolean {
 	return path === dir || path.startsWith(dir + '/');
 }
 

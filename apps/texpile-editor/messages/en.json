@@ -837,6 +837,7 @@
 	"filetree_badge_untracked": "Untracked",
 	"filetree_badge_renamed": "Renamed",
 	"filetree_badge_conflict": "Changed on both sides",
+	"filetree_not_shared": "Not shared",
 	"filetree_main_file_label": "Main file",
 	"filetree_placeholder_folder_name": "folder name",
 	"filetree_placeholder_include_name": "include file name",
