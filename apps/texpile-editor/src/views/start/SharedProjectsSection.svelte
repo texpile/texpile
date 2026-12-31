@@ -12,10 +12,15 @@
 	import SharedProjectsStatus from '$lib/cloud/ui/SharedProjectsStatus.svelte';
 	import { layout, updateLayout } from '$lib/storage/layout';
 	import { m } from '$lib/paraglide/messages';
-	import StartSectionHeader from './StartSectionHeader.svelte';
+	import FoldingRows from './FoldingRows.svelte';
+	import type { StartFit } from './startFit.svelte';
+	import { MOST } from './startRoom';
+	import StartFoldSection from './StartFoldSection.svelte';
 	import { startMoreClass, startRowClass } from '$lib/modals/start/startRowClass';
 
-	const props: { shown: number } = $props();
+	const props: { fit: StartFit } = $props();
+	const { fit } = $derived(props);
+	const shown = $derived(fit.shown.projects);
 	const open = $derived(layout.current.sharedProjectsOpen);
 	const rows = $derived(cloudProjects.rows);
 	const actions = new ProjectActions();
@@ -34,22 +39,26 @@
 	});
 </script>
 
-<div class="pt-5">
-	<StartSectionHeader title={m.start_cloud_heading()} {open} onToggle={() => updateLayout({ sharedProjectsOpen: !open })} />
-	{#if open}
-		<button class={startRowClass} onclick={() => (newOpen = true)}>
-			<Plus class="text-muted size-4 shrink-0" />
-			<span>{m.start_new_cloud_project()}</span>
-		</button>
-		{#each rows.slice(0, props.shown) as project (project.id)}
-			<div data-start-row><SharedProjectRow {project} {actions} rowClass={startRowClass} /></div>
+<StartFoldSection
+	list="projects"
+	title={m.start_cloud_heading()}
+	{open}
+	onToggle={() => void fit.fold(() => updateLayout({ sharedProjectsOpen: !open }))}
+>
+	<button class={startRowClass} onclick={() => (newOpen = true)}>
+		<Plus class="text-muted size-4 shrink-0" />
+		<span>{m.start_new_cloud_project()}</span>
+	</button>
+	<FoldingRows height={Math.min(shown, rows.length) * fit.row}>
+		{#each rows.slice(0, MOST.projects) as project, i (project.id)}
+			<div data-start-row inert={i >= shown}><SharedProjectRow {project} {actions} rowClass={startRowClass} /></div>
 		{/each}
-		<SharedProjectsStatus />
-		{#if rows.length > props.shown}
-			<button class={startMoreClass} data-start-more onclick={() => (allOpen = true)}>{m.start_shared_more()}</button>
-		{/if}
-	{/if}
-</div>
+	</FoldingRows>
+	<SharedProjectsStatus />
+	<FoldingRows height={rows.length > shown ? fit.more : 0}>
+		<button class={startMoreClass} data-start-more onclick={() => (allOpen = true)}>{m.start_shared_more()}</button>
+	</FoldingRows>
+</StartFoldSection>
 
 {#if allOpen}
 	<SharedProjectsPicker bind:open={allOpen} />

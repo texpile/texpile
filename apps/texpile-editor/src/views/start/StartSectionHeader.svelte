@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronRight } from '@lucide/svelte';
+	import FoldChevron from '$lib/components/fold/FoldChevron.svelte';
 
 	/** `open` and `onToggle`: a section that folds */
 	type Props = { title: string; open?: boolean; onToggle?: () => void };
@@ -11,7 +11,7 @@
 	{#if props.onToggle}
 		<button class="flex shrink-0 items-center gap-1 hover:underline" onclick={props.onToggle} aria-expanded={props.open}>
 			<span class={titleClass}>{props.title}</span>
-			<ChevronRight class="text-muted size-4 shrink-0 transition-transform duration-(--motion-fast) {props.open ? 'rotate-90' : ''}" />
+			<FoldChevron open={!!props.open} class="text-muted size-4 shrink-0" />
 		</button>
 	{:else}
 		<span class={titleClass}>{props.title}</span>
