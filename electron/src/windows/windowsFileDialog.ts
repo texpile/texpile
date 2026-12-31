@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
-import type { BrowserWindow, OpenDialogOptions, SaveDialogOptions } from 'electron';
-import { fileDialogExe } from '../appIdentity';
+import * as path from 'node:path';
+import { app, type BrowserWindow, type OpenDialogOptions, type SaveDialogOptions } from 'electron';
 
 // Windows file dialogs run in a helper process (electron/dialog/FileDialog.cs), as Chrome runs them: a shell
 // menu add-on that hangs in the dialog then hangs the helper instead of the app
@@ -9,6 +9,12 @@ export type WindowsDialogKind = 'folder' | 'folders' | 'file' | 'save';
 export function windowsDialogKind(properties: OpenDialogOptions['properties'] = []): WindowsDialogKind {
 	if (properties.includes('openDirectory')) return properties.includes('multiSelections') ? 'folders' : 'folder';
 	return 'file';
+}
+
+// compiled by scripts/build-electron.mjs, outside the asar so it can run
+function fileDialogExe(): string {
+	const dir = app.isPackaged ? path.join(process.resourcesPath, 'dialog') : path.join(__dirname, '..', 'dialog-bin');
+	return path.join(dir, 'FileDialog.exe');
 }
 
 function requestLine(text: string | undefined): string {
