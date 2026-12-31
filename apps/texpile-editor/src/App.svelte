@@ -92,6 +92,11 @@
 		else if (route.path === '/session') loadSession();
 	});
 
+	// index.html's bar has stood in for the first view
+	$effect(() => {
+		if (__WEB__ && (SessionRoute || chunkError)) document.getElementById('loading')?.remove();
+	});
+
 	// not during the launch itself: this is a DNS lookup, a TLS handshake and an HTTP round trip,
 	// and nothing about it is worth putting in front of the document opening
 	onMount(() => {

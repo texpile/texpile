@@ -37,6 +37,11 @@ export class ControlsFit {
 		};
 	};
 
+	/** the bar took something for a while that may have pushed the rest out */
+	measureAgain(): void {
+		this.restInBar = true;
+	}
+
 	private fit(bar: HTMLElement): void {
 		const width = bar.clientWidth;
 		if (this.restInBar) {

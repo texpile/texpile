@@ -5,6 +5,7 @@
 	// the popped-out preview window (PreviewPopout) - the pane chrome (splitter, divider chips)
 	// stays with the docked pane, which is the only place it means anything.
 	import { browserCompile, guestCompilesHere, mainOfProject } from '$lib/collab/compile/browserCompile.svelte';
+	import CompileStatus from './waiting/CompileStatus.svelte';
 	import CompileWaiting from './waiting/CompileWaiting.svelte';
 	import PDFViewer from './PDFViewer.svelte';
 	import PreviewHeader from './PreviewHeader.svelte';
@@ -15,6 +16,7 @@
 	import type { DraftController } from '$lib/draft/draftController.svelte';
 	import type TypstPreview from '$lib/languages/typst/preview/TypstPreview.svelte';
 	import type TypstPreviewRemote from '$lib/languages/typst/preview/TypstPreviewRemote.svelte';
+	import { onePane } from '$lib/workspace/onePane.svelte';
 	import { latexLiveMode } from '$lib/workspace/projectConfigSync.svelte';
 	import { collabGuest } from '$lib/collab/guestStore.svelte';
 	import { m } from '$lib/paraglide/messages';
@@ -137,6 +139,11 @@
 	/** docked, every body's bar starts with the project's controls and stands where a tab strip would */
 	const controls = $derived(docked && documentControls.current ? barControls : undefined);
 	const strip = $derived(docked);
+	/** the browser compiles while its last PDF stays on the pane, so the bar says how far it is */
+	const statusInBar = $derived(!!controls && body === 'pdf' && guest && browserCompile.progress.started.length > 0);
+	$effect(() => {
+		if (statusInBar) return () => fit.measureAgain();
+	});
 	// counted once the bar is on screen: a preview still loading leaves the controls where they were
 	$effect(() => {
 		if (!controls || !fit.shown) return;
@@ -173,7 +180,8 @@
 {#snippet barControls()}
 	<div class="flex shrink-0 items-center gap-2 @max-[20rem]:gap-0.5" {@attach fit.watch}>
 		{@render documentControls.current?.(false, 'compile')}
-		{#if fit.restInBar}{@render documentControls.current?.(false, 'rest')}{/if}
+		{#if statusInBar}<CompileStatus progress={browserCompile.progress} />{/if}
+		{#if fit.restInBar && !(statusInBar && onePane.on)}{@render documentControls.current?.(false, 'rest')}{/if}
 	</div>
 {/snippet}
 
@@ -201,6 +209,7 @@
 				{onPageClick}
 				placement={docked ? 'pane' : 'window'}
 				{controls}
+				pagesHidden={statusInBar}
 			/>
 		{:else if body === 'waiting'}
 			{#if browserCompile.progress.started.length}
