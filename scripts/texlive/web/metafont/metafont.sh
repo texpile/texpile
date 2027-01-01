@@ -17,8 +17,18 @@ compile() {
 }
 for file in mfini mf0 mf-pool; do compile -c "$file.c"; done
 compile -DMFNOWIN -Dmain=metafont_main -c "$source/mfextra.c"
-compile -Dmainbody=gftopk_body -c gftopk.c
-compile -Dmainbody=gftopk_body -Dmain=gftopk_main -c "$source/lib/main.c" -o gftopk-main.o
+mkdir -p window
+compile -Iwindow -I"$source/window" -c "$source/window/trap.c"
+# the two programs share names, so everything gftopk defines is compiled again with its own
+gftopk() {
+	compile -Dmainbody=gftopk_body "$@" -c gftopk.c
+	compile -Dmainbody=gftopk_body "$@" -c "$source/lib/main.c" -o gftopk-main.o
+}
+gftopk -Dmain=gftopk_main
+mapfile -t names < <("$EMSDK/upstream/bin/llvm-nm" --defined-only --extern-only --format=just-symbols gftopk.o gftopk-main.o | grep -vE '^$|:|^gftopk_|^__' | sort -u)
+own=()
+for name in "${names[@]}"; do own+=("-D$name=gftopk_$name"); done
+gftopk -Dmain=gftopk_main "${own[@]}"
 emcc -Oz -o "$out/metafont.mjs" "$here/metafont.c" ./*.o "$b/texlive/texk/web2c/lib/lib.a" "$b/texlive/texk/kpathsea/.libs/libkpathsea.a" \
 	-lproxyfs.js -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=1 -sINVOKE_RUN=0 -sFORCE_FILESYSTEM=1 -sMODULARIZE=1 -sEXPORT_ES6=1 \
 	-sENVIRONMENT=worker,node -sEXPORT_NAME=metafont -sEXPORTED_RUNTIME_METHODS='["callMain","FS","ENV","PROXYFS"]'

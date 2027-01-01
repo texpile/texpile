@@ -71,16 +71,24 @@ export class BitmapFonts {
 		return made.length > 0;
 	}
 
-	private async draw(program: WasmProgram<Metafont>, { name, magnification }: MissingFont): Promise<Uint8Array | null> {
+	private async start(program: WasmProgram<Metafont>): Promise<Metafont> {
 		const metafont = await program.start('/bin/metafont', ENV);
+		// kpathsea stops when its own program is not there
+		metafont.FS.mkdir('/bin');
+		metafont.FS.writeFile('/bin/metafont', '');
+		return metafont;
+	}
+
+	private async draw(program: WasmProgram<Metafont>, { name, magnification }: MissingFont): Promise<Uint8Array | null> {
+		const metafont = await this.start(program);
 		metafont.FS.mkdir(TEXLIVE_ROOT);
 		metafont.FS.mount(metafont.PROXYFS, { root: TEXLIVE_ROOT, fs: this.fs }, TEXLIVE_ROOT);
 		metafont.callMain(['mf', '-progname=mf', `\\mode:=${MODE}; mag:=${magnification}; nonstopmode; input ${name}`]);
 		const drawn = metafont.FS.readdir('/').find((file) => file.startsWith(`${name}.`) && file.endsWith('gf'));
 		if (!drawn) return null;
-		const packer = await program.start('/bin/metafont', ENV);
+		const packer = await this.start(program);
 		packer.FS.writeFile('/font.gf', metafont.FS.readFile(`/${drawn}`));
-		packer.callMain(['gftopk', 'font.gf', 'font.pk']);
+		packer.callMain(['gftopk', './font.gf', 'font.pk']);
 		return packer.FS.analyzePath('/font.pk').exists ? packer.FS.readFile('/font.pk') : null;
 	}
 }

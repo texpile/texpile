@@ -86,14 +86,16 @@ export class TexRunner {
 			if (this.makeIndexes()) again = true;
 			if (!again) break;
 		}
-		// it leaves a broken PDF when it stops at an error
-		if (fs.analyzePath(xdvPath).exists && this.tex.run(['xdvipdfmx', `${job}.xdv`]) && fs.analyzePath(pdfPath).exists) fs.unlink(pdfPath);
+		const failed = fs.analyzePath(xdvPath).exists && this.tex.run(['xdvipdfmx', `${job}.xdv`]) !== 0;
+		const missing = missingFonts(this.read(FONTS_ASKED) ?? '');
+		// a PDF is left behind in both cases, broken or with the text in those fonts gone
+		if ((failed || missing.length) && fs.analyzePath(pdfPath).exists) fs.unlink(pdfPath);
 		return {
 			pdf: fs.analyzePath(pdfPath).exists ? (fs.readFile(pdfPath) as Uint8Array) : null,
 			log: this.read(`${PROJECT_ROOT}/${job}.log`) ?? '',
 			blg: this.read(`${PROJECT_ROOT}/${job}.blg`),
 			synctex: this.read(`${PROJECT_ROOT}/${job}.synctex`),
-			missingFonts: missingFonts(this.read(FONTS_ASKED) ?? '')
+			missingFonts: missing
 		};
 	}
 }

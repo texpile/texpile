@@ -29,6 +29,11 @@ if [ ! -d "$work/busytex" ]; then
 	tar -xJf "$source_tar" -C "$work/busytex/source/texlive" --strip-components=1
 	# XeTeX's last resort for a font it has no name for is to read every font, which in the browser downloads them all
 	sed -i 's|^        cachedAll = true;$|        break;|' "$work/busytex/source/texlive/texk/web2c/xetexdir/XeTeXFontMgr_FC.cpp"
+	# all of a run's missing bitmap fonts in missfont.log, where the engines stop at the first
+	texk="$work/busytex/source/texlive/texk"
+	sed -i 's|^        pdftex_fail("Font %s at %i not found"\(.*\)$|        tex_printf("\\n!pdfTeX error: Font %s at %i not found\\n"\1 return false;|' "$texk/web2c/pdftexdir/writet3.c"
+	sed -i 's|formatted_error("type 3","font %s at|formatted_warning("type 3","font %s at|' "$texk/web2c/luatexdir/font/writet3.c"
+	sed -i -z 's|  if (!fp)\n    return  -1;\n  MFCLOSE(fp);|  if (fp) MFCLOSE(fp);|; s|    ERROR("Could not find/open PK font file[^\n]*|    return -1;|' "$texk/dvipdfm-x/pkfont.c"
 	find "$work/busytex/source/texlive" > "$work/busytex/source/texlive.txt"
 	"$here/xetex/fontconfigSource.sh" "$work/busytex/source"
 fi
