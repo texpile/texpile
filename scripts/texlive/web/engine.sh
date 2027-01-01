@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The browser's engines: busytex's pdfTeX in <out>/pdftex.{mjs,wasm}, LuaHBTeX in <out>/luahbtex.{mjs,wasm} and XeTeX with
-# xdvipdfmx in <out>/xetex.{mjs,wasm}, each with bibtex8, makeindex and the kpathsea applets, built with Emscripten from TeX
-# Live's source. Needs gperf.
+# xdvipdfmx in <out>/xetex.{mjs,wasm}, each with bibtex8, makeindex and the kpathsea applets, and Metafont with gftopk in
+# <out>/metafont.{mjs,wasm}, built with Emscripten from TeX Live's source. Needs gperf.
 #   scripts/texlive/web/engine.sh <texlive-source.tar.xz> <out>
 # WORK keeps the checkouts and the build between runs; a fresh temporary folder otherwise.
 set -euo pipefail
@@ -10,15 +10,11 @@ mkdir -p "$2"
 out="$(cd "$2" && pwd)"
 here="$(cd "$(dirname "$0")" && pwd)"
 work="${WORK:-$(mktemp -d)}"
-emsdk_version=6.0.6
 busytex_commit=2beec8babad2f00b0429b548f51afcbcd8a53eb4
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 
-if [ ! -d "$work/emsdk" ]; then git clone -q https://github.com/emscripten-core/emsdk "$work/emsdk"; fi
-"$work/emsdk/emsdk" install "$emsdk_version" > /dev/null
-"$work/emsdk/emsdk" activate "$emsdk_version" > /dev/null
-# shellcheck disable=SC1091
-source "$work/emsdk/emsdk_env.sh" > /dev/null 2>&1
+# shellcheck source=emsdk.sh
+source "$here/emsdk.sh" "$work"
 
 if [ ! -d "$work/busytex" ]; then
 	git clone -q https://github.com/busytex/busytex "$work/busytex"
@@ -70,10 +66,11 @@ make $b/texlive/texk/kpathsea/busytex_kpsewhich.o $b/texlive/texk/kpathsea/busyt
 
 w=$b/texlive/texk/web2c
 emmake make -C $w libmd5.a
+emcc -Oz -I$b/texlive/texk -Isource/texlive/texk -c "$here/kpsewhichPipe.c" -o $b/kpsewhichPipe.o
 link() {
 	local name="$1"
 	shift
-	em++ -Oz -o "$out/$name.mjs" "$@" $w/lib/lib.a $w/libmd5.a \
+	em++ -Oz -o "$out/$name.mjs" "$@" $b/kpsewhichPipe.o $w/lib/lib.a $w/libmd5.a \
 		$b/texlive/texk/bibtex-x/busytex_bibtex8.a $b/texlive/texk/makeindexk/busytex_makeindex.a \
 		$b/texlive/libs/libpng/libpng.a $b/texlive/libs/zlib/libz.a \
 		$b/texlive/texk/kpathsea/busytex_kpsewhich.o $b/texlive/texk/kpathsea/busytex_kpsestat.o \
@@ -104,4 +101,5 @@ link xetex $b/busytex-xe.o \
 	$b/texlive/libs/harfbuzz/libharfbuzz.a $b/texlive/libs/graphite2/libgraphite2.a $b/texlive/libs/teckit/libTECkit.a \
 	$b/fontconfig/src/.libs/libfontconfig.a $b/expat/libexpat.a $b/texlive/libs/freetype2/libfreetype.a \
 	$b/texlive/libs/pplib/libpplib.a $b/texlive/libs/libpaper/libpaper.a $b/texlive/libs/icu/icu-build/lib/libicuuc.a $b/icudata.o
+"$here/metafont/metafont.sh" "$out"
 ls -l "$out"

@@ -1,22 +1,24 @@
 // TeX compiled to WebAssembly, started once and run any number of times over the same files
 import { EngineDownload } from './engineDownload';
 import { TEXLIVE_WEB_URL } from './texliveWebRelease';
+import { WasmProgram } from './engine/wasmProgram';
 import { HEAP_START, TEX_ENGINES, TEX_ENV } from './engine/texEngines';
 import { TexTree, type EngineFs } from './texTree';
 import { bundlesLoaded, bundleSize, bundleUrl, filesLoaded, type TexManifest } from './texManifest';
 import { FontCaches } from './packages/fontCaches';
+import { BitmapFonts } from './packages/bitmapFonts';
 import { PackageInstaller } from './packages/packageInstaller';
+import { Biber, usesBiber } from './biber/biber';
 import type { Engine } from '$lib/workspace/compileCommand';
 import type { CompileNews } from '$lib/preview/waiting/compileProgress.svelte';
 
 export type TexEngine = {
+	ENV: Record<string, string>;
 	FS: EngineFs;
 	HEAPU8: Uint8Array;
 	callMain(args: string[]): number;
 	_flush_streams(): void;
 };
-
-type EngineFactory = (options: Record<string, unknown>) => Promise<TexEngine & { ENV: Record<string, string> }>;
 
 export const PROJECT_ROOT = '/project';
 
@@ -41,7 +43,9 @@ export class WarmTex {
 		readonly name: Engine,
 		private readonly engine: TexEngine,
 		readonly tree: TexTree,
-		readonly packages: PackageInstaller
+		readonly packages: PackageInstaller,
+		readonly biber: Biber,
+		readonly bitmapFonts: BitmapFonts
 	) {
 		this.heapStart = engine.HEAPU8.slice(0, HEAP_START);
 		this.fontCaches = new FontCaches(engine.FS);
@@ -50,33 +54,22 @@ export class WarmTex {
 	static async start({ name = 'pdflatex', env = {}, said = () => {}, tell = () => {}, sources = [] }: StartOptions = {}): Promise<WarmTex> {
 		const { bundle, bytes } = TEX_ENGINES[name];
 		const download = new EngineDownload((received) => tell({ received }));
-		const engineModule = import(/* @vite-ignore */ `${TEXLIVE_WEB_URL}${bundle}.mjs`) as Promise<{ default: EngineFactory }>;
 		const manifest = (await (await fetch(`${TEXLIVE_WEB_URL}manifest.json`)).json()) as TexManifest;
 		// all of the first run is expected before a byte of it is counted
-		const program = `${TEXLIVE_WEB_URL}${bundle}.wasm`;
-		download.begin(program, bytes);
+		download.expect(bytes);
 		for (const early of bundlesLoaded(sources, manifest, bundle))
 			download.begin(bundleUrl(early, TEXLIVE_WEB_URL), bundleSize(early, manifest));
-		const engine = await (
-			await engineModule
-		).default({
-			wasmBinary: await download.bytes(program),
-			thisProgram: '/bin/busytex',
-			noInitialRun: true,
-			preRun: [(m: { ENV: Record<string, string> }) => Object.assign(m.ENV, TEX_ENV, env)],
-			print: said,
-			printErr: () => {}
-		});
+		const program = WasmProgram.fetch<TexEngine>(bundle, download);
+		const biber = new Biber(manifest.biber, tell);
+		// whoever runs it hears of a failure
+		if (usesBiber(sources)) biber.download().catch(() => {});
+		const engine = await (await program).start('/bin/busytex', { ...TEX_ENV, ...env }, said);
 		// kpathsea finds TeX Live from the program's own path
 		engine.FS.mkdir('/bin');
 		engine.FS.writeFile('/bin/busytex', '');
 		engine.FS.mkdir(PROJECT_ROOT);
-		// the names of TeX Live's fonts ship with it; looking for a missing one would read every font
-		engine.FS.mkdir('/config');
-		engine.FS.mkdir('/config/luaotfload');
-		engine.FS.writeFile('/config/luaotfload/luaotfload.conf', '[db]\nupdate-live = false\n');
 		const tree = new TexTree(engine.FS, manifest, TEXLIVE_WEB_URL, bundle, download);
-		return new WarmTex(name, engine, tree, new PackageInstaller(tree, tell));
+		return new WarmTex(name, engine, tree, new PackageInstaller(tree, tell), biber, new BitmapFonts(tree, engine.FS, tell));
 	}
 
 	get fs(): EngineFs {
@@ -99,10 +92,12 @@ export class WarmTex {
 		return [...this.written].some((rel) => rel === file || rel.endsWith(`/${file}`));
 	}
 
-	run(args: string[]): void {
+	/** the program's exit code */
+	run(args: string[]): number {
 		try {
-			this.engine.callMain(args.slice());
+			const code = this.engine.callMain(args.slice());
 			this.engine._flush_streams();
+			return code;
 		} finally {
 			this.engine.HEAPU8.fill(0);
 			this.engine.HEAPU8.set(this.heapStart);

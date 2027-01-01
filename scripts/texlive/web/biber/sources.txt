@@ -1,0 +1,25 @@
+# What biber.sh builds from: SHA-256, address. Each CPAN module has the version inside the biber of TeX Live 2026, and
+# Perl is the one that biber runs on.
+d91115e90b896520e83d4de6b52f8254ef2b70a8d545ffab33200ea9f1cf29e8 https://www.cpan.org/src/5.0/perl-5.38.2.tar.xz
+60d74a257d1ccec0475e749cba2f21559e48139efba6ff28224357c7c798dfee https://download.gnome.org/sources/libxml2/2.9/libxml2-2.9.14.tar.xz
+99c56b395f1239af19901f2feeb125d9ecb4e351a0d80daa9529211a4700a6f2 https://cpan.metacpan.org/authors/id/S/SM/SMUELLER/Class-XSAccessor-1.19.tar.gz
+aadeed5e4c8bd6bbdf68c0dd0066cb513e16ab9e5b4382dc4a0aafd55890697b https://cpan.metacpan.org/authors/id/G/GA/GARU/Clone-0.46.tar.gz
+0bfda7ff0253fb3d88cf4bdb5a14afb8cea24d147975d5bdf3c88b40e7ab140e https://cpan.metacpan.org/authors/id/D/DR/DROLSKY/DateTime-1.65.tar.gz
+ced8fc06c54c05f227bfd9db38c1ed48a5a295db89f497d42b335afbf1f73517 https://cpan.metacpan.org/authors/id/D/DA/DANKOGAI/Encode-3.20.tar.gz
+f998d34d55fd9c82cf910786a0448d1edfa60bf68e2c2306724ca67c629de861 https://cpan.metacpan.org/authors/id/N/NE/NEZUMI/Encode-EUCJPASCII-0.03.tar.gz
+1fd4b06cada70858003af153f94c863b3b95f2e3d03ba18d0451a81d51db443a https://cpan.metacpan.org/authors/id/A/AU/AUDREYT/Encode-HanExtra-0.23.tar.gz
+022f1f3d6869742b3718c27bfcca6f7c96aceffac0a2267d140bbf653d7c0ac2 https://cpan.metacpan.org/authors/id/D/DA/DANKOGAI/Encode-JIS2K-0.05.tar.gz
+e8ce46d57c179eecd8758293e9400ff300aaf20fefe0a9d15b9fe2302b9cb242 https://cpan.metacpan.org/authors/id/R/RE/REHSACK/List-MoreUtils-XS-0.430.tar.gz
+4f9e4d2622481b79cc298e8e29de8a30943aff9f4be7992c0ebb7b22e5b4b297 https://cpan.metacpan.org/authors/id/D/DR/DROLSKY/List-SomeUtils-XS-0.58.tar.gz
+26bad65c1959c57379b3e139dc776fbec5f702906617ef27cdc293ddf1239231 https://cpan.metacpan.org/authors/id/E/ET/ETHER/Package-Stash-XS-0.30.tar.gz
+499bb1b482db24fda277a51525596ad092c2bd51dd508fa8fec2e9f849097402 https://cpan.metacpan.org/authors/id/R/RE/REHSACK/Params-Util-1.102.tar.gz
+1bf2518ef2c4869f91590e219f545c8ef12ed53cf313e0eb5704adf7f1b2961e https://cpan.metacpan.org/authors/id/D/DR/DROLSKY/Params-Validate-1.31.tar.gz
+bcd2848b72df290b5e984fae8b1a6ca96f6d072003cf222389a8c9e8e1c570cd https://cpan.metacpan.org/authors/id/L/LE/LEONT/PerlIO-utf8_strict-0.010.tar.gz
+ed6a4ccfab094c9cd164f564024e98bd21d94f4312ccac4d6246d22b34081acf https://cpan.metacpan.org/authors/id/S/SA/SALVA/Sort-Key-1.33.tar.gz
+068d272086514dd1e842b6a40b1bedbafee63900e5b08890ef6700039defad6f https://cpan.metacpan.org/authors/id/R/RG/RGARCIA/Sub-Identify-0.14.tar.gz
+88a78ebf088ec7502f401c5a2b138c862cf5458534b773223bbf3aaf41224196 https://cpan.metacpan.org/authors/id/A/AM/AMBS/Text-BibTeX-0.89.tar.gz
+ba3231610fc755a69e14eb4a3c6d8cce46cc4fd32853777a6c9ce485a8878b42 https://cpan.metacpan.org/authors/id/H/HM/HMBRAND/Text-CSV_XS-1.53.tgz
+486762e4cacddcc77b13989f979a029f84630b8175e7fef17989e157d4b6318a https://cpan.metacpan.org/authors/id/N/NE/NEZUMI/Unicode-LineBreak-2019.001.tar.gz
+ba4083b2c31ff2694f2371333d554c826aaf24b4d98d03e48b5b4a43a2a0e679 https://cpan.metacpan.org/authors/id/V/VP/VPIT/Variable-Magic-0.63.tar.gz
+a29bf3f00ab9c9ee04218154e0afc8f799bf23674eb99c1a9ed4de1f4059a48d https://cpan.metacpan.org/authors/id/S/SH/SHLOMIF/XML-LibXML-2.0210.tar.gz
+2d99975685242980d0a9904f639144c059d6ece15899efde4acb742d3253f105 https://cpan.metacpan.org/authors/id/V/VP/VPIT/autovivification-0.18.tar.gz

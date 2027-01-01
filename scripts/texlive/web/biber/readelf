@@ -1,0 +1,4 @@
+#!/bin/sh
+# perl-cross reads the size of a C type from `readelf --syms`, which has no WebAssembly: the line it looks for
+size="$(llvm-readobj --symbols "$2" | sed -n '/Name: foo$/,/}/s/.*Size: //p')"
+echo "1: 00000000 $((size)) OBJECT foo"

@@ -28,7 +28,9 @@ export type EngineFs = {
 
 type Holder = string | number;
 
-function unpackBundle(bytes: Uint8Array): [path: string, content: Uint8Array][] {
+export type BundledFile = [path: string, content: Uint8Array];
+
+export function unpackBundle(bytes: Uint8Array): BundledFile[] {
 	const length = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true);
 	const list = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + length))) as [string, number][];
 	let at = 4 + length;
@@ -87,6 +89,10 @@ export class TexTree {
 
 	/** where a file with this name is, as kpathsea would find it */
 	pathOf(name: string): string | null {
+		return this.names().get(name) ?? null;
+	}
+
+	private names(): Map<string, string> {
 		if (!this.byName) {
 			this.byName = new Map();
 			for (const path of Object.keys(this.manifest.files)) {
@@ -94,7 +100,7 @@ export class TexTree {
 				if (!this.byName.has(file)) this.byName.set(file, TEXLIVE_ROOT + path);
 			}
 		}
-		return this.byName.get(name) ?? null;
+		return this.byName;
 	}
 
 	private glyphRange(path: string): string {
@@ -121,7 +127,7 @@ export class TexTree {
 	}
 
 	/** a package's files as its container holds them, `maps` the font maps it adds */
-	install(contained: [path: string, content: Uint8Array][], maps: string[]): void {
+	install(contained: BundledFile[], maps: string[]): void {
 		const folders = new Map<string, string[]>();
 		for (const [path, content] of contained) {
 			if (path.startsWith('tlpkg/')) continue;
@@ -133,6 +139,7 @@ export class TexTree {
 			this.makeDir(`${TEXLIVE_ROOT}texmf-dist/${folder}`);
 			this.fs.writeFile(full, content);
 			this.fs.utime(full, TEXLIVE_FILE_TIME, TEXLIVE_FILE_TIME);
+			if (!this.names().has(name)) this.names().set(name, full);
 			folders.set(folder, [...(folders.get(folder) ?? []), name]);
 			if (maps.includes(name)) this.append(FONT_MAP, `\n${new TextDecoder('latin1').decode(content)}`);
 		}

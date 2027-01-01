@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { bibFilesOf } from '$lib/browserTex/texRunner';
+import { bibFilesOf } from '$lib/browserTex/bibliography';
 
 // an arXiv source ships its .bbl without the .bib, and bibtex would empty the bibliography
 it('names every .bib the .aux asks for, so a missing one leaves the shipped .bbl alone', () => {
