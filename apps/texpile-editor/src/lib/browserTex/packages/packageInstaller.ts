@@ -63,8 +63,8 @@ export class PackageInstaller {
 	}
 
 	/** what the log of a run says is missing; true when the run is worth repeating */
-	installFor(log: string): Promise<boolean> {
-		return this.install(missingFiles(log));
+	installFor(log: string, sources: string[]): Promise<boolean> {
+		return this.install(missingFiles(log, sources));
 	}
 
 	private async fetchList(): Promise<PackageList> {

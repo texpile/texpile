@@ -27,6 +27,16 @@ function fakeTlmgr(answer: (args: string[]) => { code: number; out: string }): {
 }
 
 describe('installPackageFor', () => {
+	it('installs a babel language with its hyphenation, from an error line the log broke in two', async () => {
+		const log = `/home/me/.config/Texpile/texlive/texmf-dist/tex/generic/babel/babel.sty:4478: P\nackage babel Error: Unknown option 'ngerman'.\n`;
+		const t = fakeTlmgr((args) => ({
+			code: 0,
+			out: args[0] === 'search' ? 'babel-german:\n\ttexmf-dist/tex/generic/babel-german/ngerman.ldf' : ''
+		}));
+		expect(await installPackageFor(missingTexFile(log)!, t.run, FINAL)).toEqual({ ok: true, package: 'babel-german' });
+		expect(t.calls.slice(1)).toEqual(['install babel-german', 'install hyphen-german']);
+	});
+
 	it('installs the package whose TeX files hold the file a document loads', async () => {
 		const log = "(./main.tex\n! LaTeX Error: File `chemfig.sty' not found.\n";
 		const t = fakeTlmgr((args) => (args[0] === 'search' ? { code: 0, out: SEARCH } : { code: 0, out: '' }));

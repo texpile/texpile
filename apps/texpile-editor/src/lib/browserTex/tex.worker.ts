@@ -44,7 +44,7 @@ async function compile(request: TexCompileRequest): Promise<TexCompileReply> {
 	tex.writeProject(request.files);
 	await tex.prepare(sources, request.learned);
 	let result = runner.compile(request.main);
-	while (await tex.packages.installFor(result.log)) result = runner.compile(request.main);
+	while (await tex.packages.installFor(result.log, sources)) result = runner.compile(request.main);
 	return { ...result, missed: tex.missed(), installFailure: tex.packages.failure };
 }
 

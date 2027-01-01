@@ -23,7 +23,7 @@ async function drawn(tex: WarmTex, figure: FigureDrawing, job: FigureJob): Promi
 	for (;;) {
 		const result = await figure.draw(job).catch((err: unknown) => (err instanceof Error ? err : new Error(String(err))));
 		const said = result instanceof Error ? result.message : result.errors.join('\n');
-		if (await tex.packages.installFor(said)) continue;
+		if (await tex.packages.installFor(said, [job.preamble, job.picture])) continue;
 		if (result instanceof Error) throw result;
 		return result;
 	}
