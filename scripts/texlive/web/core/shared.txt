@@ -180,6 +180,7 @@ texmf-dist/tex/generic/bigintcalc/bigintcalc.sty
 texmf-dist/tex/generic/bitset/bitset.sty
 texmf-dist/tex/generic/gettitlestring/gettitlestring.sty
 texmf-dist/tex/generic/iftex/iftex.sty
+texmf-dist/tex/generic/iftex/ifvtex.sty
 texmf-dist/tex/generic/infwarerr/infwarerr.sty
 texmf-dist/tex/generic/intcalc/intcalc.sty
 texmf-dist/tex/generic/kvdefinekeys/kvdefinekeys.sty

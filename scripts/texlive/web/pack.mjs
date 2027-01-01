@@ -2,12 +2,12 @@
 // dl.texpile.com/vendor/texlive-web/<version>/:
 //   manifest.json      every file the browser may read: its size and the bundle or glyph pack offset that holds it
 //   core.bundle        the files most papers read (core/shared.txt)
-//   packages/<n>.bundle one per TeX Live package, the rest of its runfiles; pdftex and luahbtex also hold that engine's
-//                      format and the fonts most papers read with it (core/<engine>.txt)
+//   packages/<n>.bundle one per TeX Live package, the rest of its runfiles; an engine's also holds its
+//                      format and what most papers read with that engine alone (core/<engine>.txt)
 //   glyphs.pack        Type 1, TrueType and OpenType glyph files, read by byte range
-//   pdftex.mjs, pdftex.wasm, luahbtex.mjs, luahbtex.wasm
+//   <engine>.mjs, <engine>.wasm for pdftex, luahbtex and xetex
 // Everything but glyphs.pack is stored brotli-compressed and served with Content-Encoding: br.
-// lualatex.mjs has to have run on the tree first.
+// lualatex.mjs and xelatex.mjs have to have run on the tree first.
 //   node scripts/texlive/web/pack.mjs <texlive-dir> <engine-dir> <out>
 import { brotliCompressSync, constants } from 'node:zlib';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, openSync, writeSync, closeSync } from 'node:fs';
@@ -19,11 +19,12 @@ if (!out) throw new Error('usage: pack.mjs <texlive-dir> <engine-dir> <out>');
 const here = dirname(fileURLToPath(import.meta.url));
 
 /** each engine and the packages it reads for nearly every paper */
-const ENGINES = { pdftex: ['ec'], luahbtex: [] };
+const ENGINES = { pdftex: ['ec'], luahbtex: [], xetex: [] };
 const GLYPH = /\.(pfb|ttf|otf)$/;
 const UNREAD = /\.(ttc|afm|pfm)$/;
 // the programs and the formats of the other engines
-const SKIP = /^texmf-dist\/(scripts|doc|source)\/|^texmf-var\/(web2c\/(?!pdftex\/pdflatex\.fmt$|luahbtex\/lualatex\.fmt$)|fonts\/pk\/)/;
+const SKIP =
+	/^texmf-dist\/(scripts|doc|source)\/|^texmf-var\/(web2c\/(?!pdftex\/pdflatex\.fmt$|luahbtex\/lualatex\.fmt$|xetex\/xelatex\.fmt$)|fonts\/pk\/)/;
 // what only makes a format, a Metafont font or luaotfload's own checks
 const BUILD_ONLY = /\/fonts\/source\/|\/(latex\.ltx|expl3-code\.tex|luaotfload-characters\.lua|fontloader-reference\.lua)$/;
 
@@ -61,6 +62,8 @@ const INPUT =
 const FONT = /(?:<[^>]*>\s*(?:s\s*\*\s*(?:\[[\d.]+\])?)?\s*|sub\*\s*)([A-Za-z][\w-]+)/g;
 // these load half of TeX Live by name in code paths a paper rarely takes
 const NO_EDGES = new Set(['latex', 'latex-lab', 'l3kernel', 'l3backend', 'babel']);
+// fontspec-luatex.sty and its like: what they load is in their engine's bundle, and the other engines have no use for it
+const ONE_ENGINE = /-(lua|xe)tex\.sty$/;
 
 function namesLoaded(text) {
 	const names = new Set();
@@ -77,7 +80,7 @@ function readDependencies(packages, ownerByName) {
 		const found = new Set();
 		const add = (other) => other && other !== name && found.add(other);
 		for (const file of files) {
-			if (/\.(sty|cls)$/.test(file) && !NO_EDGES.has(name)) {
+			if (/\.(sty|cls)$/.test(file) && !ONE_ENGINE.test(file) && !NO_EDGES.has(name)) {
 				const text = readFileSync(join(tree, file), 'latin1').replace(/(?<!\\)%.*/g, '');
 				for (const n of namesLoaded(text))
 					add(
@@ -128,7 +131,11 @@ const files = {};
 for (const p of core) files[p] = [size(p), ''];
 writeBundle('core.bundle', core);
 
-const byEngine = { pdftex: listed('pdftex'), luahbtex: [...listed('luahbtex'), ...filesUnder('texmf-var/luatex-cache')] };
+const byEngine = {
+	pdftex: listed('pdftex'),
+	luahbtex: [...listed('luahbtex'), ...filesUnder('texmf-var/luatex-cache')],
+	xetex: [...listed('xetex'), ...filesUnder('texmf-var/fontconfig')]
+};
 for (const engine in ENGINES) for (const p of byEngine[engine]) files[p] = [size(p), engine];
 
 const glyphs = openSync(join(out, 'glyphs.pack'), 'w');

@@ -16,7 +16,7 @@ Texpile's server keeps a working copy of the project's text and comments and pas
 
 Texpile's server uses GitHub for storage. Google Drive may be added later.
 
-Everyone compiles their own PDF. The desktop app compiles with the programs on your computer. In a browser, **Compile** runs LuaLaTeX, or pdfLaTeX when the project's compile command names it. The compile command is stored in `.texpile/config.json` in the repository. The desktop app asks before it uses a project's command. The preview of a Typst file follows your typing. Papers that need biber, a Typst package, a font from your computer or a feature only XeLaTeX has compile in the desktop app.
+Everyone compiles their own PDF. The desktop app compiles with the programs on your computer. In a browser, **Compile** runs the engine that the project's compile command names, or LuaLaTeX when there is no command. The arrow beside it changes the engine to LuaLaTeX, pdfLaTeX or XeLaTeX in this browser. The first compile that needs another LaTeX package downloads it. The compile command is stored in `.texpile/config.json` in the repository. The desktop app asks before it uses a project's command. The preview of a Typst file follows your typing. Papers that need biber, or a font from your computer compile in the desktop app.
 
 ## GitHub access
 

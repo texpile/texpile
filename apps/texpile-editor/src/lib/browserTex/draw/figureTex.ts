@@ -2,7 +2,7 @@
 import { lastWords, logErrors } from '../../../../../../electron/src/draw/drawLog';
 import { preambleHead } from '../../../../../../electron/src/draw/preambleHead';
 import type { EngineResult } from '$lib/draw/tikz/tikzResult';
-import { TEX_ENGINES } from '../texEngines';
+import { TEX_ENGINES } from '../engine/texEngines';
 import { texSources, type ProjectFiles, type WarmTex } from '../warmTex';
 import { formatJob, IMAGES_FILE, imagesFile, PICTURE_JOB, RESULT_FILE } from './captureMacros';
 import { drawnPicture } from './drawResult';
@@ -51,7 +51,7 @@ export class FigureTex implements FigureDrawing {
 
 	private async loadPreamble({ preamble, learned }: FigureJob): Promise<void> {
 		const head = preambleHead(preamble);
-		await this.tex.tree.prefetch([head, ...texSources(this.files)], learned);
+		await this.tex.prepare([head, ...texSources(this.files)], learned);
 		this.write('preamble.tex', formatJob(head));
 		if (this.read(`${JOB}.fmt`)) this.tex.fs.unlink(`${DRAW_ROOT}/${JOB}.fmt`);
 		this.preamble = null;

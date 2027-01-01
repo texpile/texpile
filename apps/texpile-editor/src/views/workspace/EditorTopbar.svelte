@@ -8,6 +8,8 @@
 	import { latexLiveMode } from '$lib/workspace/projectConfigSync.svelte';
 	import ProblemsIndicator from '$lib/problems/ui/ProblemsIndicator.svelte';
 	import CompileButton, { COMPILE_TONE } from '$lib/preview/CompileButton.svelte';
+	import BrowserEngineMenu from '$lib/browserTex/engine/BrowserEngineMenu.svelte';
+	import { isTypst, mainOfProject } from '$lib/collab/compile/browserCompile.svelte';
 	import CompileOptionsMenu from './CompileOptionsMenu.svelte';
 	import { AnchoredMenu } from '$lib/pdf-view/anchoredMenu.svelte';
 	import type { Component, ComponentProps } from 'svelte';
@@ -133,6 +135,9 @@
 	// with the preview closed, Compile's one job is showing the PDF, so the title bar names that instead
 	const showPdf = $derived(compact && !pdfPaneOpen && !fileMode.current);
 
+	// Typst has the one compiler
+	const browserTypst = $derived(guestCompilesHere && isTypst(mainOfProject()));
+
 	// fixed to the chevron: hung inside the PDF bar, the bar clipped it out of sight
 	const compileMenu = new AnchoredMenu('start');
 
@@ -145,7 +150,8 @@
 		return new Intl.NumberFormat(getLocale(), { style: 'percent' }).format(share);
 	}
 	// the words would widen the button in every state, so a download is its icon and the percentage alone
-	const downloading = $derived(browserProgress?.started.at(-1)?.step === 'download');
+	const browserStep = $derived(browserProgress?.started.at(-1)?.step);
+	const downloading = $derived(browserStep === 'download' || browserStep === 'install');
 	const compileStatus = $derived.by(() => {
 		if (!browserProgress?.started.length) return undefined;
 		return downloading ? percent(browserProgress.received) : m.compile_status_compiling();
@@ -254,8 +260,10 @@
 				<span class="cap-center">{m.wsview_open_in_workspace()}</span>
 			</button>
 		{:else if guestCompilesHere && !terminalAvailable && !showPdf}
-			<!-- the browser compiles with its own settings, so there are no options -->
-			<CompileButton {...compile} {faces} {compact} alone />
+			<div class="relative flex items-center">
+				<CompileButton {...compile} {faces} {compact} alone={browserTypst} />
+				{#if !browserTypst}<BrowserEngineMenu tone={compile.tone} {compact} />{/if}
+			</div>
 		{:else if terminalAvailable && !showPdf}
 			<div class="relative flex items-center">
 				<CompileButton {...compile} {faces} {compact} />

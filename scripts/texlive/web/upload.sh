@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # <out> from pack.mjs to dl.texpile.com/vendor/texlive-web/<version>/. A published version is never replaced:
 # manifest.json goes up last, and its presence stops a second upload.
-#   scripts/texlive/web/upload.sh <out> <version>
+#   scripts/texlive/web/upload.sh <out> <version>-<build>
 # Reads CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID; BUCKET defaults to texpile-releases.
 set -euo pipefail
 out="$(cd "$1" && pwd)" version="$2"
@@ -21,7 +21,7 @@ put() {
 }
 brotli=(--content-encoding br)
 put glyphs.pack application/octet-stream
-for engine in pdftex luahbtex; do
+for engine in pdftex luahbtex xetex; do
 	put "$engine.wasm" application/wasm "${brotli[@]}"
 	put "$engine.mjs" 'text/javascript; charset=utf-8' "${brotli[@]}"
 done

@@ -1945,7 +1945,7 @@
 	"session_request_compile": "Kompilieren anfragen",
 	"session_compile_requested": "Der Gastgeber wurde gebeten zu kompilieren.",
 	"session_browser_compile_biber": "Dieses Literaturverzeichnis braucht biber. Kompilieren Sie es in der Desktop-App.",
-	"session_browser_compile_engine": "Diese Arbeit braucht XeLaTeX. Kompilieren Sie sie in der Desktop-App.",
+	"session_browser_compile_engine": "Diese Arbeit braucht {engine}. Wählen Sie es im Menü neben „Kompilieren“ aus.",
 	"session_browser_compile_packages": "Dieses Typst-Paket konnte nicht heruntergeladen werden.",
 	"session_status_online": "Verbunden",
 	"session_status_reconnecting": "Verbinde neu...",

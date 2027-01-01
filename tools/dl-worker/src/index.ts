@@ -1,3 +1,5 @@
+import { packageList, storeArchive } from './ctanPackages';
+
 interface R2Range {
 	offset?: number;
 	length?: number;
@@ -10,9 +12,10 @@ interface R2Object {
 	body?: ReadableStream | null;
 	writeHttpMetadata(headers: Headers): void;
 }
-interface R2Bucket {
+export interface R2Bucket {
 	get(key: string, options?: { range?: Headers | R2Range; onlyIf?: Headers }): Promise<R2Object | null>;
 	head(key: string): Promise<R2Object | null>;
+	put(key: string, value: ReadableStream, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
 }
 interface AnalyticsEngineDataset {
 	writeDataPoint(event: { blobs?: string[]; doubles?: number[]; indexes?: string[] }): void;
@@ -31,8 +34,8 @@ const INSTALLER = /\.(exe|dmg|appimage|deb|zip)$/i;
 // so never counted as a download of it, and never overwritten, so cached for good
 const VENDOR = /^vendor\/[^/]+\/[^/]+\//;
 
-// the browser's TeX Live and Typst, read by join.texpile.com
-const COMPILER_WEB = /^vendor\/(texlive|typst)-web\//;
+// the browser's TeX Live, its packages and Typst, read by join.texpile.com
+const COMPILER_WEB = /^vendor\/((texlive|typst)-web|ctan)\//;
 
 function isInstaller(key: string): boolean {
 	return INSTALLER.test(key) && !VENDOR.test(key);
@@ -219,6 +222,9 @@ export default {
 
 		if (key === '_stats') return statsPage(env);
 
+		const list = await packageList(key);
+		if (list) return list;
+
 		if (request.method === 'HEAD') {
 			const head = await env.RELEASES.head(key);
 			if (!head) return new Response(null, { status: 404 });
@@ -234,10 +240,9 @@ export default {
 		// only pass ranges through when the client sent one: R2 can report a `range` on the
 		// returned object either way, which must not turn a plain GET into a 206
 		const wantsRange = request.headers.has('range');
-		const object = await env.RELEASES.get(key, {
-			range: wantsRange ? request.headers : undefined,
-			onlyIf: request.headers
-		});
+		const options = { range: wantsRange ? request.headers : undefined, onlyIf: request.headers };
+		let object = await env.RELEASES.get(key, options);
+		if (!object && (await storeArchive(key, env.RELEASES))) object = await env.RELEASES.get(key, options);
 		if (!object) return new Response('Not found', { status: 404 });
 
 		const headers = new Headers();

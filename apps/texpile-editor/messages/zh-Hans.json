@@ -1945,7 +1945,7 @@
 	"session_request_compile": "请求编译",
 	"session_compile_requested": "已请求主持人编译。",
 	"session_browser_compile_biber": "此参考文献需要 biber。请在桌面应用中编译。",
-	"session_browser_compile_engine": "此论文需要 XeLaTeX。请在桌面应用中编译。",
+	"session_browser_compile_engine": "此论文需要 {engine}。请在“编译”旁边的菜单中选择。",
 	"session_browser_compile_packages": "无法下载此 Typst 包。",
 	"session_status_online": "已连接",
 	"session_status_reconnecting": "正在重新连接…",

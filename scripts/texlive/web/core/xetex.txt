@@ -1,0 +1,11 @@
+texmf-dist/dvipdfmx/dvipdfmx.cfg
+texmf-dist/fonts/map/dvipdfmx/ckx.map
+texmf-dist/fonts/map/glyphlist/glyphlist.txt
+texmf-dist/fonts/map/glyphlist/pdfglyphlist.txt
+texmf-dist/fonts/map/glyphlist/texglyphlist.txt
+texmf-dist/fonts/misc/xetex/fontmapping/base/tex-text.tec
+texmf-dist/tex/latex/graphics-def/xetex.def
+texmf-dist/tex/latex/hyperref/hxetex.def
+texmf-dist/tex/latex/l3kernel/l3backend-xetex.def
+texmf-var/fonts/map/dvipdfmx/updmap/kanjix.map
+texmf-var/web2c/xetex/xelatex.fmt

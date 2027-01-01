@@ -1,4 +1,4 @@
-// reads the .synctex the browser's pdfLaTeX writes; the desktop asks the synctex program instead
+// reads the .synctex the browser's LaTeX writes; the desktop asks the synctex program instead
 import { dropShippedPages, pickForwardTarget, type SyncRecord } from '../../../../../electron/src/fs/synctex/forwardRecords';
 
 /** `stacks`: it holds columns of its own, such as the two of a page or the panels of a figure */
@@ -22,6 +22,10 @@ type SyncMark = { tag: number; line: number; h: number; v: number; page: number;
 const SP_PER_POINT = 65781.76;
 // how far a click between two rows of text may be from them and still mean them, and not the columns around them
 const ROW_REACH = 20;
+
+function headerPoints(text: string, name: string): number {
+	return Number(new RegExp(`^${name}:(-?\\d+)$`, 'm').exec(text)?.[1] ?? 0) / SP_PER_POINT;
+}
 
 /** the row of text a mark sits in: a horizontal box stacked in a column. The space between rows has none */
 function rowOf(box: SyncBox): SyncBox | null {
@@ -50,6 +54,9 @@ export class SyncTexData {
 	constructor(text: string, root: string) {
 		let page = 0;
 		let open = null as SyncBox | null;
+		// XeTeX's points start an inch in from the page's corner, and its header says so
+		const offsetX = headerPoints(text, 'X Offset');
+		const offsetY = headerPoints(text, 'Y Offset');
 		for (const entry of text.split('\n')) {
 			const input = /^Input:(\d+):(.*)$/.exec(entry);
 			if (input?.[2].startsWith(`${root}/`)) {
@@ -61,7 +68,9 @@ export class SyncTexData {
 			else if (entry[0] === ']' || entry[0] === ')') open = open?.parent ?? null;
 			const mark = /^([[(vhxkgr$])(\d+),(\d+)(?:,-?\d+)?:(-?\d+),(-?\d+)(?::(-?\d+)(?:,(-?\d+),(-?\d+))?)?/.exec(entry);
 			if (!mark) continue;
-			const [tag, line, h, v, W, H, D] = mark.slice(2).map((part, i) => (i < 2 ? Number(part) : Number(part ?? 0) / SP_PER_POINT));
+			const [tag, line, x, y, W, H, D] = mark.slice(2).map((part, i) => (i < 2 ? Number(part) : Number(part ?? 0) / SP_PER_POINT));
+			const h = x + offsetX;
+			const v = y + offsetY;
 			const opens = entry[0] === '[' || entry[0] === '(';
 			const around = open && rowOf(open);
 			if (around && entry[0] === '[' && H + D > 0) around.stacks = true;

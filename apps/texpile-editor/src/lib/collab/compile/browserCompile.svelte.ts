@@ -12,7 +12,8 @@ import type { LogEntry } from '$lib/compileLog/types';
 import type { SharedDiagnostic } from '../editSession';
 import { SyncTexData } from '$lib/browserTex/syncTexData';
 import { CompileProgress, type CompileNews } from '$lib/preview/waiting/compileProgress.svelte';
-import { browserEngine } from '$lib/browserTex/browserEngine';
+import { browserEngine } from '$lib/browserTex/engine/browserEngine.svelte';
+import { ENGINE_NAMES, engineWanted } from '$lib/browserTex/engine/engineNames';
 import { learnedFiles, learnFiles } from '$lib/browserTex/learnedFiles';
 import { PROJECT_ROOT, type ProjectFiles } from '$lib/browserTex/warmTex';
 import type { TexCompileReply, TexCompileRequest } from '$lib/browserTex/tex.worker';
@@ -20,11 +21,8 @@ import type { TypstCompileReply, TypstCompileRequest } from '$lib/browserTypst/t
 import type { TypstProblem } from '$lib/browserTypst/typstCompiler';
 import { typstProblemLine, typstProblemText } from '$lib/browserTypst/typstProblemText';
 
-// what pdfLaTeX or Typst can include; the host's other binaries stay out of the worker
-const INCLUDED = /\.(png|jpe?g|pdf|jbig2|eps|gif|webp|svg)$/i;
-
-// iftex's refusal, which the packages for XeLaTeX alone end in
-const WANTS_XETEX = /XeTeX is required/;
+// what LaTeX or Typst can include; the host's other binaries stay out of the worker
+const INCLUDED = /\.(png|jpe?g|pdf|jbig2|eps|gif|webp|svg|otf|ttf|ttc|pfb)$/i;
 
 function runName(main: string): string {
 	return `${collabGuest.folderName}/${main}`;
@@ -247,7 +245,9 @@ class BrowserCompile {
 		if (reply.pdf) this.show(main, reply.pdf, compiledFrom(files, reply.synctex ?? ''));
 		const parsed = await parseCompileDiagnosticsInWorker(reply.log, reply.blg, null, engine);
 		shareProblems(sharedDiagnosticsOf(parsed.entries));
-		if (!reply.pdf && WANTS_XETEX.test(reply.log)) toaster.warning({ title: m.session_browser_compile_engine() });
+		const wanted = engineWanted(reply.log);
+		if (reply.installFailure) toaster.error({ title: m.draft_file_install_failed(reply.installFailure) });
+		else if (wanted) toaster.warning({ title: m.session_browser_compile_engine({ engine: ENGINE_NAMES[wanted] }) });
 		else if (reply.needsBiber) toaster.warning({ title: m.session_browser_compile_biber() });
 		else if (!reply.pdf) toaster.error({ title: m.compile_no_output_title() });
 	}

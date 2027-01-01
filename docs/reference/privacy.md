@@ -29,7 +29,7 @@ Texpile works offline and has no account. Your files, compiling, previews, spell
 
 These requests follow your system's proxy settings.
 
-The browser version at join.texpile.com counts visits with [Plausible](https://plausible.io/data-policy), which sets no cookies. Plausible never receives the code in a shared link.
+The browser version at join.texpile.com counts visits with [Plausible](https://plausible.io/data-policy), which sets no cookies. Plausible never receives the code in a shared link. Compiling in the browser downloads the compiler and LaTeX packages from dl.texpile.com, and Typst packages from packages.typst.org. Your files are compiled on your computer.
 
 ## AI features
 

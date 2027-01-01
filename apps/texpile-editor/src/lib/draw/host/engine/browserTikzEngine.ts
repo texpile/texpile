@@ -1,7 +1,6 @@
 // a web guest's figures are drawn by TeX in the page, from the shared folder's files
-import { browserEngine } from '$lib/browserTex/browserEngine';
+import { figureEngine, type FigureTexEngine } from '$lib/browserTex/engine/browserEngine.svelte';
 import { learnedFiles, learnFiles } from '$lib/browserTex/learnedFiles';
-import type { BrowserTexEngine } from '$lib/browserTex/texEngines';
 import type { ProjectFiles } from '$lib/browserTex/warmTex';
 import type { FigureReply, FigureRequest } from '$lib/browserTex/draw/figure.worker';
 import type { FigureEngine } from '$lib/draw/editor/provider/figureEngine';
@@ -10,9 +9,9 @@ import { filesBeside, sameFiles } from './figureFiles';
 
 type Asked = FigureRequest extends infer R ? (R extends { id: number } ? Omit<R, 'id'> : never) : never;
 
-const sent = new Map<BrowserTexEngine, ProjectFiles>();
+const sent = new Map<FigureTexEngine, ProjectFiles>();
 
-function runName(engine: BrowserTexEngine): string {
+function runName(engine: FigureTexEngine): string {
 	return `figures:${engine}`;
 }
 
@@ -29,12 +28,12 @@ export function stopBrowserTikz(): void {
 
 /** `path` is the file the picture is in: its text changes with every edit and the picture is sent apart from it */
 export function browserTikzEngine(where: { path: string; preamble: () => Promise<string> }): FigureEngine {
-	let engine = browserEngine();
+	let engine = figureEngine();
 	return {
 		render: async (picture) => {
 			const preamble = await where.preamble();
 			const files = await filesBeside(where.path);
-			engine = browserEngine();
+			engine = figureEngine();
 			const had = sent.get(engine);
 			const fresh = !had || !sameFiles(files, had);
 			if (fresh) sent.set(engine, files);

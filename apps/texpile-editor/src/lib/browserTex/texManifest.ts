@@ -7,18 +7,27 @@ export type TexManifest = {
 	owner: Record<string, string>;
 };
 
-const LOADS = /\\(?:documentclass|usepackage|RequirePackage)\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/g;
+const LOADS = /\\(documentclass|usepackage|RequirePackage)\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/g;
+
+/** the files a source's \usepackage and \documentclass lines name, comments left out */
+export function filesLoaded(source: string): string[] {
+	const code = source.replace(/(^|[^\\])%.*$/gm, '$1');
+	return [...code.matchAll(LOADS)].flatMap(([, command, list]) => {
+		const extension = command === 'documentclass' ? '.cls' : '.sty';
+		return list.split(',').map((name) => name.trim() + extension);
+	});
+}
+
+function ownerOf(file: string, manifest: TexManifest): string | undefined {
+	return manifest.owner[file.replace(/\.sty$/, '')];
+}
 
 /** the engine's own packages and the ones a project's sources load, with everything those load, as named in the manifest */
 export function packagesLoaded(sources: string[], manifest: TexManifest, engineBundle: string): string[] {
 	const found = new Set([engineBundle]);
-	for (const source of sources) {
-		const code = source.replace(/(^|[^\\])%.*$/gm, '$1');
-		for (const [, list] of code.matchAll(LOADS))
-			for (const name of list.split(',')) {
-				const owner = manifest.owner[name.trim()] ?? manifest.owner[name.trim() + '.cls'];
-				if (owner) found.add(owner);
-			}
+	for (const file of sources.flatMap(filesLoaded)) {
+		const owner = ownerOf(file, manifest);
+		if (owner) found.add(owner);
 	}
 	const todo = [...found];
 	while (todo.length)
@@ -28,4 +37,18 @@ export function packagesLoaded(sources: string[], manifest: TexManifest, engineB
 				todo.push(dep);
 			}
 	return [...found];
+}
+
+/** the bundles a run over these sources starts with, '' for the core */
+export function bundlesLoaded(sources: string[], manifest: TexManifest, engineBundle: string): string[] {
+	return ['', ...packagesLoaded(sources, manifest, engineBundle).filter((name) => manifest.bundles[name]?.bytes)];
+}
+
+export function bundleSize(name: string, manifest: TexManifest): number {
+	if (name) return manifest.bundles[name].bytes;
+	return Object.values(manifest.files).reduce((sum, [size, holder]) => (holder === '' ? sum + size : sum), 0);
+}
+
+export function bundleUrl(name: string, base: string): string {
+	return name ? `${base}packages/${name}.bundle` : `${base}core.bundle`;
 }

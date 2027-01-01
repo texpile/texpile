@@ -20,6 +20,7 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 - fix: Live mode not working with REVTeX and landscape pages (by @louisqli)
 - fix: macOS file handle leak (by @louisqli)
 - fix: file pickers freezing on right-click on Windows (by @louisqli)
+- fix: missing babel languages not installed by Texpile's TeX Live (by @louisqli)
 - fix: various visual editor and Suggesting bugfixes (by @louisqli)
 - fix: various smaller bugfixes (by @louisqli)
 
