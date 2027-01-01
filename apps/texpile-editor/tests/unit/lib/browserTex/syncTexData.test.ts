@@ -31,3 +31,9 @@ it('finds the row a line prints in and the line behind a click, past the paragra
 	expect([box.page, Math.round(box.x), Math.round(box.y), Math.round(box.w)]).toEqual([1, 72, 161, 468]);
 	expect(data.forward('other.tex', 5)).toBeNull();
 });
+
+it("adds the offset in the header, which XeTeX's points leave out", () => {
+	const data = new SyncTexData(SYNCTEX.replace('Content:', 'X Offset:4736287\nY Offset:4736287\nContent:'), '/project');
+	const box = data.forward('paper.tex', 5)!;
+	expect([Math.round(box.x), Math.round(box.y)]).toEqual([144, 233]);
+});
