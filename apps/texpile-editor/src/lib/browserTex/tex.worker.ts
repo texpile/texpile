@@ -2,6 +2,7 @@
 import type { Engine } from '$lib/workspace/compileCommand';
 import { terminalNotes } from '../../../../../electron/src/draft/terminalNotes';
 import type { CompileNews } from '$lib/preview/waiting/compileProgress.svelte';
+import { missingFiles } from './packages/missingFiles';
 import type { InstallFailure } from './packages/packageInstaller';
 import { TexRunner, type TexRunResult } from './texRunner';
 import { texSources, WarmTex, type ProjectFiles } from './warmTex';
@@ -33,6 +34,12 @@ async function start(name: Engine, sources: string[]): Promise<Warm> {
 	return { tex, runner: new TexRunner(tex, tell) };
 }
 
+/** what a run missed, from CTAN or drawn here; true when the run is worth repeating */
+async function broughtIn(tex: WarmTex, { log, missingFonts }: TexRunResult, sources: string[]): Promise<boolean> {
+	const fonts = missingFonts.map(({ name }) => [`${name}.pfb`, `${name}.mf`]);
+	return (await tex.packages.install([...missingFiles(log, sources), ...fonts])) || tex.bitmapFonts.make(missingFonts);
+}
+
 async function compile(request: TexCompileRequest): Promise<TexCompileReply> {
 	const sources = texSources(request.files);
 	if (warm?.engine !== request.engine) warm = { engine: request.engine, started: start(request.engine, sources) };
@@ -43,9 +50,9 @@ async function compile(request: TexCompileRequest): Promise<TexCompileReply> {
 	});
 	tex.writeProject(request.files);
 	await tex.prepare(sources, request.learned);
-	let result = runner.compile(request.main);
-	while (await tex.packages.installFor(result.log, sources)) result = runner.compile(request.main);
-	return { ...result, missed: tex.missed(), installFailure: tex.packages.failure };
+	let result = await runner.compile(request.main);
+	while (await broughtIn(tex, result, sources)) result = await runner.compile(request.main);
+	return { ...result, missed: tex.missed(), installFailure: tex.packages.failure ?? tex.bitmapFonts.failure };
 }
 
 self.onmessage = async (e: MessageEvent<TexCompileRequest>) => {

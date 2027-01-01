@@ -248,7 +248,6 @@ class BrowserCompile {
 		const wanted = engineWanted(reply.log);
 		if (reply.installFailure) toaster.error({ title: m.draft_file_install_failed(reply.installFailure) });
 		else if (wanted) toaster.warning({ title: m.session_browser_compile_engine({ engine: ENGINE_NAMES[wanted] }) });
-		else if (reply.needsBiber) toaster.warning({ title: m.session_browser_compile_biber() });
 		else if (!reply.pdf) toaster.error({ title: m.compile_no_output_title() });
 	}
 

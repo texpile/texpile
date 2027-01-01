@@ -5,9 +5,10 @@
 //   packages/<n>.bundle one per TeX Live package, the rest of its runfiles; an engine's also holds its
 //                      format and what most papers read with that engine alone (core/<engine>.txt)
 //   glyphs.pack        Type 1, TrueType and OpenType glyph files, read by byte range
-//   <engine>.mjs, <engine>.wasm for pdftex, luahbtex and xetex
+//   <engine>.mjs, <engine>.wasm for pdftex, luahbtex, xetex and metafont
+//   biber.mjs, biber.wasm, biber.bundle for papers with biblatex
 // Everything but glyphs.pack is stored brotli-compressed and served with Content-Encoding: br.
-// lualatex.mjs and xelatex.mjs have to have run on the tree first.
+// formats.mjs, lualatex.mjs and xelatex.mjs have to have run on the tree first.
 //   node scripts/texlive/web/pack.mjs <texlive-dir> <engine-dir> <out>
 import { brotliCompressSync, constants } from 'node:zlib';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, openSync, writeSync, closeSync } from 'node:fs';
@@ -25,7 +26,7 @@ const UNREAD = /\.(ttc|afm|pfm)$/;
 // the programs and the formats of the other engines
 const SKIP =
 	/^texmf-dist\/(scripts|doc|source)\/|^texmf-var\/(web2c\/(?!pdftex\/pdflatex\.fmt$|luahbtex\/lualatex\.fmt$|xetex\/xelatex\.fmt$)|fonts\/pk\/)/;
-// what only makes a format, a Metafont font or luaotfload's own checks
+// what only makes a format or luaotfload's own checks, and Metafont's sources, which are in its own bundle
 const BUILD_ONLY = /\/fonts\/source\/|\/(latex\.ltx|expl3-code\.tex|luaotfload-characters\.lua|fontloader-reference\.lua)$/;
 
 const size = (path) => statSync(join(tree, path)).size;
@@ -101,11 +102,12 @@ const brotli = (bytes) =>
 	brotliCompressSync(bytes, { params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_SIZE_HINT]: bytes.length } });
 
 /** a 4-byte little-endian header length, the JSON [[path, size], ...] header, then the files back to back */
-function writeBundle(name, paths) {
-	const header = Buffer.from(JSON.stringify(paths.map((p) => [p, size(p)])));
+function writeBundle(name, paths, root = tree) {
+	const contents = paths.map((p) => readFileSync(join(root, p)));
+	const header = Buffer.from(JSON.stringify(paths.map((p, i) => [p, contents[i].length])));
 	const length = Buffer.alloc(4);
 	length.writeUInt32LE(header.length);
-	const raw = Buffer.concat([length, header, ...paths.map((p) => readFileSync(join(tree, p)))]);
+	const raw = Buffer.concat([length, header, ...contents]);
 	mkdirSync(dirname(join(out, name)), { recursive: true });
 	writeFileSync(join(out, name), brotli(raw));
 	return raw.length;
@@ -121,10 +123,10 @@ const listed = (name) =>
 	readFileSync(join(here, `core/${name}.txt`), 'utf8')
 		.split('\n')
 		.filter((p) => p && present(p));
-const filesUnder = (dir) =>
-	readdirSync(join(tree, dir), { withFileTypes: true, recursive: true })
+const filesUnder = (dir, root = tree) =>
+	readdirSync(join(root, dir), { withFileTypes: true, recursive: true })
 		.filter((e) => e.isFile())
-		.map((e) => relative(tree, join(e.parentPath, e.name)));
+		.map((e) => relative(root, join(e.parentPath, e.name)));
 
 const core = [...new Set([...listed('shared'), ...['texmf-dist/web2c/texmf.cnf', 'texmf-dist/ls-R', 'texmf-var/ls-R'].filter(present)])];
 const files = {};
@@ -134,9 +136,10 @@ writeBundle('core.bundle', core);
 const byEngine = {
 	pdftex: listed('pdftex'),
 	luahbtex: [...listed('luahbtex'), ...filesUnder('texmf-var/luatex-cache')],
-	xetex: [...listed('xetex'), ...filesUnder('texmf-var/fontconfig')]
+	xetex: [...listed('xetex'), ...filesUnder('texmf-var/fontconfig')],
+	metafont: [...filesUnder('texmf-dist/fonts/source'), 'texmf-var/web2c/metafont/mf.base']
 };
-for (const engine in ENGINES) for (const p of byEngine[engine]) files[p] = [size(p), engine];
+for (const engine in byEngine) for (const p of byEngine[engine]) files[p] = [size(p), engine];
 
 const glyphs = openSync(join(out, 'glyphs.pack'), 'w');
 let offset = 0;
@@ -169,9 +172,14 @@ for (const [file, name] of ownerByName) {
 	if (file.endsWith('.sty')) owner[file.slice(0, -4)] = name;
 	else if (file.endsWith('.cls')) owner[file] = name;
 }
-const manifest = Buffer.from(JSON.stringify({ files, bundles, owner }));
+const biberFiles = join(engineDir, 'biber');
+const biber = {
+	program: statSync(join(engineDir, 'biber.wasm')).size,
+	files: writeBundle('biber.bundle', filesUnder('.', biberFiles).sort(), biberFiles)
+};
+const manifest = Buffer.from(JSON.stringify({ files, bundles, owner, biber }));
 writeFileSync(join(out, 'manifest.json'), brotli(manifest));
-for (const name of Object.keys(ENGINES).flatMap((e) => [`${e}.mjs`, `${e}.wasm`]))
+for (const name of [...Object.keys(ENGINES), 'metafont', 'biber'].flatMap((e) => [`${e}.mjs`, `${e}.wasm`]))
 	writeFileSync(join(out, name), brotli(readFileSync(join(engineDir, name))));
 
 const stored = (dir) =>

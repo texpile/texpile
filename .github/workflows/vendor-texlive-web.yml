@@ -1,8 +1,8 @@
-# Builds the browser's TeX Live from a published vendor-texlive version: the pdfLaTeX, LuaLaTeX and XeLaTeX engines from
-# that year's source and the bundles from its Linux tree, so join.texpile.com compiles with the packages the desktop app
-# installs. Puts them on dl.texpile.com/vendor/texlive-web/<version>-<build>/, where the browser looks for the version the
-# desktop app pins (`TEXLIVE_VERSION` in texliveRelease.ts) and the build in texliveWebRelease.ts: run it before moving
-# either. Started by hand only.
+# Builds the browser's TeX Live from a published vendor-texlive version: the pdfLaTeX, LuaLaTeX and XeLaTeX engines
+# from that year's source, biber, and the bundles from its Linux tree, so join.texpile.com compiles with the packages
+# the desktop app installs. Puts them on dl.texpile.com/vendor/texlive-web/<version>-<build>/, where the browser looks
+# for the version the desktop app pins (`TEXLIVE_VERSION` in texliveRelease.ts) and the build in texliveWebRelease.ts:
+# run it before moving either. Started by hand only.
 name: vendor-texlive-web
 
 on:
@@ -47,6 +47,12 @@ jobs:
         run: |
           sudo apt-get install -y gperf
           scripts/texlive/web/engine.sh dl/source.tar.xz engine
+
+      - name: Build biber
+        run: scripts/texlive/web/biber/biber.sh dl/texlive engine
+
+      - name: Make the formats of pdfLaTeX and XeLaTeX
+        run: node scripts/texlive/web/formats.mjs dl/texlive
 
       - name: Make LuaLaTeX's format and font caches
         run: node scripts/texlive/web/lualatex.mjs dl/texlive engine

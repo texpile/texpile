@@ -5,6 +5,8 @@ export type TexManifest = {
 	bundles: Record<string, { deps: string[]; bytes: number }>;
 	/** `\usepackage{x}` and `\documentclass{x}` name, x.cls for a class, to the package that holds it */
 	owner: Record<string, string>;
+	/** unpacked sizes of biber.wasm and biber.bundle */
+	biber: { program: number; files: number };
 };
 
 const LOADS = /\\(documentclass|usepackage|RequirePackage)\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/g;

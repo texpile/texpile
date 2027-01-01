@@ -11,6 +11,7 @@ it('fetches what a paper loads and what those load, but not a commented-out pack
 			pgf: { deps: [], bytes: 1 },
 			natbib: { deps: [], bytes: 1 }
 		},
+		biber: { program: 0, files: 0 },
 		owner: { 'tikz-cd': 'tikzcd', natbib: 'natbib', 'article.cls': 'latex' }
 	};
 	const source = '\\documentclass{article}\n\\usepackage{tikz-cd}\n% \\usepackage{natbib}\n';

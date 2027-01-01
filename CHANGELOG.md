@@ -5,7 +5,11 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 ## [Unreleased]
 
+- feat: biber in the browser version (by @louisqli)
 - fix: Version History and tabs mixed up between sessions or Overleaf projects with the same name (by @louisqli)
+- fix: tufte classes and the bbm and cmbright fonts not compiling in the browser version (by @louisqli)
+- fix: fonts from packages not found by LuaLaTeX in the browser version (by @louisqli)
+- fix: pdfLaTeX hyphenating English only in the browser version (by @louisqli)
 
 ## [2.4.0] - 2027-01-01
 

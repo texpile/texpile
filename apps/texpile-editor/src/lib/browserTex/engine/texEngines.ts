@@ -43,7 +43,6 @@ export const TEX_ENV = {
 	TEXMFSYSVAR: '/texlive/texmf-var',
 	TEXMFCNF: '/texlive/texmf-dist/web2c',
 	TEXMFCACHE: '/texlive/texmf-var',
-	XDG_CONFIG_HOME: '/config',
 	FONTCONFIG_FILE: `${FONT_NAMES}/fonts.conf`,
 	TEXMFLOG: '/tmp/texmf.log'
 };

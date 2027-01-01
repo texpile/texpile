@@ -21,11 +21,11 @@ put() {
 }
 brotli=(--content-encoding br)
 put glyphs.pack application/octet-stream
-for engine in pdftex luahbtex xetex; do
-	put "$engine.wasm" application/wasm "${brotli[@]}"
-	put "$engine.mjs" 'text/javascript; charset=utf-8' "${brotli[@]}"
+for program in pdftex luahbtex xetex metafont biber; do
+	put "$program.wasm" application/wasm "${brotli[@]}"
+	put "$program.mjs" 'text/javascript; charset=utf-8' "${brotli[@]}"
 done
-put core.bundle application/octet-stream "${brotli[@]}"
+for bundle in core biber; do put "$bundle.bundle" application/octet-stream "${brotli[@]}"; done
 export -f put
 export bucket prefix out
 find "$out/packages" -name '*.bundle' -printf 'packages/%f\0' |
