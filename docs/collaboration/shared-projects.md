@@ -1,58 +1,39 @@
 ---
 nav: Shared projects
-description: Keep a project in a GitHub repository or on a self-hosted server, open it with other people at any time, and what the server can read.
+description: Work on a project together from one link, like Overleaf or Google Docs, with the files kept in a GitHub repository.
 order: 1
 ---
 
 # Shared projects (experimental)
 
-A shared project is kept in a GitHub repository, on your account or an organization's. People with a link can open it at any time, in Texpile or in a browser, even when your computer is off.
+A shared project is a way for people to collaborate permanently with a given link, like Overleaf, Google Docs, and other real-time online editors. The link works in Texpile or in a browser, even when your computer is off. The files are kept in your GitHub repository.
 
-Shared projects are free during the beta. We might charge a fee after the beta to help us cover operating costs. Your files stay in your GitHub repository either way.
+Shared projects are free during the beta. We might charge a fee after the beta to help us cover operating costs.
 
-## How it works
+## Share a project
 
-Texpile's server keeps a working copy of the project's text and comments and passes edits between the people in it. It saves both to the GitHub repository two minutes after the last edit, every ten minutes during steady typing, and when the last person leaves. Changes pushed to the repository appear in the project.
+1. On the start screen, click **New Shared Project** and sign in to GitHub.
+2. Pick a repository, or click **Upload a Folder** to make a private repository from a folder on your computer.
+3. When the project opens, choose `File › Share` and add a link for each person or group. A link can be **Can edit** or **Can view**.
 
-Texpile's server uses GitHub for storage. Google Drive may be added later.
+Everyone will use their own local TeX or Typst distribution to compile their PDF. In very rare cases, the browser version might not be able to compile certain documents. In such a case, we recommend using the desktop version and installing a correct distribution.
 
-Everyone compiles their own PDF. The desktop app compiles with the programs on your computer. In a browser, **Compile** runs the engine that the project's compile command names, or LuaLaTeX when there is no command. The arrow beside it changes the engine to LuaLaTeX, pdfLaTeX or XeLaTeX in this browser. The first compile that needs another LaTeX package downloads it. The compile command is stored in `.texpile/config.json` in the repository. The desktop app asks before it uses a project's command. The preview of a Typst file follows your typing. Papers that need biber, or a font from your computer compile in the desktop app.
+## Privacy
 
-## GitHub access
+Shared projects are not end-to-end encrypted. Texpile's server keeps a copy of the text and has to read it to save to GitHub while your computer is off. Texpile will never log the content of your documents. If that is a problem for your paper, use a [shared session](README.md), which is end-to-end encrypted, or self-host (see below).
 
-Shared projects use the same GitHub sign-in as Source Control. **New Shared Project**, under **Shared projects** on the start screen, lists every repository you can write to. The first time you open one, GitHub asks you to allow Texpile to use it. Texpile's server saves with this permission while your computer is off.
-
-**Manage Repos** in `Preferences › Collaboration` opens the GitHub page where you add or remove repositories. Removing a repository there pauses its shared project.
-
-An organization might have two approvals for its owner to give: one for the sign-in, so that its repositories are listed, and one for the repository. **Allow it on GitHub** under the list asks for the first. Everyone who can write to an organization's repository opens the same shared project and can share or stop it. Someone who leaves the organization keeps access until a teammate clicks **Stop Sharing**.
-
-**Sign Out** in `Preferences › Version Control` or `Preferences › Collaboration` signs out of GitHub for Source Control and shared projects. Your shared projects stay online.
-
-## Encryption
-
-Shared projects are not end-to-end encrypted. Texpile's server has to read the text because it saves the project to GitHub while your computer is off. The connection to the server is encrypted, and the server does not log the text of your documents.
-
-A [shared session](README.md) is end-to-end encrypted. Use one when only the people in it may read the text.
-
-**Stop Sharing** deletes the working copy from Texpile's server. The repository stays on GitHub. [Privacy](https://texpile.com/privacy) lists what the server keeps and for how long.
+**Stop Sharing** turns off every link and deletes the copy on Texpile's server. Your repository stays on GitHub. See [Privacy](https://texpile.com/privacy) for more details.
 
 ## Limits
 
-- Up to 8 people can have a project open at the same time.
-- A project holds up to 12 MB of text. Images and other files can be up to 100 MB each.
-- You can have up to 20 shared projects, with up to 50 links each.
-- **Upload a Folder** leaves out compile output and the files in `.gitignore`.
-- A deleted file comes back from the repository's history on GitHub. **Restore Deleted File** works in local folders.
-- Version History needs a **Can edit** link.
+Up to 8 people can be in a project at once. A project holds 12 MB of text, and each image or other file can be up to 100 MB. You can have 20 shared projects.
 
-## Self-hosted servers
+## Self-hosting
 
-A shared project can also be kept on a server that you, your group or your university runs. Whoever runs the server chooses where the files are stored and can read them. These projects open in the desktop app only.
+You can host shared projects on your own computer or server with [texpile-selfhost](https://github.com/texpile/texpile-selfhost). Whoever runs the server can read every project on it.
 
-The server and its setup guide are in [texpile/texpile-selfhost](https://github.com/texpile/texpile-selfhost) on GitHub.
+If someone gave you an address and a key, add them under **Servers** in `Preferences › Collaboration`. These projects open in the desktop app only.
 
-Add a server under **Servers** in `Preferences › Collaboration` with the address and key from the person who runs it. You can use several servers at once.
+## Turn off shared projects
 
-## Turn it on or off
-
-**Show shared projects** in `Preferences › Collaboration` shows or hides **Shared projects** on the start screen. It is on by default.
+**Show shared projects** in `Preferences › Collaboration` shows or hides them on the start screen.
