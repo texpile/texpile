@@ -5,6 +5,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 ## [Unreleased]
 
+- fix: Version History and tabs mixed up between sessions or Overleaf projects with the same name (by @louisqli)
+
 ## [2.4.0] - 2027-01-01
 
 - feat: shared projects kept in a GitHub repo or on your own server (experimental) (by @louisqli)

@@ -552,7 +552,7 @@ contextBridge.exposeInMainWorld('texpileCloud', {
 
 // the folder a joined session is mirrored into (see electron/src/mirror)
 contextBridge.exposeInMainWorld('texpileMirror', {
-	sessionFolder: (name: string) => invokeFs('mirror:sessionFolder', name),
+	sessionFolder: (code: string, name: string) => invokeFs('mirror:sessionFolder', code, name),
 	disposeFolder: (folder: string) => invokeFs('mirror:disposeFolder', folder),
 	sweep: () => invokeFs('mirror:sweep')
 });

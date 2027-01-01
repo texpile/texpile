@@ -16,7 +16,9 @@ export function registerOverleafIpc(): void {
 	handleFsE('overleaf:connect', (e, projectId: string) => connect(e.sender, projectId));
 	handleFs('overleaf:emit', emit);
 	handleFs('overleaf:disconnect', async (connectionId: string) => disconnect(connectionId));
-	handleFsE('overleaf:mirrorFolder', (e, projectId: string, name: string) =>
-		makeTempFolder(e.sender, 'overleaf', String(name), { kind: 'overleaf', server: readServer(), projectId: String(projectId) })
-	);
+	handleFsE('overleaf:mirrorFolder', (e, projectId: string, name: string) => {
+		const server = readServer();
+		const config = { kind: 'overleaf', server, projectId: String(projectId) };
+		return makeTempFolder(e.sender, 'overleaf', `${server}/${projectId}`, String(name), config);
+	});
 }

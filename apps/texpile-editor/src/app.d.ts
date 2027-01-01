@@ -275,7 +275,11 @@ declare global {
 		/** Overleaf account and live connection (Electron only) */
 		texpileOverleaf?: TexpileOverleafBridge;
 		/** the folder a joined session is mirrored into (Electron only) */
-		texpileMirror?: { sessionFolder(name: string): Promise<string>; disposeFolder(folder: string): Promise<void>; sweep(): Promise<void> };
+		texpileMirror?: {
+			sessionFolder(code: string, name: string): Promise<string>;
+			disposeFolder(folder: string): Promise<void>;
+			sweep(): Promise<void>;
+		};
 		/** Cite by DOI's lookup (Electron only; undefined in the browser dev server). */
 		texpileDoi?: TexpileDoiBridge;
 		/** shared projects' owner side (Electron only) */

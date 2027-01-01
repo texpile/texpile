@@ -20,7 +20,7 @@ export async function openSessionMirror(): Promise<boolean> {
 	const native = window.texpileMirror;
 	if (!native) throw new Error('network');
 	await untilNamed();
-	const folder = await native.sessionFolder(collabGuest.folderName || FALLBACK_NAME);
+	const folder = await native.sessionFolder(collabGuest.link.code, collabGuest.folderName || FALLBACK_NAME);
 	mirrorDownloads.pending = new Set(collabGuest.files.filter((f) => f.kind === 'binary').map((f) => f.rel));
 	const opened = (await openFolderInWindow(folder, undefined, activeSessionMirror.nextFill())) === 'opened';
 	removeRecentFolder(folder);
