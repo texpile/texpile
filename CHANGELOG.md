@@ -5,6 +5,8 @@ Release notes for Texpile Desktop. Add notes under `## [Unreleased]` as you work
 
 ## [Unreleased]
 
+## [2.4.0] - 2027-01-01
+
 - feat: shared projects kept in a GitHub repo or on your own server (experimental) (by @louisqli)
 - feat: the browser version compiles LaTeX and Typst and fits phone screens (by @louisqli)
 - feat: demo in the browser with sample papers (by @louisqli)
