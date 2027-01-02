@@ -8,6 +8,7 @@ one, or with keeping one of these current.
 | English               | `en`      | 100%       | Source language, maintained by [@louisqli](https://github.com/louisqli) |
 | Chinese (Simplified)  | `zh-Hans` | 100%       | Maintained by [@louisqli](https://github.com/louisqli)                  |
 | Chinese (Traditional) | `zh-Hant` | 100%       | Maintained by [@louisqli](https://github.com/louisqli)                  |
+| French                | `fr`      | 100%       | Maintained by [@Nattends](https://github.com/Nattends)                  |
 | German                | `de`      | 100%       | Machine translated, review welcome                                      |
 | Portuguese (Brazil)   | `pt-BR`   | 100%       | Reviewed by [@rodrigo-alessantos](https://github.com/rodrigo-alessantos)|
 | Spanish               | `es`      | 72%        | Maintained by [@nicolobos77](https://github.com/nicolobos77)            |
