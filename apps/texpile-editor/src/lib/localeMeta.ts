@@ -10,5 +10,6 @@ export const LOCALE_META: Record<AppSettings['uiLocale'], LocaleMeta> = {
 	'zh-Hant': { label: '繁體中文' },
 	de: { label: 'Deutsch' },
 	'pt-BR': { label: 'Português (Brasil)' },
-	es: { label: 'Español' }
+	es: { label: 'Español' },
+	fr: { label: 'Français' }
 };

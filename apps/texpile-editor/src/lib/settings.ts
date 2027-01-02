@@ -110,7 +110,7 @@ export type AppSettings = FontSettings & {
 	/** what the source editor folds the first time a file opens, from nothing to every fold */
 	foldOnOpen: 'off' | 'floats' | 'equations' | 'environments' | 'everything';
 	/** UI display language. Not the LaTeX document language (see DocumentLanguage). */
-	uiLocale: 'en' | 'zh-Hans' | 'zh-Hant' | 'de' | 'pt-BR' | 'es';
+	uiLocale: 'en' | 'zh-Hans' | 'zh-Hant' | 'de' | 'pt-BR' | 'es' | 'fr';
 	/** shared-session relay endpoint (ws:// or wss://); the self-hosted-relay escape hatch. */
 	collabRelayUrl: string;
 	/** the shared projects server a cloud link joins; a hand-edit for a local server */
